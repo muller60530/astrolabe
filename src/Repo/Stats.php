@@ -48,7 +48,8 @@ final class Stats
                     count(*) FILTER (WHERE deleted_at IS NULL AND status ~ 'v') AS vacation,
                     count(*) FILTER (WHERE deleted_at IS NULL AND status ~ 'b') AS banned,
                     (SELECT count(*) FROM alliance a WHERE a.universe_id = :u AND a.deleted_at IS NULL) AS alliances,
-                    (SELECT max(ts) FROM player_current c WHERE c.universe_id = :u) AS last_scores
+                    (SELECT max(ts) FROM player_current c WHERE c.universe_id = :u) AS last_scores,
+                    (SELECT min(first_seen) FROM player x WHERE x.universe_id = :u) AS first_import
              FROM player WHERE universe_id = :u",
             ['u' => $uid]
         ) ?? [];

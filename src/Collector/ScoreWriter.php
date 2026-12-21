@@ -113,6 +113,20 @@ final class ScoreWriter
                 $recentMilestones[(int) $r['player_id']] = (int) $r['top'];
             }
         }
+        // Moins de 24 h de recul (univers ou joueur récent) : on compare à l'état initial, le plus ancien relevé connu.
+        $missing = array_values(array_diff(array_keys($state), array_keys($ref)));
+        if ($missing) {
+            foreach (array_chunk($missing, 1000) as $chunk) {
+                foreach (Db::all(
+                    "SELECT DISTINCT ON ({$fk}) * FROM {$hourly} WHERE {$fk} = ANY (CAST(:ids AS bigint[]))
+                     AND ts > CAST(:t AS timestamptz) - interval '24 hours' AND ts < CAST(:t AS timestamptz)
+                     ORDER BY {$fk}, ts ASC",
+                    ['t' => $tsIso, 'ids' => '{' . implode(',', $chunk) . '}']
+                ) as $r) {
+                    $ref[(int) $r[$fk]] = $r;
+                }
+            }
+        }
         $events = [];
         $hourlyRows = [];
         $dailyRows = [];

@@ -25,7 +25,8 @@
   <div class="main">
     <section class="card">
       <div class="card-head">
-        <h2>Progressions sur 24 h</h2>
+        <?php $since = !empty($stats['first_import']) ? time() - strtotime($stats['first_import'] . ' UTC') : 86400; ?>
+        <h2><?= $since < 86400 ? 'Progressions depuis le premier relevé' : 'Progressions sur 24 h' ?><?php if ($since < 86400): ?> <span class="muted small">(<?= e(ago($stats['first_import'])) ?>)</span><?php endif; ?></h2>
         <nav class="tabs" aria-label="Catégorie">
           <?php foreach (['total', 'economy', 'research', 'military', 'military_destroyed', 'honor'] as $c): ?>
             <a href="<?= $b ?>?cat=<?= $c ?>" class="<?= $cat === $c ? 'on' : '' ?>"><?= e(Stats::CATEGORIES[$c]) ?></a>
@@ -42,7 +43,7 @@
               <td class="num <?= $r['delta'] >= 0 ? 'good' : 'bad' ?>"><?= nfs($r['delta']) ?></td>
               <td class="num muted"><?= nf($r['score']) ?></td></tr>
           <?php endforeach; ?>
-          <?php if (!$tf[$k]): ?><tr><td colspan="3" class="muted"><?= $k === 'flop' ? 'Aucune baisse sur 24 h.' : 'Disponible après 24 h de collecte.' ?></td></tr><?php endif; ?>
+          <?php if (!$tf[$k]): ?><tr><td colspan="3" class="muted"><?= $k === 'flop' ? 'Aucune baisse sur 24 h.' : 'Disponible après le deuxième relevé des classements (moins d\'une heure).' ?></td></tr><?php endif; ?>
           </tbody></table>
         </div>
         <?php endforeach; ?>
