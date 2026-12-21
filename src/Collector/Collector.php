@@ -31,6 +31,8 @@ final class Collector
     ];
 
     private array $events = [];
+    /** Serveur injoignable pendant ce passage : on n'essaie pas ses autres fichiers. */
+    private bool $unreachable = false;
 
     public function __construct(private Source $source, private bool $force = false)
     {
@@ -126,6 +128,18 @@ final class Collector
                 }
             }
         }
+        // Univers des communautés suivies que le lobby ne liste plus (fermés, fusionnés ou mal saisis) : collecte arrêtée.
+        if ($source === 'lobby' && $servers) {
+            $listed = array_column($servers, 'host');
+            $all = in_array('all', $communities, true);
+            foreach (Db::all('SELECT host, community FROM universe WHERE active') as $row) {
+                if (($all || in_array($row['community'], $communities, true)) && !in_array($row['host'], $listed, true)
+                    && !str_starts_with($row['host'], 's999-')) {
+                    Db::run('UPDATE universe SET active = FALSE, updated_at = now() WHERE host = ?', [$row['host']]);
+                    $closed[] = $row['host'];
+                }
+            }
+        }
         Log::info('liste des univers synchronisée', ['source' => $source, 'ajoutés' => count($added), 'fermés' => count($closed)]);
         return ['added' => $added, 'closed' => $closed, 'source' => $source];
     }
@@ -148,6 +162,7 @@ final class Collector
     public function collectUniverse(array $u): array
     {
         $this->events = [];
+        $this->unreachable = false;
         $done = [];
         if ($this->collectServerData($u)) {
             $done[] = 'serverData';
@@ -209,14 +224,15 @@ final class Collector
         $key ??= $file;
         $uid = (int) $u['id'];
         $state = $this->state($uid, $key);
-        if (!$this->due($state, $file)) {
+        if ($this->unreachable || !$this->due($state, $file)) {
             return false;
         }
         try {
             $r = $this->source->fetch($u['host'], $file, $query, $state ?? []);
         } catch (\Throwable $e) {
             $this->saveState($uid, $key, ['status' => 0], null, $e->getMessage());
-            Log::warn('téléchargement en échec', ['host' => $u['host'], 'file' => $key, 'err' => $e->getMessage()]);
+            Log::warn('serveur injoignable, univers ignoré pour ce passage', ['host' => $u['host'], 'file' => $key, 'err' => $e->getMessage()]);
+            $this->unreachable = true;
             return false;
         }
         if ($r['status'] !== 200 || $r['body'] === null) {
