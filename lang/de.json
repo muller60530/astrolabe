@@ -551,6 +551,16 @@
 "✓ sans défense": "✓ unverteidigt",
 "même système": "gleiches System",
 "voir dans la galaxie": "in der Galaxie ansehen",
+"À quel rythme les données changent": "Wie oft sich die Daten ändern",
+"Ce n'est pas le site qui décide :": "Das entscheidet nicht die Seite:",
+"le jeu publie lui-même ses fichiers à un rythme fixe": "das Spiel veröffentlicht seine Dateien in festem Rhythmus",
+". Les demander plus souvent renvoie simplement la même version. Le collecteur attend donc l'heure de la prochaine publication, puis la récupère dans le quart d'heure.": ". Häufigeres Abfragen liefert nur dieselbe Version. Der Sammler wartet daher auf die nächste Veröffentlichung und holt sie innerhalb einer Viertelstunde.",
+"Joueurs et alliances": "Spieler und Allianzen",
+"Carte des planètes": "Planetenkarte",
+"toutes les heures": "stündlich",
+"une fois par jour": "einmal am Tag",
+"une fois par semaine": "einmal pro Woche",
+"en attente": "ausstehend",
 "Administration": "Verwaltung",
 "Univers suivis, collecte et chiffres du site.": "Erfasste Universen, Erfassung und Kennzahlen.",
 "Chiffres": "Kennzahlen",
@@ -1266,6 +1276,18 @@
 [
 "^([+−]) (\\d+) syst\\.$",
 "$1 $2 Sys."
+],
+[
+"^prochaine : dans (\\d+) (min|h|j)$",
+"nächste: in $1 {{$2}}"
+],
+[
+"^prochaine : imminente$",
+"nächste: in Kürze"
+],
+[
+"^prochaine : (.+) ·$",
+"nächste: {{$1}} ·"
 ],
 [
 "^OK \\((\\d+)\\)$",

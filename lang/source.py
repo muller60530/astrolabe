@@ -599,6 +599,16 @@ EXACT = {
 '✓ sans défense': ('✓ undefended', '✓ unverteidigt', '✓ sin defensa'), 'même système': ('same system', 'gleiches System', 'mismo sistema'),
 'voir dans la galaxie': ('view in galaxy', 'in der Galaxie ansehen', 'ver en la galaxia'),
 
+# --- Statut
+'À quel rythme les données changent': ('How often the data changes', 'Wie oft sich die Daten ändern', 'Con qué frecuencia cambian los datos'),
+'Ce n\'est pas le site qui décide :': ('The site does not decide this:', 'Das entscheidet nicht die Seite:', 'No lo decide el sitio:'),
+'le jeu publie lui-même ses fichiers à un rythme fixe': ('the game publishes its files at a fixed pace', 'das Spiel veröffentlicht seine Dateien in festem Rhythmus', 'el juego publica sus archivos a un ritmo fijo'),
+'. Les demander plus souvent renvoie simplement la même version. Le collecteur attend donc l\'heure de la prochaine publication, puis la récupère dans le quart d\'heure.': ('. Asking more often just returns the same version. So the collector waits for the next publication, then fetches it within fifteen minutes.', '. Häufigeres Abfragen liefert nur dieselbe Version. Der Sammler wartet daher auf die nächste Veröffentlichung und holt sie innerhalb einer Viertelstunde.', '. Pedirlos más a menudo devuelve la misma versión. El recolector espera a la próxima publicación y la recoge en un cuarto de hora.'),
+'Joueurs et alliances': ('Players and alliances', 'Spieler und Allianzen', 'Jugadores y alianzas'),
+'Carte des planètes': ('Planet map', 'Planetenkarte', 'Mapa de planetas'), 'toutes les heures': ('every hour', 'stündlich', 'cada hora'),
+'une fois par jour': ('once a day', 'einmal am Tag', 'una vez al día'), 'une fois par semaine': ('once a week', 'einmal pro Woche', 'una vez por semana'),
+'en attente': ('pending', 'ausstehend', 'pendiente'),
+
 # --- Administration
 'Administration': ('Administration', 'Verwaltung', 'Administración'),
 'Univers suivis, collecte et chiffres du site.': ('Tracked universes, collection and site figures.', 'Erfasste Universen, Erfassung und Kennzahlen.', 'Universos seguidos, recogida y cifras del sitio.'),
@@ -990,6 +1000,9 @@ PATTERNS = [
  (r'^(\d+) mois$', ('$1 months', '$1 Monate', '$1 meses')), (r'^(\d+) ans$', ('$1 years', '$1 Jahre', '$1 años')),
  (r'^(\d+) syst\.$', ('$1 sys.', '$1 Sys.', '$1 sist.')),
  (r'^([+−]) (\d+) syst\.$', ('$1 $2 sys.', '$1 $2 Sys.', '$1 $2 sist.')),
+ (r'^prochaine : dans (\d+) (min|h|j)$', ('next: in $1 {{$2}}', 'nächste: in $1 {{$2}}', 'próxima: en $1 {{$2}}')),
+ (r'^prochaine : imminente$', ('next: any moment', 'nächste: in Kürze', 'próxima: inminente')),
+ (r'^prochaine : (.+) ·$', ('next: {{$1}} ·', 'nächste: {{$1}} ·', 'próxima: {{$1}} ·')),
  (r'^OK \((\d+)\)$', ('OK ($1)',) * 3),
 ]
 

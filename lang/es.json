@@ -551,6 +551,16 @@
 "✓ sans défense": "✓ sin defensa",
 "même système": "mismo sistema",
 "voir dans la galaxie": "ver en la galaxia",
+"À quel rythme les données changent": "Con qué frecuencia cambian los datos",
+"Ce n'est pas le site qui décide :": "No lo decide el sitio:",
+"le jeu publie lui-même ses fichiers à un rythme fixe": "el juego publica sus archivos a un ritmo fijo",
+". Les demander plus souvent renvoie simplement la même version. Le collecteur attend donc l'heure de la prochaine publication, puis la récupère dans le quart d'heure.": ". Pedirlos más a menudo devuelve la misma versión. El recolector espera a la próxima publicación y la recoge en un cuarto de hora.",
+"Joueurs et alliances": "Jugadores y alianzas",
+"Carte des planètes": "Mapa de planetas",
+"toutes les heures": "cada hora",
+"une fois par jour": "una vez al día",
+"une fois par semaine": "una vez por semana",
+"en attente": "pendiente",
 "Administration": "Administración",
 "Univers suivis, collecte et chiffres du site.": "Universos seguidos, recogida y cifras del sitio.",
 "Chiffres": "Cifras",
@@ -1266,6 +1276,18 @@
 [
 "^([+−]) (\\d+) syst\\.$",
 "$1 $2 sist."
+],
+[
+"^prochaine : dans (\\d+) (min|h|j)$",
+"próxima: en $1 {{$2}}"
+],
+[
+"^prochaine : imminente$",
+"próxima: inminente"
+],
+[
+"^prochaine : (.+) ·$",
+"próxima: {{$1}} ·"
 ],
 [
 "^OK \\((\\d+)\\)$",

@@ -483,15 +483,28 @@ final class PublicController extends Base
         return $this->page('report', ['r' => $r, 'title' => $r['title'] ?: 'Rapport']);
     }
 
+    /** Statut de la collecte : une ligne par univers, avec la prochaine publication attendue de chaque fichier. */
     public function status(Request $req): Response
     {
         $rows = Db::all(
-            "SELECT u.id, u.host, u.name, u.active, f.file, f.last_fetch, f.last_status, f.last_error, f.api_timestamp
+            "SELECT u.id, u.host, u.name, u.community, u.number, u.active, f.file, f.last_fetch, f.last_status, f.last_error, f.api_timestamp
              FROM universe u LEFT JOIN fetch_state f ON f.universe_id = u.id AND f.file IN ('players.xml', 'universe.xml', 'highscore.xml?1/0')
+             WHERE u.active OR f.file IS NOT NULL
              ORDER BY u.community, u.number, f.file"
         );
+        $unis = [];
+        foreach ($rows as $r) {
+            $id = (int) $r['id'];
+            $unis[$id] ??= ['u' => $r, 'files' => []];
+            if ($r['file']) {
+                $key = ['highscore.xml?1/0' => 'highscore', 'players.xml' => 'players', 'universe.xml' => 'universe'][$r['file']];
+                $refresh = \Radar\Collector\Collector::GAME_REFRESH[$key === 'highscore' ? 'highscore.xml' : $r['file']];
+                $r['next'] = $r['api_timestamp'] ? (int) $r['api_timestamp'] + $refresh : null;
+                $unis[$id]['files'][$key] = $r;
+            }
+        }
         $pending = (int) Db::value("SELECT count(*) FROM notification WHERE status = 'pending'");
-        return $this->page('status', ['rows' => $rows, 'pending' => $pending, 'title' => 'Statut']);
+        return $this->page('status', ['unis' => $unis, 'pending' => $pending, 'title' => 'Statut']);
     }
 
     public function legal(Request $req): Response
