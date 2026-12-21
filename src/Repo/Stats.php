@@ -286,7 +286,8 @@ final class Stats
         return Db::all(
             "SELECT pl.system AS s, pl.position AS p, pl.name, pl.moon_size IS NOT NULL AS moon, pl.player_id AS pid,
                     p.name AS player, p.status, p.alliance_id AS aid, a.tag, c.r_total AS rank,
-                    (pl.first_seen > now() - interval '7 days') AS recent
+                    (pl.first_seen > greatest(now() - interval '7 days',
+                        (SELECT min(x.first_seen) FROM planet x WHERE x.universe_id = pl.universe_id) + interval '1 hour')) AS recent
              FROM planet pl JOIN player p ON p.id = pl.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
              LEFT JOIN player_current c ON c.player_id = p.id
              WHERE pl.universe_id = ? AND pl.galaxy = ? AND pl.deleted_at IS NULL AND p.deleted_at IS NULL

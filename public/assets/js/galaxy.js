@@ -1,91 +1,125 @@
-/* Carte d'une galaxie sur un canvas : systèmes en colonnes, positions 1 à 15 en lignes. */
+/* Vue galaxie : barre d'ensemble par tranches de 10 systèmes, puis grille lisible de 10 systèmes × 15 positions. */
 (function () {
   'use strict';
-  const cv = document.getElementById('galaxy');
-  if (!cv) return;
-  const tip = document.querySelector('.galaxy-tip');
-  const summary = document.querySelector('[data-galaxy-summary]');
-  const ctx = cv.getContext('2d');
-  const base = cv.dataset.base;
-  let data = null, systems = 499, cells = new Map(), highlight = '';
-  const layers = { active: true, inactive: true, vacation: true, moon: false, recent: false };
-  const PAD_L = 28, PAD_T = 18, ROWS = 15;
+  const root = document.getElementById('gx');
+  if (!root) return;
+  const SYS = +root.dataset.systems || 499, BASE = root.dataset.base, G = root.dataset.g, WINDOW = 10;
+  const overview = root.querySelector('.gx-overview'), grid = root.querySelector('.gx-grid');
+  const sysInput = document.getElementById('gx-sys'), rangeLabel = root.querySelector('[data-range]');
+  const summary = root.querySelector('[data-galaxy-summary]');
+  const onlyInactive = root.querySelector('[data-only-inactive]'), hlInput = root.querySelector('[data-highlight]');
+  const cells = new Map();
+  let planets = [], start = 1, highlight = '';
 
-  const colorOf = (p) => {
-    const s = p.status || '';
-    if (/[vb]/.test(s)) return layers.vacation ? '#8A93A8' : null;
-    if (/[iI]/.test(s)) return layers.inactive ? '#F5B544' : null;
-    return layers.active ? '#5CC8FF' : null;
+  const statusClass = (s) => {
+    s = s || '';
+    if (s.includes('b')) return 'banned';
+    if (s.includes('v')) return 'vacation';
+    if (s.includes('I')) return 'longinactive';
+    if (s.includes('i')) return 'inactive';
+    return 'active';
   };
+  const isInactive = (s) => /[iI]/.test(s || '') && !/[vb]/.test(s || '');
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
-  function render() {
-    const dpr = window.devicePixelRatio || 1;
-    const w = cv.clientWidth, h = Math.round(w * 0.3);
-    cv.width = w * dpr; cv.height = h * dpr; cv.style.height = h + 'px';
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, w, h);
-    const cw = (w - PAD_L - 6) / systems, ch = (h - PAD_T - 6) / ROWS;
-    ctx.fillStyle = '#9AA4BD'; ctx.font = '10px Inter, sans-serif';
-    for (let p = 1; p <= ROWS; p += 2) ctx.fillText(String(p), 4, PAD_T + (p - 0.5) * ch + 3);
-    for (let s = 50; s <= systems; s += 50) ctx.fillText(String(s), PAD_L + (s - 1) * cw - 6, 11);
-    ctx.fillStyle = '#121A30';
-    ctx.fillRect(PAD_L, PAD_T, w - PAD_L - 6, h - PAD_T - 6);
-    if (!data) return;
-    let shown = 0, inactive = 0;
-    for (const p of data.planets) {
-      let c = colorOf(p);
-      if (layers.recent && p.recent) c = '#7EE6A6';
-      if (!c) continue;
-      const hl = highlight && p.tag && p.tag.toLowerCase() === highlight;
-      if (highlight && !hl) c = c + '55';
-      ctx.fillStyle = c;
-      const x = PAD_L + (p.s - 1) * cw, y = PAD_T + (p.p - 1) * ch;
-      ctx.fillRect(x + 0.2, y + 0.5, Math.max(1, cw - 0.4), Math.max(1, ch - 1));
-      if (layers.moon && p.moon) { ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x + cw * 0.25, y + ch * 0.3, Math.max(1, cw * 0.5), Math.max(1, ch * 0.4)); }
-      shown++;
-      if (/[iI]/.test(p.status || '') && !/[vb]/.test(p.status || '')) inactive++;
+  function clampStart(s) {
+    const maxStart = Math.max(1, SYS - WINDOW + 1);
+    return Math.max(1, Math.min(maxStart, s));
+  }
+
+  function setStart(s, push) {
+    start = clampStart(s);
+    sysInput.value = start;
+    const end = Math.min(SYS, start + WINDOW - 1);
+    rangeLabel.textContent = 'Systèmes ' + start + ' à ' + end;
+    if (push !== false) history.replaceState(null, '', '?g=' + G + '&s=' + start);
+    renderOverview();
+    renderGrid();
+  }
+
+  function renderOverview() {
+    overview.innerHTML = '';
+    const buckets = Math.ceil(SYS / WINDOW);
+    const occ = new Array(buckets).fill(0), ina = new Array(buckets).fill(0);
+    planets.forEach((p) => { const b = Math.floor((p.s - 1) / WINDOW); occ[b]++; if (isInactive(p.status)) ina[b]++; });
+    const max = Math.max(1, ...occ);
+    for (let b = 0; b < buckets; b++) {
+      const from = b * WINDOW + 1, to = Math.min(SYS, from + WINDOW - 1);
+      const btn = el('button', 'gx-bucket' + (from <= start + WINDOW - 1 && to >= start ? ' on' : ''));
+      btn.type = 'button';
+      btn.title = 'Systèmes ' + from + '–' + to + ' : ' + occ[b] + ' planètes, ' + ina[b] + ' d\'inactifs';
+      btn.setAttribute('aria-label', btn.title);
+      const bar = el('span', 'gx-bar');
+      bar.style.height = Math.round(100 * occ[b] / max) + '%';
+      const inBar = el('span', 'gx-bar-in');
+      inBar.style.height = occ[b] ? Math.round(100 * ina[b] / occ[b]) + '%' : '0';
+      bar.appendChild(inBar);
+      btn.appendChild(bar);
+      btn.addEventListener('click', () => setStart(from));
+      overview.appendChild(btn);
     }
-    if (summary) summary.textContent = data.planets.length + ' planètes occupées, dont ' + inactive + ' d\'inactifs affichés. Positions libres : ' + (systems * ROWS - data.planets.length) + '.';
   }
 
-  function at(e) {
-    const r = cv.getBoundingClientRect();
-    const w = cv.clientWidth, h = cv.clientHeight;
-    const cw = (w - PAD_L - 6) / systems, ch = (h - PAD_T - 6) / ROWS;
-    const s = Math.floor((e.clientX - r.left - PAD_L) / cw) + 1, p = Math.floor((e.clientY - r.top - PAD_T) / ch) + 1;
-    if (s < 1 || s > systems || p < 1 || p > ROWS) return null;
-    return { s, p, planet: cells.get(s + ':' + p) };
+  function renderGrid() {
+    grid.innerHTML = '';
+    const end = Math.min(SYS, start + WINDOW - 1);
+    const t = el('table', 't gx-table');
+    const head = el('tr');
+    head.appendChild(el('th', 'gx-pos', 'Pos.'));
+    for (let s = start; s <= end; s++) {
+      const th = el('th', null, G + ':' + s);
+      th.scope = 'col';
+      head.appendChild(th);
+    }
+    const thead = el('thead'); thead.appendChild(head); t.appendChild(thead);
+    const tbody = el('tbody');
+    let shown = 0, inactive = 0;
+    for (let pos = 1; pos <= 15; pos++) {
+      const tr = el('tr');
+      const th = el('th', 'gx-pos', String(pos)); th.scope = 'row'; tr.appendChild(th);
+      for (let s = start; s <= end; s++) {
+        const td = el('td', 'gx-cell');
+        const p = cells.get(s + ':' + pos);
+        if (!p) { td.appendChild(el('span', 'gx-free', '·')); tr.appendChild(td); continue; }
+        const sc = statusClass(p.status);
+        if (onlyInactive.checked && !isInactive(p.status)) { td.appendChild(el('span', 'gx-free', '·')); tr.appendChild(td); continue; }
+        const a = el('a', 'gx-planet ' + sc + (p.recent ? ' new' : ''));
+        a.href = BASE + '/joueur/' + p.pid;
+        const hl = highlight && p.tag && p.tag.toLowerCase() === highlight;
+        if (highlight && !hl) a.classList.add('dim');
+        if (hl) a.classList.add('hl');
+        a.title = G + ':' + s + ':' + pos + ' · ' + p.name + '\n' + p.player + (p.tag ? ' [' + p.tag + ']' : '') + (p.rank ? ' · rang ' + p.rank : '') + (p.status ? ' · statut ' + p.status : '') + (p.moon ? '\nLune' : '');
+        a.appendChild(el('i', 'gx-dot ' + sc));
+        a.appendChild(el('span', 'gx-name', p.player));
+        if (p.moon) a.appendChild(el('span', 'gx-moon', '☾'));
+        if (p.tag) a.appendChild(el('span', 'gx-tag', p.tag));
+        td.appendChild(a);
+        tr.appendChild(td);
+        shown++;
+        if (isInactive(p.status)) inactive++;
+      }
+      tbody.appendChild(tr);
+    }
+    t.appendChild(tbody);
+    grid.appendChild(t);
+    summary.textContent = 'Galaxie ' + G + ' : ' + planets.length + ' planètes occupées, ' + planets.filter((p) => isInactive(p.status)).length +
+      ' d\'inactifs. Dans ces 10 systèmes : ' + shown + ' affichées, dont ' + inactive + ' d\'inactifs.';
   }
 
-  cv.addEventListener('mousemove', (e) => {
-    const hit = at(e);
-    if (!hit) { tip.hidden = true; return; }
-    const g = new URL(cv.dataset.src, location.href).pathname.split('/').pop();
-    tip.innerHTML = '';
-    const line = (t, cls) => { const d = document.createElement('div'); if (cls) d.className = cls; d.textContent = t; tip.appendChild(d); };
-    line(g + ':' + hit.s + ':' + hit.p, 'coords');
-    if (hit.planet) {
-      const pl = hit.planet;
-      line(pl.player + (pl.tag ? ' [' + pl.tag + ']' : '') + (pl.rank ? ' · rang ' + pl.rank : ''));
-      line(pl.name + (pl.moon ? ' · lune' : '') + (pl.status ? ' · statut ' + pl.status : ''), 'muted small');
-    } else line('Position libre', 'muted');
-    const r = cv.getBoundingClientRect();
-    tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 200) + 'px';
-    tip.style.top = (e.clientY - r.top + 14) + 'px';
-    tip.hidden = false;
+  root.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => setStart(start + (+b.dataset.step))));
+  sysInput.addEventListener('change', () => setStart(+sysInput.value || 1));
+  onlyInactive.addEventListener('change', () => renderGrid());
+  hlInput.addEventListener('input', () => { highlight = hlInput.value.trim().toLowerCase(); renderGrid(); });
+  document.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT') return;
+    if (e.key === 'ArrowLeft') setStart(start - (e.shiftKey ? 10 : 1));
+    if (e.key === 'ArrowRight') setStart(start + (e.shiftKey ? 10 : 1));
   });
-  cv.addEventListener('mouseleave', () => { tip.hidden = true; });
-  cv.addEventListener('click', (e) => { const hit = at(e); if (hit && hit.planet) location.href = base + '/joueur/' + hit.planet.pid; });
 
-  document.querySelectorAll('[data-layer]').forEach((c) => c.addEventListener('change', () => { layers[c.dataset.layer] = c.checked; render(); }));
-  const hl = document.querySelector('[data-highlight]');
-  if (hl) hl.addEventListener('input', () => { highlight = hl.value.trim().toLowerCase(); render(); });
-  window.addEventListener('resize', render);
-
-  fetch(cv.dataset.src, { headers: { Accept: 'application/json' } }).then((r) => r.json()).then((d) => {
-    data = d; systems = d.systems || 499;
-    d.planets.forEach((p) => cells.set(p.s + ':' + p.p, p));
-    render();
-  }).catch(() => { if (summary) summary.textContent = 'Carte indisponible.'; });
-  render();
+  const initial = +(new URLSearchParams(location.search).get('s')) || 1;
+  fetch(root.dataset.src, { headers: { Accept: 'application/json' } }).then((r) => r.json()).then((d) => {
+    planets = d.planets || [];
+    planets.forEach((p) => cells.set(p.s + ':' + p.p, p));
+    setStart(initial, false);
+  }).catch(() => { grid.textContent = 'Galaxie indisponible.'; });
 })();
