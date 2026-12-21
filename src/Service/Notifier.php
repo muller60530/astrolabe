@@ -79,7 +79,7 @@ final class Notifier
             'alliance_join', 'alliance_leave' => isset($d['tag']) ? '[' . $d['tag'] . ']' : '',
             'alliance_rename' => '[' . ($d['old_tag'] ?? '') . '] → [' . ($d['tag'] ?? '') . ']',
             'alliance_recruitment' => !empty($d['open']) ? 'ouvert' : 'fermé',
-            'became_inactive', 'became_active', 'vacation_on', 'vacation_off', 'banned', 'unbanned', 'outlaw' => 'statut « ' . ($d['from'] ?? '') . ' » → « ' . ($d['to'] ?? '') . ' »',
+            'became_inactive' => str_contains((string) ($d['to'] ?? ''), 'I') ? 'plus de 28 jours' : '',
             default => '',
         };
     }

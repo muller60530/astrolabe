@@ -129,10 +129,10 @@ final class Stats
         $table = $kind === 'alliance' ? 'alliance_current c JOIN alliance e ON e.id = c.alliance_id' : 'player_current c JOIN player e ON e.id = c.player_id';
         $name = $kind === 'alliance' ? "e.tag AS name" : 'e.name';
         $q = "SELECT e.id, {$name}, c.d_{$cat} AS delta, c.{$cat} AS score FROM {$table}
-              WHERE c.universe_id = ? AND e.deleted_at IS NULL AND c.d_{$cat} IS NOT NULL ORDER BY c.d_{$cat} %s LIMIT ?";
+              WHERE c.universe_id = ? AND e.deleted_at IS NULL AND c.d_{$cat} %s 0 ORDER BY c.d_{$cat} %s LIMIT ?";
         return [
-            'top' => Db::all(sprintf($q, 'DESC'), [$uid, $n]),
-            'flop' => Db::all(sprintf($q, 'ASC'), [$uid, $n]),
+            'top' => Db::all(sprintf($q, '>', 'DESC'), [$uid, $n]),
+            'flop' => Db::all(sprintf($q, '<', 'ASC'), [$uid, $n]),
         ];
     }
 

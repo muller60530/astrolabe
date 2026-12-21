@@ -17,13 +17,17 @@ use Radar\Ogame\XmlParser;
  */
 final class Collector
 {
-    /** Intervalle minimal entre deux vérifications de chaque fichier, en secondes. */
+    /**
+     * Intervalle minimal entre deux téléchargements de chaque fichier, en secondes.
+     * Les classements sont publiés toutes les heures, les listes de joueurs et d'alliances une fois par jour,
+     * la carte de l'univers une fois par semaine : on reste sobre envers les serveurs du jeu.
+     */
     public const INTERVALS = [
         'serverData.xml' => 86400,
-        'alliances.xml' => 3600,
-        'players.xml' => 3600,
-        'universe.xml' => 3 * 3600,
-        'highscore.xml' => 900,
+        'alliances.xml' => 3 * 3600,
+        'players.xml' => 3 * 3600,
+        'universe.xml' => 6 * 3600,
+        'highscore.xml' => 3600,
     ];
 
     private array $events = [];

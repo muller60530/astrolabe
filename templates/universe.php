@@ -42,7 +42,7 @@
               <td class="num <?= $r['delta'] >= 0 ? 'good' : 'bad' ?>"><?= nfs($r['delta']) ?></td>
               <td class="num muted"><?= nf($r['score']) ?></td></tr>
           <?php endforeach; ?>
-          <?php if (!$tf[$k]): ?><tr><td colspan="3" class="muted">Disponible après 24 h de collecte.</td></tr><?php endif; ?>
+          <?php if (!$tf[$k]): ?><tr><td colspan="3" class="muted"><?= $k === 'flop' ? 'Aucune baisse sur 24 h.' : 'Disponible après 24 h de collecte.' ?></td></tr><?php endif; ?>
           </tbody></table>
         </div>
         <?php endforeach; ?>

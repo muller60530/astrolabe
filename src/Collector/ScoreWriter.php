@@ -88,6 +88,19 @@ final class ScoreWriter
         ) as $r) {
             $ref[(int) $r[$fk]] = $r;
         }
+        // Score inchangé (joueur inactif) : aucune ligne horaire dans la fenêtre, on prend le relevé journalier de la veille.
+        $missing = array_values(array_diff(array_keys($state), array_keys($ref)));
+        if ($missing) {
+            foreach (array_chunk($missing, 1000) as $chunk) {
+                foreach (Db::all(
+                    "SELECT * FROM {$daily} WHERE day = CAST(CAST(:t AS timestamptz) - interval '24 hours' AS date)
+                     AND {$fk} = ANY (CAST(:ids AS bigint[]))",
+                    ['t' => $tsIso, 'ids' => '{' . implode(',', $chunk) . '}']
+                ) as $r) {
+                    $ref[(int) $r[$fk]] = $r;
+                }
+            }
+        }
 
         // Paliers déjà signalés dans les 14 derniers jours : pas de nouvel événement si le joueur oscille autour d'un seuil.
         $recentMilestones = [];

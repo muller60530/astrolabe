@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Radar Galactique Companion</title>
+<link rel="stylesheet" href="panel.css">
+</head>
+<body>
+<header>
+  <div class="brand">
+    <svg width="20" height="20" viewBox="0 0 28 28" fill="none" stroke="#F5B544" stroke-width="1.8" aria-hidden="true"><circle cx="14" cy="14" r="11"/><circle cx="14" cy="14" r="5"/><path d="M14 3v22M3 14h22M6.5 6.5l15 15"/></svg>
+    <span>Radar Galactique</span>
+  </div>
+  <span id="uni" class="muted"></span>
+</header>
+<div id="planet" class="muted small"></div>
+<nav role="tablist" aria-label="Sections">
+  <button role="tab" data-tab="report" aria-selected="true">Rapport</button>
+  <button role="tab" data-tab="flight">Vol</button>
+  <button role="tab" data-tab="targets">Cibles</button>
+  <button role="tab" data-tab="journal">Journal</button>
+  <button role="tab" data-tab="settings">Réglages</button>
+</nav>
+
+<main>
+  <section data-panel="report">
+    <div id="report-box"></div>
+    <details>
+      <summary>Coller un rapport d'espionnage</summary>
+      <label class="sr" for="paste">Texte du rapport</label>
+      <textarea id="paste" placeholder="Colle ici le texte du rapport copié depuis le jeu"></textarea>
+      <button id="paste-go" type="button">Analyser</button>
+    </details>
+    <h3>Derniers rapports lus</h3>
+    <ul id="report-list" class="list"></ul>
+  </section>
+
+  <section data-panel="flight" hidden>
+    <div class="fields">
+      <label>Départ<input id="f-from" placeholder="G:SSS:P"></label>
+      <label>Arrivée<input id="f-to" placeholder="G:SSS:P"></label>
+      <label>Vaisseau le plus lent<select id="f-ship"></select></label>
+      <label>Combustion<input id="f-comb" type="number" min="0" max="40" value="10"></label>
+      <label>Impulsion<input id="f-imp" type="number" min="0" max="40" value="7"></label>
+      <label>Hyperespace<input id="f-hyp" type="number" min="0" max="40" value="5"></label>
+    </div>
+    <button id="f-go" type="button" class="primary">Calculer</button>
+    <div id="f-out"></div>
+  </section>
+
+  <section data-panel="targets" hidden>
+    <div class="row between"><strong id="space-name">Cibles de l'espace</strong><button id="t-refresh" type="button" class="small">Actualiser</button></div>
+    <div id="targets"></div>
+  </section>
+
+  <section data-panel="journal" hidden>
+    <h3>Expéditions, 7 derniers jours</h3>
+    <div id="j-kpi" class="kpis"></div>
+    <ul id="j-list" class="list"></ul>
+    <p class="muted small">Le journal se remplit quand tu ouvres tes messages d'expédition dans le jeu. Il est synchronisé avec ton compte si un jeton est configuré.</p>
+  </section>
+
+  <section data-panel="settings" hidden>
+    <label>Adresse du site<input id="s-server" type="url" value="https://radargalactique.com"></label>
+    <label>Jeton d'extension<input id="s-token" type="password" autocomplete="off" placeholder="rg_…"></label>
+    <p class="muted small">Crée un jeton dans « Mon compte › Extension Companion » sur le site.</p>
+    <button id="s-save" type="button" class="primary">Enregistrer et tester</button>
+    <div id="s-status" class="small"></div>
+    <label>Espace alliance pour les cibles<select id="s-space"><option value="">Aucun</option></select></label>
+  </section>
+</main>
+<footer class="muted small">Lecture seule : aucune action n'est envoyée au jeu.</footer>
+<script src="../lib/calc.js"></script>
+<script src="../content/parse.js"></script>
+<script src="panel.js"></script>
+</body>
+</html>

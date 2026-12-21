@@ -6,7 +6,7 @@
   const fmt = (v) => {
     const a = Math.abs(v);
     if (a >= 1e9) return (v / 1e9).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' Md';
-    if (a >= 1e6) return (v / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' M';
+    if (a >= 1e6) return (v / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 3 }) + ' M';
     if (a >= 1e4) return Math.round(v / 1e3).toLocaleString('fr-FR') + ' k';
     return Math.round(v).toLocaleString('fr-FR');
   };
@@ -37,7 +37,8 @@
     const Y = (v) => T + (1 - (v - y0) / (y1 - y0 || 1)) * (H - T - B);
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': 'Évolution de ' + fmt(vs[0]) + ' à ' + fmt(vs[vs.length - 1]) });
     const g = el('g', { class: 'grid' }, svg);
-    ticks.forEach((v) => { el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v) }, g); const t = el('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end' }, svg); t.textContent = fmt(v); });
+    const tickFmt = (v) => (Math.abs(y1) >= 1e6 ? fmt(v) : Math.round(v).toLocaleString('fr-FR'));
+    ticks.forEach((v) => { el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v) }, g); const t = el('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end' }, svg); t.textContent = tickFmt(v); });
     [0, 1 / 3, 2 / 3, 1].forEach((f, i) => {
       const k = Math.round(f * (pts.length - 1));
       const t = el('text', { x: X(xs[k]), y: H - 10, 'text-anchor': i === 0 ? 'start' : i === 3 ? 'end' : 'middle' }, svg);

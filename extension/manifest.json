@@ -1,0 +1,29 @@
+{
+  "manifest_version": 3,
+  "name": "Radar Galactique Companion",
+  "short_name": "Radar Companion",
+  "version": "1.0.0",
+  "description": "Simulateur prérempli, temps de vol, cibles d'alliance et journal d'expéditions à côté d'OGame. Lecture seule : aucune action n'est envoyée au jeu.",
+  "default_locale": "fr",
+  "icons": { "128": "icons/icon.png" },
+  "permissions": ["storage", "sidePanel", "alarms"],
+  "host_permissions": [
+    "https://*.ogame.gameforge.com/*",
+    "https://radargalactique.com/*"
+  ],
+  "optional_host_permissions": ["http://localhost/*", "http://127.0.0.1/*"],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Ouvrir Radar Galactique" },
+  "side_panel": { "default_path": "sidepanel/panel.html" },
+  "content_scripts": [
+    {
+      "matches": ["https://*.ogame.gameforge.com/game/index.php*"],
+      "js": ["lib/calc.js", "content/parse.js", "content/content.js"],
+      "css": ["content/content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "content_security_policy": {
+    "extension_pages": "script-src 'self'; object-src 'none'"
+  }
+}

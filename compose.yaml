@@ -1,0 +1,93 @@
+# Radar Galactique — pile Docker isolée.
+# Tout reste sur un réseau privé ; seul Nginx écoute, et uniquement sur 127.0.0.1:${HTTP_PORT}.
+# Le proxy de l'hôte (Nginx ou Caddy, celui qui sert déjà Vigie) termine le TLS et relaie vers ce port.
+name: radargalactique
+
+x-app: &app
+  build:
+    context: .
+    dockerfile: docker/php/Dockerfile
+  image: radargalactique/app:latest
+  env_file: .env
+  environment:
+    DB_HOST: db
+    REDIS_HOST: redis
+    SESSION_DIR: /app/var/sessions
+    TRUST_PROXY: "1"
+  depends_on:
+    db: { condition: service_healthy }
+    redis: { condition: service_started }
+  restart: unless-stopped
+  networks: [internal]
+  security_opt: ["no-new-privileges:true"]
+
+services:
+  web:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./public:/app/public:ro
+    ports:
+      - "127.0.0.1:${HTTP_PORT:-8088}:80"
+    depends_on: [php]
+    restart: unless-stopped
+    networks: [internal]
+    deploy: { resources: { limits: { cpus: "0.50", memory: 128M } } }
+
+  php:
+    <<: *app
+    volumes:
+      - sessions:/app/var/sessions
+    deploy: { resources: { limits: { cpus: "1.00", memory: 768M } } }
+
+  worker:
+    <<: *app
+    command: ["sh", "-c", "php bin/radar migrate && exec php bin/radar worker"]
+    deploy: { resources: { limits: { cpus: "0.75", memory: 768M } } }
+
+  db:
+    image: timescale/timescaledb:2.17.2-pg16
+    environment:
+      POSTGRES_DB: ${DB_NAME:-radar}
+      POSTGRES_USER: ${DB_USER:-radar}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?DB_PASSWORD manquant dans .env}
+      TIMESCALEDB_TELEMETRY: "off"
+    command:
+      - postgres
+      - -c
+      - shared_preload_libraries=timescaledb
+      - -c
+      - shared_buffers=512MB
+      - -c
+      - effective_cache_size=1536MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - max_connections=40
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${DB_USER:-radar} -d ${DB_NAME:-radar}"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks: [internal]
+    shm_size: 256mb
+    deploy: { resources: { limits: { cpus: "1.00", memory: 2G } } }
+
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--save", "", "--appendonly", "no", "--maxmemory", "64mb", "--maxmemory-policy", "allkeys-lru"]
+    restart: unless-stopped
+    networks: [internal]
+    deploy: { resources: { limits: { cpus: "0.25", memory: 96M } } }
+
+volumes:
+  pgdata:
+  sessions:
+
+networks:
+  internal:

@@ -1,0 +1,7 @@
+# Si l'hôte utilise Caddy plutôt que Nginx : ajouter ce bloc au Caddyfile (certificat automatique).
+radargalactique.com, www.radargalactique.com {
+    encode zstd gzip
+    reverse_proxy 127.0.0.1:8088 {
+        header_up X-Forwarded-For {remote_host}
+    }
+}
