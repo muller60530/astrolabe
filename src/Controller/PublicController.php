@@ -99,18 +99,45 @@ final class PublicController extends Base
         return $this->universeView($req, $u, false);
     }
 
+    /**
+     * Vue par défaut d'un univers : chiffres, classement top et baisses (onglets), Top 10, puis les mouvements.
+     */
     private function universeView(Request $req, array $u, bool $isHome): Response
     {
+        $uid = (int) $u['id'];
+        $kind = $req->get('qui') === 'alliances' ? 'alliance' : 'player';
         $cat = (string) $req->get('cat', 'total');
-        return $this->page('universe', [
-            'u' => $u,
+        $cat = isset(Stats::CATEGORIES[$cat]) ? $cat : 'total';
+        $period = (string) $req->get('periode', '24h');
+        $period = isset(Stats::PERIODS[$period]) ? $period : '24h';
+        $n = (int) $req->get('n', 10) === 25 ? 25 : 10;
+        $mv = ['u' => $u, 'kind' => $kind, 'cat' => $cat, 'period' => $period, 'n' => $n, 'movers' => Stats::movers($uid, $kind, $cat, $period, $n)];
+        $mv['race'] = self::raceChart($uid, $kind, $cat, $period);
+        if ($req->get('partial') === 'classement') {
+            return Response::html(View::partial('partials/movers', $mv));
+        }
+        $hours = ['7j' => 168, '30j' => 720][(string) $req->get('actus', '')] ?? 24;
+        $lists = [];
+        foreach ([self::NEWS_PLAYERS, self::NEWS_ALLIANCES] as $groups) {
+            foreach ($groups as $key => [, $types]) {
+                $lists[$key] = Stats::events(['universe_id' => $uid, 'types' => $types, 'hours' => $hours], 12);
+            }
+        }
+        foreach (array_keys(self::NEWS_GALAXY) as $t) {
+            $lists[$t] = Stats::events(['universe_id' => $uid, 'types' => [$t], 'hours' => 168], 12);
+        }
+        $mv['activity'] = Stats::eventsPerDay($uid, 30, [
+            'Joueurs' => array_merge(...array_column(self::NEWS_PLAYERS, 1)),
+            'Alliances' => array_merge(...array_column(self::NEWS_ALLIANCES, 1)),
+            'Galaxie' => array_keys(self::NEWS_GALAXY),
+        ]);
+        return $this->page('universe', $mv + [
             'isHome' => $isHome,
-            'stats' => Stats::universeStats((int) $u['id']),
-            'tf' => Stats::topFlop((int) $u['id'], $cat, 10),
-            'top' => Stats::ranking((int) $u['id'], 'player', 'total', 1, 10)['rows'],
-            'topAlliances' => Stats::ranking((int) $u['id'], 'alliance', 'total', 1, 5)['rows'],
-            'cat' => isset(Stats::CATEGORIES[$cat]) ? $cat : 'total',
-            'events' => Stats::events(['universe_id' => (int) $u['id']], 25),
+            'stats' => Stats::universeStats($uid),
+            'top' => Stats::ranking($uid, 'player', 'total', 1, 10)['rows'],
+            'topAlliances' => Stats::ranking($uid, 'alliance', 'total', 1, 5)['rows'],
+            'lists' => $lists, 'hours' => $hours,
+            'counts' => Stats::eventCounts($uid, $hours), 'galaxyCounts' => Stats::eventCounts($uid, 168),
             'title' => $isHome ? '' : $u['name'],
         ]);
     }
@@ -227,41 +254,33 @@ final class PublicController extends Base
      * Actualités : classement des progressions et baisses (joueurs ou alliances, par période et catégorie),
      * puis les mouvements par typologie. ?type=… affiche la liste complète d'un type.
      */
+    public const PALETTE = ['#F5B544', '#5CC8FF', '#A78BFA', '#34D399', '#F472B6', '#FB923C'];
+
+    /** Courbes des 5 premiers de la catégorie sur la période (« course en tête »). */
+    private static function raceChart(int $uid, string $kind, string $cat, string $period): array
+    {
+        $leaders = Stats::ranking($uid, $kind, $cat, 1, 5)['rows'];
+        $series = Stats::multiSeries($kind, array_column($leaders, 'id'), $cat, $period);
+        $out = [];
+        foreach ($leaders as $i => $r) {
+            $name = $kind === 'alliance' ? '[' . $r['tag'] . ']' : $r['name'];
+            $out[] = ['name' => $name, 'color' => self::PALETTE[$i % 6], 'points' => $series[(int) $r['id']] ?? []];
+        }
+        return ['range' => $period, 'series' => $out];
+    }
+
+    /** /actualites?type=… : liste complète d'un type d'événement. Sans type : la vue de l'univers, qui contient les actualités. */
     public function events(Request $req): Response
     {
         $u = $this->universeOr404($req) ?? throw new NotFound();
-        $uid = (int) $u['id'];
-        $kind = $req->get('qui') === 'alliances' ? 'alliance' : 'player';
-        $cat = (string) $req->get('cat', 'total');
-        $cat = isset(Stats::CATEGORIES[$cat]) ? $cat : 'total';
-        $period = (string) $req->get('periode', '24h');
-        $period = isset(Stats::PERIODS[$period]) ? $period : '24h';
-        $n = (int) $req->get('n', 10) === 25 ? 25 : 10;
-        $movers = Stats::movers($uid, $kind, $cat, $period, $n);
-        $mv = ['u' => $u, 'kind' => $kind, 'cat' => $cat, 'period' => $period, 'n' => $n, 'movers' => $movers];
-        if ($req->get('partial') === 'classement') {
-            return Response::html(View::partial('partials/movers', $mv));
-        }
         $type = preg_replace('/[^a-z_]/', '', (string) $req->get('type', ''));
-        if ($type !== '') {
-            $events = Stats::events(['universe_id' => $uid, 'types' => [$type]], 300);
-            return $this->page('events_list', ['u' => $u, 'events' => $events, 'type' => $type, 'title' => 'Actualités']);
+        if ($type === '') {
+            $q = $req->query;
+            unset($q['type']);
+            return Response::redirect('/u/' . (int) $u['id'] . ($q ? '?' . http_build_query($q) : '') . '#mouvements', 301);
         }
-        $hours = $req->get('actus') === '7j' ? 168 : 24;
-        $lists = [];
-        foreach ([self::NEWS_PLAYERS, self::NEWS_ALLIANCES] as $groups) {
-            foreach ($groups as $key => [, $types]) {
-                $lists[$key] = Stats::events(['universe_id' => $uid, 'types' => $types, 'hours' => $hours], 12);
-            }
-        }
-        foreach (array_keys(self::NEWS_GALAXY) as $t) {
-            $lists[$t] = Stats::events(['universe_id' => $uid, 'types' => [$t], 'hours' => 168], 12);
-        }
-        return $this->page('events', $mv + [
-            'lists' => $lists, 'hours' => $hours,
-            'counts' => Stats::eventCounts($uid, $hours), 'galaxyCounts' => Stats::eventCounts($uid, 168),
-            'title' => 'Actualités',
-        ]);
+        $events = Stats::events(['universe_id' => (int) $u['id'], 'types' => [$type]], 300);
+        return $this->page('events_list', ['u' => $u, 'events' => $events, 'type' => $type, 'title' => 'Actualités']);
     }
 
     public function servers(Request $req): Response

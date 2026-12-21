@@ -506,7 +506,6 @@ EXACT = {
 'Nouvelles': ('New', 'Neu', 'Nuevas'),
 'Renommées': ('Renamed', 'Umbenannt', 'Renombradas'),
 'Dissoutes': ('Disbanded', 'Aufgelöst', 'Disueltas'),
-'Galaxie': ('Galaxy', 'Galaxie', 'Galaxia'),
 '7 derniers jours': ('Last 7 days', 'Letzte 7 Tage', 'Últimos 7 días'),
 'Nouvelles planètes': ('New planets', 'Neue Planeten', 'Nuevos planetas'),
 'Nouvelles lunes': ('New moons', 'Neue Monde', 'Nuevas lunas'),
@@ -515,6 +514,14 @@ EXACT = {
 'Lunes détruites': ('Moons destroyed', 'Zerstörte Monde', 'Lunas destruidas'),
 'La carte des planètes est publiée par le jeu une fois par semaine.': ('The planet map is published by the game once a week.', 'Die Planetenkarte wird vom Spiel einmal pro Woche veröffentlicht.', 'El mapa de planetas lo publica el juego una vez por semana.'),
 '‹ Retour aux actualités': ('‹ Back to news', '‹ Zurück zu den Neuigkeiten', '‹ Volver a las novedades'),
+
+'Course en tête': ('Leaders race', 'Kopf-an-Kopf-Rennen', 'Carrera en cabeza'),
+'Progression': ('Progress', 'Fortschritt', 'Progreso'),
+'Affichage': ('Display', 'Anzeige', 'Vista'),
+'Activité de l\'univers': ('Universe activity', 'Aktivität des Universums', 'Actividad del universo'),
+'Événements par jour': ('Events per day', 'Ereignisse pro Tag', 'Eventos por día'),
+'Évolution des points des 5 premiers': ('Points of the top 5 over time', 'Punkteverlauf der Top 5', 'Evolución de los puntos del top 5'),
+'Aucun événement sur cette période.': ('No event over this period.', 'Keine Ereignisse in diesem Zeitraum.', 'Ningún evento en este periodo.'),
 
 # --- Administration
 'Administration': ('Administration', 'Verwaltung', 'Administración'),
@@ -881,6 +888,8 @@ PATTERNS = [
  (r'^débris (\d+) %$', ('debris $1 %', 'Trümmer $1 %', 'escombros $1 %')),
  (r'^(.+) : liste complète$', ('{{$1}}: full list', '{{$1}}: vollständige Liste', '{{$1}}: lista completa')),
  (r'^Comparé au relevé du (.+)\.$', ('Compared with the snapshot of $1.', 'Verglichen mit der Erfassung vom $1.', 'Comparado con el registro del $1.')),
+ (r'^· les 5 premiers en (.+), (.+)$', ('· top 5 in {{$1}}, {{$2}}', '· Top 5 in {{$1}}, {{$2}}', '· top 5 en {{$1}}, {{$2}}')),
+ (r'^· événements par jour, 30 jours$', ('· events per day, 30 days', '· Ereignisse pro Tag, 30 Tage', '· eventos por día, 30 días')),
  (r'^OK \((\d+)\)$', ('OK ($1)',) * 3),
 ]
 

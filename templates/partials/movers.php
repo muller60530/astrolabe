@@ -1,7 +1,7 @@
 <?php
 use Radar\Repo\Stats;
 $b = '/u/' . (int) $u['id'];
-$q = fn (array $over) => $b . '/actualites?' . http_build_query(array_merge(['qui' => $kind === 'alliance' ? 'alliances' : 'joueurs', 'periode' => $period, 'cat' => $cat, 'n' => $n], $over)) . '#classement';
+$q = fn (array $over) => $b . '?' . http_build_query(array_merge(['qui' => $kind === 'alliance' ? 'alliances' : 'joueurs', 'periode' => $period, 'cat' => $cat, 'n' => $n], $over)) . '#classement';
 $link = $kind === 'alliance' ? 'alliance' : 'joueur';
 $table = function (array $rows, bool $up) use ($b, $link, $kind) { ?>
   <?php if (!$rows): ?>
@@ -40,6 +40,10 @@ $table = function (array $rows, bool $up) use ($b, $link, $kind) { ?>
 <nav class="cat-tabs" aria-label="Catégorie de classement">
   <?php foreach (Stats::CATEGORIES as $k => $l): ?><a href="<?= e($q(['cat' => $k])) ?>" class="cat-<?= e($k) ?><?= $cat === $k ? ' on' : '' ?>"<?= $cat === $k ? ' aria-current="true"' : '' ?> data-mv><?= e($l) ?></a><?php endforeach; ?>
 </nav>
+<div class="race">
+  <div class="race-head"><h3>Course en tête <span class="muted small">· les 5 premiers en <?= e(Stats::CATEGORIES[$cat]) ?>, <?= e(Stats::PERIODS[$period]) ?></span></h3></div>
+  <div class="race-chart" data-lines="<?= e(json_encode($race + ['title' => 'Évolution des points des 5 premiers', 'toggle' => true], JSON_UNESCAPED_UNICODE)) ?>"><p class="muted small">Chargement du graphique…</p></div>
+</div>
 <div class="mv-cols">
   <section class="mv-col up" aria-labelledby="mv-up"><h3 id="mv-up"><span class="arrow" aria-hidden="true">▲</span> Meilleures progressions</h3><?php $table($movers['top'], true); ?></section>
   <section class="mv-col down" aria-labelledby="mv-down"><h3 id="mv-down"><span class="arrow" aria-hidden="true">▼</span> Plus fortes baisses</h3><?php $table($movers['flop'], false); ?></section>

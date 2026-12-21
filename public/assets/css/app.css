@@ -378,3 +378,27 @@ details summary { cursor: pointer; color: var(--ink2); }
 .gx-tile.t-planet_new { --c: var(--green); } .gx-tile.t-moon_new { --c: var(--cyan); } .gx-tile.t-planet_relocated { --c: var(--amber); }
 .gx-tile.t-planet_destroyed { --c: var(--orange); } .gx-tile.t-moon_destroyed { --c: var(--bad); }
 @media (max-width: 720px) { .mv-cols, .news-grid { grid-template-columns: 1fr; } .gx-tiles { grid-template-columns: repeat(3, 1fr); } }
+
+/* Graphiques multi-courbes et barres */
+.race { margin: 4px 0 18px; padding: 12px 14px 8px; border-radius: 14px; background: var(--bg2); border: 1px solid var(--line); }
+.race-head h3 { font-size: 16px; margin: 0 0 6px; }
+.chart-wrap { position: relative; }
+.mchart, .bchart { width: 100%; height: auto; display: block; }
+.mchart .cross { stroke: var(--muted); stroke-dasharray: 3 3; }
+.chart .grid text { fill: var(--muted); font-size: 11px; }
+.chart .grid line { stroke: var(--line); }
+.chart-pop { position: absolute; top: 8px; min-width: 170px; padding: 8px 10px; border-radius: 10px; background: rgba(11,16,32,.95); border: 1px solid var(--line2); font-size: 12px; pointer-events: none; box-shadow: 0 8px 24px rgba(0,0,0,.4); }
+.chart-pop strong { display: block; margin-bottom: 4px; }
+.chart-pop div { display: flex; gap: 6px; align-items: center; }
+.chart-pop .n { flex: 1; } .chart-pop .v { font-variant-numeric: tabular-nums; color: var(--ink2); }
+.sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; flex: none; }
+.chart-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 6px 10px; padding: 0; margin: 8px 0 0; }
+.chart-legend button { display: inline-flex; align-items: center; gap: 6px; background: none; border: 1px solid var(--line2); border-radius: 999px; padding: 3px 10px; color: var(--ink2); font-size: 12px; cursor: pointer; }
+.chart-legend button[aria-pressed="false"] { opacity: .4; text-decoration: line-through; }
+.chart-legend li:only-child button, [data-bars] .chart-legend button { cursor: default; }
+.bchart .bar:hover rect { filter: brightness(1.25); }
+.activity { margin-bottom: 18px; }
+.activity h3 { margin: 0; font-size: 16px; }
+.chart-empty { padding: 16px 0; }
+.chart-mode { margin: 0 0 6px; }
+.chart-mode a { padding: 4px 12px; font-size: 12px; }

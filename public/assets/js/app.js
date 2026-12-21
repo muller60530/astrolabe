@@ -214,7 +214,7 @@ document.querySelectorAll('[role="tablist"]').forEach(function (list) {
     box.classList.add('loading');
     fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'partial=classement', { headers: { 'X-Requested-With': 'fetch' } })
       .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-      .then(function (html) { box.innerHTML = html; history.replaceState(null, '', url + '#classement'); })
+      .then(function (html) { box.innerHTML = html; if (window.RGCharts) window.RGCharts.init(box); history.replaceState(null, '', url + '#classement'); })
       .catch(function () { location.href = a.href; })
       .finally(function () { box.classList.remove('loading'); });
   });

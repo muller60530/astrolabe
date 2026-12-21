@@ -27,31 +27,9 @@
 
 <div class="cols" style="margin-top:24px">
   <div class="main">
-    <section class="card">
-      <div class="card-head">
-        <?php $since = !empty($stats['first_import']) ? time() - strtotime($stats['first_import'] . ' UTC') : 86400; ?>
-        <h2><?= $since < 86400 ? 'Progressions depuis le premier relevé' : 'Progressions sur 24 h' ?><?php if ($since < 86400): ?> <span class="muted small">(<?= e(ago($stats['first_import'])) ?>)</span><?php endif; ?></h2>
-        <nav class="tabs" aria-label="Catégorie">
-          <?php foreach (['total', 'economy', 'research', 'military', 'military_destroyed', 'honor'] as $c): ?>
-            <a href="<?= $b ?>?cat=<?= $c ?>" class="<?= $cat === $c ? 'on' : '' ?>"><?= e(Stats::CATEGORIES[$c]) ?></a>
-          <?php endforeach; ?>
-        </nav>
-      </div>
-      <div class="side-by-side">
-        <?php foreach (['top' => 'Meilleures', 'flop' => 'Plus fortes baisses'] as $k => $label): ?>
-        <div>
-          <h3><?= $label ?></h3>
-          <table class="t"><thead><tr><th scope="col">Joueur</th><th scope="col" class="num">Écart</th><th scope="col" class="num">Points</th></tr></thead><tbody>
-          <?php foreach ($tf[$k] as $r): ?>
-            <tr><td><a href="<?= $b ?>/joueur/<?= (int) $r['id'] ?>" translate="no"><?= e($r['name']) ?></a></td>
-              <td class="num <?= $r['delta'] >= 0 ? 'good' : 'bad' ?>"><?= nfs($r['delta']) ?></td>
-              <td class="num muted"><?= nf($r['score']) ?></td></tr>
-          <?php endforeach; ?>
-          <?php if (!$tf[$k]): ?><tr><td colspan="3" class="muted"><?= $k === 'flop' ? 'Aucune baisse sur 24 h.' : 'Disponible après le deuxième relevé des classements (moins d\'une heure).' ?></td></tr><?php endif; ?>
-          </tbody></table>
-        </div>
-        <?php endforeach; ?>
-      </div>
+    <section class="card news-rank" id="classement" aria-labelledby="h-classement">
+      <div class="card-head"><h2 id="h-classement">Classement : top et baisses</h2><a class="small" href="<?= $b ?>/classement">Classement complet</a></div>
+      <div id="movers"><?= \Radar\Core\View::partial('partials/movers', compact('u', 'kind', 'cat', 'period', 'n', 'movers', 'race')) ?></div>
     </section>
   </div>
   <aside class="side">
@@ -72,9 +50,8 @@
       <?php endforeach; ?>
       </tbody></table>
     </section>
-    <section class="card">
-      <div class="card-head"><h2>Actualités</h2><a class="small" href="<?= $b ?>/actualites">Tout voir</a></div>
-      <?= \Radar\Core\View::partial('partials/events', ['events' => $events, 'uid' => (int) $u['id'], 'showWho' => true]) ?>
-    </section>
   </aside>
 </div>
+
+<?= \Radar\Core\View::partial('partials/news', compact('u', 'kind', 'cat', 'period', 'n', 'lists', 'hours', 'counts', 'galaxyCounts', 'activity')) ?>
+<script src="<?= asset('js/charts.js') ?>" defer></script>

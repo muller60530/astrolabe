@@ -459,6 +459,13 @@
 "Lunes détruites": "Zerstörte Monde",
 "La carte des planètes est publiée par le jeu une fois par semaine.": "Die Planetenkarte wird vom Spiel einmal pro Woche veröffentlicht.",
 "‹ Retour aux actualités": "‹ Zurück zu den Neuigkeiten",
+"Course en tête": "Kopf-an-Kopf-Rennen",
+"Progression": "Fortschritt",
+"Affichage": "Anzeige",
+"Activité de l'univers": "Aktivität des Universums",
+"Événements par jour": "Ereignisse pro Tag",
+"Évolution des points des 5 premiers": "Punkteverlauf der Top 5",
+"Aucun événement sur cette période.": "Keine Ereignisse in diesem Zeitraum.",
 "Administration": "Verwaltung",
 "Univers suivis, collecte et chiffres du site.": "Erfasste Universen, Erfassung und Kennzahlen.",
 "Chiffres": "Kennzahlen",
@@ -1066,6 +1073,14 @@
 [
 "^Comparé au relevé du (.+)\\.$",
 "Verglichen mit der Erfassung vom $1."
+],
+[
+"^· les 5 premiers en (.+), (.+)$",
+"· Top 5 in {{$1}}, {{$2}}"
+],
+[
+"^· événements par jour, 30 jours$",
+"· Ereignisse pro Tag, 30 Tage"
 ],
 [
 "^OK \\((\\d+)\\)$",

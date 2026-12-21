@@ -228,6 +228,65 @@ final class Stats
         });
     }
 
+    /**
+     * Séries de points de plusieurs joueurs ou alliances sur une période, pour les graphiques multi-courbes.
+     * @param int[] $ids
+     * @return array<int, array<int, array{0:string,1:int}>> id => [[date, valeur], …]
+     */
+    public static function multiSeries(string $kind, array $ids, string $cat, string $period): array
+    {
+        $ids = array_values(array_filter(array_map('intval', $ids)));
+        if (!$ids) {
+            return [];
+        }
+        $cat = isset(self::CATEGORIES[$cat]) ? $cat : 'total';
+        $fk = $kind === 'alliance' ? 'alliance_id' : 'player_id';
+        $in = '{' . implode(',', $ids) . '}';
+        if ($period === '24h') {
+            $hist = $kind === 'alliance' ? 'alliance_score_hourly' : 'score_hourly';
+            // Le dernier relevé avant la période sert de point de départ (les lignes ne sont écrites qu'en cas de changement).
+            $rows = Db::all("SELECT {$fk} AS id, ts::text AS t, {$cat} AS v FROM {$hist}
+                             WHERE {$fk} = ANY (CAST(? AS bigint[])) AND ts >= now() - interval '25 hours' AND {$cat} IS NOT NULL
+                             ORDER BY {$fk}, ts", [$in]);
+        } else {
+            $hist = $kind === 'alliance' ? 'alliance_score_daily' : 'score_daily';
+            $from = match ($period) { '7j' => 'current_date - 7', '30j' => 'current_date - 30', default => "DATE '2000-01-01'" };
+            $rows = Db::all("SELECT {$fk} AS id, day::text AS t, {$cat} AS v FROM {$hist}
+                             WHERE {$fk} = ANY (CAST(? AS bigint[])) AND day >= {$from} AND {$cat} IS NOT NULL
+                             ORDER BY {$fk}, day", [$in]);
+        }
+        $out = [];
+        foreach ($rows as $r) {
+            $out[(int) $r['id']][] = [$r['t'], (int) $r['v']];
+        }
+        return $out;
+    }
+
+    /**
+     * Événements par jour (heure de Paris) sur $days jours, regroupés par famille.
+     * @param array<string, string[]> $groups famille => types
+     * @return array{labels: string[], series: array<string, int[]>}
+     */
+    public static function eventsPerDay(int $uid, int $days, array $groups): array
+    {
+        $rows = Db::all("SELECT (created_at AT TIME ZONE 'Europe/Paris')::date::text AS d, type, count(*) AS n FROM event
+                         WHERE universe_id = ? AND created_at > now() - make_interval(days => ?) GROUP BY 1, 2", [$uid, $days]);
+        $labels = [];
+        for ($i = $days - 1; $i >= 0; $i--) {
+            $labels[] = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->modify("-{$i} days")->format('Y-m-d');
+        }
+        $idx = array_flip($labels);
+        $series = array_map(fn () => array_fill(0, count($labels), 0), $groups);
+        foreach ($rows as $r) {
+            foreach ($groups as $g => $types) {
+                if (in_array($r['type'], $types, true) && isset($idx[$r['d']])) {
+                    $series[$g][$idx[$r['d']]] += (int) $r['n'];
+                }
+            }
+        }
+        return ['labels' => $labels, 'series' => $series];
+    }
+
     /** Nombre d'événements par type depuis $hours heures. */
     public static function eventCounts(int $uid, int $hours): array
     {

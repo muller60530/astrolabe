@@ -4,7 +4,7 @@ use Radar\Controller\PublicController as PC;
 use Radar\Core\View;
 $b = '/u/' . (int) $u['id'];
 $sum = fn (array $types, array $c) => array_sum(array_map(fn ($t) => $c[$t] ?? 0, $types));
-$actus = fn (string $p) => $b . '/actualites?' . http_build_query(['qui' => $kind === 'alliance' ? 'alliances' : 'joueurs', 'periode' => $period, 'cat' => $cat, 'n' => $n, 'actus' => $p]) . '#mouvements';
+$actus = fn (string $p) => $b . '?' . http_build_query(['qui' => $kind === 'alliance' ? 'alliances' : 'joueurs', 'periode' => $period, 'cat' => $cat, 'n' => $n, 'actus' => $p]) . '#mouvements';
 
 /** Bloc à onglets : $groups = [clé => [titre, types]] */
 $uid = (int) $u['id'];
@@ -29,21 +29,20 @@ $tabbed = function (string $id, array $groups, array $counts) use ($lists, $b, $
   <?php $first = false; endforeach; ?>
 <?php };
 ?>
-<div class="crumbs"><a href="<?= $b ?>"><?= e($u['name']) ?></a> › Actualités</div>
-<div class="head"><div><h1>Actualités de l'univers</h1><p class="muted">Progressions, baisses et mouvements des joueurs, des alliances et de la galaxie.</p></div></div>
-
-<section class="card news-rank" id="classement" aria-labelledby="h-classement">
-  <div class="card-head"><h2 id="h-classement">Classement : top et baisses</h2></div>
-  <div id="movers"><?= View::partial('partials/movers', compact('u', 'kind', 'cat', 'period', 'n', 'movers')) ?></div>
-</section>
-
 <div class="news-head" id="mouvements">
   <h2>Mouvements</h2>
   <div class="seg-tabs" role="group" aria-label="Période des mouvements">
     <a href="<?= e($actus('24h')) ?>" class="<?= $hours === 24 ? 'on' : '' ?>">24 h</a>
     <a href="<?= e($actus('7j')) ?>" class="<?= $hours === 168 ? 'on' : '' ?>">7 jours</a>
+    <a href="<?= e($actus('30j')) ?>" class="<?= $hours === 720 ? 'on' : '' ?>">30 jours</a>
   </div>
 </div>
+
+<section class="card activity" aria-labelledby="h-activity">
+  <div class="card-head"><h3 id="h-activity">Activité de l'univers <span class="muted small">· événements par jour, 30 jours</span></h3></div>
+  <?php $pal = ['Joueurs' => '#5CC8FF', 'Alliances' => '#A78BFA', 'Galaxie' => '#F472B6']; ?>
+  <div data-bars="<?= e(json_encode(['labels' => $activity['labels'], 'series' => array_map(fn ($k, $v) => ['name' => $k, 'color' => $pal[$k], 'values' => $v], array_keys($activity['series']), $activity['series'])], JSON_UNESCAPED_UNICODE)) ?>"><p class="muted small">Chargement du graphique…</p></div>
+</section>
 
 <div class="news-grid">
   <section class="card news-card players" aria-labelledby="h-players">

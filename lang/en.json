@@ -459,6 +459,13 @@
 "Lunes détruites": "Moons destroyed",
 "La carte des planètes est publiée par le jeu une fois par semaine.": "The planet map is published by the game once a week.",
 "‹ Retour aux actualités": "‹ Back to news",
+"Course en tête": "Leaders race",
+"Progression": "Progress",
+"Affichage": "Display",
+"Activité de l'univers": "Universe activity",
+"Événements par jour": "Events per day",
+"Évolution des points des 5 premiers": "Points of the top 5 over time",
+"Aucun événement sur cette période.": "No event over this period.",
 "Administration": "Administration",
 "Univers suivis, collecte et chiffres du site.": "Tracked universes, collection and site figures.",
 "Chiffres": "Figures",
@@ -1066,6 +1073,14 @@
 [
 "^Comparé au relevé du (.+)\\.$",
 "Compared with the snapshot of $1."
+],
+[
+"^· les 5 premiers en (.+), (.+)$",
+"· top 5 in {{$1}}, {{$2}}"
+],
+[
+"^· événements par jour, 30 jours$",
+"· events per day, 30 days"
 ],
 [
 "^OK \\((\\d+)\\)$",
