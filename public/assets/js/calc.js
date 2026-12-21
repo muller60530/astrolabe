@@ -226,7 +226,8 @@
         if (to.hull[j] > 0) {
           let dmg = m.attack;
           if (dmg >= tm.shield * 0.01) {
-            if (to.shield[j] >= dmg) { to.shield[j] -= dmg; }
+            // Le bouclier encaisse par tranches de 1 % de sa valeur maximale ; le tir qu'il arrête est perdu.
+            if (to.shield[j] >= dmg) { const step = tm.shield * 0.01; to.shield[j] -= step > 0 ? Math.floor(dmg / step) * step : dmg; }
             else { dmg -= to.shield[j]; to.shield[j] = 0; to.hull[j] -= dmg; }
             if (to.hull[j] > 0 && to.hull[j] < 0.7 * tm.hull && r() < 1 - to.hull[j] / tm.hull) to.hull[j] = 0;
           }
@@ -247,10 +248,12 @@
    *   debrisFactor, debrisFactorDef, defRebuild (0.7), moonMax (20) }
    */
   function simulate(opts) {
-    const runs = Math.max(1, Math.min(200, opts.runs || 20));
+    const runs = Math.max(1, Math.min(1000, opts.runs || 20));
     const r = rng(opts.seed || Date.now());
     const res = { runs, wins: { attacker: 0, defender: 0, draw: 0 }, rounds: 0,
-      lossA: {}, lossD: {}, debris: { metal: 0, crystal: 0 }, survivorsA: {}, survivorsD: {} };
+      lossA: {}, lossD: {}, debris: { metal: 0, crystal: 0 }, survivorsA: {}, survivorsD: {},
+      minA: {}, maxA: {}, minD: {}, maxD: {}, roundHist: [0, 0, 0, 0, 0, 0, 0], costRunsA: [], costRunsD: [], debrisRuns: [] };
+    const track = (min, max, id, v) => { min[id] = min[id] == null ? v : Math.min(min[id], v); max[id] = max[id] == null ? v : Math.max(max[id], v); };
     const startA = {}, startD = {};
     for (const id in opts.attacker.units) startA[id] = Math.floor(+opts.attacker.units[id] || 0);
     for (const id in opts.defender.units) startD[id] = Math.floor(+opts.defender.units[id] || 0);
@@ -269,21 +272,32 @@
         compact(A); compact(D);
       }
       res.rounds += round;
+      res.roundHist[round]++;
+      let runCostA = 0, runCostD = 0, runDebris = 0;
       if (A.n > 0 && D.n === 0) res.wins.attacker++; else if (A.n === 0 && D.n > 0) res.wins.defender++; else res.wins.draw++;
       const sa = countBy(A), sd = countBy(D);
-      for (const id in startA) { const lost = startA[id] - (sa[id] || 0); res.lossA[id] = (res.lossA[id] || 0) + lost; res.survivorsA[id] = (res.survivorsA[id] || 0) + (sa[id] || 0); }
+      for (const id in startA) {
+        const lost = startA[id] - (sa[id] || 0);
+        res.lossA[id] = (res.lossA[id] || 0) + lost; res.survivorsA[id] = (res.survivorsA[id] || 0) + (sa[id] || 0);
+        track(res.minA, res.maxA, id, lost); runCostA += lost * (U[id][1] + U[id][2] + U[id][3]);
+      }
       for (const id in startD) {
         let lost = startD[id] - (sd[id] || 0);
         if (U[id][9] === 'def') lost = Math.round(lost * (1 - rebuild));
         res.lossD[id] = (res.lossD[id] || 0) + lost; res.survivorsD[id] = (res.survivorsD[id] || 0) + (startD[id] - lost);
+        track(res.minD, res.maxD, id, lost); runCostD += lost * (U[id][1] + U[id][2] + U[id][3]);
         const destroyed = startD[id] - (sd[id] || 0);
         const f = U[id][9] === 'def' ? dfd : df;
         res.debris.metal += destroyed * U[id][1] * f; res.debris.crystal += destroyed * U[id][2] * f;
+        runDebris += destroyed * (U[id][1] + U[id][2]) * f;
       }
       for (const id in startA) {
         const destroyed = startA[id] - (sa[id] || 0);
         res.debris.metal += destroyed * U[id][1] * df; res.debris.crystal += destroyed * U[id][2] * df;
+        runDebris += destroyed * (U[id][1] + U[id][2]) * df;
       }
+      res.costRunsA.push(runCostA); res.costRunsD.push(runCostD); res.debrisRuns.push(runDebris);
+      if (opts.onProgress && (run % 10 === 9)) opts.onProgress((run + 1) / runs);
     }
     const avg = (o) => { const x = {}; for (const k in o) x[k] = o[k] / runs; return x; };
     res.lossA = avg(res.lossA); res.lossD = avg(res.lossD); res.survivorsA = avg(res.survivorsA); res.survivorsD = avg(res.survivorsD);
@@ -293,6 +307,9 @@
     res.moonChance = Math.min(opts.moonMax || 20, Math.floor(totalDebris / 100000));
     res.recyclers = Math.ceil(totalDebris / 20000);
     res.costA = cost(res.lossA); res.costD = cost(res.lossD);
+    const range = (a) => { const x = a.slice().sort((p, q) => p - q); return { min: x[0] || 0, max: x[x.length - 1] || 0, p10: x[Math.floor(x.length * 0.1)] || 0, p90: x[Math.min(x.length - 1, Math.floor(x.length * 0.9))] || 0 }; };
+    res.costRangeA = range(res.costRunsA); res.costRangeD = range(res.costRunsD); res.debrisRange = range(res.debrisRuns);
+    delete res.costRunsA; delete res.costRunsD; delete res.debrisRuns;
     res.winPct = { attacker: Math.round(100 * res.wins.attacker / runs), defender: Math.round(100 * res.wins.defender / runs), draw: Math.round(100 * res.wins.draw / runs) };
     return res;
   }

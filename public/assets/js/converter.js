@@ -1,0 +1,210 @@
+/* Radar Galactique — page du convertisseur de rapports de combat (lecture : report.js, coûts : calc.js). */
+(function () {
+  'use strict';
+  const R = window.RadarReport, C = window.RadarCalc;
+  const root = document.querySelector('[data-converter]');
+  if (!R || !C || !root) return;
+  const T = window.T || ((x) => x);
+  const $ = (k) => root.querySelector('[data-cv="' + k + '"]');
+  const STORE = 'radar.convert.v2';
+  const h = (tag, attrs, ...kids) => {
+    const n = document.createElement(tag);
+    for (const a in (attrs || {})) { if (a === 'class') n.className = attrs[a]; else if (a.startsWith('on')) n.addEventListener(a.slice(2), attrs[a]); else n.setAttribute(a, attrs[a]); }
+    kids.flat().forEach((c) => c != null && n.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c));
+    return n;
+  };
+
+  let B = null;          // bataille en cours (modifiable)
+  let fmt = 'discord';
+  const text = $('text');
+  const pageLang = (document.documentElement.lang || 'fr').slice(0, 2);
+  const langSel = root.querySelector('[data-o="lang"]');
+  if (R.LANGS.includes(pageLang)) langSel.value = pageLang;
+
+  // ------------------------------------------------------------ Options
+  const opt = () => {
+    const o = {};
+    root.querySelectorAll('[data-o]').forEach((el) => { o[el.dataset.o] = el.type === 'checkbox' ? el.checked : el.value; });
+    const u = root.querySelector('[data-uni]');
+    const d = u && u.selectedOptions[0] ? u.selectedOptions[0].dataset : {};
+    o.debrisFactor = d.df != null ? +d.df : 0.3;
+    o.debrisFactorDef = +d.dfd || 0;
+    o.fuel = +o.fuel || 0;
+    o.notes = (o.notes || '').trim();
+    return o;
+  };
+
+  // ------------------------------------------------------------ Panneau de vérification
+  const ALL = R.SHIPS.concat(R.DEFS);
+  function unitRow(p, id) {
+    const startI = h('input', { type: 'number', min: '0', value: p.start[id] || 0, inputmode: 'numeric', 'aria-label': T('Au début') });
+    const endI = h('input', { type: 'number', min: '0', value: p.end ? (p.end[id] != null ? p.end[id] : p.start[id]) : p.start[id], inputmode: 'numeric', 'aria-label': T('À la fin') });
+    const row = h('tr', {},
+      h('th', { scope: 'row' }, T(R.unitName(id, 'fr'))),
+      h('td', {}, startI), h('td', {}, endI),
+      h('td', {}, h('button', { type: 'button', class: 'icon-x', 'aria-label': T('Retirer'), onclick: () => { delete p.start[id]; if (p.end) delete p.end[id]; drawEdit(); update(); } }, '×')));
+    startI.addEventListener('input', () => { p.start[id] = +startI.value || 0; update(); });
+    endI.addEventListener('input', () => { p.end = p.end || Object.assign({}, p.start); p.end[id] = +endI.value || 0; update(); });
+    return row;
+  }
+  function sideCard(p) {
+    const field = (label, val, set, attrs) => { const i = h('input', Object.assign({ type: 'text', value: val || '' }, attrs || {})); i.addEventListener('input', () => { set(i.value); update(); }); return h('label', { class: 'field' }, T(label), i); };
+    const tech = (k, label) => field(label, p.tech[k] != null ? p.tech[k] : '', (v) => { p.tech[k] = v === '' ? null : +v; }, { type: 'number', min: '0', max: '400', inputmode: 'numeric' });
+    const add = h('select', { 'aria-label': T('Ajouter une unité') }, h('option', { value: '' }, '+ ' + T('Ajouter une unité')),
+      ALL.filter((id) => !(id in p.start)).map((id) => h('option', { value: id }, T(R.unitName(id, 'fr')))));
+    add.addEventListener('change', () => { if (add.value) { p.start[add.value] = 0; if (p.end) p.end[add.value] = 0; drawEdit(); update(); } });
+    const ids = ALL.filter((id) => id in p.start);
+    return h('div', { class: 'cv-side ' + p.role },
+      h('div', { class: 'cv-side-head' }, h('strong', {}, T(p.role === 'attacker' ? 'Attaquant' : 'Défenseur')),
+        h('button', { type: 'button', class: 'icon-x', 'aria-label': T('Retirer ce participant'), onclick: () => { B.participants.splice(B.participants.indexOf(p), 1); drawEdit(); update(); } }, '×')),
+      h('div', { class: 'fields' },
+        field('Pseudo', p.name, (v) => { p.name = v; }, { maxlength: '40' }),
+        field('Alliance', p.tag, (v) => { p.tag = v; }, { maxlength: '8' }),
+        field('Coordonnées', p.coords, (v) => { p.coords = v; }, { maxlength: '12', placeholder: '1:234:5' })),
+      h('div', { class: 'fields cv-tech' }, tech('weapons', 'Armes (%)'), tech('shields', 'Boucliers (%)'), tech('armour', 'Coque (%)')),
+      h('div', { class: 'table-wrap' }, h('table', { class: 't cv-units' },
+        h('thead', {}, h('tr', {}, h('th', { scope: 'col' }, T('Unité')), h('th', { scope: 'col' }, T('Au début')), h('th', { scope: 'col' }, T('À la fin')), h('th', {}))),
+        h('tbody', {}, ids.map((id) => unitRow(p, id))))),
+      add);
+  }
+  function drawEdit() {
+    const box = $('sides');
+    box.innerHTML = '';
+    ['attacker', 'defender'].forEach((role) => {
+      const col = h('div', { class: 'cv-col' });
+      B.participants.filter((p) => p.role === role).forEach((p) => col.appendChild(sideCard(p)));
+      col.appendChild(h('button', { type: 'button', class: 'cv-add', onclick: () => { B.participants.push({ role, name: '', tag: '', coords: '', tech: {}, start: {}, end: {} }); drawEdit(); update(); } },
+        '+ ' + T(role === 'attacker' ? 'Ajouter un attaquant' : 'Ajouter un défenseur')));
+      box.appendChild(col);
+    });
+    root.querySelectorAll('[data-b]').forEach((el) => {
+      const path = el.dataset.b.split('.');
+      let v = B;
+      for (const k of path) v = v == null ? null : v[k];
+      if (el.type === 'checkbox') el.checked = !!v;
+      else el.value = v == null || (v === 0 && path.length === 2) ? '' : v;
+    });
+  }
+  root.querySelectorAll('[data-b]').forEach((el) => {
+    el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', () => {
+      if (!B) return;
+      const path = el.dataset.b.split('.');
+      const val = el.type === 'checkbox' ? el.checked : el.value === '' ? null : el.tagName === 'SELECT' ? el.value : +el.value;
+      if (path.length === 2) {
+        B[path[0]] = B[path[0]] || { metal: 0, crystal: 0, deuterium: 0 };
+        B[path[0]][path[1]] = val || 0;
+        if (path[0] === 'debris' && !B.debris.metal && !B.debris.crystal && !B.debris.deuterium) B.debris = null;
+      } else B[path[0]] = val;
+      update();
+    });
+  });
+
+  // ------------------------------------------------------------ Sortie
+  let timer = 0;
+  function update() { clearTimeout(timer); timer = setTimeout(render, 120); save(); }
+  function render() {
+    if (!B || !B.participants.length) { ['edit', 'opts', 'out'].forEach((k) => { $(k).hidden = !B; }); return; }
+    const o = opt();
+    const M = R.model(B, o);
+    const pre = $('pre'), img = $('img'), count = $('count');
+    $('download').hidden = fmt !== 'image';
+    pre.hidden = fmt === 'image'; img.hidden = fmt !== 'image';
+    if (fmt === 'image') { R.drawCard($('canvas'), M, o); count.textContent = ''; }
+    else {
+      const s = fmt === 'discord' ? R.toDiscord(M, o) : fmt === 'bbcode' ? R.toBBCode(M, o) : R.toText(M, o);
+      pre.textContent = s;
+      count.textContent = s.length + ' ' + T('caractères') + (fmt === 'discord' && s.length > 2000 ? ' · ' + T('au-delà de 2 000, Discord coupe le message : choisis l\'image') : '');
+      count.classList.toggle('bad', fmt === 'discord' && s.length > 2000);
+    }
+    // Rejouer dans le simulateur : flottes de départ et technologies (pourcentage / 10 = niveau)
+    const pick = (role) => { const o2 = {}; B.participants.filter((p) => p.role === role).forEach((p) => { for (const id in p.start) o2[id] = (o2[id] || 0) + (+p.start[id] || 0); }); return Object.keys(o2).filter((id) => o2[id] > 0).map((id) => id + ':' + o2[id]).join(','); };
+    const tech = (role) => { const p = B.participants.find((x) => x.role === role); return p ? [p.tech.weapons, p.tech.shields, p.tech.armour].map((x) => x == null ? 0 : +(x / 10).toFixed(1)).join(',') : ''; };
+    const uni = root.querySelector('[data-uni]');
+    $('to-sim').href = '/outils/simulateur' + (uni && uni.value ? '?u=' + uni.value : '') + '#' + new URLSearchParams({ a: pick('attacker'), d: pick('defender'), ta: tech('attacker'), td: tech('defender') }).toString();
+    ['edit', 'opts', 'out'].forEach((k) => { $(k).hidden = false; });
+  }
+
+  root.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => {
+    fmt = b.dataset.fmt;
+    root.querySelectorAll('[data-fmt]').forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    render(); save();
+  }));
+  root.querySelectorAll('[data-o], [data-uni]').forEach((el) => el.addEventListener(el.tagName === 'SELECT' || el.type === 'checkbox' ? 'change' : 'input', update));
+
+  const flash = (btn, msg) => { const old = btn.textContent; btn.textContent = msg; setTimeout(() => { btn.textContent = old; }, 1400); };
+  $('copy').addEventListener('click', async () => {
+    const btn = $('copy');
+    try {
+      if (fmt === 'image') {
+        const blob = await new Promise((ok) => $('canvas').toBlob(ok, 'image/png'));
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob })]);
+      } else await navigator.clipboard.writeText($('pre').textContent);
+      flash(btn, T('Copié'));
+    } catch (e) {
+      if (fmt === 'image') $('download').click(); else { const r = document.createRange(); r.selectNodeContents($('pre')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); flash(btn, T('Sélectionné : Ctrl+C')); }
+    }
+  });
+  $('download').addEventListener('click', () => {
+    const a = document.createElement('a');
+    a.download = 'combat-radar-galactique.png';
+    a.href = $('canvas').toDataURL('image/png');
+    a.click();
+  });
+
+  // ------------------------------------------------------------ Lecture
+  function showWarnings(list) {
+    const w = $('warnings');
+    w.innerHTML = '';
+    [...new Set(list)].forEach((x) => w.appendChild(h('p', {}, T(x))));
+    w.hidden = !list.length;
+  }
+  function read() {
+    const s = text.value.trim();
+    if (!s) { B = null; showWarnings([]); render(); save(); return; }
+    B = R.parse(s);
+    showWarnings(B.warnings);
+    drawEdit(); render(); save();
+  }
+  let readTimer = 0;
+  text.addEventListener('input', () => { clearTimeout(readTimer); readTimer = setTimeout(read, 250); });
+
+  const EXAMPLE = [
+    'Les flottes suivantes se sont affrontées le 21.12.2026 20:15:03 :', '',
+    'Attaquant [LAD] Ara [2:488:7]', 'Armes: 230% Bouclier: 220% Coque: 230%',
+    'Type Faucheur Traqueur Grand transporteur', 'Nombre 1.200 3.000 2.500', '',
+    'Défenseur MobyTerra [2:490:8]', 'Armes: 210% Bouclier: 200% Coque: 210%',
+    'Type Vaisseau de bataille Lanceur de missiles Canon de Gauss Lanceur de plasma Grand bouclier', 'Nombre 800 12.000 150 40 1', '',
+    'Type Faucheur Traqueur Grand transporteur', 'Nombre 1.188 (-12) 2.961 (-39) 2.500', '',
+    'Type Vaisseau de bataille Lanceur de missiles Canon de Gauss Lanceur de plasma Grand bouclier', 'Nombre 0 (-800) 0 (-12.000) 0 (-150) 0 (-40) 0 (-1)', '',
+    'L\'attaquant a gagné la bataille ! Il capture 4.250.000 de métal, 2.100.000 de cristal et 980.000 de deutérium.',
+    'Un champ de débris contenant 16.500.000 unités de métal et 6.200.000 unités de cristal se forme dans l\'orbite de cette planète.',
+    'La probabilité de création d\'une lune est de 20 %.',
+    '8.400 Lanceur de missiles ont pu être réparés.'
+  ].join('\n');
+  root.querySelector('[data-cv="example"]').addEventListener('click', () => { text.value = EXAMPLE; read(); });
+  root.querySelector('[data-cv="clear"]').addEventListener('click', () => { text.value = ''; read(); text.focus(); });
+  let lastSim = null;
+  try { lastSim = JSON.parse(localStorage.getItem('radar.lastSim') || 'null'); } catch (e) {}
+  const simBtn = root.querySelector('[data-cv="from-sim"]');
+  if (lastSim && lastSim.A) {
+    simBtn.hidden = false;
+    simBtn.addEventListener('click', () => { text.value = ''; B = R.fromSim(lastSim); showWarnings([]); drawEdit(); render(); save(); });
+  }
+
+  // ------------------------------------------------------------ Mémoire du navigateur
+  function save() {
+    try {
+      const o = {}; root.querySelectorAll('[data-o]').forEach((el) => { o[el.dataset.o] = el.type === 'checkbox' ? el.checked : el.value; });
+      localStorage.setItem(STORE, JSON.stringify({ text: text.value, fmt, o, B: text.value.trim() ? null : B }));
+    } catch (e) {}
+  }
+  try {
+    const s = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (s) {
+      for (const k in (s.o || {})) { const el = root.querySelector('[data-o="' + k + '"]'); if (el) { if (el.type === 'checkbox') el.checked = s.o[k]; else el.value = s.o[k]; } }
+      if (s.fmt) { fmt = s.fmt; root.querySelectorAll('[data-fmt]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.fmt === fmt))); }
+      if (s.text) { text.value = s.text; read(); } else if (s.B) { B = s.B; drawEdit(); render(); }
+    }
+  } catch (e) {}
+  if (/[?&]depuis=simulateur/.test(location.search) && lastSim && lastSim.A) simBtn.click();
+})();

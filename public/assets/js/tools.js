@@ -34,7 +34,7 @@
   };
 
   // Grilles d'unités
-  const STORE = 'radar.tools.' + tool;
+  const STORE = 'radar.tools.v2.' + tool;
   form.querySelectorAll('[data-units]').forEach((grid) => {
     const ids = grid.dataset.units === 'def' ? C.DEF_IDS : C.SHIP_IDS.concat(grid.dataset.side === 'd' ? [212, 217] : []);
     ids.forEach((id) => {
@@ -58,6 +58,9 @@
     const p = new URLSearchParams(location.hash.slice(1));
     const fill = (side, s) => (s || '').split(',').forEach((pair) => { const [id, n] = pair.split(':'); const el = form.querySelector('[data-unit="' + id + '"][data-side="' + side + '"]'); if (el) el.value = n; });
     if (p.has('a')) { form.querySelectorAll('[data-unit]').forEach((i) => { i.value = ''; }); fill('a', p.get('a')); fill('d', p.get('d')); }
+    const lv = (pre, v) => { const [w, sh, ar] = String(v || '').split(','); if (k(pre + '-weapons')) { k(pre + '-weapons').value = w || 0; k(pre + '-shield').value = sh || 0; k(pre + '-armor').value = ar || 0; } };
+    if (p.has('ta')) lv('a', p.get('ta'));
+    if (p.has('td')) lv('d', p.get('td'));
     if (p.has('r')) { const [m, c, d] = p.get('r').split(','); if (k('metal')) k('metal').value = m || 0; if (k('crystal')) k('crystal').value = c || 0; if (k('deut')) k('deut').value = d || 0; }
     ['from', 'to', 'home'].forEach((x) => { if (p.has(x) && k(x)) k(x).value = p.get(x); });
   }
@@ -70,48 +73,140 @@
   const run = {};
 
   // ---------------------------------------------------------------- Simulateur
-  run.sim = () => {
+  const SCRIPT = document.currentScript || document.querySelector('script[data-worker]');
+  const WORKER_URL = SCRIPT && SCRIPT.dataset.worker, CALC_URL = SCRIPT && SCRIPT.dataset.calc;
+  let worker = null;
+  /** Lance la simulation hors de la page ; sans Worker disponible, la fait sur place. */
+  const simulateAsync = (opts, onProgress) => new Promise((resolve, reject) => {
+    if (!window.Worker || !WORKER_URL) { resolve(C.simulate(opts)); return; }
+    if (worker) worker.terminate();
+    worker = new Worker(WORKER_URL);
+    worker.onmessage = (e) => {
+      if (e.data.progress != null) onProgress(e.data.progress);
+      else if (e.data.error) { reject(new Error(e.data.error)); worker.terminate(); worker = null; }
+      else { resolve(e.data.result); worker.terminate(); worker = null; }
+    };
+    worker.onerror = (e) => { worker = null; try { resolve(C.simulate(opts)); } catch (x) { reject(x); } e.preventDefault(); };
+    worker.postMessage({ calcUrl: new URL(CALC_URL, location.href).href, opts });
+  });
+  const tech = (pre) => ({ weapons: num(pre + '-weapons'), shield: num(pre + '-shield'), armor: num(pre + '-armor') });
+  const kpi = (label, value, sub, cls) => h('div', { class: 'kpi' }, h('span', { class: 'label' }, label), h('span', { class: 'value' + (cls ? ' ' + cls : '') }, value), sub ? h('span', { class: 'sub' }, sub) : h('span'));
+  const short = (n) => window.RadarReport ? window.RadarReport.short(n, (LOC || 'fr').slice(0, 2)) : fmt(n);
+
+  run.sim = async () => {
     const U = uni();
-    const A = units('a'), D = Object.assign(units('d'));
+    const A = units('a'), D = units('d');
     if (!C.unitCount(A)) { show(h('p', { class: 'bad' }, 'Ajoute au moins une unité à l\'attaquant.')); return; }
-    if (C.unitCount(A) + C.unitCount(D) > 600000) { show(h('p', { class: 'bad' }, 'Plus de 600 000 unités : réduis la flotte ou le nombre de simulations.')); return; }
+    const runs = Math.max(1, Math.min(1000, num('runs', 100)));
+    const size = C.unitCount(A) + C.unitCount(D);
+    if (size > 3000000) { show(h('p', { class: 'bad' }, 'Plus de 3 millions d\'unités : réduis la flotte.')); return; }
+    const bar = h('div', { class: 'sim-progress' }, h('span', { style: 'width:0%' }));
+    show(h('p', { class: 'muted' }, 'Simulation en cours…'), bar);
     const t0 = performance.now();
-    const r = C.simulate({
-      attacker: { units: A, tech: { weapons: num('a-weapons'), shield: num('a-shield'), armor: num('a-armor') } },
-      defender: { units: D, tech: { weapons: num('d-weapons'), shield: num('d-shield'), armor: num('d-armor') } },
-      runs: num('runs', 20), debrisFactor: U.df, debrisFactorDef: U.dfd, defRebuild: num('rebuild', 70) / 100
-    });
-    // Butin : fret des survivants de l'attaquant
+    const r = await simulateAsync({
+      attacker: { units: A, tech: tech('a') }, defender: { units: D, tech: tech('d') },
+      runs, seed: (Date.now() & 0x7fffffff) || 1, debrisFactor: U.df, debrisFactorDef: U.dfd, defRebuild: num('rebuild', 70) / 100
+    }, (p) => { bar.firstChild.style.width = Math.round(p * 100) + '%'; });
+    const ms = Math.round(performance.now() - t0);
+
+    // Butin : fret des survivants, et ce qu'il manquerait pour tout emporter
     const surv = {}; for (const id in r.survivorsA) surv[id] = Math.floor(r.survivorsA[id]);
     const cap = C.cargo(surv, num('a-hyper'));
-    const loot = r.winPct.attacker > 0 ? C.plunder({ metal: num('metal'), crystal: num('crystal'), deuterium: num('deut') }, cap, num('ratio', 50) / 100) : { total: 0, metal: 0, crystal: 0, deuterium: 0 };
-    const dist = 1; // la consommation dépend du trajet : voir l'outil Temps de vol
-    const profit = loot.total * (r.winPct.attacker / 100) + (r.debris.metal + r.debris.crystal) - r.costA.total;
-    const rowsA = Object.keys(A).map((id) => [C.name(id), fmt(A[id]), fmt(r.lossA[id] || 0)]);
-    const rowsD = Object.keys(D).map((id) => [C.name(id), fmt(D[id]), fmt(r.lossD[id] || 0)]);
-    try { localStorage.setItem('radar.lastSim', JSON.stringify({ A, D, r, loot, at: Date.now() })); } catch (e) {}
+    const res = { metal: num('metal'), crystal: num('crystal'), deuterium: num('deut') };
+    const ratio = num('ratio', 50) / 100;
+    const loot = C.plunder(res, cap, ratio);
+    const full = C.plunder(res, 1e18, ratio);
+    const missing = Math.max(0, full.total - loot.total);
+    const pWin = r.winPct.attacker / 100;
+
+    // Trajet facultatif : deutérium aller-retour
+    let fuel = 0, flight = null;
+    const from = C.parseCoords(str('from')), to = C.parseCoords(str('to'));
+    if (from && to) {
+      const drives = { combustion: num('combustion'), impulse: num('impulse'), hyperspace: num('hyperspace') };
+      const d = C.distance(from, to, U), sp = C.slowest(A, drives), pct = num('speed', 100);
+      const dur = C.duration(d, sp, pct, U.fleet);
+      fuel = 2 * C.fuel(A, drives, d, dur, U.fleet, U.deut);
+      flight = C.fmtDuration(dur);
+    }
+    const debrisTotal = r.debris.metal + r.debris.crystal;
+    const profit = loot.total * pWin + debrisTotal - r.costA.total - fuel;
+
+    const rowsFor = (start, loss, min, max) => Object.keys(start).map((id) => {
+      const lost = loss[id] || 0;
+      return [C.name(id), fmt(start[id]), fmt(lost), min[id] === max[id] ? fmt(min[id] || 0) : fmt(min[id] || 0) + ' – ' + fmt(max[id] || 0), fmt(start[id] - lost)];
+    });
+    const head = ['Unité', 'Engagées', 'Perdues (moy.)', 'Perdues (min – max)', 'Restantes (moy.)'];
+    const odds = h('div', { class: 'sim-odds', role: 'img', 'aria-label': 'Attaquant ' + r.winPct.attacker + ' %, égalité ' + r.winPct.draw + ' %, défenseur ' + r.winPct.defender + ' %' },
+      ...[['a', r.winPct.attacker, 'Attaquant'], ['n', r.winPct.draw, 'Égalité'], ['d', r.winPct.defender, 'Défenseur']].filter((x) => x[1] > 0)
+        .map(([c, v, l]) => h('span', { class: 'o-' + c, style: 'flex:' + v }, v >= 30 ? l + ' ' + v + ' %' : v + ' %')));
+    const hist = h('div', { class: 'sim-hist', 'aria-label': 'Nombre de tours' }, ...r.roundHist.slice(1).map((n, i) => h('div', { class: 'hb' },
+      h('span', { class: 'bar', style: 'height:' + Math.max(n ? 4 : 0, Math.round(100 * n / runs)) + '%' }), h('span', { class: 'lb' }, String(i + 1)))));
+    const verdict = r.winPct.attacker >= 90 ? ['good', 'Attaque sûre'] : r.winPct.attacker >= 50 ? ['warn', 'Attaque risquée'] : ['bad', 'Attaque déconseillée'];
+
+    try {
+      localStorage.setItem('radar.lastSim', JSON.stringify({ A, D, r: { winPct: r.winPct, rounds: r.rounds, lossA: r.lossA, lossD: r.lossD, debris: r.debris, moonChance: r.moonChance },
+        loot: { metal: Math.round(loot.metal * pWin), crystal: Math.round(loot.crystal * pWin), deuterium: Math.round(loot.deuterium * pWin) },
+        techA: tech('a'), techD: tech('d'), names: { a: str('a-name'), d: str('d-name') }, coords: { a: str('from'), d: str('to') }, at: Date.now() }));
+    } catch (e) {}
+
     show(
-      h('div', { class: 'grid' },
-        h('div', { class: 'kpi' }, h('span', { class: 'label' }, 'Victoire attaquant'), h('span', { class: 'value' }, r.winPct.attacker + ' %')),
-        h('div', { class: 'kpi' }, h('span', { class: 'label' }, 'Victoire défenseur'), h('span', { class: 'value' }, r.winPct.defender + ' %')),
-        h('div', { class: 'kpi' }, h('span', { class: 'label' }, 'Égalité'), h('span', { class: 'value' }, r.winPct.draw + ' %')),
-        h('div', { class: 'kpi' }, h('span', { class: 'label' }, 'Tours en moyenne'), h('span', { class: 'value' }, r.rounds.toFixed(1)))),
+      h('div', { class: 'sim-head' }, h('span', { class: 'pill ' + verdict[0] }, verdict[1]), h('span', { class: 'muted small' }, r.runs + ' combats simulés en ' + ms + ' ms · ' + r.rounds.toFixed(1) + ' tours en moyenne')),
+      odds,
+      h('div', { class: 'grid', style: 'margin-top:14px' },
+        kpi('Pertes attaquant', short(r.costA.total), short(r.costRangeA.p10) + ' à ' + short(r.costRangeA.p90) + ' dans 8 cas sur 10'),
+        kpi('Pertes défenseur', short(r.costD.total), 'défenses reconstruites à ' + num('rebuild', 70) + ' %'),
+        kpi('Champ de débris', short(debrisTotal), fmt(r.recyclers) + ' recycleurs · ' + fmt(Math.ceil(debrisTotal / 10000)) + ' éclaireurs'),
+        kpi('Chance de lune', r.moonChance + ' %', r.moonChance >= 20 ? 'maximum atteint' : ''),
+        kpi('Butin si victoire', short(loot.total), missing > 0 ? 'il manque ' + fmt(C.transportersNeeded(missing, 203, num('a-hyper'))) + ' grands transporteurs pour tout prendre' : 'fret suffisant (' + short(cap) + ')', missing > 0 ? 'warn' : ''),
+        kpi('Bilan estimé', (profit >= 0 ? '+' : '−') + short(Math.abs(profit)), fuel ? 'trajet ' + short(fuel) + ' de deutérium (' + flight + ' aller)' : 'sans le deutérium du trajet', profit >= 0 ? 'good' : 'bad')),
       h('div', { class: 'side-by-side', style: 'margin-top:16px' },
-        h('div', {}, h('h3', {}, 'Pertes de l\'attaquant'), table(['Unité', 'Engagées', 'Perdues (moy.)'], rowsA),
-          h('p', { class: 'muted small' }, 'Coût des pertes : ' + fmt(r.costA.total) + ' (' + fmt(r.costA.metal) + ' M, ' + fmt(r.costA.crystal) + ' C, ' + fmt(r.costA.deuterium) + ' D)')),
-        h('div', {}, h('h3', {}, 'Pertes du défenseur'), rowsD.length ? table(['Unité', 'Présentes', 'Perdues (moy.)'], rowsD) : h('p', { class: 'muted' }, 'Aucune unité.'),
-          h('p', { class: 'muted small' }, 'Coût des pertes : ' + fmt(r.costD.total) + '. Défenses reconstruites à ' + num('rebuild', 70) + ' %.'))),
-      h('div', { class: 'grid', style: 'margin-top:16px' },
-        h('div', { class: 'kpi' }, h('span', { class: 'label' }, 'Champ de débris'), h('span', { class: 'value' }, fmt(r.debris.metal + r.debris.crystal)), h('span', { class: 'sub' }, fmt(r.debris.metal) + ' M · ' + fmt(r.debris.crystal) + ' C')),
-        h('div', { class: 'kpi' }, h('span', { class: 'label' }, 'Recycleurs'), h('span', { class: 'value' }, fmt(r.recyclers))),
-        h('div', { class: 'kpi' }, h('span', { class: 'label' }, 'Chance de lune'), h('span', { class: 'value' }, r.moonChance + ' %')),
-        h('div', { class: 'kpi' }, h('span', { class: 'label' }, 'Butin si victoire'), h('span', { class: 'value' }, fmt(loot.total)), h('span', { class: 'sub' }, 'fret ' + fmt(cap))),
-        h('div', { class: 'kpi' }, h('span', { class: 'label' }, 'Bilan estimé'), h('span', { class: 'value ' + (profit >= 0 ? 'good' : 'bad') }, (profit >= 0 ? '+' : '') + fmt(profit)), h('span', { class: 'sub' }, 'hors deutérium du trajet'))),
-      h('p', { class: 'muted small' }, r.runs + ' simulations en ' + Math.round(performance.now() - t0) + ' ms. Le jeu tire ses cibles au hasard : le résultat réel peut s\'écarter de la moyenne.'),
-      h('div', { class: 'row' }, h('a', { class: 'btn', href: '/outils/convertisseur' + (U.id ? '?u=' + U.id : '') }, 'Mettre en forme pour Discord'))
+        h('div', {}, h('h3', {}, 'Attaquant'), table(head, rowsFor(A, r.lossA, r.minA, r.maxA))),
+        h('div', {}, h('h3', {}, 'Défenseur'), Object.keys(D).length ? table(head, rowsFor(D, r.lossD, r.minD, r.maxD)) : h('p', { class: 'muted' }, 'Aucune unité : pillage sans combat.'))),
+      h('h3', { style: 'margin-top:16px' }, 'Durée des combats'), hist,
+      h('p', { class: 'muted small' }, 'Le jeu tire ses cibles au hasard : chaque combat réel peut s\'écarter de la moyenne. Le bilan compte le butin pondéré par la chance de victoire et tout le champ de débris recyclé.'),
+      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '/outils/convertisseur?depuis=simulateur' + (U.id ? '&u=' + U.id : '') }, 'Mettre en forme pour Discord ou un forum'))
     );
-    void dist;
   };
+
+  // Rapport d'espionnage → défenseur
+  const spyBtn = form.querySelector('[data-spy]');
+  if (spyBtn && window.RadarReport) spyBtn.addEventListener('click', () => {
+    const S = window.RadarReport.parseSpy(str('spy'));
+    const outEl = form.querySelector('[data-spy-out]');
+    if (!S.found) { outEl.textContent = 'Rien de reconnu dans ce texte.'; outEl.className = 'small bad'; return; }
+    form.querySelectorAll('[data-unit][data-side="d"]').forEach((i) => { i.value = S.units[i.dataset.unit] || ''; });
+    k('metal').value = S.resources.metal; k('crystal').value = S.resources.crystal; k('deut').value = S.resources.deuterium;
+    if (S.tech.weapons != null) k('d-weapons').value = S.tech.weapons;
+    if (S.tech.shield != null) k('d-shield').value = S.tech.shield;
+    if (S.tech.armor != null) k('d-armor').value = S.tech.armor;
+    if (S.name) k('d-name').value = S.name;
+    if (S.coords) k('to').value = S.coords;
+    const n = Object.keys(S.units).length;
+    outEl.className = 'small good';
+    outEl.textContent = 'Lu : ' + n + ' type' + (n > 1 ? 's' : '') + ' d\'unités, ' + short(S.resources.metal + S.resources.crystal + S.resources.deuterium) + ' de ressources' + (Object.keys(S.tech).length ? ', technologies' : '') + '.';
+    save();
+  });
+  // Échanger les camps (seuls les vaisseaux passent côté attaquant)
+  const swap = form.querySelector('[data-swap]');
+  if (swap) swap.addEventListener('click', () => {
+    const a = units('a'), d = units('d');
+    form.querySelectorAll('[data-unit]').forEach((i) => { i.value = ''; });
+    const put = (side, o) => { for (const id in o) { const el = form.querySelector('[data-unit="' + id + '"][data-side="' + side + '"]'); if (el) el.value = o[id]; } };
+    put('a', d); put('d', a);
+    ['weapons', 'shield', 'armor', 'name'].forEach((t) => { const x = k('a-' + t).value; k('a-' + t).value = k('d-' + t).value; k('d-' + t).value = x; });
+    save();
+  });
+  // Lien partageable : la simulation complète tient dans l'adresse
+  const share = form.querySelector('[data-share]');
+  if (share) share.addEventListener('click', () => {
+    const enc = (o) => Object.keys(o).map((id) => id + ':' + o[id]).join(',');
+    const t = (pre) => [num(pre + '-weapons'), num(pre + '-shield'), num(pre + '-armor')].join(',');
+    const q = new URLSearchParams({ a: enc(units('a')), d: enc(units('d')), ta: t('a'), td: t('d'), r: [num('metal'), num('crystal'), num('deut')].join(',') });
+    const url = location.origin + location.pathname + location.search + '#' + q.toString();
+    history.replaceState(null, '', url);
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => { share.textContent = 'Lien copié'; setTimeout(() => { share.textContent = 'Copier le lien'; }, 1400); });
+  });
 
   // ---------------------------------------------------------------- Temps de vol
   run.flight = () => {

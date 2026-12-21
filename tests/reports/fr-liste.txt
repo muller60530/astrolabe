@@ -1,0 +1,11 @@
+Attaquant [LAD] Ara de Colonie [2:488:7]
+Armes: 230% Boucliers: 220% Coque: 230%
+Faucheur
+1.200
+Traqueur 3.000
+Défenseur MobyTerra [2:490:8]
+Armes: 210 % Boucliers: 200 % Coque: 210 %
+Canon de Gauss 150
+Lanceur de plasma 40
+Grand bouclier 1
+L'attaquant a gagné la bataille ! Il capture 12,5M de métal, 3.000.000 de cristal et 1.234.567 de deutérium.

@@ -1,0 +1,34 @@
+Battle in universe Leda!
+
+On 24.10.2017 02:07 the following fleets met in battle:
+[SF1] Ragnar vs. Commodore Hercules
+
+Attacker [SF1] Ragnar
+Weapons: 60% Shields: 40% Armour: 60%
+Type Small Cargo Cruiser
+Total 6 8
+Weapons 8 640
+Shields 14 70
+Armour 640 4.320
+
+Defender Commodore Hercules
+Weapons: 0% Shields: 0% Armour: 20%
+Type Rocket Launcher Light Laser Sol. Sat
+Total 20 5 3
+Weapons 80 100 1
+Shields 20 25 1
+Armour 240 240 240
+
+Type Small Cargo Cruiser
+Total 6 7 (-1)
+
+Type Rocket Launcher Light Laser Sol. Sat
+Total 0 (-20) 0 (-5) 0 (-3)
+
+The attacker won the battle! He captured 112.859 metal, 65.061 crystal and 36.333 deuterium.
+
+The attacker lost a total of 27.000 units.
+The defender lost a total of 69.500 units.
+At these space coordinates now float 86.400 metal and 52.800 crystal.
+The chance for a moon to be created is 2%
+7 Rocket Launcher could be repaired.

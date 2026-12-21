@@ -13,11 +13,11 @@ use Radar\Repo\Stats;
 final class ToolsController extends Base
 {
     public const TOOLS = [
-        'simulateur' => ['Simulateur de combat', 'Issue probable d\'une bataille, pertes, débris et chance de lune.'],
+        'convertisseur' => ['Convertisseur de rapport', 'Colle un rapport de combat : il devient un message Discord, un post de forum ou une image.'],
+        'simulateur' => ['Simulateur de combat', 'Chances de victoire, pertes au mieux et au pire, débris, lune et rentabilité. Lit les rapports d\'espionnage.'],
         'temps-de-vol' => ['Temps de vol', 'Durée et deutérium entre deux coordonnées, à toutes les vitesses.'],
         'butin' => ['Butin et transporteurs', 'Butin pillable d\'un rapport et nombre de transporteurs.'],
         'repartition' => ['Répartiteur de butin', 'Partage équitable ou proportionnel des gains d\'une attaque groupée.'],
-        'convertisseur' => ['Convertisseur de rapport', 'Met en forme un combat pour un forum ou Discord.'],
         'position' => ['Recherche de position', 'Positions libres selon la distance, la taille et la température.'],
         'lune' => ['Destruction de lune', 'Chances de détruire la lune et de perdre les étoiles de la mort.'],
         'expedition' => ['Calculateur d\'expédition', 'Gain maximal selon le meilleur score et la flotte envoyée.'],

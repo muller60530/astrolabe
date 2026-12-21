@@ -1,0 +1,36 @@
+Les flottes suivantes se sont affrontées le 03-26 04:38:25 :
+
+Attaquant Alsabah (6:64:5)
+Armes: 80% Bouclier: 70% Coque: 80%
+Type G.transp. Croiseur
+Nombre 4 5
+Armes: 9 720
+Bouclier 42.5 85
+Coque 2160 4860
+
+Défenseur Catacombe (6:61:4)
+Armes: 60% Bouclier: 60% Coque: 50% Type V.bataille Missile L.léger.
+Nombre 10 20 15
+Armes: 1600 120 150
+Bouclier 320 30 37.5
+Coque 9000 280 280
+
+La flotte attaquante tire au total 9 fois avec une puissance totale de 3636 sur le défenseur. Les boucliers du défenseur absorbent 2000 points de dégâts
+
+Attaquant Alsabah (6:64:5) Type G.transp. Croiseur
+Nombre 4 2
+
+Défenseur Catacombe (6:61:4) Type V.bataille Missile L.léger.
+Nombre 10 18 12
+
+Attaquant Alsabah (6:64:5) détruit
+
+Défenseur Catacombe (6:61:4) Type V.bataille Missile L.léger.
+Nombre 10 16 12
+
+Le défenseur a gagné la bataille !
+L'attaquant a perdu au total 168.000 unités.
+Le défenseur a perdu au total 26.000 unités.
+Un champ de débris contenant 54.000 unités de métal et 21.000 unités de cristal se forme dans l'orbite de cette planète.
+La probabilité de création d'une lune est de 0 %.
+3 Lanceur de missiles ont pu être réparés.
