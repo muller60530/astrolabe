@@ -58,10 +58,10 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
           <th scope="col" class="num">24 h</th><th scope="col" class="num">Éco</th><th scope="col" class="num">Recherche</th><th scope="col" class="num">Militaire</th><th scope="col" class="num">Vaisseaux</th>
           <th scope="col" class="num">Planètes</th><th scope="col">Activité 7 j</th><th scope="col">Membre depuis</th></tr></thead>
         <tbody>
-        <?php foreach ($members as $m): [$sl, $sc] = status_label($m['status']); $share = 100 * (int) $m['total'] / $tot; ?>
+        <?php foreach ($members as $m): [$sl, $sc] = status_label($m['status']); $pctOf = 100 * (int) $m['total'] / $tot; ?>
           <tr><td class="num"><?= nf($m['r_total']) ?></td><th scope="row"><a href="<?= $b ?>/joueur/<?= (int) $m['id'] ?>" translate="no"><?= e($m['name']) ?></a></th>
             <td><span class="chip <?= $sc ?>"><?= $sl ?></span></td><td class="num"><strong><?= nf($m['total']) ?></strong></td>
-            <td><span class="share"><span style="width: <?= round($share, 1) ?>%"></span></span> <span class="muted small"><?= number_format($share, $share < 10 ? 1 : 0, ',', ' ') ?> %</span></td>
+            <td><span class="share"><span style="width: <?= round($pctOf, 1) ?>%"></span></span> <span class="muted small"><?= number_format($pctOf, $pctOf < 10 ? 1 : 0, ',', ' ') ?> %</span></td>
             <td class="num <?= ($m['d_total'] ?? 0) > 0 ? 'good' : (($m['d_total'] ?? 0) < 0 ? 'bad' : 'muted') ?>"><?= $m['d_total'] ? nfs($m['d_total']) : '·' ?></td>
             <td class="num"><?= nf($m['economy']) ?></td><td class="num"><?= nf($m['research']) ?></td><td class="num"><?= nf($m['military']) ?></td><td class="num"><?= nf($m['ships']) ?></td>
             <td class="num"><?= (int) $m['planets'] ?><?php if ($m['moons']): ?> <span class="muted small">☾<?= (int) $m['moons'] ?></span><?php endif; ?></td>
