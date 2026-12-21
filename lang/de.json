@@ -1,5 +1,13 @@
 {
 "exact": {
+"Carte de la semaine": "Karte der Woche",
+"planètes": "Planeten",
+"lunes": "Monde",
+"systèmes habités": "bewohnte Systeme",
+"joueurs présents": "anwesende Spieler",
+"Planètes par galaxie": "Planeten pro Galaxie",
+"Le plus de lunes :": "Die meisten Monde:",
+"Les nouvelles planètes, lunes et déménagements apparaîtront dès la carte suivante, comparée à celle-ci": "Neue Planeten, Monde und Umzüge erscheinen mit der nächsten Karte, im Vergleich zu dieser",
 "Installer l'appli": "App installieren",
 "Installer Radar Galactique": "Radar Galactique installieren",
 "Touche le bouton Partager, puis « Sur l'écran d'accueil ».": "Tippe auf Teilen, dann „Zum Home-Bildschirm“.",
@@ -869,6 +877,14 @@
 "Commande inconnue.": "Unbekannter Befehl."
 },
 "patterns": [
+[
+"^publiée le (\\d\\d/\\d\\d \\d\\d:\\d\\d)$",
+"veröffentlicht am $1"
+],
+[
+"^\\(attendue vers le (\\d\\d/\\d\\d)\\)\\.$",
+"(erwartet um den $1)."
+],
 [
 "^› (.+)$",
 "› {{$1}}"

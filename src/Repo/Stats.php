@@ -887,4 +887,40 @@ final class Stats
     {
         return Db::all('SELECT r.public_id, r.kind, r.title, r.created_at, u.name AS universe_name FROM report r LEFT JOIN universe u ON u.id = r.universe_id WHERE r.is_public ORDER BY r.created_at DESC LIMIT ?', [$limit]);
     }
+
+    /**
+     * Carte de la semaine : ce que dit le dernier fichier universe.xml, sans attendre un second relevé.
+     * Planètes et lunes occupées, systèmes, galaxie la plus peuplée, plus grands détenteurs de lunes.
+     */
+    public static function weeklyMap(int $uid): array
+    {
+        return \Radar\Core\Cache::remember("weeklymap:$uid", 900, function () use ($uid) {
+            $pdo = Db::pdo();
+            $q = $pdo->prepare("SELECT count(*) AS planets, count(moon_game_id) AS moons,
+                    count(DISTINCT (galaxy, system)) AS systems, count(DISTINCT player_id) AS owners
+                FROM planet WHERE universe_id = ? AND deleted_at IS NULL");
+            $q->execute([$uid]);
+            $t = $q->fetch(\PDO::FETCH_ASSOC) ?: [];
+            $q = $pdo->prepare("SELECT galaxy, count(*) AS n, count(moon_game_id) AS moons FROM planet
+                WHERE universe_id = ? AND deleted_at IS NULL GROUP BY galaxy ORDER BY galaxy");
+            $q->execute([$uid]);
+            $gal = $q->fetchAll(\PDO::FETCH_ASSOC);
+            $q = $pdo->prepare("SELECT p.id, p.name, count(*) AS moons FROM planet pl JOIN player p ON p.id = pl.player_id
+                WHERE pl.universe_id = ? AND pl.deleted_at IS NULL AND pl.moon_game_id IS NOT NULL
+                GROUP BY p.id, p.name ORDER BY moons DESC, p.name LIMIT 5");
+            $q->execute([$uid]);
+            $moonKings = $q->fetchAll(\PDO::FETCH_ASSOC);
+            $q = $pdo->prepare("SELECT api_timestamp, last_fetch FROM fetch_state WHERE universe_id = ? AND file = 'universe.xml'");
+            $q->execute([$uid]);
+            $f = $q->fetch(\PDO::FETCH_ASSOC) ?: [];
+            $at = !empty($f['api_timestamp']) ? (int) $f['api_timestamp'] : (!empty($f['last_fetch']) ? strtotime($f['last_fetch']) : null);
+            return [
+                'planets' => (int) ($t['planets'] ?? 0), 'moons' => (int) ($t['moons'] ?? 0),
+                'systems' => (int) ($t['systems'] ?? 0), 'owners' => (int) ($t['owners'] ?? 0),
+                'galaxies' => array_map(fn($r) => ['g' => (int) $r['galaxy'], 'n' => (int) $r['n'], 'moons' => (int) $r['moons']], $gal),
+                'moonKings' => $moonKings,
+                'at' => $at, 'next' => $at ? $at + 7 * 86400 : null,
+            ];
+        });
+    }
 }

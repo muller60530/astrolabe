@@ -9,6 +9,14 @@ import json, os
 LANGS = ['en', 'de', 'es']
 
 EXACT = {
+'Carte de la semaine': ('Map of the week', 'Karte der Woche', 'Mapa de la semana'),
+'planètes': ('planets', 'Planeten', 'planetas'),
+'lunes': ('moons', 'Monde', 'lunas'),
+'systèmes habités': ('inhabited systems', 'bewohnte Systeme', 'sistemas habitados'),
+'joueurs présents': ('players present', 'anwesende Spieler', 'jugadores presentes'),
+'Planètes par galaxie': ('Planets per galaxy', 'Planeten pro Galaxie', 'Planetas por galaxia'),
+'Le plus de lunes :': ('Most moons:', 'Die meisten Monde:', 'Más lunas:'),
+'Les nouvelles planètes, lunes et déménagements apparaîtront dès la carte suivante, comparée à celle-ci': ('New planets, moons and relocations will appear with the next map, compared with this one', 'Neue Planeten, Monde und Umzüge erscheinen mit der nächsten Karte, im Vergleich zu dieser', 'Los nuevos planetas, lunas y traslados aparecerán con el próximo mapa, comparado con este'),
     "Installer l'appli": ('Install the app', 'App installieren', 'Instalar la app'),
     'Installer Radar Galactique': ('Install Radar Galactique', 'Radar Galactique installieren', 'Instalar Radar Galactique'),
     "Touche le bouton Partager, puis « Sur l'écran d'accueil ».": ('Tap the Share button, then “Add to Home Screen”.', 'Tippe auf Teilen, dann „Zum Home-Bildschirm“.', 'Pulsa Compartir y luego «Añadir a pantalla de inicio».'),
@@ -926,6 +934,8 @@ EXACT = {
 
 # Motifs : textes avec des chiffres ou des noms. Ordre important (le premier qui correspond gagne).
 PATTERNS = [
+ (r'^publiée le (\d\d/\d\d \d\d:\d\d)$', ('published on $1', 'veröffentlicht am $1', 'publicado el $1')),
+ (r'^\(attendue vers le (\d\d/\d\d)\)\.$', ('(expected around $1).', '(erwartet um den $1).', '(prevista hacia el $1).')),
  (r'^› (.+)$', ('› {{$1}}',) * 3),
  (r'^· (.+)$', ('· {{$1}}',) * 3),
  (r'^il y a (\d+) min$', ('$1 min ago', 'vor $1 Min.', 'hace $1 min')),

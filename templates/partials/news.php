@@ -69,7 +69,33 @@ $tabbed = function (string $id, array $groups, array $counts) use ($lists, $b, $
         <div class="gx-tile t-<?= e($t) ?>"><span class="v"><?= nf($galaxyCounts[$t] ?? 0) ?></span><span class="l"><?= e($label) ?></span></div>
       <?php endforeach; ?>
     </div>
-    <?php $tabbed('gx', $gxGroups, $galaxyCounts); ?>
+    <?php $gxTotal = array_sum(array_intersect_key($galaxyCounts, PC::NEWS_GALAXY)); ?>
+    <?php if ($gxTotal > 0): ?><?php $tabbed('gx', $gxGroups, $galaxyCounts); ?><?php endif; ?>
+    <?php $wm = $weekMap ?? null; if ($wm && $wm['planets'] > 0): $gmax = max(array_column($wm['galaxies'], 'n') ?: [1]); ?>
+    <div class="weekmap">
+      <h4>Carte de la semaine<?php if ($wm['at']): ?> <span class="muted small">· publiée le <?= e(dt(date('c', $wm['at']), 'd/m H:i')) ?></span><?php endif; ?></h4>
+      <div class="wm-kpis">
+        <div><b><?= nf($wm['planets']) ?></b><span>planètes</span></div>
+        <div><b><?= nf($wm['moons']) ?></b><span>lunes</span></div>
+        <div><b><?= nf($wm['systems']) ?></b><span>systèmes habités</span></div>
+        <div><b><?= nf($wm['owners']) ?></b><span>joueurs présents</span></div>
+      </div>
+      <div class="wm-gal" role="list" aria-label="Planètes par galaxie">
+        <?php foreach ($wm['galaxies'] as $g): ?>
+          <a role="listitem" href="<?= e($b . '/galaxie/' . $g['g'] . '/1') ?>" class="wm-bar" title="<?= nf($g['n']) ?> planètes, <?= nf($g['moons']) ?> lunes">
+            <span class="wm-fill" style="height:<?= max(6, (int) round(100 * $g['n'] / $gmax)) ?>%"></span>
+            <span class="wm-n"><?= nf($g['n']) ?></span><span class="wm-g">G<?= (int) $g['g'] ?></span></a>
+        <?php endforeach; ?>
+      </div>
+      <?php if ($wm['moonKings']): ?>
+        <p class="small wm-kings"><span class="muted">Le plus de lunes :</span>
+        <?php foreach ($wm['moonKings'] as $i => $k): ?><?= $i ? ' · ' : '' ?><a href="<?= e($b . '/joueur/' . (int) $k['id']) ?>" translate="no"><?= e($k['name']) ?></a> <b><?= (int) $k['moons'] ?></b><?php endforeach; ?></p>
+      <?php endif; ?>
+      <?php if ($gxTotal === 0): ?>
+        <p class="muted small">Les nouvelles planètes, lunes et déménagements apparaîtront dès la carte suivante, comparée à celle-ci<?php if ($wm['next']): ?> (attendue vers le <?= e(dt(date('c', $wm['next']), 'd/m')) ?>)<?php endif; ?>.</p>
+      <?php endif; ?>
+    </div>
+    <?php endif; ?>
     <p class="muted small">La carte des planètes est publiée par le jeu une fois par semaine.</p>
   </section>
 </div>

@@ -145,7 +145,7 @@ final class PublicController extends Base
             'top' => Stats::ranking($uid, 'player', 'total', 1, 10)['rows'],
             'topAlliances' => Stats::ranking($uid, 'alliance', 'total', 1, 5)['rows'],
             'lists' => $lists, 'hours' => $hours,
-            'counts' => Stats::eventCounts($uid, $hours), 'galaxyCounts' => Stats::eventCounts($uid, 168),
+            'counts' => Stats::eventCounts($uid, $hours), 'galaxyCounts' => Stats::eventCounts($uid, 168), 'weekMap' => Stats::weeklyMap($uid),
             'title' => $isHome ? '' : $u['name'],
         ]);
     }

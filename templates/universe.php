@@ -129,5 +129,5 @@
   </section>
 </div>
 
-<?= \Radar\Core\View::partial('partials/news', compact('u', 'kind', 'cat', 'period', 'n', 'lists', 'hours', 'counts', 'galaxyCounts', 'activity')) ?>
+<?= \Radar\Core\View::partial('partials/news', compact('u', 'kind', 'cat', 'period', 'n', 'lists', 'hours', 'counts', 'galaxyCounts', 'weekMap', 'activity')) ?>
 <script src="<?= asset('js/charts.js') ?>" defer></script>

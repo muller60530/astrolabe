@@ -1,5 +1,13 @@
 {
 "exact": {
+"Carte de la semaine": "Map of the week",
+"planètes": "planets",
+"lunes": "moons",
+"systèmes habités": "inhabited systems",
+"joueurs présents": "players present",
+"Planètes par galaxie": "Planets per galaxy",
+"Le plus de lunes :": "Most moons:",
+"Les nouvelles planètes, lunes et déménagements apparaîtront dès la carte suivante, comparée à celle-ci": "New planets, moons and relocations will appear with the next map, compared with this one",
 "Installer l'appli": "Install the app",
 "Installer Radar Galactique": "Install Radar Galactique",
 "Touche le bouton Partager, puis « Sur l'écran d'accueil ».": "Tap the Share button, then “Add to Home Screen”.",
@@ -869,6 +877,14 @@
 "Commande inconnue.": "Unknown command."
 },
 "patterns": [
+[
+"^publiée le (\\d\\d/\\d\\d \\d\\d:\\d\\d)$",
+"published on $1"
+],
+[
+"^\\(attendue vers le (\\d\\d/\\d\\d)\\)\\.$",
+"(expected around $1)."
+],
 [
 "^› (.+)$",
 "› {{$1}}"
