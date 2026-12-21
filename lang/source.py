@@ -572,6 +572,13 @@ EXACT = {
 'places': ('places', 'Plätze', 'puestos'), 'stable': ('steady', 'stabil', 'estable'), 'points sur la période': ('points over the period', 'Punkte im Zeitraum', 'puntos en el periodo'),
 'points': ('points', 'Punkte', 'puntos'), 'rang': ('rank', 'Rang', 'puesto'), 'Évolution de ': ('Change from ', 'Entwicklung von ', 'Evolución de '), ' à ': (' to ', ' auf ', ' a '),
 
+'libre': ('free', 'frei', 'libre'),
+'Plusieurs systèmes côte à côte, comme dans le jeu. La barre montre toute la galaxie : clique sur une zone pour t\'y rendre. Flèches du clavier pour avancer.': ('Several systems side by side, as in the game. The bar shows the whole galaxy: click an area to jump there. Use the arrow keys to move.', 'Mehrere Systeme nebeneinander, wie im Spiel. Die Leiste zeigt die ganze Galaxie: Klicke auf einen Bereich, um dorthin zu springen. Pfeiltasten zum Weitergehen.', 'Varios sistemas lado a lado, como en el juego. La barra muestra toda la galaxia: haz clic en una zona para ir allí. Flechas del teclado para avanzar.'),
+'Page précédente': ('Previous page', 'Vorherige Seite', 'Página anterior'), 'Page suivante': ('Next page', 'Nächste Seite', 'Página siguiente'),
+'Tag ou pseudo à repérer': ('Tag or name to spot', 'Tag oder Name hervorheben', 'Etiqueta o nombre a resaltar'),
+'Alliance ou joueur à mettre en évidence': ('Alliance or player to highlight', 'Allianz oder Spieler hervorheben', 'Alianza o jugador a resaltar'),
+'statut du jeu': ('game status', 'Spielstatus', 'estado del juego'), 'rang général': ('overall rank', 'Gesamtrang', 'puesto general'),
+
 # --- Administration
 'Administration': ('Administration', 'Verwaltung', 'Administración'),
 'Univers suivis, collecte et chiffres du site.': ('Tracked universes, collection and site figures.', 'Erfasste Universen, Erfassung und Kennzahlen.', 'Universos seguidos, recogida y cifras del sitio.'),
@@ -952,6 +959,8 @@ PATTERNS = [
  (r'^dans (\d+) j · vers le (.+) · écart (.+) points ·$', ('in $1 d · around $2 · gap $3 points ·', 'in $1 T. · um den $2 · Abstand $3 Punkte ·', 'en $1 d · hacia el $2 · diferencia $3 puntos ·')),
  (r'^· vers le (.+) · écart (.+) points ·$', ('· around $1 · gap $2 points ·', '· um den $1 · Abstand $2 Punkte ·', '· hacia el $1 · diferencia $2 puntos ·')),
  (r'^Qui tient quelle zone de l\'univers : chaque case regroupe (\d+) systèmes, colorée par l\'alliance qui y a le plus de planètes\. Plus la case est vive, plus la zone est peuplée\.$', ('Who holds which area of the universe: each cell groups $1 systems, coloured by the alliance with the most planets there. The brighter the cell, the more populated the area.', 'Wer welche Zone hält: Jedes Feld fasst $1 Systeme zusammen, gefärbt nach der Allianz mit den meisten Planeten. Je heller, desto dichter besiedelt.', 'Quién domina cada zona: cada casilla agrupa $1 sistemas, coloreada por la alianza con más planetas. Cuanto más viva, más poblada.')),
+ (r'^(\d+) planètes · (\d+) inactifs$', ('$1 planets · $2 inactive', '$1 Planeten · $2 inaktiv', '$1 planetas · $2 inactivos')),
+ (r'^Galaxie (\d+) : (\d+) planètes occupées, (\d+) d\'inactifs\. Dans ces (\d+) systèmes : (\d+) affichées, dont (\d+) d\'inactifs\.$', ('Galaxy $1: $2 planets taken, $3 inactive. In these $4 systems: $5 shown, $6 inactive.', 'Galaxie $1: $2 Planeten belegt, $3 inaktiv. In diesen $4 Systemen: $5 angezeigt, davon $6 inaktiv.', 'Galaxia $1: $2 planetas ocupados, $3 inactivos. En estos $4 sistemas: $5 mostrados, $6 inactivos.')),
  (r'^OK \((\d+)\)$', ('OK ($1)',) * 3),
 ]
 

@@ -521,6 +521,14 @@
 "rang": "Rang",
 "Évolution de ": "Entwicklung von ",
 " à ": " auf ",
+"libre": "frei",
+"Plusieurs systèmes côte à côte, comme dans le jeu. La barre montre toute la galaxie : clique sur une zone pour t'y rendre. Flèches du clavier pour avancer.": "Mehrere Systeme nebeneinander, wie im Spiel. Die Leiste zeigt die ganze Galaxie: Klicke auf einen Bereich, um dorthin zu springen. Pfeiltasten zum Weitergehen.",
+"Page précédente": "Vorherige Seite",
+"Page suivante": "Nächste Seite",
+"Tag ou pseudo à repérer": "Tag oder Name hervorheben",
+"Alliance ou joueur à mettre en évidence": "Allianz oder Spieler hervorheben",
+"statut du jeu": "Spielstatus",
+"rang général": "Gesamtrang",
 "Administration": "Verwaltung",
 "Univers suivis, collecte et chiffres du site.": "Erfasste Universen, Erfassung und Kennzahlen.",
 "Chiffres": "Kennzahlen",
@@ -1188,6 +1196,14 @@
 [
 "^Qui tient quelle zone de l'univers : chaque case regroupe (\\d+) systèmes, colorée par l'alliance qui y a le plus de planètes\\. Plus la case est vive, plus la zone est peuplée\\.$",
 "Wer welche Zone hält: Jedes Feld fasst $1 Systeme zusammen, gefärbt nach der Allianz mit den meisten Planeten. Je heller, desto dichter besiedelt."
+],
+[
+"^(\\d+) planètes · (\\d+) inactifs$",
+"$1 Planeten · $2 inaktiv"
+],
+[
+"^Galaxie (\\d+) : (\\d+) planètes occupées, (\\d+) d'inactifs\\. Dans ces (\\d+) systèmes : (\\d+) affichées, dont (\\d+) d'inactifs\\.$",
+"Galaxie $1: $2 Planeten belegt, $3 inaktiv. In diesen $4 Systemen: $5 angezeigt, davon $6 inaktiv."
 ],
 [
 "^OK \\((\\d+)\\)$",

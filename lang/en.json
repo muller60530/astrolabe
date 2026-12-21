@@ -521,6 +521,14 @@
 "rang": "rank",
 "Évolution de ": "Change from ",
 " à ": " to ",
+"libre": "free",
+"Plusieurs systèmes côte à côte, comme dans le jeu. La barre montre toute la galaxie : clique sur une zone pour t'y rendre. Flèches du clavier pour avancer.": "Several systems side by side, as in the game. The bar shows the whole galaxy: click an area to jump there. Use the arrow keys to move.",
+"Page précédente": "Previous page",
+"Page suivante": "Next page",
+"Tag ou pseudo à repérer": "Tag or name to spot",
+"Alliance ou joueur à mettre en évidence": "Alliance or player to highlight",
+"statut du jeu": "game status",
+"rang général": "overall rank",
 "Administration": "Administration",
 "Univers suivis, collecte et chiffres du site.": "Tracked universes, collection and site figures.",
 "Chiffres": "Figures",
@@ -1188,6 +1196,14 @@
 [
 "^Qui tient quelle zone de l'univers : chaque case regroupe (\\d+) systèmes, colorée par l'alliance qui y a le plus de planètes\\. Plus la case est vive, plus la zone est peuplée\\.$",
 "Who holds which area of the universe: each cell groups $1 systems, coloured by the alliance with the most planets there. The brighter the cell, the more populated the area."
+],
+[
+"^(\\d+) planètes · (\\d+) inactifs$",
+"$1 planets · $2 inactive"
+],
+[
+"^Galaxie (\\d+) : (\\d+) planètes occupées, (\\d+) d'inactifs\\. Dans ces (\\d+) systèmes : (\\d+) affichées, dont (\\d+) d'inactifs\\.$",
+"Galaxy $1: $2 planets taken, $3 inactive. In these $4 systems: $5 shown, $6 inactive."
 ],
 [
 "^OK \\((\\d+)\\)$",

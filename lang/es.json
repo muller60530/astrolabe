@@ -521,6 +521,14 @@
 "rang": "puesto",
 "Évolution de ": "Evolución de ",
 " à ": " a ",
+"libre": "libre",
+"Plusieurs systèmes côte à côte, comme dans le jeu. La barre montre toute la galaxie : clique sur une zone pour t'y rendre. Flèches du clavier pour avancer.": "Varios sistemas lado a lado, como en el juego. La barra muestra toda la galaxia: haz clic en una zona para ir allí. Flechas del teclado para avanzar.",
+"Page précédente": "Página anterior",
+"Page suivante": "Página siguiente",
+"Tag ou pseudo à repérer": "Etiqueta o nombre a resaltar",
+"Alliance ou joueur à mettre en évidence": "Alianza o jugador a resaltar",
+"statut du jeu": "estado del juego",
+"rang général": "puesto general",
 "Administration": "Administración",
 "Univers suivis, collecte et chiffres du site.": "Universos seguidos, recogida y cifras del sitio.",
 "Chiffres": "Cifras",
@@ -1188,6 +1196,14 @@
 [
 "^Qui tient quelle zone de l'univers : chaque case regroupe (\\d+) systèmes, colorée par l'alliance qui y a le plus de planètes\\. Plus la case est vive, plus la zone est peuplée\\.$",
 "Quién domina cada zona: cada casilla agrupa $1 sistemas, coloreada por la alianza con más planetas. Cuanto más viva, más poblada."
+],
+[
+"^(\\d+) planètes · (\\d+) inactifs$",
+"$1 planetas · $2 inactivos"
+],
+[
+"^Galaxie (\\d+) : (\\d+) planètes occupées, (\\d+) d'inactifs\\. Dans ces (\\d+) systèmes : (\\d+) affichées, dont (\\d+) d'inactifs\\.$",
+"Galaxia $1: $2 planetas ocupados, $3 inactivos. En estos $4 sistemas: $5 mostrados, $6 inactivos."
 ],
 [
 "^OK \\((\\d+)\\)$",
