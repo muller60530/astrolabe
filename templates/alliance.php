@@ -20,10 +20,13 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
       <?php if ($a['homepage'] && preg_match('#^https?://#', $a['homepage'])): ?><span><a href="<?= e($a['homepage']) ?>" rel="nofollow noopener" target="_blank">Site de l'alliance</a></span><?php endif; ?>
     </div>
   </div>
-  <form method="post" action="<?= $b ?>/surveiller">
+  <div class="row">
+  <form method="post" action="<?= $b ?>/surveiller" class="inline">
     <input type="hidden" name="_csrf" value="<?= e(Csrf::token()) ?>"><input type="hidden" name="alliance_id" value="<?= (int) $a['id'] ?>">
     <button type="submit" class="<?= $watching ? 'primary' : 'btn outline-amber' ?>" aria-pressed="<?= $watching ? 'true' : 'false' ?>"><?= $watching ? 'Surveillée' : 'Surveiller l\'alliance' ?></button>
   </form>
+  <a class="btn" href="<?= $b ?>/comparer?qui=alliances&amp;ids=<?= (int) $a['id'] ?>">Comparer</a>
+  </div>
 </section>
 
 <section class="grid">

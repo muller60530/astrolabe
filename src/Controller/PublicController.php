@@ -126,6 +126,12 @@ final class PublicController extends Base
         foreach (array_keys(self::NEWS_GALAXY) as $t) {
             $lists[$t] = Stats::events(['universe_id' => $uid, 'types' => [$t], 'hours' => 168], 12);
         }
+        $battles = Stats::battles($uid, 24);
+        $rising = Stats::risingStars($uid, 5);
+        $counts24 = Stats::eventCounts($uid, 24);
+        $mv['battles'] = array_slice($battles, 0, 8);
+        $mv['rising'] = $rising;
+        $mv['briefing'] = self::briefing($uid, $battles, $rising, $counts24, Stats::eventCounts($uid, 168));
         $mv['activity'] = Stats::eventsPerDay($uid, 30, [
             'Joueurs' => array_merge(...array_column(self::NEWS_PLAYERS, 1)),
             'Alliances' => array_merge(...array_column(self::NEWS_ALLIANCES, 1)),
@@ -184,6 +190,67 @@ final class PublicController extends Base
             'activity' => Stats::activity((int) $p['id']),
             'watching' => $user ? (new UserRepo())->isWatching((int) $user['id'], (int) $p['id'], null) : false,
             'title' => $p['name'],
+        ]);
+    }
+
+    /**
+     * Comparateur : jusqu'à 6 joueurs (ou alliances), courbes sur la période, profil radar par catégorie
+     * et tableau des scores. ?ids=1,2,3 ; ?ajout=pseudo ajoute un joueur par son nom.
+     */
+    public function compare(Request $req): Response
+    {
+        $u = $this->universeOr404($req) ?? throw new NotFound();
+        $uid = (int) $u['id'];
+        $kind = $req->get('qui') === 'alliances' ? 'alliance' : 'player';
+        $ids = array_values(array_unique(array_filter(array_map('intval', explode(',', (string) $req->get('ids', ''))))));
+        $add = trim((string) $req->get('ajout', ''));
+        $notFound = null;
+        if ($add !== '') {
+            $found = $kind === 'alliance'
+                ? Db::value("SELECT id FROM alliance WHERE universe_id = ? AND deleted_at IS NULL AND (lower(tag) = lower(?) OR lower(name) = lower(?)) LIMIT 1", [$uid, $add, $add])
+                    ?? Db::value("SELECT id FROM alliance WHERE universe_id = ? AND deleted_at IS NULL AND (lower(tag) LIKE lower(?) OR lower(name) LIKE lower(?)) ORDER BY id LIMIT 1", [$uid, $add . '%', $add . '%'])
+                : Db::value("SELECT id FROM player WHERE universe_id = ? AND deleted_at IS NULL AND lower(name) = lower(?) LIMIT 1", [$uid, $add])
+                    ?? Db::value("SELECT id FROM player WHERE universe_id = ? AND deleted_at IS NULL AND lower(name) LIKE lower(?) ORDER BY length(name) LIMIT 1", [$uid, $add . '%']);
+            if ($found) {
+                $ids[] = (int) $found;
+                $q = ['ids' => implode(',', array_unique($ids))] + ($kind === 'alliance' ? ['qui' => 'alliances'] : []);
+                foreach (['cat', 'periode'] as $k) {
+                    if ($req->get($k)) {
+                        $q[$k] = (string) $req->get($k);
+                    }
+                }
+                return Response::redirect('/u/' . $uid . '/comparer?' . http_build_query($q), 303);
+            }
+            $notFound = $add;
+        }
+        $ids = array_slice($ids, 0, 6);
+        $cat = (string) $req->get('cat', 'total');
+        $cat = isset(Stats::CATEGORIES[$cat]) ? $cat : 'total';
+        $period = (string) $req->get('periode', '30j');
+        $period = isset(Stats::PERIODS[$period]) || $period === 'tout' ? $period : '30j';
+        $rows = [];
+        if ($ids) {
+            $rows = $kind === 'alliance'
+                ? Db::all("SELECT e.id, '[' || e.tag || '] ' || e.name AS name, e.tag, c.* FROM alliance e JOIN alliance_current c ON c.alliance_id = e.id
+                           WHERE e.universe_id = ? AND e.id = ANY (CAST(? AS bigint[]))", [$uid, '{' . implode(',', $ids) . '}'])
+                : Db::all("SELECT e.id, e.name, a.tag, e.status, c.* , (SELECT count(*) FROM planet pl WHERE pl.player_id = e.id AND pl.deleted_at IS NULL) AS planets
+                           FROM player e JOIN player_current c ON c.player_id = e.id LEFT JOIN alliance a ON a.id = e.alliance_id
+                           WHERE e.universe_id = ? AND e.id = ANY (CAST(? AS bigint[]))", [$uid, '{' . implode(',', $ids) . '}']);
+            $order = array_flip($ids);
+            usort($rows, fn ($a, $b) => $order[(int) $a['id']] <=> $order[(int) $b['id']]);
+            foreach ($rows as $i => &$r) {
+                $r['color'] = self::PALETTE[$i % 6];
+            }
+            unset($r);
+        }
+        $series = Stats::multiSeries($kind, array_column($rows, 'id'), $cat, $period);
+        $total = $kind === 'alliance' ? (int) Db::value('SELECT count(*) FROM alliance_current WHERE universe_id = ?', [$uid]) : Stats::playerCount($uid);
+        return $this->page('compare', [
+            'u' => $u, 'kind' => $kind, 'rows' => $rows, 'ids' => array_column($rows, 'id'), 'cat' => $cat, 'period' => $period,
+            'total' => max(1, $total), 'notFound' => $notFound,
+            'chart' => ['range' => $period, 'toggle' => true, 'series' => array_map(fn ($r) => [
+                'name' => $kind === 'alliance' ? '[' . $r['tag'] . ']' : $r['name'], 'color' => $r['color'], 'points' => $series[(int) $r['id']] ?? []], $rows)],
+            'title' => 'Comparer',
         ]);
     }
 
@@ -255,6 +322,47 @@ final class PublicController extends Base
      * puis les mouvements par typologie. ?type=… affiche la liste complète d'un type.
      */
     public const PALETTE = ['#F5B544', '#5CC8FF', '#A78BFA', '#34D399', '#F472B6', '#FB923C'];
+
+    /**
+     * Le briefing : 3 à 5 faits marquants du jour, tirés des données (aucun texte généré).
+     * Chaque fait : ['kind' => up|down|ally|fight|rocket|info, 'who' => [lien, nom]|null, 'text' => phrase fixe, 'value' => chiffre].
+     */
+    private static function briefing(int $uid, array $battles, array $rising, array $c24, array $c7): array
+    {
+        $b = '/u/' . $uid;
+        $out = [];
+        $pm = Stats::movers($uid, 'player', 'total', '24h', 5);
+        if ($t = $pm['top'][0] ?? null) {
+            $out[] = ['kind' => 'up', 'who' => [$b . '/joueur/' . $t['id'], $t['name']], 'text' => 'signe la plus forte progression du jour :',
+                'value' => nfs($t['delta']) . ' points' . ($t['pct'] !== null ? ' (' . nfs(round((float) $t['pct'])) . ' %)' : '')];
+        }
+        $am = Stats::movers($uid, 'alliance', 'total', '24h', 5);
+        if ($t = $am['top'][0] ?? null) {
+            $out[] = ['kind' => 'ally', 'who' => [$b . '/alliance/' . $t['id'], '[' . $t['tag'] . ']'], 'text' => 'est l\'alliance qui progresse le plus :', 'value' => nfs($t['delta']) . ' points'];
+        }
+        $big = null;
+        foreach ($battles as $x) {
+            if ($x['attacker'] && ($big === null || $x['value'] > $big['value'])) {
+                $big = $x;
+            }
+        }
+        if ($big) {
+            $out[] = ['kind' => 'fight', 'who' => [$b . '/joueur/' . $big['attacker']['id'], $big['attacker']['name']], 'text' => 'a probablement remporté le plus gros combat, contre',
+                'who2' => [$b . '/joueur/' . $big['defender']['id'], $big['defender']['name']], 'value' => '≈ ' . nf($big['value'] * 1000) . ' ressources détruites'];
+        } elseif ($t = $pm['flop'][0] ?? null) {
+            $out[] = ['kind' => 'down', 'who' => [$b . '/joueur/' . $t['id'], $t['name']], 'text' => 'accuse la plus forte baisse du jour :', 'value' => nfs($t['delta']) . ' points'];
+        }
+        if ($r = $rising[0] ?? null) {
+            $out[] = ['kind' => 'rocket', 'who' => [$b . '/joueur/' . $r['id'], $r['name']], 'text' => 'est la fusée de la semaine :', 'value' => nfs(round((float) $r['pct'])) . ' % en 7 jours'];
+        }
+        $in = $c24['became_inactive'] ?? 0;
+        $back = $c24['became_active'] ?? 0;
+        $moons = $c7['moon_new'] ?? 0;
+        if ($in || $back || $moons) {
+            $out[] = ['kind' => 'info', 'who' => null, 'text' => 'Aujourd\'hui :', 'value' => sprintf('%d passages inactifs, %d retours · %d nouvelles lunes en 7 jours', $in, $back, $moons)];
+        }
+        return $out;
+    }
 
     /** Courbes des 5 premiers de la catégorie sur la période (« course en tête »). */
     private static function raceChart(int $uid, string $kind, string $cat, string $period): array

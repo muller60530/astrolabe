@@ -466,6 +466,31 @@
 "Événements par jour": "Events per day",
 "Évolution des points des 5 premiers": "Points of the top 5 over time",
 "Aucun événement sur cette période.": "No event over this period.",
+"Le briefing": "The briefing",
+"signe la plus forte progression du jour :": "makes the biggest gain of the day:",
+"est l'alliance qui progresse le plus :": "is the fastest-growing alliance:",
+"a probablement remporté le plus gros combat, contre": "probably won the biggest battle, against",
+"accuse la plus forte baisse du jour :": "has the biggest drop of the day:",
+"est la fusée de la semaine :": "is the rocket of the week:",
+"Aujourd'hui :": "Today:",
+"Fusées de la semaine": "Rockets of the week",
+"Plus forte progression en % sur 7 jours, parmi la moitié haute du classement.": "Biggest % gain over 7 days, among the top half of the ranking.",
+"Combats probables · 24 h": "Probable battles · 24 h",
+"Aucun combat repéré dans les classements des dernières 24 h.": "No battle spotted in the rankings over the last 24 h.",
+"Adversaire inconnu": "Unknown opponent",
+"Estimation : à la même heure, l'un perd des points militaires et l'autre en détruit autant. Attaques groupées, expéditions et missiles peuvent fausser l'association.": "Estimate: in the same hour, one loses military points and the other destroys as many. ACS attacks, expeditions and missiles can skew the pairing.",
+"Comparer": "Compare",
+"Évolution": "Trend",
+"Position dans chaque classement : 100 = premier de l'univers, 0 = dernier.": "Position in each ranking: 100 = first in the universe, 0 = last.",
+"Profil par catégorie": "Profile by category",
+"Scores et rangs": "Scores and ranks",
+"Planètes": "Planets",
+"Le petit chiffre coloré est l'écart sur 24 h.": "The small coloured number is the 24-hour change.",
+"Choisis qui comparer": "Choose who to compare",
+"Ajouter un joueur (pseudo)": "Add a player (name)",
+"Ajouter une alliance (tag ou nom)": "Add an alliance (tag or name)",
+"Pseudo du joueur": "Player name",
+"Tag ou nom d'alliance": "Alliance tag or name",
 "Administration": "Administration",
 "Univers suivis, collecte et chiffres du site.": "Tracked universes, collection and site figures.",
 "Chiffres": "Figures",
@@ -1081,6 +1106,42 @@
 [
 "^· événements par jour, 30 jours$",
 "· events per day, 30 days"
+],
+[
+"^([+−]?[\\d  ]+) points \\(([+−]?\\d+) %\\)$",
+"$1 points ($2 %)"
+],
+[
+"^([+−]?[\\d  ]+) points$",
+"$1 points"
+],
+[
+"^≈ (.+) ressources détruites$",
+"≈ $1 resources destroyed"
+],
+[
+"^≈ (.+) détruits$",
+"≈ $1 destroyed"
+],
+[
+"^pertes de l'attaquant ≈ (.+)$",
+"attacker losses ≈ $1"
+],
+[
+"^([+−]?\\d+) % en 7 jours$",
+"$1 % in 7 days"
+],
+[
+"^(\\d+) passages inactifs, (\\d+) retours · (\\d+) nouvelles lunes en 7 jours$",
+"$1 went inactive, $2 came back · $3 new moons in 7 days"
+],
+[
+"^Jusqu'à 6 (joueurs|alliances) côte à côte : courbes, profil et scores\\.$",
+"Up to 6 {{$1}} side by side: curves, profile and scores."
+],
+[
+"^#(\\d[\\d  ]*)$",
+"#$1"
 ],
 [
 "^OK \\((\\d+)\\)$",

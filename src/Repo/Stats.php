@@ -287,6 +287,96 @@ final class Stats
         return ['labels' => $labels, 'series' => $series];
     }
 
+    /**
+     * Combats probables, déduits des classements publics : à une même heure, un joueur gagne des points
+     * « militaire détruit » et un autre perd à peu près autant de points « militaire perdu ».
+     * Ce n'est qu'une estimation (attaques groupées, expéditions et missiles brouillent le signal).
+     * @return array<int, array{at:string, attacker:?array, defender:array, value:int, attacker_loss:int, confidence:string}>
+     */
+    public static function battles(int $uid, int $hours = 24, int $min = 20): array
+    {
+        return \Radar\Core\Cache::remember("battles_{$uid}_{$hours}_{$min}", 600, function () use ($uid, $hours, $min): array {
+            $rows = Db::all(
+                "WITH d AS (
+                   SELECT h.player_id, h.ts,
+                          h.military_lost - lag(h.military_lost) OVER w AS dl,
+                          h.military_destroyed - lag(h.military_destroyed) OVER w AS dd
+                   FROM score_hourly h JOIN player p ON p.id = h.player_id
+                   WHERE p.universe_id = :u AND h.ts > now() - make_interval(hours => :h + 48)
+                   WINDOW w AS (PARTITION BY h.player_id ORDER BY h.ts)
+                 )
+                 SELECT d.player_id AS id, date_trunc('hour', d.ts)::text AS at, COALESCE(d.dl, 0) AS dl, COALESCE(d.dd, 0) AS dd,
+                        p.name, a.tag
+                 FROM d JOIN player p ON p.id = d.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
+                 WHERE d.ts > now() - make_interval(hours => :h) AND (d.dl >= :m OR d.dd >= :m)
+                 ORDER BY d.ts DESC",
+                ['u' => $uid, 'h' => $hours, 'm' => $min]
+            );
+            $byHour = [];
+            foreach ($rows as $r) {
+                $byHour[$r['at']][] = $r;
+            }
+            $out = [];
+            foreach ($byHour as $at => $list) {
+                $losers = array_values(array_filter($list, fn ($r) => (int) $r['dl'] >= $min));
+                $winners = array_values(array_filter($list, fn ($r) => (int) $r['dd'] >= $min));
+                usort($losers, fn ($a, $b) => (int) $b['dl'] <=> (int) $a['dl']);
+                $used = [];
+                foreach ($losers as $l) {
+                    $best = null;
+                    foreach ($winners as $i => $w) {
+                        if (isset($used[$i]) || $w['id'] === $l['id']) {
+                            continue;
+                        }
+                        $ratio = (int) $w['dd'] / max(1, (int) $l['dl']);
+                        if ($ratio >= 0.6 && $ratio <= 1.6 && ($best === null || abs(1 - $ratio) < abs(1 - $best[1]))) {
+                            $best = [$i, $ratio];
+                        }
+                    }
+                    if ($best === null && (int) $l['dl'] < $min * 5) {
+                        continue; // petite perte isolée : sans doute une expédition ou des sondes.
+                    }
+                    $w = $best !== null ? $winners[$best[0]] : null;
+                    if ($best !== null) {
+                        $used[$best[0]] = true;
+                    }
+                    $out[] = [
+                        'at' => $at,
+                        'attacker' => $w ? ['id' => (int) $w['id'], 'name' => $w['name'], 'tag' => $w['tag']] : null,
+                        'defender' => ['id' => (int) $l['id'], 'name' => $l['name'], 'tag' => $l['tag']],
+                        'value' => (int) $l['dl'],
+                        'attacker_loss' => $w ? max(0, (int) $w['dl']) : 0,
+                        'confidence' => $best === null ? 'low' : (abs(1 - $best[1]) < 0.15 ? 'high' : 'medium'),
+                    ];
+                }
+            }
+            usort($out, fn ($a, $b) => [$b['at'], $b['value']] <=> [$a['at'], $a['value']]);
+            return $out;
+        });
+    }
+
+    /**
+     * Fusées : plus forte progression en pourcentage sur 7 jours, parmi les joueurs dont le score
+     * de départ dépasse la médiane de l'univers (pour écarter les comptes qui démarrent de zéro).
+     */
+    public static function risingStars(int $uid, int $n = 5): array
+    {
+        return \Radar\Core\Cache::remember("rising_{$uid}_{$n}", 900, fn () => Db::all(
+            "WITH base AS (
+               SELECT c.player_id, c.total, COALESCE(b.total, f.total) AS ref
+               FROM player_current c
+               LEFT JOIN LATERAL (SELECT total FROM score_daily d WHERE d.player_id = c.player_id AND d.day <= current_date - 7 ORDER BY d.day DESC LIMIT 1) b ON TRUE
+               LEFT JOIN LATERAL (SELECT total FROM score_daily d WHERE d.player_id = c.player_id ORDER BY d.day ASC LIMIT 1) f ON b.total IS NULL
+               WHERE c.universe_id = :u AND c.total IS NOT NULL
+             ), med AS (SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY ref) AS m FROM base WHERE ref > 0)
+             SELECT p.id, p.name, a.tag, b.total AS score, b.total - b.ref AS delta, round(100.0 * (b.total - b.ref) / b.ref, 1) AS pct
+             FROM base b CROSS JOIN med JOIN player p ON p.id = b.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
+             WHERE b.ref > 0 AND b.ref >= med.m AND b.total > b.ref AND p.deleted_at IS NULL
+             ORDER BY (b.total - b.ref)::float / b.ref DESC LIMIT :n",
+            ['u' => $uid, 'n' => $n]
+        ));
+    }
+
     /** Nombre d'événements par type depuis $hours heures. */
     public static function eventCounts(int $uid, int $hours): array
     {

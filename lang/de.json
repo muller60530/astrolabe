@@ -466,6 +466,31 @@
 "Événements par jour": "Ereignisse pro Tag",
 "Évolution des points des 5 premiers": "Punkteverlauf der Top 5",
 "Aucun événement sur cette période.": "Keine Ereignisse in diesem Zeitraum.",
+"Le briefing": "Das Briefing",
+"signe la plus forte progression du jour :": "erzielt den größten Zuwachs des Tages:",
+"est l'alliance qui progresse le plus :": "ist die am stärksten wachsende Allianz:",
+"a probablement remporté le plus gros combat, contre": "hat wahrscheinlich den größten Kampf gewonnen, gegen",
+"accuse la plus forte baisse du jour :": "hat den größten Verlust des Tages:",
+"est la fusée de la semaine :": "ist die Rakete der Woche:",
+"Aujourd'hui :": "Heute:",
+"Fusées de la semaine": "Raketen der Woche",
+"Plus forte progression en % sur 7 jours, parmi la moitié haute du classement.": "Größter Zuwachs in % über 7 Tage, in der oberen Hälfte der Rangliste.",
+"Combats probables · 24 h": "Wahrscheinliche Kämpfe · 24 Std.",
+"Aucun combat repéré dans les classements des dernières 24 h.": "Keine Kämpfe in den Ranglisten der letzten 24 Std. erkannt.",
+"Adversaire inconnu": "Unbekannter Gegner",
+"Estimation : à la même heure, l'un perd des points militaires et l'autre en détruit autant. Attaques groupées, expéditions et missiles peuvent fausser l'association.": "Schätzung: In derselben Stunde verliert einer Militärpunkte und der andere zerstört ebenso viele. AKS, Expeditionen und Raketen können die Zuordnung verfälschen.",
+"Comparer": "Vergleichen",
+"Évolution": "Verlauf",
+"Position dans chaque classement : 100 = premier de l'univers, 0 = dernier.": "Position in jeder Rangliste: 100 = Erster im Universum, 0 = Letzter.",
+"Profil par catégorie": "Profil nach Kategorie",
+"Scores et rangs": "Punkte und Ränge",
+"Planètes": "Planeten",
+"Le petit chiffre coloré est l'écart sur 24 h.": "Die kleine farbige Zahl ist die Änderung in 24 Std.",
+"Choisis qui comparer": "Wähle, wen du vergleichst",
+"Ajouter un joueur (pseudo)": "Spieler hinzufügen (Name)",
+"Ajouter une alliance (tag ou nom)": "Allianz hinzufügen (Tag oder Name)",
+"Pseudo du joueur": "Spielername",
+"Tag ou nom d'alliance": "Allianz-Tag oder -Name",
 "Administration": "Verwaltung",
 "Univers suivis, collecte et chiffres du site.": "Erfasste Universen, Erfassung und Kennzahlen.",
 "Chiffres": "Kennzahlen",
@@ -1081,6 +1106,42 @@
 [
 "^· événements par jour, 30 jours$",
 "· Ereignisse pro Tag, 30 Tage"
+],
+[
+"^([+−]?[\\d  ]+) points \\(([+−]?\\d+) %\\)$",
+"$1 Punkte ($2 %)"
+],
+[
+"^([+−]?[\\d  ]+) points$",
+"$1 Punkte"
+],
+[
+"^≈ (.+) ressources détruites$",
+"≈ $1 Rohstoffe zerstört"
+],
+[
+"^≈ (.+) détruits$",
+"≈ $1 zerstört"
+],
+[
+"^pertes de l'attaquant ≈ (.+)$",
+"Verluste des Angreifers ≈ $1"
+],
+[
+"^([+−]?\\d+) % en 7 jours$",
+"$1 % in 7 Tagen"
+],
+[
+"^(\\d+) passages inactifs, (\\d+) retours · (\\d+) nouvelles lunes en 7 jours$",
+"$1 inaktiv geworden, $2 zurück · $3 neue Monde in 7 Tagen"
+],
+[
+"^Jusqu'à 6 (joueurs|alliances) côte à côte : courbes, profil et scores\\.$",
+"Bis zu 6 {{$1}} nebeneinander: Kurven, Profil und Punkte."
+],
+[
+"^#(\\d[\\d  ]*)$",
+"#$1"
 ],
 [
 "^OK \\((\\d+)\\)$",

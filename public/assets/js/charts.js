@@ -148,7 +148,28 @@
     legend(box, series, null);
   }
 
+  function radar(box) {
+    let data; try { data = JSON.parse(box.getAttribute('data-radar')); } catch (e) { return; }
+    const axes = data.axes || [], series = data.series || [];
+    if (!axes.length || !series.length) return;
+    const S = 420, C = S / 2, Rr = 150, n = axes.length;
+    const P = (i, v) => { const a = -Math.PI / 2 + i * 2 * Math.PI / n; return [C + Math.cos(a) * Rr * v / 100, C + Math.sin(a) * Rr * v / 100]; };
+    const svg = el('svg', { viewBox: `-90 -6 ${S + 180} ${S + 12}`, class: 'chart rchart', role: 'img', 'aria-label': T('Profil par catégorie') });
+    const g = el('g', { class: 'grid' }, svg);
+    [25, 50, 75, 100].forEach((v) => el('polygon', { points: axes.map((_, i) => P(i, v).join(',')).join(' '), fill: 'none' }, g));
+    axes.forEach((a, i) => {
+      const [x, y] = P(i, 100); el('line', { x1: C, y1: C, x2: x, y2: y }, g);
+      const [lx, ly] = P(i, 118); const t = el('text', { x: lx, y: ly + 4, 'text-anchor': Math.abs(lx - C) < 10 ? 'middle' : lx > C ? 'start' : 'end' }, g); t.textContent = T(a);
+    });
+    series.forEach((s) => {
+      el('polygon', { points: s.values.map((v, i) => P(i, v).join(',')).join(' '), fill: s.color, 'fill-opacity': 0.14, stroke: s.color, 'stroke-width': 2, 'stroke-linejoin': 'round' }, svg);
+      s.values.forEach((v, i) => { const [x, y] = P(i, v); const c = el('circle', { cx: x, cy: y, r: 3, fill: s.color }, svg); const t = el('title', {}, c); t.textContent = s.name + ' · ' + T(axes[i]) + ' : ' + v; });
+    });
+    box.innerHTML = ''; box.appendChild(svg); legend(box, series, null);
+  }
+
   function init(root) {
+    (root || document).querySelectorAll('[data-radar]').forEach(radar);
     (root || document).querySelectorAll('[data-lines]').forEach(lines);
     (root || document).querySelectorAll('[data-bars]').forEach(bars);
   }

@@ -43,6 +43,7 @@ $universe = $universe ?? null;
         <a href="<?= $b ?>/galaxie">Galaxie</a>
         <a href="<?= $b ?>/radar">Radar</a>
         <a href="<?= $b ?>#mouvements">Actualités</a>
+        <a href="<?= $b ?>/comparer">Comparer</a>
       <?php endif; ?>
         <a href="/univers">Univers</a>
       <a href="/outils<?= $universe ? '?u=' . (int) $universe['id'] : '' ?>">Outils</a>

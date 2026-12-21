@@ -36,6 +36,7 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
         <?= $watching ? 'Surveillé' : 'Surveiller' ?>
       </button>
     </form>
+    <a class="btn" href="<?= $b ?>/comparer?ids=<?= (int) $p['id'] ?>">Comparer</a>
     <?php if ($home): ?><a class="btn" href="<?= $b ?>/radar?depuis=<?= (int) $home['galaxy'] ?>:<?= (int) $home['system'] ?>:<?= (int) $home['position'] ?>">Inactifs autour</a><?php endif; ?>
   </div>
 </section>

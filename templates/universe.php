@@ -25,6 +25,20 @@
   <div class="kpi"><span class="label">Alliances</span><span class="value"><?= nf($stats['alliances'] ?? 0) ?></span></div>
 </section>
 
+<?php if (!empty($briefing)): $ico = ['up' => '▲', 'down' => '▼', 'ally' => '⬢', 'fight' => '⚔', 'rocket' => '➚', 'info' => '●']; ?>
+<section class="briefing" aria-labelledby="h-brief">
+  <h2 id="h-brief"><span class="pulse" aria-hidden="true"></span> Le briefing <span class="muted small">· <?= e(dt(date('c'), 'd/m H:i')) ?></span></h2>
+  <ul>
+    <?php foreach ($briefing as $f): ?>
+      <li class="bf bf-<?= e($f['kind']) ?>"><span class="bf-ico" aria-hidden="true"><?= $ico[$f['kind']] ?></span>
+        <span class="bf-txt"><?php if ($f['who']): ?><a href="<?= e($f['who'][0]) ?>" translate="no"><?= e($f['who'][1]) ?></a> <?php endif; ?><span><?= e($f['text']) ?></span>
+        <?php if (!empty($f['who2'])): ?> <a href="<?= e($f['who2'][0]) ?>" translate="no"><?= e($f['who2'][1]) ?></a> <?php endif; ?>
+        <strong><?= e($f['value']) ?></strong></span></li>
+    <?php endforeach; ?>
+  </ul>
+</section>
+<?php endif; ?>
+
 <div class="cols" style="margin-top:24px">
   <div class="main">
     <section class="card news-rank" id="classement" aria-labelledby="h-classement">
@@ -49,6 +63,36 @@
         <tr class="<?= (int) $r['rank'] <= 3 ? 'r' . (int) $r['rank'] : '' ?>"><td class="num muted"><?php if ((int) $r['rank'] <= 3): ?><span class="medal"><?= (int) $r['rank'] ?></span><?php else: ?><?= (int) $r['rank'] ?><?php endif; ?></td><th scope="row"><a href="<?= $b ?>/alliance/<?= (int) $r['id'] ?>" translate="no">[<?= e($r['tag']) ?>] <?= e($r['name']) ?></a></th><td class="num"><?= nf($r['score']) ?></td></tr>
       <?php endforeach; ?>
       </tbody></table>
+    </section>
+    <?php if (!empty($rising)): ?>
+    <section class="card rocket">
+      <div class="card-head"><h2>Fusées de la semaine</h2></div>
+      <p class="muted small">Plus forte progression en % sur 7 jours, parmi la moitié haute du classement.</p>
+      <table class="t"><tbody>
+      <?php foreach ($rising as $i => $r): ?>
+        <tr><td class="num muted"><?= $i + 1 ?></td><th scope="row"><a href="<?= $b ?>/joueur/<?= (int) $r['id'] ?>" translate="no"><?= e($r['name']) ?></a><?php if ($r['tag']): ?> <span class="muted small" translate="no">[<?= e($r['tag']) ?>]</span><?php endif; ?></th>
+          <td class="num good"><strong><?= nfs(round((float) $r['pct'])) ?> %</strong></td></tr>
+      <?php endforeach; ?>
+      </tbody></table>
+    </section>
+    <?php endif; ?>
+    <section class="card fights">
+      <div class="card-head"><h2>Combats probables · 24 h</h2></div>
+      <?php if (!$battles): ?><p class="muted small">Aucun combat repéré dans les classements des dernières 24 h.</p><?php else: ?>
+      <ol class="fight-list">
+        <?php foreach ($battles as $f): ?>
+          <li class="conf-<?= e($f['confidence']) ?>">
+            <div class="fl-who">
+              <?php if ($f['attacker']): ?><a href="<?= $b ?>/joueur/<?= (int) $f['attacker']['id'] ?>" translate="no"><?= e($f['attacker']['name']) ?></a><?php else: ?><span class="muted">Adversaire inconnu</span><?php endif; ?>
+              <span class="vs" aria-hidden="true">⚔</span>
+              <a href="<?= $b ?>/joueur/<?= (int) $f['defender']['id'] ?>" translate="no"><?= e($f['defender']['name']) ?></a>
+            </div>
+            <div class="fl-meta"><span class="bad">≈ <?= e(short($f['value'] * 1000)) ?> détruits</span><?php if ($f['attacker_loss']): ?> · <span class="muted">pertes de l'attaquant ≈ <?= e(short($f['attacker_loss'] * 1000)) ?></span><?php endif; ?> · <?= e(dt($f['at'], 'H:i')) ?></div>
+          </li>
+        <?php endforeach; ?>
+      </ol>
+      <?php endif; ?>
+      <p class="muted small">Estimation : à la même heure, l'un perd des points militaires et l'autre en détruit autant. Attaques groupées, expéditions et missiles peuvent fausser l'association.</p>
     </section>
   </aside>
 </div>

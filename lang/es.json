@@ -466,6 +466,31 @@
 "Événements par jour": "Eventos por día",
 "Évolution des points des 5 premiers": "Evolución de los puntos del top 5",
 "Aucun événement sur cette période.": "Ningún evento en este periodo.",
+"Le briefing": "El resumen",
+"signe la plus forte progression du jour :": "logra el mayor progreso del día:",
+"est l'alliance qui progresse le plus :": "es la alianza que más progresa:",
+"a probablement remporté le plus gros combat, contre": "probablemente ganó el mayor combate, contra",
+"accuse la plus forte baisse du jour :": "sufre la mayor caída del día:",
+"est la fusée de la semaine :": "es el cohete de la semana:",
+"Aujourd'hui :": "Hoy:",
+"Fusées de la semaine": "Cohetes de la semana",
+"Plus forte progression en % sur 7 jours, parmi la moitié haute du classement.": "Mayor progreso en % en 7 días, entre la mitad alta de la clasificación.",
+"Combats probables · 24 h": "Combates probables · 24 h",
+"Aucun combat repéré dans les classements des dernières 24 h.": "Ningún combate detectado en las clasificaciones de las últimas 24 h.",
+"Adversaire inconnu": "Adversario desconocido",
+"Estimation : à la même heure, l'un perd des points militaires et l'autre en détruit autant. Attaques groupées, expéditions et missiles peuvent fausser l'association.": "Estimación: en la misma hora, uno pierde puntos militares y el otro destruye otros tantos. Ataques conjuntos, expediciones y misiles pueden falsear la asociación.",
+"Comparer": "Comparar",
+"Évolution": "Evolución",
+"Position dans chaque classement : 100 = premier de l'univers, 0 = dernier.": "Posición en cada clasificación: 100 = primero del universo, 0 = último.",
+"Profil par catégorie": "Perfil por categoría",
+"Scores et rangs": "Puntos y puestos",
+"Planètes": "Planetas",
+"Le petit chiffre coloré est l'écart sur 24 h.": "El número pequeño de color es la diferencia en 24 h.",
+"Choisis qui comparer": "Elige a quién comparar",
+"Ajouter un joueur (pseudo)": "Añadir un jugador (nombre)",
+"Ajouter une alliance (tag ou nom)": "Añadir una alianza (etiqueta o nombre)",
+"Pseudo du joueur": "Nombre del jugador",
+"Tag ou nom d'alliance": "Etiqueta o nombre de alianza",
 "Administration": "Administración",
 "Univers suivis, collecte et chiffres du site.": "Universos seguidos, recogida y cifras del sitio.",
 "Chiffres": "Cifras",
@@ -1081,6 +1106,42 @@
 [
 "^· événements par jour, 30 jours$",
 "· eventos por día, 30 días"
+],
+[
+"^([+−]?[\\d  ]+) points \\(([+−]?\\d+) %\\)$",
+"$1 puntos ($2 %)"
+],
+[
+"^([+−]?[\\d  ]+) points$",
+"$1 puntos"
+],
+[
+"^≈ (.+) ressources détruites$",
+"≈ $1 recursos destruidos"
+],
+[
+"^≈ (.+) détruits$",
+"≈ $1 destruidos"
+],
+[
+"^pertes de l'attaquant ≈ (.+)$",
+"pérdidas del atacante ≈ $1"
+],
+[
+"^([+−]?\\d+) % en 7 jours$",
+"$1 % en 7 días"
+],
+[
+"^(\\d+) passages inactifs, (\\d+) retours · (\\d+) nouvelles lunes en 7 jours$",
+"$1 pasaron a inactivos, $2 volvieron · $3 nuevas lunas en 7 días"
+],
+[
+"^Jusqu'à 6 (joueurs|alliances) côte à côte : courbes, profil et scores\\.$",
+"Hasta 6 {{$1}} lado a lado: curvas, perfil y puntos."
+],
+[
+"^#(\\d[\\d  ]*)$",
+"#$1"
 ],
 [
 "^OK \\((\\d+)\\)$",
