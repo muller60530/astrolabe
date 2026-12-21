@@ -45,6 +45,7 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
       <div data-chart-box><p class="muted">Chargement…</p></div>
     </section>
     <?= \Radar\Core\View::partial('partials/minis', ['src' => '/api/v1/u/' . (int) $u['id'] . '/alliances/' . (int) $a['id'] . '/series']) ?>
+    <?= \Radar\Core\View::partial('partials/hourly', ['rows' => $breakdown]) ?>
     <?= \Radar\Core\View::partial('partials/history', ['h' => $history]) ?>
     <section class="card">
       <h2>Membres</h2>

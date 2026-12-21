@@ -227,6 +227,7 @@ final class PublicController extends Base
             'world' => $p['total'] !== null ? Stats::worldRank((int) $p['total']) : null,
             'relocations' => (int) Db::value("SELECT count(*) FROM event WHERE player_id = ? AND type = 'planet_relocated'", [(int) $p['id']]),
             'history' => Stats::history('player', (int) $p['id']),
+            'breakdown' => Stats::hourlyBreakdown('player', (int) $p['id'], 168),
             'watching' => $user ? (new UserRepo())->isWatching((int) $user['id'], (int) $p['id'], null) : false,
             'title' => $p['name'],
         ]);
@@ -321,6 +322,7 @@ final class PublicController extends Base
             'events' => Stats::events(['alliance_id' => (int) $a['id']], 20),
             'refs' => Stats::refs('alliance', (int) $a['id']),
             'history' => Stats::history('alliance', (int) $a['id']),
+            'breakdown' => Stats::hourlyBreakdown('alliance', (int) $a['id'], 168),
             'watching' => $user ? (new UserRepo())->isWatching((int) $user['id'], null, (int) $a['id']) : false,
             'title' => '[' . $a['tag'] . '] ' . $a['name'],
         ]);

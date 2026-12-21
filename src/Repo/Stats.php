@@ -555,6 +555,44 @@ final class Stats
         ];
     }
 
+    /**
+     * Progression heure par heure avec la répartition des points gagnés : économie (bâtiments), recherche,
+     * flotte ou défense (estimation : points militaires construits, attribués à la flotte si le nombre de vaisseaux monte,
+     * sinon à la défense), formes de vie, et le reste. Un relevé n'existe que si le score a changé.
+     * @return array<int, array> du plus récent au plus ancien
+     */
+    public static function hourlyBreakdown(string $kind, int $id, int $hours = 168): array
+    {
+        $fk = $kind === 'alliance' ? 'alliance_id' : 'player_id';
+        $hourly = $kind === 'alliance' ? 'alliance_score_hourly' : 'score_hourly';
+        $rows = Db::all(
+            "SELECT ts::text AS at, total, economy, research, military, military_built, military_destroyed, military_lost, lifeform, ships, r_total
+             FROM {$hourly} WHERE {$fk} = ? AND ts > now() - make_interval(hours => ? + 24) ORDER BY ts",
+            [$id, $hours]
+        );
+        $d = fn ($r, $p, $c) => $r[$c] !== null && $p[$c] !== null ? (int) $r[$c] - (int) $p[$c] : 0;
+        $out = [];
+        $limit = time() - $hours * 3600;
+        for ($i = 1; $i < count($rows); $i++) {
+            $r = $rows[$i];
+            $p = $rows[$i - 1];
+            if (strtotime($r['at']) < $limit) {
+                continue;
+            }
+            $built = max(0, $d($r, $p, 'military_built'));
+            $ships = $d($r, $p, 'ships');
+            $x = [
+                'at' => $r['at'], 'gap' => (int) round((strtotime($r['at']) - strtotime($p['at'])) / 3600),
+                'total' => $d($r, $p, 'total'), 'rank' => (int) $r['r_total'], 'rank_d' => $p['r_total'] && $r['r_total'] ? (int) $p['r_total'] - (int) $r['r_total'] : 0,
+                'eco' => $d($r, $p, 'economy'), 'research' => $d($r, $p, 'research'), 'lf' => $d($r, $p, 'lifeform'),
+                'fleet' => $ships > 0 ? $built : 0, 'defense' => $ships > 0 ? 0 : $built,
+                'ships' => $ships, 'lost' => max(0, $d($r, $p, 'military_lost')), 'destroyed' => max(0, $d($r, $p, 'military_destroyed')),
+            ];
+            $out[] = $x;
+        }
+        return array_reverse($out);
+    }
+
     public static function playerCount(int $uid): int
     {
         return (int) Db::value('SELECT count(*) FROM player_current WHERE universe_id = ?', [$uid]);

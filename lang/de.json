@@ -592,6 +592,16 @@
 "Pas encore de relevé.": "Noch keine Erfassung.",
 "Heure": "Uhrzeit",
 "Jour": "Tag",
+"Progression heure par heure": "Fortschritt Stunde für Stunde",
+"48 h": "48 Std.",
+"Relevé": "Erfassung",
+"Répartition": "Aufteilung",
+"Bâtiments": "Gebäude",
+"Pertes": "Verluste",
+"Heures où le score a bougé (heure de Paris)": "Stunden mit Punkteänderung (Pariser Zeit)",
+"Pas encore de progression enregistrée : il faut au moins deux relevés horaires.": "Noch kein Fortschritt erfasst: Mindestens zwei Stundenerfassungen nötig.",
+"Aucun changement dans les heures précédentes": "Keine Änderung in den Stunden davor",
+"jour par jour, 30 derniers jours": "Tag für Tag, letzte 30 Tage",
 "Administration": "Verwaltung",
 "Univers suivis, collecte et chiffres du site.": "Erfasste Universen, Erfassung und Kennzahlen.",
 "Chiffres": "Kennzahlen",
@@ -1339,6 +1349,14 @@
 [
 "^Comparé au relevé du (.+)$",
 "Verglichen mit der Erfassung vom $1"
+],
+[
+"^(\\d+) relevés$",
+"$1 Erfassungen"
+],
+[
+"^· (\\d+) h$",
+"· $1 Std."
 ],
 [
 "^OK \\((\\d+)\\)$",

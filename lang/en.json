@@ -592,6 +592,16 @@
 "Pas encore de relevé.": "No snapshot yet.",
 "Heure": "Time",
 "Jour": "Day",
+"Progression heure par heure": "Hour-by-hour progress",
+"48 h": "48 h",
+"Relevé": "Snapshot",
+"Répartition": "Breakdown",
+"Bâtiments": "Buildings",
+"Pertes": "Losses",
+"Heures où le score a bougé (heure de Paris)": "Hours when the score moved (Paris time)",
+"Pas encore de progression enregistrée : il faut au moins deux relevés horaires.": "No progress recorded yet: at least two hourly snapshots are needed.",
+"Aucun changement dans les heures précédentes": "No change in the previous hours",
+"jour par jour, 30 derniers jours": "day by day, last 30 days",
 "Administration": "Administration",
 "Univers suivis, collecte et chiffres du site.": "Tracked universes, collection and site figures.",
 "Chiffres": "Figures",
@@ -1339,6 +1349,14 @@
 [
 "^Comparé au relevé du (.+)$",
 "Compared with the snapshot of $1"
+],
+[
+"^(\\d+) relevés$",
+"$1 snapshots"
+],
+[
+"^· (\\d+) h$",
+"· $1 h"
 ],
 [
 "^OK \\((\\d+)\\)$",

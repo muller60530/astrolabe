@@ -19,11 +19,7 @@ $table = function (array $rows, bool $hourly) use ($cols) {
 ?>
 <section class="card">
   <div class="card-head"><h2>Historique</h2>
-    <div class="ntabs" role="tablist" aria-label="Historique">
-      <button type="button" role="tab" id="t-h-d" aria-controls="p-h-d" aria-selected="true" tabindex="0">Jour par jour</button>
-      <button type="button" role="tab" id="t-h-h" aria-controls="p-h-h" aria-selected="false" tabindex="-1">Points en direct</button>
-    </div>
+    <span class="muted small">jour par jour, 30 derniers jours</span>
   </div>
-  <div role="tabpanel" id="p-h-d" aria-labelledby="t-h-d"><?php $table($h['daily'], false); ?></div>
-  <div role="tabpanel" id="p-h-h" aria-labelledby="t-h-h" hidden><p class="muted small">Chaque relevé publié par le jeu (toutes les heures) quand le score a changé.</p><?php $table($h['hourly'], true); ?></div>
+  <?php $table($h['daily'], false); ?>
 </section>

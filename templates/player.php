@@ -97,6 +97,7 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
     </section>
 
     <?= View::partial('partials/minis', ['src' => '/api/v1/u/' . (int) $u['id'] . '/players/' . (int) $p['id'] . '/series']) ?>
+    <?= View::partial('partials/hourly', ['rows' => $breakdown]) ?>
     <?= View::partial('partials/history', ['h' => $history]) ?>
 
     <section class="card">

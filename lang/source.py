@@ -628,6 +628,16 @@ EXACT = {
 'Chaque relevé publié par le jeu (toutes les heures) quand le score a changé.': ('Every snapshot published by the game (hourly) when the score changed.', 'Jede stündliche Erfassung des Spiels, wenn sich die Punkte geändert haben.', 'Cada registro publicado por el juego (cada hora) cuando cambió la puntuación.'),
 'Pas encore de relevé.': ('No snapshot yet.', 'Noch keine Erfassung.', 'Aún no hay registros.'), 'Heure': ('Time', 'Uhrzeit', 'Hora'), 'Jour': ('Day', 'Tag', 'Día'),
 
+# --- Progression heure par heure
+'Progression heure par heure': ('Hour-by-hour progress', 'Fortschritt Stunde für Stunde', 'Progreso hora a hora'),
+'48 h': ('48 h', '48 Std.', '48 h'), 'Relevé': ('Snapshot', 'Erfassung', 'Registro'), 'Répartition': ('Breakdown', 'Aufteilung', 'Reparto'),
+'Bâtiments': ('Buildings', 'Gebäude', 'Edificios'),
+'Pertes': ('Losses', 'Verluste', 'Pérdidas'),
+'Heures où le score a bougé (heure de Paris)': ('Hours when the score moved (Paris time)', 'Stunden mit Punkteänderung (Pariser Zeit)', 'Horas en que cambió la puntuación (hora de París)'),
+'Pas encore de progression enregistrée : il faut au moins deux relevés horaires.': ('No progress recorded yet: at least two hourly snapshots are needed.', 'Noch kein Fortschritt erfasst: Mindestens zwei Stundenerfassungen nötig.', 'Aún no hay progreso registrado: se necesitan al menos dos registros horarios.'),
+'Aucun changement dans les heures précédentes': ('No change in the previous hours', 'Keine Änderung in den Stunden davor', 'Sin cambios en las horas anteriores'),
+'jour par jour, 30 derniers jours': ('day by day, last 30 days', 'Tag für Tag, letzte 30 Tage', 'día a día, últimos 30 días'),
+
 # --- Administration
 'Administration': ('Administration', 'Verwaltung', 'Administración'),
 'Univers suivis, collecte et chiffres du site.': ('Tracked universes, collection and site figures.', 'Erfasste Universen, Erfassung und Kennzahlen.', 'Universos seguidos, recogida y cifras del sitio.'),
@@ -1027,6 +1037,8 @@ PATTERNS = [
  (r'^sur (.+) joueurs suivis$', ('of $1 tracked players', 'von $1 erfassten Spielern', 'de $1 jugadores seguidos')),
  (r'^dont (\d+) avec lune$', ('$1 with a moon', 'davon $1 mit Mond', '$1 con luna')),
  (r'^Comparé au relevé du (.+)$', ('Compared with the snapshot of $1', 'Verglichen mit der Erfassung vom $1', 'Comparado con el registro del $1')),
+ (r'^(\d+) relevés$', ('$1 snapshots', '$1 Erfassungen', '$1 registros')),
+ (r'^· (\d+) h$', ('· $1 h', '· $1 Std.', '· $1 h')),
  (r'^OK \((\d+)\)$', ('OK ($1)',) * 3),
 ]
 

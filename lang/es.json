@@ -592,6 +592,16 @@
 "Pas encore de relevé.": "Aún no hay registros.",
 "Heure": "Hora",
 "Jour": "Día",
+"Progression heure par heure": "Progreso hora a hora",
+"48 h": "48 h",
+"Relevé": "Registro",
+"Répartition": "Reparto",
+"Bâtiments": "Edificios",
+"Pertes": "Pérdidas",
+"Heures où le score a bougé (heure de Paris)": "Horas en que cambió la puntuación (hora de París)",
+"Pas encore de progression enregistrée : il faut au moins deux relevés horaires.": "Aún no hay progreso registrado: se necesitan al menos dos registros horarios.",
+"Aucun changement dans les heures précédentes": "Sin cambios en las horas anteriores",
+"jour par jour, 30 derniers jours": "día a día, últimos 30 días",
 "Administration": "Administración",
 "Univers suivis, collecte et chiffres du site.": "Universos seguidos, recogida y cifras del sitio.",
 "Chiffres": "Cifras",
@@ -1339,6 +1349,14 @@
 [
 "^Comparé au relevé du (.+)$",
 "Comparado con el registro del $1"
+],
+[
+"^(\\d+) relevés$",
+"$1 registros"
+],
+[
+"^· (\\d+) h$",
+"· $1 h"
 ],
 [
 "^OK \\((\\d+)\\)$",
