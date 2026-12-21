@@ -378,6 +378,14 @@
 "Tout recollecter": "Recoger todo de nuevo",
 "Arrêter": "Detener",
 "Activer": "Activar",
+"Pays suivis": "Países seguidos",
+"Chaque pays coché est collecté en entier. Décocher un pays arrête ses univers sans effacer leur historique ; le recocher les relance.": "Cada país marcado se recoge entero. Desmarcarlo detiene sus universos sin borrar su historial; volver a marcarlo los reactiva.",
+"Tous les pays, y compris ceux qui ouvriront plus tard": "Todos los países, incluidos los que abran más adelante",
+"Ajoute quelques pays à la fois et surveille la taille de la base (ci-dessus) : le serveur est partagé avec Vigie.": "Añade pocos países a la vez y vigila el tamaño de la base (arriba): el servidor se comparte con Vigie.",
+"Choix actuel lu dans le fichier .env (OGAME_COMMUNITIES) : il sera remplacé par celui-ci.": "La elección actual viene del archivo .env (OGAME_COMMUNITIES): esta la sustituirá.",
+"La liste complète des pays apparaît après la prochaine découverte des univers.": "La lista completa de países aparece tras el próximo descubrimiento de universos.",
+"Enregistrer les pays": "Guardar países",
+"Coche au moins un pays.": "Marca al menos un país.",
 "Tous les calculs se font dans ton navigateur. Les mêmes formules servent dans l'extension Companion.": "Todos los cálculos se hacen en tu navegador. Las mismas fórmulas se usan en la extensión Companion.",
 "Simulateur de combat": "Simulador de combate",
 "Issue probable d'une bataille, pertes, débris et chance de lune.": "Resultado probable de una batalla, pérdidas, escombros y probabilidad de luna.",
@@ -885,6 +893,18 @@
 [
 "^(.+) planètes · (\\d+) %$",
 "$1 planetas · $2 %"
+],
+[
+"^Pays suivis enregistrés\\. Univers arrêtés : (\\d+), relancés : (\\d+)\\. Les nouveaux univers arrivent dans moins d'une minute\\.$",
+"Países guardados. Universos detenidos: $1, reactivados: $2. Los nuevos universos llegan en menos de un minuto."
+],
+[
+"^(\\d+) univ\\.$",
+"$1 univ."
+],
+[
+"^(\\d+) suivis$",
+"$1 seguidos"
 ],
 [
 "^OK \\((\\d+)\\)$",

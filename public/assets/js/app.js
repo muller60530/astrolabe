@@ -92,3 +92,12 @@
     });
   }
 })();
+
+// Admin : la case « Tous les pays » rend les autres cases inutiles.
+(function () {
+  var all = document.querySelector('#pays input[name="all"]');
+  if (!all) return;
+  var boxes = document.querySelectorAll('#pays input[name="c[]"]');
+  function sync() { boxes.forEach(function (b) { b.disabled = all.checked; if (all.checked) b.checked = true; }); }
+  all.addEventListener('change', sync); sync();
+})();

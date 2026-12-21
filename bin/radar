@@ -8,7 +8,7 @@ declare(strict_types=1);
  *   radar migrate                       applique les migrations SQL
  *   radar universe:add <hôte>           suit un univers (ex. s166-fr.ogame.gameforge.com)
  *   radar universe:discover <hôte>      ajoute tous les univers de la communauté de cet hôte
- *   radar universe:sync                 ajoute tous les univers des communautés OGAME_COMMUNITIES (lobby Gameforge)
+ *   radar universe:sync                 ajoute tous les univers des pays suivis (choix de /admin, sinon OGAME_COMMUNITIES)
  *   radar universe:list                 liste les univers suivis
  *   radar universe:disable <hôte>       arrête la collecte d'un univers
  *   radar collect [--force]             une passe de collecte
@@ -71,7 +71,7 @@ try {
             break;
 
         case 'universe:sync':
-            $r = (new Collector(source()))->syncUniverses(Config::list('OGAME_COMMUNITIES', 'fr'));
+            $r = (new Collector(source()))->syncUniverses(Collector::communities());
             out(sprintf('Source : %s. Ajoutés : %d%s. Arrêtés (univers fermés) : %d.', $r['source'], count($r['added']),
                 $r['added'] ? ' (' . implode(', ', $r['added']) . ')' : '', count($r['closed'])));
             break;
@@ -112,9 +112,9 @@ try {
             $lastCollect = 0;
             $lastMaint = 0;
             $lastSync = 0;
-            $communities = Config::list('OGAME_COMMUNITIES', 'fr');
             while (!$stop) {
                 try {
+                    $communities = Collector::communities();
                     // Liste des univers : au démarrage puis une fois par jour (nouveaux univers, univers fermés).
                     $asked = Db::value("SELECT value->>'at' FROM app_setting WHERE key = 'sync_requested'");
                     $askedTs = $asked ? strtotime((string) $asked) : 0;

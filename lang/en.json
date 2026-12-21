@@ -378,6 +378,14 @@
 "Tout recollecter": "Recollect all",
 "Arrêter": "Stop",
 "Activer": "Enable",
+"Pays suivis": "Tracked countries",
+"Chaque pays coché est collecté en entier. Décocher un pays arrête ses univers sans effacer leur historique ; le recocher les relance.": "Each ticked country is fully collected. Unticking a country stops its universes without deleting their history; ticking it again restarts them.",
+"Tous les pays, y compris ceux qui ouvriront plus tard": "All countries, including those opening later",
+"Ajoute quelques pays à la fois et surveille la taille de la base (ci-dessus) : le serveur est partagé avec Vigie.": "Add a few countries at a time and watch the database size (above): the server is shared with Vigie.",
+"Choix actuel lu dans le fichier .env (OGAME_COMMUNITIES) : il sera remplacé par celui-ci.": "Current choice comes from the .env file (OGAME_COMMUNITIES): this one will replace it.",
+"La liste complète des pays apparaît après la prochaine découverte des univers.": "The full country list appears after the next universe discovery.",
+"Enregistrer les pays": "Save countries",
+"Coche au moins un pays.": "Tick at least one country.",
 "Tous les calculs se font dans ton navigateur. Les mêmes formules servent dans l'extension Companion.": "All calculations run in your browser. The same formulas power the Companion extension.",
 "Simulateur de combat": "Battle simulator",
 "Issue probable d'une bataille, pertes, débris et chance de lune.": "Likely outcome of a battle, losses, debris and moon chance.",
@@ -885,6 +893,18 @@
 [
 "^(.+) planètes · (\\d+) %$",
 "$1 planets · $2 %"
+],
+[
+"^Pays suivis enregistrés\\. Univers arrêtés : (\\d+), relancés : (\\d+)\\. Les nouveaux univers arrivent dans moins d'une minute\\.$",
+"Countries saved. Universes stopped: $1, restarted: $2. New universes arrive within a minute."
+],
+[
+"^(\\d+) univ\\.$",
+"$1 univ."
+],
+[
+"^(\\d+) suivis$",
+"$1 tracked"
 ],
 [
 "^OK \\((\\d+)\\)$",

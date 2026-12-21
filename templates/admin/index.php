@@ -8,6 +8,28 @@
   <div class="kpi"><span class="label">Base de données</span><span class="value"><?= e($stats['db_size']) ?></span></div>
 </section>
 
+
+<section class="card" style="margin-top:24px" id="pays">
+  <div class="card-head"><h2>Pays suivis</h2></div>
+  <p class="muted small">Chaque pays coché est collecté en entier. Décocher un pays arrête ses univers sans effacer leur historique ; le recocher les relance.
+    <?php if ($fromEnv): ?>Choix actuel lu dans le fichier .env (OGAME_COMMUNITIES) : il sera remplacé par celui-ci.<?php endif; ?></p>
+  <?php if (!$lobbyAt): ?><p class="muted small">La liste complète des pays apparaît après la prochaine découverte des univers.</p><?php endif; ?>
+  <form method="post" action="/admin/pays"><?= csrf_field() ?>
+    <?php $allOn = in_array('all', $chosen, true); ?>
+    <p><label class="check"><input type="checkbox" name="all" value="1" <?= $allOn ? 'checked' : '' ?>> <span>Tous les pays, y compris ceux qui ouvriront plus tard</span></label></p>
+    <div class="countries">
+      <?php foreach ($countries as $c): $on = $allOn || in_array($c['code'], $chosen, true); ?>
+        <label class="check"><input type="checkbox" name="c[]" value="<?= e($c['code']) ?>" <?= $on ? 'checked' : '' ?>>
+          <span translate="no"><?= e($c['name']) ?></span>
+          <span class="muted small"><?= e(strtoupper($c['code'])) ?><?php if ($c['open'] !== null): ?> · <?= (int) $c['open'] ?> univ.<?php endif; ?><?php if ($c['active']): ?> · <?= (int) $c['active'] ?> suivis<?php endif; ?></span>
+        </label>
+      <?php endforeach; ?>
+    </div>
+    <p class="muted small">Ajoute quelques pays à la fois et surveille la taille de la base (ci-dessus) : le serveur est partagé avec Vigie.</p>
+    <button type="submit" class="primary">Enregistrer les pays</button>
+  </form>
+</section>
+
 <section class="card" style="margin-top:24px">
   <div class="card-head">
     <h2>Univers (<?= count($universes) ?>)</h2>

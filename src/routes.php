@@ -77,6 +77,7 @@ $r->post("/espaces/$id/quitter", [Space::class, 'leave']);
 // Administration
 $r->get('/admin', [Admin::class, 'index']);
 $r->post('/admin/univers', [Admin::class, 'universe']);
+$r->post('/admin/pays', [Admin::class, 'communities']);
 
 // API v1
 $r->get('/api/v1/universes', [Api::class, 'universes']);

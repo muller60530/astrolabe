@@ -450,6 +450,15 @@ EXACT = {
 'Arrêter': ('Stop', 'Stoppen', 'Detener'),
 'Activer': ('Enable', 'Aktivieren', 'Activar'),
 
+'Pays suivis': ('Tracked countries', 'Erfasste Länder', 'Países seguidos'),
+'Chaque pays coché est collecté en entier. Décocher un pays arrête ses univers sans effacer leur historique ; le recocher les relance.': ('Each ticked country is fully collected. Unticking a country stops its universes without deleting their history; ticking it again restarts them.', 'Jedes angehakte Land wird vollständig erfasst. Abwählen stoppt seine Universen, ohne den Verlauf zu löschen; erneutes Anhaken startet sie wieder.', 'Cada país marcado se recoge entero. Desmarcarlo detiene sus universos sin borrar su historial; volver a marcarlo los reactiva.'),
+'Tous les pays, y compris ceux qui ouvriront plus tard': ('All countries, including those opening later', 'Alle Länder, auch künftige', 'Todos los países, incluidos los que abran más adelante'),
+'Ajoute quelques pays à la fois et surveille la taille de la base (ci-dessus) : le serveur est partagé avec Vigie.': ('Add a few countries at a time and watch the database size (above): the server is shared with Vigie.', 'Füge wenige Länder auf einmal hinzu und beobachte die Datenbankgröße (oben): Der Server wird mit Vigie geteilt.', 'Añade pocos países a la vez y vigila el tamaño de la base (arriba): el servidor se comparte con Vigie.'),
+'Choix actuel lu dans le fichier .env (OGAME_COMMUNITIES) : il sera remplacé par celui-ci.': ('Current choice comes from the .env file (OGAME_COMMUNITIES): this one will replace it.', 'Aktuelle Auswahl aus der .env-Datei (OGAME_COMMUNITIES): Sie wird hierdurch ersetzt.', 'La elección actual viene del archivo .env (OGAME_COMMUNITIES): esta la sustituirá.'),
+'La liste complète des pays apparaît après la prochaine découverte des univers.': ('The full country list appears after the next universe discovery.', 'Die vollständige Länderliste erscheint nach der nächsten Universen-Ermittlung.', 'La lista completa de países aparece tras el próximo descubrimiento de universos.'),
+'Enregistrer les pays': ('Save countries', 'Länder speichern', 'Guardar países'),
+'Coche au moins un pays.': ('Tick at least one country.', 'Wähle mindestens ein Land.', 'Marca al menos un país.'),
+
 # --- Outils : communs
 'Tous les calculs se font dans ton navigateur. Les mêmes formules servent dans l\'extension Companion.': ('All calculations run in your browser. The same formulas power the Companion extension.', 'Alle Berechnungen laufen in deinem Browser. Dieselben Formeln nutzt die Companion-Erweiterung.', 'Todos los cálculos se hacen en tu navegador. Las mismas fórmulas se usan en la extensión Companion.'),
 'Simulateur de combat': ('Battle simulator', 'Kampfsimulator', 'Simulador de combate'),
@@ -766,6 +775,9 @@ PATTERNS = [
  (r'^top (\d+), rang (\d+)$', ('top $1, rank $2', 'Top $1, Rang $2', 'top $1, puesto $2')),
  (r'^−(.+) points militaires$', ('−$1 military points', '−$1 Militärpunkte', '−$1 puntos militares')),
  (r'^(.+) planètes · (\d+) %$', ('$1 planets · $2 %', '$1 Planeten · $2 %', '$1 planetas · $2 %')),
+ (r'^Pays suivis enregistrés\. Univers arrêtés : (\d+), relancés : (\d+)\. Les nouveaux univers arrivent dans moins d\'une minute\.$', ('Countries saved. Universes stopped: $1, restarted: $2. New universes arrive within a minute.', 'Länder gespeichert. Gestoppte Universen: $1, neu gestartet: $2. Neue Universen kommen in weniger als einer Minute.', 'Países guardados. Universos detenidos: $1, reactivados: $2. Los nuevos universos llegan en menos de un minuto.')),
+ (r'^(\d+) univ\.$', ('$1 univ.', '$1 Univ.', '$1 univ.')),
+ (r'^(\d+) suivis$', ('$1 tracked', '$1 erfasst', '$1 seguidos')),
  (r'^OK \((\d+)\)$', ('OK ($1)',) * 3),
 ]
 

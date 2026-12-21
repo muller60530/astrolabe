@@ -378,6 +378,14 @@
 "Tout recollecter": "Alles neu erfassen",
 "Arrêter": "Stoppen",
 "Activer": "Aktivieren",
+"Pays suivis": "Erfasste Länder",
+"Chaque pays coché est collecté en entier. Décocher un pays arrête ses univers sans effacer leur historique ; le recocher les relance.": "Jedes angehakte Land wird vollständig erfasst. Abwählen stoppt seine Universen, ohne den Verlauf zu löschen; erneutes Anhaken startet sie wieder.",
+"Tous les pays, y compris ceux qui ouvriront plus tard": "Alle Länder, auch künftige",
+"Ajoute quelques pays à la fois et surveille la taille de la base (ci-dessus) : le serveur est partagé avec Vigie.": "Füge wenige Länder auf einmal hinzu und beobachte die Datenbankgröße (oben): Der Server wird mit Vigie geteilt.",
+"Choix actuel lu dans le fichier .env (OGAME_COMMUNITIES) : il sera remplacé par celui-ci.": "Aktuelle Auswahl aus der .env-Datei (OGAME_COMMUNITIES): Sie wird hierdurch ersetzt.",
+"La liste complète des pays apparaît après la prochaine découverte des univers.": "Die vollständige Länderliste erscheint nach der nächsten Universen-Ermittlung.",
+"Enregistrer les pays": "Länder speichern",
+"Coche au moins un pays.": "Wähle mindestens ein Land.",
 "Tous les calculs se font dans ton navigateur. Les mêmes formules servent dans l'extension Companion.": "Alle Berechnungen laufen in deinem Browser. Dieselben Formeln nutzt die Companion-Erweiterung.",
 "Simulateur de combat": "Kampfsimulator",
 "Issue probable d'une bataille, pertes, débris et chance de lune.": "Wahrscheinlicher Kampfausgang, Verluste, Trümmer und Mondchance.",
@@ -885,6 +893,18 @@
 [
 "^(.+) planètes · (\\d+) %$",
 "$1 Planeten · $2 %"
+],
+[
+"^Pays suivis enregistrés\\. Univers arrêtés : (\\d+), relancés : (\\d+)\\. Les nouveaux univers arrivent dans moins d'une minute\\.$",
+"Länder gespeichert. Gestoppte Universen: $1, neu gestartet: $2. Neue Universen kommen in weniger als einer Minute."
+],
+[
+"^(\\d+) univ\\.$",
+"$1 Univ."
+],
+[
+"^(\\d+) suivis$",
+"$1 erfasst"
 ],
 [
 "^OK \\((\\d+)\\)$",

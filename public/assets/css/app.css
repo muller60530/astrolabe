@@ -208,3 +208,8 @@ details summary { cursor: pointer; color: var(--ink2); }
   .nav { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Admin : pays suivis */
+.countries{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px 18px;margin:8px 0 14px}
+.check{display:flex;gap:8px;align-items:baseline;cursor:pointer}
+.check input{accent-color:var(--accent,#5b8cff)}

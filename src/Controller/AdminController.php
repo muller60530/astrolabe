@@ -48,7 +48,78 @@ final class AdminController extends Base
                     (SELECT (value->>'id')::int FROM app_setting WHERE key = 'default_universe') AS default_universe,
                     pg_size_pretty(pg_database_size(current_database())) AS db_size"
         );
-        return $this->page('admin/index', ['universes' => $universes, 'stats' => $stats, 'title' => 'Administration']);
+        // Pays proposés : ceux vus dans le lobby Gameforge, plus ceux déjà en base ou déjà choisis.
+        $lobby = json_decode((string) Db::value("SELECT value FROM app_setting WHERE key = 'lobby_communities'"), true) ?: [];
+        $counts = $lobby['counts'] ?? [];
+        $chosen = Collector::communities();
+        $inDb = [];
+        foreach (Db::all('SELECT community, count(*) FILTER (WHERE active) AS active, count(*) AS n FROM universe GROUP BY community') as $r) {
+            $inDb[$r['community']] = (int) $r['active'];
+        }
+        $codes = array_unique(array_merge(array_keys($counts), array_keys($inDb), array_diff($chosen, ['all'])));
+        sort($codes);
+        $countries = [];
+        foreach ($codes as $c) {
+            $countries[] = ['code' => $c, 'name' => self::COUNTRY[$c] ?? strtoupper($c), 'open' => $counts[$c] ?? null, 'active' => $inDb[$c] ?? 0];
+        }
+        usort($countries, fn ($a, $b) => strcmp($a['name'], $b['name']));
+        $fromEnv = Db::value("SELECT 1 FROM app_setting WHERE key = 'communities'") === null;
+        return $this->page('admin/index', [
+            'universes' => $universes, 'stats' => $stats, 'title' => 'Administration',
+            'countries' => $countries, 'chosen' => $chosen, 'fromEnv' => $fromEnv, 'lobbyAt' => $lobby['at'] ?? null,
+        ]);
+    }
+
+    /** Noms des communautés OGame (code du lobby Gameforge). */
+    private const COUNTRY = [
+        'ar' => 'Argentine', 'ba' => 'Balkans', 'br' => 'Brésil', 'cz' => 'Tchéquie', 'de' => 'Allemagne', 'dk' => 'Danemark',
+        'en' => 'International', 'es' => 'Espagne', 'fi' => 'Finlande', 'fr' => 'France', 'gr' => 'Grèce',
+        'hr' => 'Croatie', 'hu' => 'Hongrie', 'it' => 'Italie', 'jp' => 'Japon', 'mx' => 'Mexique', 'nl' => 'Pays-Bas',
+        'no' => 'Norvège', 'pl' => 'Pologne', 'pt' => 'Portugal', 'ro' => 'Roumanie', 'ru' => 'Russie', 'se' => 'Suède',
+        'si' => 'Slovénie', 'sk' => 'Slovaquie', 'tr' => 'Turquie', 'tw' => 'Taïwan', 'us' => 'États-Unis', 'yu' => 'Serbie',
+    ];
+
+    /** Enregistre les pays suivis : arrête les univers des pays décochés, relance ceux des pays recochés, puis découverte. */
+    public function communities(Request $req): Response
+    {
+        $this->admin();
+        if ($r = $this->checkCsrf($req)) {
+            return $r;
+        }
+        $before = Collector::communities();
+        if ($req->str('all') === '1') {
+            $list = ['all'];
+        } else {
+            $raw = $_POST['c'] ?? [];
+            $list = array_values(array_unique(array_filter(is_array($raw) ? $raw : [], fn ($c) => is_string($c) && preg_match('/^[a-z]{2,3}$/', $c))));
+            sort($list);
+        }
+        if (!$list) {
+            Session::flash('error', 'Coche au moins un pays.');
+            return Response::redirect('/admin#pays');
+        }
+        $all = $list === ['all'];
+        $codes = array_column(Db::all('SELECT DISTINCT community FROM universe'), 'community');
+        $wasOn = fn ($c) => in_array('all', $before, true) || in_array($c, $before, true);
+        $isOn = fn ($c) => $all || in_array($c, $list, true);
+        $stopped = 0;
+        $restarted = 0;
+        Db::transaction(function () use ($codes, $wasOn, $isOn, &$stopped, &$restarted) {
+            foreach ($codes as $c) {
+                if ($wasOn($c) && !$isOn($c)) {
+                    $stopped += Db::run("UPDATE universe SET active = FALSE, updated_at = now() WHERE community = ? AND active AND host NOT LIKE 's999-%'", [$c])->rowCount();
+                } elseif (!$wasOn($c) && $isOn($c)) {
+                    // Univers de ce pays déjà connus : relancés ; ceux que le lobby dit fermés seront arrêtés à la découverte.
+                    $restarted += Db::run('UPDATE universe SET active = TRUE, updated_at = now() WHERE community = ? AND NOT active', [$c])->rowCount();
+                }
+            }
+        });
+        Db::run("INSERT INTO app_setting (key, value) VALUES ('communities', jsonb_build_object('list', CAST(? AS jsonb)))
+                 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [json_encode($list)]);
+        Db::run("INSERT INTO app_setting (key, value) VALUES ('sync_requested', jsonb_build_object('at', now()))
+                 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value");
+        Session::flash('ok', sprintf('Pays suivis enregistrés. Univers arrêtés : %d, relancés : %d. Les nouveaux univers arrivent dans moins d\'une minute.', $stopped, $restarted));
+        return Response::redirect('/admin#pays');
     }
 
     public function universe(Request $req): Response

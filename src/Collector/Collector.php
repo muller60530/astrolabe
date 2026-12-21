@@ -78,18 +78,46 @@ final class Collector
      * @param string[] $communities
      * @return array{added:string[], closed:string[], source:string}
      */
+    /**
+     * Communautés suivies : le choix fait dans /admin s'il existe, sinon OGAME_COMMUNITIES du fichier .env.
+     * « all » = toutes, y compris les pays qui ouvriront plus tard.
+     */
+    public static function communities(): array
+    {
+        $v = Db::value("SELECT value->>'list' FROM app_setting WHERE key = 'communities'");
+        if (is_string($v)) {
+            $list = json_decode($v, true);
+            if (is_array($list)) {
+                return array_values(array_filter($list, 'is_string'));
+            }
+        }
+        return Config::list('OGAME_COMMUNITIES', 'fr');
+    }
+
     public function syncUniverses(array $communities): array
     {
         $added = [];
         $closed = [];
         try {
-            $servers = \Radar\Ogame\Lobby::servers($communities);
+            // Le lobby est lu en entier pour que /admin puisse proposer tous les pays, avec leur nombre d'univers ouverts.
+            $everything = \Radar\Ogame\Lobby::servers(['all']);
+            $counts = [];
+            foreach ($everything as $s) {
+                if (!$s['closed']) {
+                    $counts[$s['community']] = ($counts[$s['community']] ?? 0) + 1;
+                }
+            }
+            ksort($counts);
+            Db::run("INSERT INTO app_setting (key, value) VALUES ('lobby_communities', jsonb_build_object('counts', CAST(? AS jsonb), 'at', now()))
+                     ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [json_encode((object) $counts)]);
+            $all = in_array('all', $communities, true);
+            $servers = array_values(array_filter($everything, fn ($s) => $all || in_array($s['community'], $communities, true)));
             $source = 'lobby';
         } catch (\Throwable $e) {
             Log::warn('lobby OGame indisponible, repli sur universes.xml', ['err' => $e->getMessage()]);
             $servers = [];
             $source = 'universes.xml';
-            foreach ($communities as $cc) {
+            foreach (array_diff($communities, ['all']) as $cc) {
                 $seed = Db::value('SELECT host FROM universe WHERE community = ? ORDER BY active DESC, number DESC LIMIT 1', [$cc])
                     ?? sprintf('s1-%s.ogame.gameforge.com', $cc);
                 try {
