@@ -613,6 +613,8 @@
 "Activité 7 j": "Activity 7 d",
 "Places gagnées ou perdues en 24 h": "Places gained or lost in 24 h",
 "Jours où l'économie ou la recherche a progressé": "Days when economy or research grew",
+"Part": "Share",
+"Part des points de l'alliance": "Share of alliance points",
 "Administration": "Administration",
 "Univers suivis, collecte et chiffres du site.": "Tracked universes, collection and site figures.",
 "Chiffres": "Figures",
@@ -764,7 +766,6 @@
 "Deutérium dépensé": "Deuterium spent",
 "Ressources rapportées": "Resources brought back",
 "Participant": "Participant",
-"Part": "Share",
 "Doit recevoir (+) ou donner (−)": "Gets (+) or gives (−)",
 "Reprend automatiquement le dernier combat simulé sur ce navigateur, ou saisis les informations à la main.": "Automatically uses the last battle simulated in this browser, or type the details by hand.",
 "Format": "Format",
@@ -1376,6 +1377,10 @@
 [
 "^ correspondant aux filtres$",
 " matching the filters"
+],
+[
+"^(\\d+) en vacances$",
+"$1 on vacation"
 ],
 [
 "^OK \\((\\d+)\\)$",

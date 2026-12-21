@@ -787,13 +787,23 @@ final class Stats
 
     public static function allianceMembers(int $allianceId): array
     {
-        return Db::all(
-            'SELECT p.id, p.name, p.status, c.total, c.r_total, c.d_total, c.military, c.economy,
-                    (SELECT m.joined_at FROM membership_history m WHERE m.player_id = p.id AND m.left_at IS NULL ORDER BY joined_at DESC LIMIT 1) AS joined_at
+        return array_map(function (array $r): array {
+            $v = $r['eco_days'] ? array_map('intval', explode(',', trim((string) $r['eco_days'], '{}'))) : [];
+            $r['active_days'] = [];
+            for ($i = 1; $i < count($v); $i++) {
+                $r['active_days'][] = $v[$i] > $v[$i - 1];
+            }
+            return $r;
+        }, Db::all(
+            "SELECT p.id, p.name, p.status, c.total, c.r_total, c.d_total, c.military, c.economy, c.research, c.lifeform, c.ships,
+                    (SELECT m.joined_at FROM membership_history m WHERE m.player_id = p.id AND m.left_at IS NULL ORDER BY joined_at DESC LIMIT 1) AS joined_at,
+                    (SELECT count(*) FROM planet pl WHERE pl.player_id = p.id AND pl.deleted_at IS NULL) AS planets,
+                    (SELECT count(*) FROM planet pl WHERE pl.player_id = p.id AND pl.deleted_at IS NULL AND pl.moon_size IS NOT NULL) AS moons,
+                    (SELECT array_agg(coalesce(d.economy, 0) + coalesce(d.research, 0) ORDER BY d.day) FROM score_daily d WHERE d.player_id = p.id AND d.day >= current_date - 7) AS eco_days
              FROM player p LEFT JOIN player_current c ON c.player_id = p.id
-             WHERE p.alliance_id = ? AND p.deleted_at IS NULL ORDER BY c.r_total NULLS LAST',
+             WHERE p.alliance_id = ? AND p.deleted_at IS NULL ORDER BY c.r_total NULLS LAST",
             [$allianceId]
-        );
+        ));
     }
 
     public static function allianceGalaxyShare(int $allianceId): array

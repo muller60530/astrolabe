@@ -48,15 +48,25 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
     <?= \Radar\Core\View::partial('partials/hourly', ['rows' => $breakdown]) ?>
     <?= \Radar\Core\View::partial('partials/history', ['h' => $history]) ?>
     <section class="card">
-      <h2>Membres</h2>
-      <div class="table-wrap"><table class="t">
-        <thead><tr><th scope="col" class="num">Rang</th><th scope="col">Joueur</th><th scope="col">Statut</th><th scope="col" class="num">Points</th><th scope="col" class="num">24 h</th><th scope="col" class="num">Militaire</th><th scope="col">Membre depuis</th></tr></thead>
+      <?php $tot = max(1, array_sum(array_map(fn ($m) => (int) $m['total'], $members)));
+            $inact = count(array_filter($members, fn ($m) => preg_match('/[iI]/', (string) $m['status'])));
+            $vac = count(array_filter($members, fn ($m) => str_contains((string) $m['status'], 'v'))); ?>
+      <div class="card-head"><h2>Membres <span class="muted small">· <?= count($members) ?></span></h2>
+        <span class="small"><span class="chip muted"><?= $inact ?> inactifs</span> <span class="chip warn"><?= $vac ?> en vacances</span></span></div>
+      <div class="table-wrap"><table class="t members-table">
+        <thead><tr><th scope="col" class="num">Rang</th><th scope="col">Joueur</th><th scope="col">Statut</th><th scope="col" class="num">Points</th><th scope="col" title="Part des points de l'alliance">Part</th>
+          <th scope="col" class="num">24 h</th><th scope="col" class="num">Éco</th><th scope="col" class="num">Recherche</th><th scope="col" class="num">Militaire</th><th scope="col" class="num">Vaisseaux</th>
+          <th scope="col" class="num">Planètes</th><th scope="col">Activité 7 j</th><th scope="col">Membre depuis</th></tr></thead>
         <tbody>
-        <?php foreach ($members as $m): [$sl, $sc] = status_label($m['status']); ?>
+        <?php foreach ($members as $m): [$sl, $sc] = status_label($m['status']); $share = 100 * (int) $m['total'] / $tot; ?>
           <tr><td class="num"><?= nf($m['r_total']) ?></td><th scope="row"><a href="<?= $b ?>/joueur/<?= (int) $m['id'] ?>" translate="no"><?= e($m['name']) ?></a></th>
-            <td><span class="chip <?= $sc ?>"><?= $sl ?></span></td><td class="num"><?= nf($m['total']) ?></td>
-            <td class="num <?= ($m['d_total'] ?? 0) > 0 ? 'good' : (($m['d_total'] ?? 0) < 0 ? 'bad' : 'muted') ?>"><?= nfs($m['d_total']) ?></td>
-            <td class="num"><?= nf($m['military']) ?></td><td class="muted small"><?= e(dt($m['joined_at'], 'd/m/y')) ?></td></tr>
+            <td><span class="chip <?= $sc ?>"><?= $sl ?></span></td><td class="num"><strong><?= nf($m['total']) ?></strong></td>
+            <td><span class="share"><span style="width: <?= round($share, 1) ?>%"></span></span> <span class="muted small"><?= number_format($share, $share < 10 ? 1 : 0, ',', ' ') ?> %</span></td>
+            <td class="num <?= ($m['d_total'] ?? 0) > 0 ? 'good' : (($m['d_total'] ?? 0) < 0 ? 'bad' : 'muted') ?>"><?= $m['d_total'] ? nfs($m['d_total']) : '·' ?></td>
+            <td class="num"><?= nf($m['economy']) ?></td><td class="num"><?= nf($m['research']) ?></td><td class="num"><?= nf($m['military']) ?></td><td class="num"><?= nf($m['ships']) ?></td>
+            <td class="num"><?= (int) $m['planets'] ?><?php if ($m['moons']): ?> <span class="muted small">☾<?= (int) $m['moons'] ?></span><?php endif; ?></td>
+            <td><span class="act-row mini-act"><?php foreach ($m['active_days'] as $on): ?><span class="act-day <?= $on ? 'up' : 'flat' ?>"></span><?php endforeach; ?></span></td>
+            <td class="muted small"><?= e(dt($m['joined_at'], 'd/m/y')) ?></td></tr>
         <?php endforeach; ?>
         </tbody>
       </table></div>

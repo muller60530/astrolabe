@@ -646,6 +646,8 @@ EXACT = {
 'Jours où l\'économie ou la recherche a progressé': ('Days when economy or research grew', 'Tage mit Wirtschafts- oder Forschungszuwachs', 'Días en que creció la economía o la investigación'),
 'Tag ou nom d\'alliance': ('Alliance tag or name', 'Allianz-Tag oder -Name', 'Etiqueta o nombre de alianza'),
 
+'Part': ('Share', 'Anteil', 'Parte'), 'Part des points de l\'alliance': ('Share of alliance points', 'Anteil an den Allianzpunkten', 'Parte de los puntos de la alianza'),
+
 # --- Administration
 'Administration': ('Administration', 'Verwaltung', 'Administración'),
 'Univers suivis, collecte et chiffres du site.': ('Tracked universes, collection and site figures.', 'Erfasste Universen, Erfassung und Kennzahlen.', 'Universos seguidos, recogida y cifras del sitio.'),
@@ -1049,6 +1051,7 @@ PATTERNS = [
  (r'^· (\d+) h$', ('· $1 h', '· $1 Std.', '· $1 h')),
  (r'^(.+) (joueurs|alliances)( correspondant aux filtres)? · (.+)$', ('$1 {{$2}}{{$3}} · {{$4}}', '$1 {{$2}}{{$3}} · {{$4}}', '$1 {{$2}}{{$3}} · {{$4}}')),
  (r'^ correspondant aux filtres$', (' matching the filters', ' passend zu den Filtern', ' que coinciden con los filtros')),
+ (r'^(\d+) en vacances$', ('$1 on vacation', '$1 im Urlaub', '$1 de vacaciones')),
  (r'^OK \((\d+)\)$', ('OK ($1)',) * 3),
 ]
 

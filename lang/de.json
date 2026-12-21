@@ -613,6 +613,8 @@
 "Activité 7 j": "Aktivität 7 T.",
 "Places gagnées ou perdues en 24 h": "Plätze gewonnen oder verloren in 24 Std.",
 "Jours où l'économie ou la recherche a progressé": "Tage mit Wirtschafts- oder Forschungszuwachs",
+"Part": "Anteil",
+"Part des points de l'alliance": "Anteil an den Allianzpunkten",
 "Administration": "Verwaltung",
 "Univers suivis, collecte et chiffres du site.": "Erfasste Universen, Erfassung und Kennzahlen.",
 "Chiffres": "Kennzahlen",
@@ -764,7 +766,6 @@
 "Deutérium dépensé": "Verbrauchtes Deuterium",
 "Ressources rapportées": "Mitgebrachte Rohstoffe",
 "Participant": "Teilnehmer",
-"Part": "Anteil",
 "Doit recevoir (+) ou donner (−)": "Erhält (+) oder gibt (−)",
 "Reprend automatiquement le dernier combat simulé sur ce navigateur, ou saisis les informations à la main.": "Übernimmt automatisch den zuletzt simulierten Kampf in diesem Browser, oder gib die Angaben selbst ein.",
 "Format": "Format",
@@ -1376,6 +1377,10 @@
 [
 "^ correspondant aux filtres$",
 " passend zu den Filtern"
+],
+[
+"^(\\d+) en vacances$",
+"$1 im Urlaub"
 ],
 [
 "^OK \\((\\d+)\\)$",

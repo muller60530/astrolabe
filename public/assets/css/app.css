@@ -647,3 +647,6 @@ details summary { cursor: pointer; color: var(--ink2); }
 .mini-act .act-day { width: 10px; height: 14px; border-radius: 3px; }
 .pager { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin-top: 14px; }
 .viewed h2::before { content: "👁 "; }
+.members-table td, .members-table th { white-space: nowrap; }
+.share { display: inline-block; width: 60px; height: 6px; border-radius: 99px; background: var(--line); overflow: hidden; vertical-align: middle; }
+.share span { display: block; height: 100%; background: var(--violet); }
