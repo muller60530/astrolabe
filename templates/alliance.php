@@ -49,10 +49,10 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
     <section class="card">
       <h2>Membres</h2>
       <div class="table-wrap"><table class="t">
-        <thead><tr><th scope="col" class="num">Rang</th><th scope="col">Joueur</th><th scope="col">Statut</th><th scope="col" class="num">Points</th><th scope="col" class="num">24 h</th><th scope="col" class="num">Militaire</th><th scope="col">Arrivée</th></tr></thead>
+        <thead><tr><th scope="col" class="num">Rang</th><th scope="col">Joueur</th><th scope="col">Statut</th><th scope="col" class="num">Points</th><th scope="col" class="num">24 h</th><th scope="col" class="num">Militaire</th><th scope="col">Membre depuis</th></tr></thead>
         <tbody>
         <?php foreach ($members as $m): [$sl, $sc] = status_label($m['status']); ?>
-          <tr><td class="num"><?= nf($m['r_total']) ?></td><th scope="row"><a href="<?= $b ?>/joueur/<?= (int) $m['id'] ?>"><?= e($m['name']) ?></a></th>
+          <tr><td class="num"><?= nf($m['r_total']) ?></td><th scope="row"><a href="<?= $b ?>/joueur/<?= (int) $m['id'] ?>" translate="no"><?= e($m['name']) ?></a></th>
             <td><span class="chip <?= $sc ?>"><?= $sl ?></span></td><td class="num"><?= nf($m['total']) ?></td>
             <td class="num <?= ($m['d_total'] ?? 0) > 0 ? 'good' : (($m['d_total'] ?? 0) < 0 ? 'bad' : 'muted') ?>"><?= nfs($m['d_total']) ?></td>
             <td class="num"><?= nf($m['military']) ?></td><td class="muted small"><?= e(dt($m['joined_at'], 'd/m/y')) ?></td></tr>

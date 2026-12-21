@@ -45,6 +45,7 @@ final class AdminController extends Base
                     (SELECT count(*) FROM notification WHERE status = 'pending') AS pending,
                     (SELECT count(*) FROM notification WHERE status = 'failed' AND created_at > now() - interval '7 days') AS failed_7d,
                     (SELECT value->>'at' FROM app_setting WHERE key = 'sync_requested') AS sync_requested,
+                    (SELECT (value->>'id')::int FROM app_setting WHERE key = 'default_universe') AS default_universe,
                     pg_size_pretty(pg_database_size(current_database())) AS db_size"
         );
         return $this->page('admin/index', ['universes' => $universes, 'stats' => $stats, 'title' => 'Administration']);
@@ -76,6 +77,11 @@ final class AdminController extends Base
                 Db::run("INSERT INTO app_setting (key, value) VALUES ('sync_requested', jsonb_build_object('at', now()))
                          ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value");
                 Session::flash('ok', 'Découverte demandée : le worker l\'effectue dans moins d\'une minute.');
+                break;
+            case 'default':
+                Db::run("INSERT INTO app_setting (key, value) VALUES ('default_universe', jsonb_build_object('id', CAST(? AS int)))
+                         ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [$req->int('id')]);
+                Session::flash('ok', 'Univers par défaut enregistré pour les nouveaux visiteurs.');
                 break;
             case 'refetch':
                 Db::run('UPDATE fetch_state SET last_fetch = NULL WHERE universe_id = ?', [$req->int('id')]);

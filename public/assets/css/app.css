@@ -66,6 +66,8 @@ input:focus, select:focus, textarea:focus { border-color: var(--amber); outline:
 .foot { border-top: 1px solid #1C2542; color: var(--muted); font-size: 13px; }
 .foot-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; padding-top: 18px; padding-bottom: 24px; }
 .foot a { color: var(--ink2); }
+.langs { display: flex; flex-wrap: wrap; gap: 4px 12px; width: 100%; }
+.langs a.on { color: var(--amber); font-weight: 600; }
 
 /* Messages */
 .flash { padding: 12px 16px; border-radius: 10px; margin-bottom: 16px; border: 1px solid var(--line2); background: var(--card); }

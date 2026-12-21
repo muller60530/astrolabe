@@ -6,7 +6,7 @@ $metrics = ['total' => 'Points', 'economy' => 'Économie', 'research' => 'Recher
 <div class="crumbs"><a href="/espaces">Espaces</a> › <?= e($s['name']) ?></div>
 <div class="head">
   <div><h1><?= e($s['name']) ?></h1>
-    <div class="meta"><span><?= e($s['universe_name']) ?></span><?php if ($s['alliance_tag']): ?><span><a href="/u/<?= (int) $s['universe_id'] ?>/alliance/<?= (int) $s['alliance_id'] ?>">[<?= e($s['alliance_tag']) ?>] <?= e($s['alliance_name']) ?></a></span><?php endif; ?>
+    <div class="meta"><span><?= e($s['universe_name']) ?></span><?php if ($s['alliance_tag']): ?><span><a href="/u/<?= (int) $s['universe_id'] ?>/alliance/<?= (int) $s['alliance_id'] ?>" translate="no">[<?= e($s['alliance_tag']) ?>] <?= e($s['alliance_name']) ?></a></span><?php endif; ?>
       <span><?= count($members) ?> membres</span><?php if ($isAdmin): ?><span>Code d'invitation <strong data-copy><?= e($s['invite_code']) ?></strong></span><?php endif; ?></div></div>
   <?php if ($s['role'] !== 'owner'): ?><form method="post" action="/espaces/<?= $sid ?>/quitter"><?= csrf_field() ?><button type="submit" class="small">Quitter l'espace</button></form><?php endif; ?>
 </div>
@@ -29,7 +29,7 @@ $metrics = ['total' => 'Points', 'economy' => 'Économie', 'research' => 'Recher
         <tr>
           <th scope="row" class="coords"><?= (int) $t['galaxy'] ?>:<?= (int) $t['system'] ?>:<?= (int) $t['position'] ?><?= $t['is_moon'] ? ' <span class="muted small">lune</span>' : '' ?>
             <?php if ($t['note']): ?><div class="muted small"><?= e($t['note']) ?></div><?php endif; ?></th>
-          <td><?php if ($t['player_id']): ?><a href="/u/<?= (int) $s['universe_id'] ?>/joueur/<?= (int) $t['player_id'] ?>"><?= e($t['player_name']) ?></a> <span class="chip <?= $sc ?>"><?= $sl ?></span><?php else: ?><span class="muted"><?= e($t['target_name'] ?? '—') ?></span><?php endif; ?></td>
+          <td><?php if ($t['player_id']): ?><a href="/u/<?= (int) $s['universe_id'] ?>/joueur/<?= (int) $t['player_id'] ?>" translate="no"><?= e($t['player_name']) ?></a> <span class="chip <?= $sc ?>"><?= $sl ?></span><?php else: ?><span class="muted"><?= e($t['target_name'] ?? '—') ?></span><?php endif; ?></td>
           <td class="num"><?= $t['loot'] ? nf($t['loot']) : '—' ?></td>
           <td class="muted small"><?= $t['spied_at'] ? e(ago($t['spied_at'])) : '—' ?></td>
           <td><?php if ($t['claimed_name']): ?><span class="chip <?= $mine ? 'good' : 'warn' ?>"><?= $mine ? 'Par toi' : e($t['claimed_name']) ?></span> <span class="muted small">jusqu'à <?= e(dt($t['claimed_until'], 'H\hi')) ?></span><?php else: ?><span class="chip good">Libre</span><?php endif; ?></td>

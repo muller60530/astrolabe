@@ -65,7 +65,7 @@
 
   // Confirmation avant les actions destructrices
   $$('button.danger').forEach((b) => b.addEventListener('click', (e) => {
-    if (!confirm('Confirmer cette action ?')) e.preventDefault();
+    if (!confirm((window.T || String)('Confirmer cette action ?'))) e.preventDefault();
   }));
 
   // Notifications du navigateur (push web sans contenu : le service worker relit les alertes)

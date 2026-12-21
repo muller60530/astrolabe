@@ -24,6 +24,11 @@ abstract class Base
         $u = Stats::universe((int) ($req->params['uid'] ?? 0));
         if ($u) {
             View::share('universe', $u);
+            // Mémorise le dernier univers consulté : il devient la page d'accueil du visiteur.
+            if (PHP_SAPI !== 'cli' && !headers_sent() && (int) ($req->cookies['rg_uni'] ?? 0) !== (int) $u['id']) {
+                setcookie('rg_uni', (string) (int) $u['id'], ['expires' => time() + 365 * 86400, 'path' => '/', 'samesite' => 'Lax',
+                    'secure' => str_starts_with(\Radar\Core\Config::appUrl(), 'https://'), 'httponly' => true]);
+            }
         }
         return $u;
     }

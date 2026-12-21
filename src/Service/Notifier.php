@@ -21,8 +21,9 @@ final class Notifier
         $rows = Db::all(
             "SELECT n.id, n.attempts, c.type AS channel, c.config, e.type, e.data, e.created_at,
                     p.id AS player_id, p.name AS player_name, a.id AS alliance_id, a.tag AS alliance_tag,
-                    u.id AS universe_id, u.name AS universe_name, u.community
+                    u.id AS universe_id, u.name AS universe_name, u.community, au.locale
              FROM notification n
+             JOIN app_user au ON au.id = n.user_id
              JOIN alert_channel c ON c.id = n.channel_id
              JOIN event e ON e.id = n.event_id
              JOIN universe u ON u.id = e.universe_id
@@ -35,7 +36,7 @@ final class Notifier
         );
         $sent = 0;
         foreach ($rows as $r) {
-            $msg = self::message($r);
+            $msg = self::message($r, (string) ($r['locale'] ?? 'fr'));
             try {
                 self::deliver($r['channel'], json_decode($r['config'], true) ?: [], $msg);
                 Db::run("UPDATE notification SET status = 'sent', sent_at = now(), attempts = attempts + 1, last_error = NULL WHERE id = ?", [(int) $r['id']]);
@@ -53,12 +54,13 @@ final class Notifier
     }
 
     /** @return array{title:string, text:string, url:string} */
-    public static function message(array $r): array
+    public static function message(array $r, ?string $lang = null): array
     {
+        $lang ??= \Radar\Core\I18n::locale();
         $data = is_array($r['data']) ? $r['data'] : (json_decode((string) $r['data'], true) ?: []);
-        $label = EventWriter::LABELS[$r['type']] ?? $r['type'];
+        $label = \Radar\Core\I18n::t(EventWriter::LABELS[$r['type']] ?? $r['type'], $lang);
         $who = $r['player_name'] ?? ($r['alliance_tag'] ? '[' . $r['alliance_tag'] . ']' : '');
-        $detail = self::detail($r['type'], $data);
+        $detail = \Radar\Core\I18n::t(self::detail($r['type'], $data), $lang);
         $uni = strtoupper((string) $r['community']) . ' · ' . $r['universe_name'];
         $url = Config::appUrl() . ($r['player_id'] ? '/u/' . $r['universe_id'] . '/joueur/' . $r['player_id'] : ($r['alliance_id'] ? '/u/' . $r['universe_id'] . '/alliance/' . $r['alliance_id'] : '/'));
         return [
@@ -105,7 +107,7 @@ final class Notifier
                 }
                 break;
             case 'email':
-                Mailer::send((string) ($config['email'] ?? ''), $msg['title'], $msg['text'] . "\n\n" . $msg['url'] . "\n\n— Radar Galactique. Gérez vos alertes : " . Config::appUrl() . '/compte');
+                Mailer::send((string) ($config['email'] ?? ''), $msg['title'], $msg['text'] . "\n\n" . $msg['url'] . "\n\n— Radar Galactique. " . \Radar\Core\I18n::t('Gérez vos alertes :') . ' ' . Config::appUrl() . '/compte');
                 break;
             case 'webpush':
                 $status = WebPush::ping($config['subscription'] ?? []);

@@ -73,6 +73,9 @@ final class Discord
         if (($i['type'] ?? 0) === 1) {
             return ['type' => 1];  // PING
         }
+        // Langue de l'utilisateur Discord (fr, en-US, de…), sinon celle du serveur Discord.
+        $loc = strtolower(substr((string) ($i['locale'] ?? $i['guild_locale'] ?? 'fr'), 0, 2));
+        \Radar\Core\I18n::setLocale(isset(\Radar\Core\I18n::LANGS[$loc]) ? $loc : 'en');
         $name = $i['data']['name'] ?? '';
         $opts = [];
         foreach ($i['data']['options'] ?? [] as $o) {
@@ -88,8 +91,24 @@ final class Discord
         } catch (\Throwable $e) {
             $embed = ['description' => $e->getMessage()];
         }
+        $embed = self::translateEmbed($embed);
         $embed['color'] = 0xF5B544;
         return ['type' => 4, 'data' => ['embeds' => [$embed], 'allowed_mentions' => ['parse' => []]]];
+    }
+
+    private static function translateEmbed(array $e): array
+    {
+        $t = fn($x) => is_string($x) ? \Radar\Core\I18n::t($x) : $x;
+        foreach (['title', 'description'] as $k) {
+            if (isset($e[$k])) {
+                $e[$k] = $t($e[$k]);
+            }
+        }
+        foreach ($e['fields'] ?? [] as $i => $f) {
+            $e['fields'][$i]['name'] = $t($f['name']);
+            $e['fields'][$i]['value'] = $t($f['value']);
+        }
+        return $e;
     }
 
     private static function universe(?string $name): array

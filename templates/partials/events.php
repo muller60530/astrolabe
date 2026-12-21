@@ -20,11 +20,11 @@ $dots = ['fleet_loss' => 'bad', 'banned' => 'bad', 'moon_destroyed' => 'bad', 'p
     <div>
       <div>
         <?php if (!empty($showWho)): ?>
-          <?php if ($ev['player_name']): ?><a href="/u/<?= (int) $u ?>/joueur/<?= (int) $ev['player_id'] ?>"><?= e($ev['player_name']) ?></a> · <?php elseif ($ev['alliance_tag']): ?><a href="/u/<?= (int) $u ?>/alliance/<?= (int) $ev['alliance_id'] ?>">[<?= e($ev['alliance_tag']) ?>]</a> · <?php endif; ?>
+          <?php if ($ev['player_name']): ?><a href="/u/<?= (int) $u ?>/joueur/<?= (int) $ev['player_id'] ?>" translate="no"><?= e($ev['player_name']) ?></a> <span aria-hidden="true">·</span> <?php elseif ($ev['alliance_tag']): ?><a href="/u/<?= (int) $u ?>/alliance/<?= (int) $ev['alliance_id'] ?>" translate="no">[<?= e($ev['alliance_tag']) ?>]</a> <span aria-hidden="true">·</span> <?php endif; ?>
         <?php endif; ?>
-        <?= e(EventWriter::LABELS[$ev['type']] ?? $ev['type']) ?><?= $detail !== '' ? ' : ' . e($detail) : '' ?>
+        <span><?= e(EventWriter::LABELS[$ev['type']] ?? $ev['type']) ?></span><?php if ($detail !== ''): ?> <span class="muted">(<span><?= e($detail) ?></span>)</span><?php endif; ?>
       </div>
-      <div class="when"><?= e(dt($ev['created_at'], 'd/m H\hi')) ?> · <?= e(ago($ev['created_at'])) ?></div>
+      <div class="when"><?= e(dt($ev['created_at'], 'd/m H:i')) ?> · <span><?= e(ago($ev['created_at'])) ?></span></div>
     </div>
   </li>
   <?php endforeach; ?>

@@ -27,7 +27,7 @@
     <?php foreach ($rows as $r): [$sl, $sc] = status_label($r['status']); ?>
       <tr>
         <th scope="row" class="coords"><?= (int) $r['galaxy'] ?>:<?= (int) $r['system'] ?>:<?= (int) $r['position'] ?><?= $r['moon'] ? ' <span class="muted small">+ lune</span>' : '' ?></th>
-        <td><a href="<?= $b ?>/joueur/<?= (int) $r['pid'] ?>"><?= e($r['player']) ?></a></td>
+        <td><a href="<?= $b ?>/joueur/<?= (int) $r['pid'] ?>" translate="no"><?= e($r['player']) ?></a></td>
         <td><span class="chip <?= $sc ?>"><?= $sl ?></span></td>
         <td class="num"><?= nf($r['potential']) ?> pts</td>
         <td class="num <?= (int) $r['military'] > 0 ? 'warn' : '' ?>"><?= nf($r['military']) ?></td>

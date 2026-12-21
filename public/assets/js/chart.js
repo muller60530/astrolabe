@@ -1,18 +1,19 @@
 /* Graphique en courbe SVG, sans dépendance : [data-chart][data-src] avec sélecteur de catégorie et de période. */
 (function () {
   'use strict';
+  const LOC = document.documentElement.lang || 'fr';
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
   const fmt = (v) => {
     const a = Math.abs(v);
-    if (a >= 1e9) return (v / 1e9).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) + ' Md';
-    if (a >= 1e6) return (v / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 3 }) + ' M';
-    if (a >= 1e4) return Math.round(v / 1e3).toLocaleString('fr-FR') + ' k';
-    return Math.round(v).toLocaleString('fr-FR');
+    if (a >= 1e9) return (v / 1e9).toLocaleString(LOC, { maximumFractionDigits: 2 }) + ' Md';
+    if (a >= 1e6) return (v / 1e6).toLocaleString(LOC, { maximumFractionDigits: 3 }) + ' M';
+    if (a >= 1e4) return Math.round(v / 1e3).toLocaleString(LOC) + ' k';
+    return Math.round(v).toLocaleString(LOC);
   };
   const dateLabel = (t, range) => {
     const d = new Date(t.length === 10 ? t + 'T12:00:00Z' : t);
-    return range === '24h' ? d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+    return range === '24h' ? d.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }) : d.toLocaleDateString(LOC, { day: 'numeric', month: 'short' });
   };
 
   function niceTicks(min, max, n) {
@@ -37,7 +38,7 @@
     const Y = (v) => T + (1 - (v - y0) / (y1 - y0 || 1)) * (H - T - B);
     const svg = el('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart', role: 'img', 'aria-label': 'Évolution de ' + fmt(vs[0]) + ' à ' + fmt(vs[vs.length - 1]) });
     const g = el('g', { class: 'grid' }, svg);
-    const tickFmt = (v) => (Math.abs(y1) >= 1e6 ? fmt(v) : Math.round(v).toLocaleString('fr-FR'));
+    const tickFmt = (v) => (Math.abs(y1) >= 1e6 ? fmt(v) : Math.round(v).toLocaleString(LOC));
     ticks.forEach((v) => { el('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v) }, g); const t = el('text', { x: L - 8, y: Y(v) + 4, 'text-anchor': 'end' }, svg); t.textContent = tickFmt(v); });
     [0, 1 / 3, 2 / 3, 1].forEach((f, i) => {
       const k = Math.round(f * (pts.length - 1));
@@ -61,8 +62,8 @@
       xs.forEach((xx, i) => { const dd = Math.abs(X(xx) - x); if (dd < bd) { bd = dd; best = i; } });
       hover.setAttribute('x1', X(xs[best])); hover.setAttribute('x2', X(xs[best])); hover.setAttribute('visibility', 'visible');
       hdot.setAttribute('cx', X(xs[best])); hdot.setAttribute('cy', Y(vs[best])); hdot.setAttribute('visibility', 'visible');
-      const dt = new Date(xs[best]).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: pts[best].t.length > 10 ? '2-digit' : undefined, minute: pts[best].t.length > 10 ? '2-digit' : undefined });
-      tip.textContent = dt + ' : ' + Math.round(vs[best]).toLocaleString('fr-FR') + ' points' + (pts[best].r ? ' · rang ' + pts[best].r : '');
+      const dt = new Date(xs[best]).toLocaleString(LOC, { day: 'numeric', month: 'short', hour: pts[best].t.length > 10 ? '2-digit' : undefined, minute: pts[best].t.length > 10 ? '2-digit' : undefined });
+      tip.textContent = dt + ' : ' + Math.round(vs[best]).toLocaleString(LOC) + ' points' + (pts[best].r ? ' · rang ' + pts[best].r : '');
     });
     svg.addEventListener('mouseleave', () => { hover.setAttribute('visibility', 'hidden'); hdot.setAttribute('visibility', 'hidden'); tip.textContent = summary; });
     box.appendChild(svg);

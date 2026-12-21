@@ -1,5 +1,9 @@
 <?php use Radar\Repo\Stats; $b = '/u/' . (int) $u['id']; ?>
-<div class="crumbs"><a href="/">Accueil</a> › <?= e($u['name']) ?></div>
+<?php if (!empty($isHome)): ?>
+<div class="crumbs"><?= e(strtoupper($u['community'])) ?> · <?= e($u['name']) ?> · <a href="/univers">Changer d'univers</a></div>
+<?php else: ?>
+<div class="crumbs"><a href="/univers">Univers</a> › <?= e($u['name']) ?></div>
+<?php endif; ?>
 <div class="head">
   <div>
     <h1><?= e($u['name']) ?> <span class="muted small"><?= e(strtoupper($u['community'])) ?> · univers <?= (int) $u['number'] ?></span></h1>
@@ -39,7 +43,7 @@
           <h3><?= $label ?></h3>
           <table class="t"><thead><tr><th scope="col">Joueur</th><th scope="col" class="num">Écart</th><th scope="col" class="num">Points</th></tr></thead><tbody>
           <?php foreach ($tf[$k] as $r): ?>
-            <tr><td><a href="<?= $b ?>/joueur/<?= (int) $r['id'] ?>"><?= e($r['name']) ?></a></td>
+            <tr><td><a href="<?= $b ?>/joueur/<?= (int) $r['id'] ?>" translate="no"><?= e($r['name']) ?></a></td>
               <td class="num <?= $r['delta'] >= 0 ? 'good' : 'bad' ?>"><?= nfs($r['delta']) ?></td>
               <td class="num muted"><?= nf($r['score']) ?></td></tr>
           <?php endforeach; ?>
@@ -51,6 +55,23 @@
     </section>
   </div>
   <aside class="side">
+    <section class="card">
+      <div class="card-head"><h2>Top 10</h2><a class="small" href="<?= $b ?>/classement">Classement complet</a></div>
+      <table class="t"><tbody>
+      <?php foreach ($top as $r): ?>
+        <tr><td class="num muted"><?= (int) $r['rank'] ?></td><th scope="row"><a href="<?= $b ?>/joueur/<?= (int) $r['id'] ?>" translate="no"><?= e($r['name']) ?></a><?php if ($r['tag']): ?> <span class="muted small">[<?= e($r['tag']) ?>]</span><?php endif; ?></th><td class="num"><?= nf($r['score']) ?></td></tr>
+      <?php endforeach; ?>
+      <?php if (!$top): ?><tr><td class="muted">Classement en cours d'import.</td></tr><?php endif; ?>
+      </tbody></table>
+    </section>
+    <section class="card">
+      <div class="card-head"><h2>Alliances</h2><a class="small" href="<?= $b ?>/classement?type=alliances">Toutes</a></div>
+      <table class="t"><tbody>
+      <?php foreach ($topAlliances as $r): ?>
+        <tr><td class="num muted"><?= (int) $r['rank'] ?></td><th scope="row"><a href="<?= $b ?>/alliance/<?= (int) $r['id'] ?>" translate="no">[<?= e($r['tag']) ?>] <?= e($r['name']) ?></a></th><td class="num"><?= nf($r['score']) ?></td></tr>
+      <?php endforeach; ?>
+      </tbody></table>
+    </section>
     <section class="card">
       <div class="card-head"><h2>Actualités</h2><a class="small" href="<?= $b ?>/actualites">Tout voir</a></div>
       <?= \Radar\Core\View::partial('partials/events', ['events' => $events, 'uid' => (int) $u['id'], 'showWho' => true]) ?>

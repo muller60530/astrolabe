@@ -187,7 +187,7 @@ final class ApiController extends Base
         $rows = (new UserRepo())->notifications((int) $u['id'], 20);
         $out = [];
         foreach ($rows as $r) {
-            $m = Notifier::message($r + ['data' => $r['data']]);
+            $m = Notifier::message($r + ['data' => $r['data']], (string) ($u['locale'] ?? 'fr'));
             $out[] = ['id' => (int) $r['event_id'], 'title' => $m['title'], 'text' => $m['text'], 'url' => $m['url'], 'at' => $r['created_at']];
         }
         return Response::json(['notifications' => $out]);

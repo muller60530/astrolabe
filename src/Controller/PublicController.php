@@ -7,29 +7,68 @@ use Radar\Core\Db;
 use Radar\Core\Request;
 use Radar\Core\Response;
 use Radar\Core\Session;
+use Radar\Core\View;
 use Radar\Ogame\Calc;
 use Radar\Repo\Stats;
 use Radar\Repo\UserRepo;
 
 final class PublicController extends Base
 {
+    /**
+     * Page d'accueil : la vue de l'univers par défaut du visiteur.
+     * Ordre : dernier univers consulté (cookie) → univers par défaut choisi dans l'administration
+     * → plus grand univers ouvert de la langue du visiteur → plus grand univers ouvert.
+     */
     public function home(Request $req): Response
     {
-        $universes = Stats::universes();
-        return $this->page('home', ['universes' => $universes, 'title' => 'Statistiques et outils OGame']);
+        $u = self::defaultUniverse($req);
+        if (!$u) {
+            return $this->universes($req);
+        }
+        View::share('universe', $u);
+        return $this->universeView($req, $u, true);
+    }
+
+    public static function defaultUniverse(Request $req): ?array
+    {
+        $cookie = (int) ($req->cookies['rg_uni'] ?? 0);
+        if ($cookie > 0 && ($u = Db::one('SELECT * FROM universe WHERE id = ? AND (active OR EXISTS (SELECT 1 FROM player_current c WHERE c.universe_id = universe.id))', [$cookie]))) {
+            return $u;
+        }
+        $def = Db::value("SELECT value->>'id' FROM app_setting WHERE key = 'default_universe'");
+        if ($def && ($u = Db::one('SELECT * FROM universe WHERE id = ?', [(int) $def]))) {
+            return $u;
+        }
+        $biggest = "SELECT u.* FROM universe u WHERE u.active %s ORDER BY (SELECT count(*) FROM player_current c WHERE c.universe_id = u.id) DESC, u.number DESC LIMIT 1";
+        $lang = \Radar\Core\I18n::locale();
+        return Db::one(sprintf($biggest, 'AND u.community = ?'), [$lang]) ?? Db::one(sprintf($biggest, ''));
+    }
+
+    /** Liste de tous les univers, par communauté. */
+    public function universes(Request $req): Response
+    {
+        return $this->page('home', ['universes' => Stats::universes(), 'title' => 'Statistiques et outils OGame']);
     }
 
     public function universe(Request $req): Response
     {
         $u = $this->universeOr404($req) ?? throw new NotFound();
+        return $this->universeView($req, $u, false);
+    }
+
+    private function universeView(Request $req, array $u, bool $isHome): Response
+    {
         $cat = (string) $req->get('cat', 'total');
         return $this->page('universe', [
             'u' => $u,
+            'isHome' => $isHome,
             'stats' => Stats::universeStats((int) $u['id']),
             'tf' => Stats::topFlop((int) $u['id'], $cat, 10),
+            'top' => Stats::ranking((int) $u['id'], 'player', 'total', 1, 10)['rows'],
+            'topAlliances' => Stats::ranking((int) $u['id'], 'alliance', 'total', 1, 5)['rows'],
             'cat' => isset(Stats::CATEGORIES[$cat]) ? $cat : 'total',
             'events' => Stats::events(['universe_id' => (int) $u['id']], 25),
-            'title' => $u['name'],
+            'title' => $isHome ? '' : $u['name'],
         ]);
     }
 

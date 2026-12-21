@@ -38,7 +38,7 @@ final class UserRepo
 
     public function touchLogin(int $id): void
     {
-        Db::run('UPDATE app_user SET last_login = now() WHERE id = ?', [$id]);
+        Db::run('UPDATE app_user SET last_login = now(), locale = ? WHERE id = ?', [\Radar\Core\I18n::locale(), $id]);
     }
 
     // ---------------------------------------------------- Liens de connexion

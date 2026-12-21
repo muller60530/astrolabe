@@ -17,6 +17,7 @@ $u = '/u/{uid:\d+}';
 
 // Site public
 $r->get('/', [Pub::class, 'home']);
+$r->get('/univers', [Pub::class, 'universes']);
 $r->get($u, [Pub::class, 'universe']);
 $r->get("$u/recherche", [Pub::class, 'search']);
 $r->get("$u/classement", [Pub::class, 'ranking']);
@@ -31,6 +32,12 @@ $r->get('/rapports', [Pub::class, 'reports']);
 $r->get('/r/{pid:[A-Za-z0-9_-]+}', [Pub::class, 'report']);
 $r->get('/statut', [Pub::class, 'status']);
 $r->get('/mentions', [Pub::class, 'legal']);
+
+// Dictionnaire de traduction pour le navigateur
+$r->get('/i18n.js', function (\Radar\Core\Request $q) {
+    $lang = isset(\Radar\Core\I18n::LANGS[(string) $q->get('lang')]) ? (string) $q->get('lang') : \Radar\Core\I18n::locale($q);
+    return new \Radar\Core\Response(\Radar\Core\I18n::js($lang), 200, ['Content-Type' => 'application/javascript; charset=utf-8', 'Cache-Control' => 'public, max-age=86400']);
+});
 
 // Outils
 $r->get('/outils', [Tools::class, 'index']);

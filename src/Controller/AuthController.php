@@ -48,8 +48,9 @@ final class AuthController extends Base
         $token = $repo->createLoginToken($email);
         $link = Config::appUrl() . '/connexion/lien?t=' . $token;
         try {
-            Mailer::send($email, 'Ton lien de connexion ' . Config::get('APP_NAME', 'Radar Galactique'),
-                "Bonjour,\n\nPour te connecter, ouvre ce lien (valable 20 minutes, une seule fois) :\n\n$link\n\nSi tu n'as rien demandé, ignore ce message.");
+            $t = fn(string $x) => \Radar\Core\I18n::t($x);
+            Mailer::send($email, $t('Ton lien de connexion') . ' ' . Config::get('APP_NAME', 'Radar Galactique'),
+                $t('Bonjour,') . "\n\n" . $t('Pour te connecter, ouvre ce lien (valable 20 minutes, une seule fois) :') . "\n\n$link\n\n" . $t("Si tu n'as rien demandé, ignore ce message."));
         } catch (\Throwable $e) {
             \Radar\Core\Log::error('envoi du lien de connexion', ['err' => $e->getMessage()]);
             return $this->page('login', ['discord' => Discord::oauthEnabled(), 'sent' => false, 'error' => 'Envoi impossible pour le moment. Réessaie plus tard.', 'title' => 'Connexion'], 503);

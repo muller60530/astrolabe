@@ -30,9 +30,10 @@
         <td class="num"><?= nf($u['players']) ?></td>
         <td class="muted"><?= e(ago($u['last_fetch'])) ?></td>
         <td class="small <?= $u['errors'] ? 'bad' : 'muted' ?>"><?= $u['errors'] ? e(mb_substr((string) $u['error_text'], 0, 120)) : 'aucune' ?></td>
-        <td><span class="chip <?= $u['active'] ? 'good' : 'muted' ?>"><?= $u['active'] ? 'Collecte active' : 'Arrêté' ?></span></td>
+        <td><span class="chip <?= $u['active'] ? 'good' : 'muted' ?>"><?= $u['active'] ? 'Collecte active' : 'Arrêté' ?></span><?php if ((int) $stats['default_universe'] === (int) $u['id']): ?> <span class="chip ally">Par défaut</span><?php endif; ?></td>
         <td class="num">
           <form method="post" action="/admin/univers" class="inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+            <?php if ((int) $stats['default_universe'] !== (int) $u['id']): ?><button class="small" name="action" value="default">Par défaut</button><?php endif; ?>
             <?php if ($u['active']): ?><button class="small" name="action" value="refetch">Tout recollecter</button><?php endif; ?>
             <button class="small <?= $u['active'] ? 'danger' : '' ?>" name="action" value="toggle"><?= $u['active'] ? 'Arrêter' : 'Activer' ?></button>
           </form>

@@ -141,7 +141,7 @@
 
   function fmt(n) {
     if (n == null || isNaN(n)) return '—';
-    return Math.round(n).toLocaleString('fr-FR');
+    return Math.round(n).toLocaleString((typeof document !== 'undefined' && document.documentElement.lang) || 'fr');
   }
 
   // ------------------------------------------------------------ Butin

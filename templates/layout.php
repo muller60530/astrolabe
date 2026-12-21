@@ -4,16 +4,19 @@ $user = Session::user();
 $flashes = Session::takeFlashes();
 $universe = $universe ?? null;
 ?><!doctype html>
-<html lang="fr">
+<html lang="<?= e($lang ?? 'fr') ?>">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title><?= e(($title ?? '') !== '' ? $title . ' · ' . $appName : $appName) ?></title>
-<meta name="description" content="Statistiques, historique et outils pour les joueurs d'OGame. Site de fans non officiel.">
+<title><?= e(($title ?? '') !== '' ? \Radar\Core\I18n::t($title) . ' · ' . $appName : $appName) ?></title>
+<meta name="description" content="<?= e(\Radar\Core\I18n::t('Statistiques, historique et outils pour les joueurs d\'OGame. Site de fans non officiel.')) ?>">
 <meta name="theme-color" content="#0B1020">
 <link rel="icon" href="<?= asset('img/icon.svg') ?>" type="image/svg+xml">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
+<?php $dictFile = RADAR_ROOT . '/lang/' . ($lang ?? 'fr') . '.json'; ?>
+<script src="/i18n.js?lang=<?= e($lang ?? 'fr') ?>&amp;v=<?= is_file($dictFile) ? substr(md5((string) filemtime($dictFile)), 0, 8) : '0' ?>" defer></script>
+<script src="<?= asset('js/i18n.js') ?>" defer></script>
 <script src="<?= asset('js/app.js') ?>" defer></script>
 </head>
 <body>
@@ -25,7 +28,7 @@ $universe = $universe ?? null;
       <span><?= e($appName) ?></span>
     </a>
     <?php if ($universe): ?>
-      <a class="uni-chip" href="/u/<?= (int) $universe['id'] ?>" title="Changer d'univers depuis l'accueil"><?= e(strtoupper($universe['community'])) ?> · <?= e($universe['name']) ?></a>
+      <a class="uni-chip" href="/univers" title="Changer d'univers"><?= e(strtoupper($universe['community'])) ?> · <?= e($universe['name']) ?></a>
       <form class="search" action="/u/<?= (int) $universe['id'] ?>/recherche" method="get" role="search">
         <label class="sr" for="q">Rechercher</label>
         <input id="q" type="search" name="q" placeholder="Joueur, alliance, coordonnées…" value="<?= e($q ?? '') ?>" autocomplete="off" data-suggest="/api/v1/u/<?= (int) $universe['id'] ?>/search">
@@ -65,6 +68,11 @@ $universe = $universe ?? null;
     <span><?= e($appName) ?> est un site de fans non officiel, sans lien avec Gameforge. OGame est une marque de Gameforge 4D GmbH.</span>
     <nav aria-label="Liens de pied de page">
       <a href="/serveurs">Serveurs</a> · <a href="/rapports">Rapports publics</a> · <a href="/statut">Statut</a> · <a href="/mentions">Mentions et données</a>
+    </nav>
+    <nav aria-label="Langue" class="langs">
+      <?php foreach (\Radar\Core\I18n::LANGS as $code => $label): ?>
+        <a href="?lang=<?= $code ?>" hreflang="<?= $code ?>" lang="<?= $code ?>" translate="no" class="<?= ($lang ?? 'fr') === $code ? 'on' : '' ?>"><?= e($label) ?></a>
+      <?php endforeach; ?>
     </nav>
   </div>
 </footer>

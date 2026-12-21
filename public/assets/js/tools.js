@@ -1,6 +1,7 @@
 /* Radar Galactique — interface des outils. Les calculs sont dans calc.js (RadarCalc). */
 (function () {
   'use strict';
+  const LOC = document.documentElement.lang || 'fr';
   const C = window.RadarCalc;
   const form = document.querySelector('[data-tool]');
   if (!C || !form) return;
@@ -129,7 +130,7 @@
       const t = C.duration(d, speed, p, fs);
       const f = C.fuel(fleet, techs, d, t, fs, U.deut);
       const arr = new Date(now + t * 1000), back = new Date(now + 2 * t * 1000);
-      rows.push([p + ' %', C.fmtDuration(t), fmt(f), arr.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), back.toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })]);
+      rows.push([p + ' %', C.fmtDuration(t), fmt(f), arr.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }), back.toLocaleString(LOC, { weekday: 'short', hour: '2-digit', minute: '2-digit' })]);
     }
     show(h('p', {}, 'Distance ' + fmt(d) + ' · vitesse du plus lent ' + fmt(speed) + ' · flotte x' + fs + ' · fret ' + fmt(C.cargo(fleet, num('hyperspace')))),
       table(['Vitesse', 'Durée', 'Deutérium (aller)', 'Arrivée si départ maintenant', 'Retour'], rows));
@@ -178,18 +179,21 @@
   // ---------------------------------------------------------------- Convertisseur
   run.convert = () => {
     let sim = null;
+    const T = window.T || ((x) => x);
     try { sim = JSON.parse(localStorage.getItem('radar.lastSim') || 'null'); } catch (e) {}
-    const f = str('format'), att = str('attacker') || 'Attaquant', def = str('defender') || 'Défenseur', coords = str('coords');
+    const f = str('format'), att = str('attacker') || T('Attaquant'), def = str('defender') || T('Défenseur'), coords = str('coords');
     const b = (s) => f === 'discord' ? '**' + s + '**' : f === 'bbcode' ? '[b]' + s + '[/b]' : s;
-    const lines = [b('Combat ' + att + ' contre ' + def) + (coords ? ' [' + coords + ']' : '')];
+    const lines = [b(T('Combat') + ' ' + att + ' — ' + def) + (coords ? ' [' + coords + ']' : '')];
     if (sim) {
-      const list = (u, loss) => Object.keys(u).map((id) => '  ' + C.name(id) + ' : ' + fmt(u[id]) + ' (−' + fmt(loss[id] || 0) + ')').join('\n');
-      lines.push('', b(att), list(sim.A, sim.r.lossA), '', b(def), list(sim.D, sim.r.lossD) || '  aucune unité', '',
-        'Victoire ' + att + ' : ' + sim.r.winPct.attacker + ' %', 'Pertes ' + att + ' : ' + fmt(sim.r.costA.total) + ' · pertes ' + def + ' : ' + fmt(sim.r.costD.total),
-        'Débris : ' + fmt(sim.r.debris.metal) + ' métal, ' + fmt(sim.r.debris.crystal) + ' cristal (lune ' + sim.r.moonChance + ' %)', 'Butin : ' + fmt(sim.loot.total));
+      const list = (u, loss) => Object.keys(u).map((id) => '  ' + T(C.name(id)) + ' : ' + fmt(u[id]) + ' (−' + fmt(loss[id] || 0) + ')').join('\n');
+      lines.push('', b(att), list(sim.A, sim.r.lossA), '', b(def), list(sim.D, sim.r.lossD) || '  —', '',
+        T('Victoire attaquant') + ' : ' + sim.r.winPct.attacker + ' %',
+        T('Pertes de l\'attaquant') + ' : ' + fmt(sim.r.costA.total) + ' · ' + T('Pertes du défenseur') + ' : ' + fmt(sim.r.costD.total),
+        T('Champ de débris') + ' : ' + fmt(sim.r.debris.metal) + ' ' + T('Métal') + ', ' + fmt(sim.r.debris.crystal) + ' ' + T('Cristal') + ' (' + T('Chance de lune') + ' ' + sim.r.moonChance + ' %)',
+        T('Butin') + ' : ' + fmt(sim.loot.total));
     }
     if (str('notes')) lines.push('', str('notes'));
-    lines.push('', f === 'bbcode' ? '[i]Mis en forme avec Radar Galactique[/i]' : '— Radar Galactique');
+    lines.push('', f === 'bbcode' ? '[i]Radar Galactique · radargalactique.com[/i]' : '— Radar Galactique · radargalactique.com');
     let text = lines.join('\n');
     if (f === 'discord') text = text.replace(/^ {2}/gm, '• ');
     show(h('pre', { class: 'out', 'data-text': '' }, text), sim ? h('span') : h('p', { class: 'muted small' }, 'Aucun combat simulé sur ce navigateur : lance d\'abord le simulateur pour un détail complet.'));
@@ -220,7 +224,7 @@
       }
     }
     rows.sort((x, y) => parseInt(x[1], 10) - parseInt(y[1], 10));
-    show(h('p', {}, rows.length + ' positions libres.'), table(['Coordonnées', 'Écart', 'Champs (indicatif)', 'Température max (indicatif)', 'Vol petit transporteur'], rows.slice(0, 150)));
+    show(h('p', {}, rows.length + ' positions libres.'), table(['Coordonnées', 'Distance (systèmes)', 'Champs (indicatif)', 'Température max (indicatif)', 'Vol petit transporteur'], rows.slice(0, 150)));
   };
 
   // ---------------------------------------------------------------- Lune

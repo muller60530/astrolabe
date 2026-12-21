@@ -34,11 +34,11 @@ $pages = max(1, (int) ceil($data['count'] / 100));
         <tr>
           <td class="num"><?= nf($r['rank']) ?></td>
           <?php if ($kind === 'alliance'): ?>
-            <th scope="row"><a href="<?= $b ?>/alliance/<?= (int) $r['id'] ?>">[<?= e($r['tag']) ?>] <?= e($r['name']) ?></a></th>
+            <th scope="row"><a href="<?= $b ?>/alliance/<?= (int) $r['id'] ?>" translate="no">[<?= e($r['tag']) ?>] <?= e($r['name']) ?></a></th>
             <td><?= (int) $r['member_count'] ?></td>
           <?php else: [$sl, $sc] = status_label($r['status']); ?>
-            <th scope="row"><a href="<?= $b ?>/joueur/<?= (int) $r['id'] ?>"><?= e($r['name']) ?></a> <?php if ($sl !== 'Actif'): ?><span class="chip <?= $sc ?>"><?= $sl ?></span><?php endif; ?></th>
-            <td><?php if ($r['alliance_id']): ?><a href="<?= $b ?>/alliance/<?= (int) $r['alliance_id'] ?>">[<?= e($r['tag']) ?>]</a><?php endif; ?></td>
+            <th scope="row"><a href="<?= $b ?>/joueur/<?= (int) $r['id'] ?>" translate="no"><?= e($r['name']) ?></a> <?php if ($sl !== 'Actif'): ?><span class="chip <?= $sc ?>"><?= $sl ?></span><?php endif; ?></th>
+            <td><?php if ($r['alliance_id']): ?><a href="<?= $b ?>/alliance/<?= (int) $r['alliance_id'] ?>" translate="no">[<?= e($r['tag']) ?>]</a><?php endif; ?></td>
           <?php endif; ?>
           <td class="num"><?= nf($r['score']) ?></td>
           <td class="num <?= ($r['delta'] ?? 0) > 0 ? 'good' : (($r['delta'] ?? 0) < 0 ? 'bad' : 'muted') ?>"><?= nfs($r['delta']) ?></td>

@@ -1,6 +1,7 @@
 /* Vue galaxie : barre d'ensemble par tranches de 10 systèmes, puis grille lisible de 10 systèmes × 15 positions. */
 (function () {
   'use strict';
+  const LOC = document.documentElement.lang || 'fr';
   const root = document.getElementById('gx');
   if (!root) return;
   const SYS = +root.dataset.systems || 499, BASE = root.dataset.base, G = root.dataset.g, WINDOW = 10;
@@ -88,7 +89,9 @@
         const hl = highlight && p.tag && p.tag.toLowerCase() === highlight;
         if (highlight && !hl) a.classList.add('dim');
         if (hl) a.classList.add('hl');
-        a.title = G + ':' + s + ':' + pos + ' · ' + p.name + '\n' + p.player + (p.tag ? ' [' + p.tag + ']' : '') + (p.rank ? ' · rang ' + p.rank : '') + (p.status ? ' · statut ' + p.status : '') + (p.moon ? '\nLune' : '');
+        const T = window.T || ((x) => x);
+        a.setAttribute('translate', 'no');
+        a.title = G + ':' + s + ':' + pos + ' · ' + p.name + '\n' + p.player + (p.tag ? ' [' + p.tag + ']' : '') + (p.rank ? ' · ' + T('Rang') + ' ' + p.rank : '') + (p.status ? ' · ' + T('Statut') + ' ' + p.status : '') + (p.moon ? '\n' + T('Lune') : '');
         a.appendChild(el('i', 'gx-dot ' + sc));
         a.appendChild(el('span', 'gx-name', p.player));
         if (p.moon) a.appendChild(el('span', 'gx-moon', '☾'));

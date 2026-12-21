@@ -106,7 +106,7 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
   <section class="card">
     <h2>Dernières alertes</h2>
     <ol class="feed">
-    <?php foreach ($notifications as $n): $m = Notifier::message($n); ?>
+    <?php foreach ($notifications as $n): $m = Notifier::message($n, $lang ?? 'fr'); ?>
       <li><span class="dot" aria-hidden="true"></span><div><a href="<?= e(parse_url($m['url'], PHP_URL_PATH) ?: '/') ?>"><?= e($m['text']) ?></a><div class="when"><?= e($n['universe_name']) ?> · <?= e(ago($n['created_at'])) ?></div></div></li>
     <?php endforeach; ?>
     <?php if (!$notifications): ?><li class="muted">Rien pour l'instant.</li><?php endif; ?>

@@ -16,7 +16,7 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
   <div>
     <div class="title-row">
       <h1><?= e($p['name']) ?></h1>
-      <?php if ($p['alliance_id']): ?><a class="chip ally" href="<?= $b ?>/alliance/<?= (int) $p['alliance_id'] ?>">[<?= e($p['alliance_tag']) ?>] <?= e($p['alliance_name']) ?></a><?php endif; ?>
+      <?php if ($p['alliance_id']): ?><a class="chip ally" href="<?= $b ?>/alliance/<?= (int) $p['alliance_id'] ?>" translate="no">[<?= e($p['alliance_tag']) ?>] <?= e($p['alliance_name']) ?></a><?php endif; ?>
       <span class="chip <?= $sc ?>"><?= $sl ?></span>
       <?php if ($p['deleted_at']): ?><span class="chip bad">Compte supprimé</span><?php endif; ?>
     </div>
@@ -108,7 +108,7 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
       <h2>Alliances successives</h2>
       <ul class="feed">
         <?php foreach ($memberships as $m): ?>
-          <li class="row between"><span><?php if ($m['aid']): ?><a href="<?= $b ?>/alliance/<?= (int) $m['aid'] ?>">[<?= e($m['tag']) ?>] <?= e($m['name']) ?></a><?php else: ?>[<?= e($m['tag']) ?>] <?= e($m['name']) ?><?php endif; ?></span>
+          <li class="row between"><span><?php if ($m['aid']): ?><a href="<?= $b ?>/alliance/<?= (int) $m['aid'] ?>" translate="no">[<?= e($m['tag']) ?>] <?= e($m['name']) ?></a><?php else: ?>[<?= e($m['tag']) ?>] <?= e($m['name']) ?><?php endif; ?></span>
             <span class="muted small"><?= $m['left_at'] ? e(dt($m['joined_at'], 'd/m/y')) . ' → ' . e(dt($m['left_at'], 'd/m/y')) : 'depuis ' . e(dt($m['joined_at'], 'd/m/y')) ?></span></li>
         <?php endforeach; ?>
         <?php if (!$memberships): ?><li class="muted">Sans alliance.</li><?php endif; ?>
