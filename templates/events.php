@@ -1,11 +1,71 @@
-<?php use Radar\Collector\EventWriter; use Radar\Core\View; $b = '/u/' . (int) $u['id']; ?>
+<?php
+use Radar\Collector\EventWriter;
+use Radar\Controller\PublicController as PC;
+use Radar\Core\View;
+$b = '/u/' . (int) $u['id'];
+$sum = fn (array $types, array $c) => array_sum(array_map(fn ($t) => $c[$t] ?? 0, $types));
+$actus = fn (string $p) => $b . '/actualites?' . http_build_query(['qui' => $kind === 'alliance' ? 'alliances' : 'joueurs', 'periode' => $period, 'cat' => $cat, 'n' => $n, 'actus' => $p]) . '#mouvements';
+
+/** Bloc à onglets : $groups = [clé => [titre, types]] */
+$uid = (int) $u['id'];
+$gxGroups = [];
+foreach (PC::NEWS_GALAXY as $t => $l) {
+    $gxGroups[$t] = [$l, [$t]];
+}
+$tabbed = function (string $id, array $groups, array $counts) use ($lists, $b, $uid) { ?>
+  <div class="ntabs" role="tablist" aria-label="Catégories">
+    <?php $first = true; foreach ($groups as $key => [$label, $types]): $c = array_sum(array_map(fn ($t) => $counts[$t] ?? 0, $types)); ?>
+      <button type="button" role="tab" id="t-<?= $id ?>-<?= $key ?>" aria-controls="p-<?= $id ?>-<?= $key ?>" aria-selected="<?= $first ? 'true' : 'false' ?>" tabindex="<?= $first ? '0' : '-1' ?>">
+        <?= e($label) ?> <span class="cnt<?= $c ? ' has' : '' ?>"><?= nf($c) ?></span></button>
+    <?php $first = false; endforeach; ?>
+  </div>
+  <?php $first = true; foreach ($groups as $key => [$label, $types]): ?>
+    <div role="tabpanel" id="p-<?= $id ?>-<?= $key ?>" aria-labelledby="t-<?= $id ?>-<?= $key ?>"<?= $first ? '' : ' hidden' ?>>
+      <?= View::partial('partials/events', ['events' => $lists[$key], 'uid' => $uid, 'showWho' => true]) ?>
+      <p class="small more">
+        <?php foreach ($types as $t): ?><a href="<?= $b ?>/actualites?type=<?= e($t) ?>"><?= e(EventWriter::LABELS[$t] ?? $t) ?> : liste complète</a><?php endforeach; ?>
+      </p>
+    </div>
+  <?php $first = false; endforeach; ?>
+<?php };
+?>
 <div class="crumbs"><a href="<?= $b ?>"><?= e($u['name']) ?></a> › Actualités</div>
-<div class="head"><h1>Actualités de l'univers</h1></div>
-<div class="cols">
-  <div class="main"><section class="card"><?= View::partial('partials/events', ['events' => $events, 'uid' => (int) $u['id'], 'showWho' => true]) ?></section></div>
-  <aside class="side"><section class="card"><h2>Filtrer</h2>
-    <nav class="stack small" aria-label="Types d'événements">
-      <a href="<?= $b ?>/actualites" class="<?= $type === '' ? 'warn' : '' ?>">Tous les événements</a>
-      <?php foreach (EventWriter::LABELS as $k => $l): ?><a href="<?= $b ?>/actualites?type=<?= $k ?>" class="<?= $type === $k ? 'warn' : '' ?>"><?= e($l) ?></a><?php endforeach; ?>
-    </nav></section></aside>
+<div class="head"><div><h1>Actualités de l'univers</h1><p class="muted">Progressions, baisses et mouvements des joueurs, des alliances et de la galaxie.</p></div></div>
+
+<section class="card news-rank" id="classement" aria-labelledby="h-classement">
+  <div class="card-head"><h2 id="h-classement">Classement : top et baisses</h2></div>
+  <div id="movers"><?= View::partial('partials/movers', compact('u', 'kind', 'cat', 'period', 'n', 'movers')) ?></div>
+</section>
+
+<div class="news-head" id="mouvements">
+  <h2>Mouvements</h2>
+  <div class="seg-tabs" role="group" aria-label="Période des mouvements">
+    <a href="<?= e($actus('24h')) ?>" class="<?= $hours === 24 ? 'on' : '' ?>">24 h</a>
+    <a href="<?= e($actus('7j')) ?>" class="<?= $hours === 168 ? 'on' : '' ?>">7 jours</a>
+  </div>
+</div>
+
+<div class="news-grid">
+  <section class="card news-card players" aria-labelledby="h-players">
+    <div class="news-title"><h3 id="h-players">Joueurs</h3>
+      <span class="total"><?= nf($sum(array_merge(...array_column(PC::NEWS_PLAYERS, 1)), $counts)) ?></span></div>
+    <?php $tabbed('pl', PC::NEWS_PLAYERS, $counts); ?>
+  </section>
+
+  <section class="card news-card alliances" aria-labelledby="h-alliances">
+    <div class="news-title"><h3 id="h-alliances">Alliances</h3>
+      <span class="total"><?= nf($sum(array_merge(...array_column(PC::NEWS_ALLIANCES, 1)), $counts)) ?></span></div>
+    <?php $tabbed('al', PC::NEWS_ALLIANCES, $counts); ?>
+  </section>
+
+  <section class="card news-card galaxy" aria-labelledby="h-galaxy">
+    <div class="news-title"><h3 id="h-galaxy">Galaxie</h3><span class="muted small">7 derniers jours</span></div>
+    <div class="gx-tiles">
+      <?php foreach (PC::NEWS_GALAXY as $t => $label): ?>
+        <div class="gx-tile t-<?= e($t) ?>"><span class="v"><?= nf($galaxyCounts[$t] ?? 0) ?></span><span class="l"><?= e($label) ?></span></div>
+      <?php endforeach; ?>
+    </div>
+    <?php $tabbed('gx', $gxGroups, $galaxyCounts); ?>
+    <p class="muted small">La carte des planètes est publiée par le jeu une fois par semaine.</p>
+  </section>
 </div>

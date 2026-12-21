@@ -177,3 +177,45 @@
   var on = document.querySelector('.country-bar .on');
   if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
 })();
+
+// Onglets accessibles (role=tablist) : clic et flèches gauche/droite.
+document.querySelectorAll('[role="tablist"]').forEach(function (list) {
+  var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
+  function select(t, focus) {
+    tabs.forEach(function (x) {
+      var on = x === t;
+      x.setAttribute('aria-selected', on ? 'true' : 'false');
+      x.tabIndex = on ? 0 : -1;
+      var p = document.getElementById(x.getAttribute('aria-controls'));
+      if (p) p.hidden = !on;
+    });
+    if (focus) t.focus();
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { select(t); });
+    t.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        e.preventDefault();
+        select(tabs[(i + (e.key === 'ArrowRight' ? 1 : tabs.length - 1)) % tabs.length], true);
+      }
+    });
+  });
+});
+
+// Actualités : changer d'onglet du classement sans recharger la page.
+(function () {
+  var box = document.getElementById('movers');
+  if (!box || !window.fetch) return;
+  box.addEventListener('click', function (e) {
+    var a = e.target.closest('a[data-mv]');
+    if (!a || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    e.preventDefault();
+    var url = a.getAttribute('href').replace(/#.*$/, '');
+    box.classList.add('loading');
+    fetch(url + (url.indexOf('?') < 0 ? '?' : '&') + 'partial=classement', { headers: { 'X-Requested-With': 'fetch' } })
+      .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+      .then(function (html) { box.innerHTML = html; history.replaceState(null, '', url + '#classement'); })
+      .catch(function () { location.href = a.href; })
+      .finally(function () { box.classList.remove('loading'); });
+  });
+})();

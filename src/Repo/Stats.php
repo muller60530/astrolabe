@@ -176,6 +176,68 @@ final class Stats
         ];
     }
 
+    public const PERIODS = ['24h' => '24 h', '7j' => '7 jours', '30j' => '30 jours'];
+
+    /**
+     * Plus fortes progressions et baisses sur une période, avec la variation de rang et le pourcentage.
+     * Référence : la dernière valeur connue avant le début de la période, sinon la première valeur connue
+     * (univers suivi depuis moins longtemps que la période).
+     * @return array{top: array, flop: array, since: ?string}
+     */
+    public static function movers(int $uid, string $kind, string $cat, string $period, int $n = 10): array
+    {
+        $cat = isset(self::CATEGORIES[$cat]) ? $cat : 'total';
+        $period = isset(self::PERIODS[$period]) ? $period : '24h';
+        $kind = $kind === 'alliance' ? 'alliance' : 'player';
+        $n = max(5, min(50, $n));
+        return \Radar\Core\Cache::remember("movers_{$uid}_{$kind}_{$cat}_{$period}_{$n}", 600, function () use ($uid, $kind, $cat, $period, $n): array {
+            $fk = $kind === 'alliance' ? 'alliance_id' : 'player_id';
+            $cur = $kind === 'alliance' ? 'alliance_current' : 'player_current';
+            $ent = $kind === 'alliance' ? 'alliance' : 'player';
+            if ($period === '24h') {
+                $hist = $kind === 'alliance' ? 'alliance_score_hourly' : 'score_hourly';
+                $tcol = 'ts';
+                $start = "now() - interval '24 hours'";
+            } else {
+                $hist = $kind === 'alliance' ? 'alliance_score_daily' : 'score_daily';
+                $tcol = 'day';
+                $start = "current_date - " . ($period === '7j' ? 7 : 30);
+            }
+            $name = $kind === 'alliance' ? "e.tag AS tag, e.name AS name" : "e.name AS name, a.tag AS tag";
+            $join = $kind === 'alliance' ? '' : 'LEFT JOIN alliance a ON a.id = e.alliance_id';
+            $sql = "WITH m AS (
+                      SELECT e.id, {$name}, c.{$cat} AS score, c.r_{$cat} AS rank,
+                             COALESCE(b.v, f.v) AS ref, COALESCE(b.r, f.r) AS ref_rank, COALESCE(b.t, f.t)::text AS ref_at
+                      FROM {$cur} c JOIN {$ent} e ON e.id = c.{$fk} {$join}
+                      LEFT JOIN LATERAL (SELECT h.{$cat} AS v, h.r_{$cat} AS r, h.{$tcol} AS t FROM {$hist} h
+                                         WHERE h.{$fk} = c.{$fk} AND h.{$tcol} <= {$start} ORDER BY h.{$tcol} DESC LIMIT 1) b ON TRUE
+                      LEFT JOIN LATERAL (SELECT h.{$cat} AS v, h.r_{$cat} AS r, h.{$tcol} AS t FROM {$hist} h
+                                         WHERE h.{$fk} = c.{$fk} ORDER BY h.{$tcol} ASC LIMIT 1) f ON b.v IS NULL
+                      WHERE c.universe_id = :u AND e.deleted_at IS NULL AND c.{$cat} IS NOT NULL
+                    )
+                    SELECT *, score - ref AS delta, ref_rank - rank AS rank_delta,
+                           CASE WHEN ref > 0 THEN round(100.0 * (score - ref) / ref, 1) END AS pct
+                    FROM m WHERE ref IS NOT NULL AND score <> ref";
+            $top = Db::all($sql . " AND score > ref ORDER BY score - ref DESC, score DESC LIMIT :n", ['u' => $uid, 'n' => $n]);
+            $flop = Db::all($sql . " AND score < ref ORDER BY score - ref ASC, score DESC LIMIT :n", ['u' => $uid, 'n' => $n]);
+            $since = null;
+            foreach (array_merge($top, $flop) as $r) {
+                $since = $since === null || $r['ref_at'] < $since ? $r['ref_at'] : $since;
+            }
+            return ['top' => $top, 'flop' => $flop, 'since' => $since];
+        });
+    }
+
+    /** Nombre d'événements par type depuis $hours heures. */
+    public static function eventCounts(int $uid, int $hours): array
+    {
+        $out = [];
+        foreach (Db::all('SELECT type, count(*) AS n FROM event WHERE universe_id = ? AND created_at > now() - make_interval(hours => ?) GROUP BY type', [$uid, $hours]) as $r) {
+            $out[$r['type']] = (int) $r['n'];
+        }
+        return $out;
+    }
+
     // ------------------------------------------------------------ Joueur
     public static function player(int $uid, int $id): ?array
     {
@@ -233,6 +295,10 @@ final class Stats
                 $cond[] = "e.$k = ?";
                 $params[] = $where[$k];
             }
+        }
+        if (!empty($where['hours'])) {
+            $cond[] = 'e.created_at > now() - make_interval(hours => ?)';
+            $params[] = (int) $where['hours'];
         }
         if (!empty($where['types'])) {
             $cond[] = 'e.type = ANY (CAST(? AS text[]))';

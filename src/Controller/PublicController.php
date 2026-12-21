@@ -201,12 +201,67 @@ final class PublicController extends Base
         return $this->page('radar', ['u' => $u, 'from' => $from, 'range' => $range, 'speed' => $speed, 'pct' => $pct, 'long' => $long, 'rows' => $rows, 'title' => 'Radar de cibles']);
     }
 
+    /** Groupes de la page Actualités : onglet => [titre, types d'événements]. */
+    public const NEWS_PLAYERS = [
+        'statut' => ['Statut', ['became_inactive', 'became_active', 'vacation_on', 'vacation_off']],
+        'nouveaux' => ['Nouveaux', ['player_new']],
+        'pseudos' => ['Pseudos', ['name_change']],
+        'bans' => ['Bannis', ['banned', 'unbanned', 'outlaw']],
+        'pertes' => ['Pertes de flotte', ['fleet_loss']],
+        'paliers' => ['Paliers', ['rank_milestone']],
+        'supprimes' => ['Supprimés', ['player_deleted']],
+    ];
+    public const NEWS_ALLIANCES = [
+        'transferts' => ['Transferts', ['alliance_join', 'alliance_leave']],
+        'nouvelles' => ['Nouvelles', ['alliance_new']],
+        'renommees' => ['Renommées', ['alliance_rename']],
+        'dissoutes' => ['Dissoutes', ['alliance_dissolved']],
+        'recrutement' => ['Recrutement', ['alliance_recruitment']],
+    ];
+    public const NEWS_GALAXY = [
+        'planet_new' => 'Nouvelles planètes', 'moon_new' => 'Nouvelles lunes', 'planet_relocated' => 'Planètes déplacées',
+        'planet_destroyed' => 'Planètes disparues', 'moon_destroyed' => 'Lunes détruites',
+    ];
+
+    /**
+     * Actualités : classement des progressions et baisses (joueurs ou alliances, par période et catégorie),
+     * puis les mouvements par typologie. ?type=… affiche la liste complète d'un type.
+     */
     public function events(Request $req): Response
     {
         $u = $this->universeOr404($req) ?? throw new NotFound();
+        $uid = (int) $u['id'];
+        $kind = $req->get('qui') === 'alliances' ? 'alliance' : 'player';
+        $cat = (string) $req->get('cat', 'total');
+        $cat = isset(Stats::CATEGORIES[$cat]) ? $cat : 'total';
+        $period = (string) $req->get('periode', '24h');
+        $period = isset(Stats::PERIODS[$period]) ? $period : '24h';
+        $n = (int) $req->get('n', 10) === 25 ? 25 : 10;
+        $movers = Stats::movers($uid, $kind, $cat, $period, $n);
+        $mv = ['u' => $u, 'kind' => $kind, 'cat' => $cat, 'period' => $period, 'n' => $n, 'movers' => $movers];
+        if ($req->get('partial') === 'classement') {
+            return Response::html(View::partial('partials/movers', $mv));
+        }
         $type = preg_replace('/[^a-z_]/', '', (string) $req->get('type', ''));
-        $events = Stats::events(['universe_id' => (int) $u['id']] + ($type ? ['types' => [$type]] : []), 150);
-        return $this->page('events', ['u' => $u, 'events' => $events, 'type' => $type, 'title' => 'Actualités']);
+        if ($type !== '') {
+            $events = Stats::events(['universe_id' => $uid, 'types' => [$type]], 300);
+            return $this->page('events_list', ['u' => $u, 'events' => $events, 'type' => $type, 'title' => 'Actualités']);
+        }
+        $hours = $req->get('actus') === '7j' ? 168 : 24;
+        $lists = [];
+        foreach ([self::NEWS_PLAYERS, self::NEWS_ALLIANCES] as $groups) {
+            foreach ($groups as $key => [, $types]) {
+                $lists[$key] = Stats::events(['universe_id' => $uid, 'types' => $types, 'hours' => $hours], 12);
+            }
+        }
+        foreach (array_keys(self::NEWS_GALAXY) as $t) {
+            $lists[$t] = Stats::events(['universe_id' => $uid, 'types' => [$t], 'hours' => 168], 12);
+        }
+        return $this->page('events', $mv + [
+            'lists' => $lists, 'hours' => $hours,
+            'counts' => Stats::eventCounts($uid, $hours), 'galaxyCounts' => Stats::eventCounts($uid, 168),
+            'title' => 'Actualités',
+        ]);
     }
 
     public function servers(Request $req): Response
