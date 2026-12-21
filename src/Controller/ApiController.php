@@ -1,0 +1,317 @@
+<?php
+declare(strict_types=1);
+
+namespace Radar\Controller;
+
+use Radar\Collector\EventWriter;
+use Radar\Core\Db;
+use Radar\Core\Request;
+use Radar\Core\Response;
+use Radar\Ogame\Calc;
+use Radar\Repo\SpaceRepo;
+use Radar\Repo\Stats;
+use Radar\Repo\UserRepo;
+use Radar\Service\Notifier;
+
+/**
+ * API JSON v1 : lecture publique (limitée en débit) et endpoints authentifiés pour l'extension.
+ */
+final class ApiController extends Base
+{
+    private function guard(Request $req, int $limit = 120): ?Response
+    {
+        return $this->limit($req, 'api', $limit, 60);
+    }
+
+    private function uni(Request $req): array
+    {
+        return Stats::universe((int) $req->params['uid']) ?? throw new NotFound('univers inconnu');
+    }
+
+    private static function pub(array $u): array
+    {
+        return [
+            'id' => (int) $u['id'], 'host' => $u['host'], 'community' => $u['community'], 'number' => (int) $u['number'],
+            'name' => $u['name'], 'speed' => (int) $u['speed'], 'fleet_speed_war' => (int) $u['speed_fleet_war'],
+            'fleet_speed_peaceful' => (int) $u['speed_fleet_peaceful'], 'fleet_speed_holding' => (int) $u['speed_fleet_holding'],
+            'galaxies' => (int) $u['galaxies'], 'systems' => (int) $u['systems'], 'donut_galaxy' => (bool) $u['donut_galaxy'],
+            'donut_system' => (bool) $u['donut_system'], 'debris_factor' => (float) $u['debris_factor'],
+            'debris_factor_def' => (float) $u['debris_factor_def'], 'deut_save_factor' => (float) $u['deut_save_factor'],
+            'top_score' => $u['top_score'] !== null ? (int) $u['top_score'] : null, 'active' => (bool) $u['active'],
+        ];
+    }
+
+    // --------------------------------------------------------------- Public
+    public function universes(Request $req): Response
+    {
+        return $this->guard($req) ?? Response::json(['universes' => array_map([self::class, 'pub'], Stats::universes(true))]);
+    }
+
+    public function universeByHost(Request $req): Response
+    {
+        if ($r = $this->guard($req)) {
+            return $r;
+        }
+        $u = Db::one('SELECT * FROM universe WHERE host = ?', [$req->str('host', '', 80)]);
+        return $u ? Response::json(self::pub($u)) : Response::json(['error' => 'not_tracked'], 404);
+    }
+
+    public function search(Request $req): Response
+    {
+        if ($r = $this->guard($req, 60)) {
+            return $r;
+        }
+        return Response::json(Stats::search((int) $this->uni($req)['id'], $req->str('q', '', 60), 15));
+    }
+
+    public function player(Request $req): Response
+    {
+        if ($r = $this->guard($req)) {
+            return $r;
+        }
+        $u = $this->uni($req);
+        $p = Stats::player((int) $u['id'], (int) $req->params['id']) ?? throw new NotFound();
+        $out = ['id' => (int) $p['id'], 'game_id' => (int) $p['game_id'], 'name' => $p['name'], 'status' => $p['status'],
+            'alliance' => $p['alliance_id'] ? ['id' => (int) $p['alliance_id'], 'tag' => $p['alliance_tag']] : null, 'scores' => []];
+        foreach (array_keys(Stats::CATEGORIES) as $c) {
+            $out['scores'][$c] = ['points' => $p[$c] === null ? null : (int) $p[$c], 'rank' => $p['r_' . $c] === null ? null : (int) $p['r_' . $c], 'delta_24h' => $p['d_' . $c] === null ? null : (int) $p['d_' . $c]];
+        }
+        $out['planets'] = array_map(fn($pl) => ['coords' => $pl['galaxy'] . ':' . $pl['system'] . ':' . $pl['position'], 'name' => $pl['name'], 'moon' => $pl['moon_size'] !== null], Stats::planets((int) $p['id']));
+        return Response::json($out);
+    }
+
+    public function series(Request $req): Response
+    {
+        if ($r = $this->guard($req)) {
+            return $r;
+        }
+        $kind = str_contains($req->path, '/alliances/') ? 'alliance' : 'player';
+        $u = $this->uni($req);
+        $id = (int) $req->params['id'];
+        $belongs = $kind === 'alliance'
+            ? Db::value('SELECT 1 FROM alliance WHERE id = ? AND universe_id = ?', [$id, (int) $u['id']])
+            : Db::value('SELECT 1 FROM player WHERE id = ? AND universe_id = ?', [$id, (int) $u['id']]);
+        if (!$belongs) {
+            throw new NotFound();
+        }
+        $range = in_array($req->get('range'), ['24h', '7j', '30j', 'tout'], true) ? $req->get('range') : '30j';
+        return Response::json(['series' => Stats::series($kind, $id, (string) $req->get('cat', 'total'), $range)], 200, ['Cache-Control' => 'public, max-age=300']);
+    }
+
+    public function galaxy(Request $req): Response
+    {
+        if ($r = $this->guard($req)) {
+            return $r;
+        }
+        $u = $this->uni($req);
+        $g = max(1, min((int) $u['galaxies'], (int) $req->params['g']));
+        $rows = Stats::galaxy((int) $u['id'], $g);
+        return Response::json(['galaxy' => $g, 'systems' => (int) $u['systems'], 'planets' => $rows], 200, ['Cache-Control' => 'public, max-age=600']);
+    }
+
+    public function ranking(Request $req): Response
+    {
+        if ($r = $this->guard($req)) {
+            return $r;
+        }
+        $u = $this->uni($req);
+        $kind = $req->get('type') === 'alliances' ? 'alliance' : 'player';
+        return Response::json(Stats::ranking((int) $u['id'], $kind, (string) $req->get('cat', 'total'), max(1, $req->int('page', 1)), 100, (string) $req->get('statut', '')));
+    }
+
+    public function events(Request $req): Response
+    {
+        if ($r = $this->guard($req)) {
+            return $r;
+        }
+        $u = $this->uni($req);
+        $rows = Stats::events(['universe_id' => (int) $u['id']], min(200, max(1, $req->int('limit', 50))));
+        foreach ($rows as &$e) {
+            $e['data'] = json_decode($e['data'], true);
+            $e['label'] = EventWriter::LABELS[$e['type']] ?? $e['type'];
+        }
+        return Response::json(['events' => $rows]);
+    }
+
+    /** Qui occupe ces coordonnées ? (utilisé par l'extension sur un rapport d'espionnage) */
+    public function byCoords(Request $req): Response
+    {
+        if ($r = $this->guard($req, 240)) {
+            return $r;
+        }
+        $u = $this->uni($req);
+        $c = Calc::coords($req->str('c', '', 12));
+        if (!$c) {
+            return Response::json(['error' => 'coords'], 422);
+        }
+        $row = Db::one(
+            'SELECT pl.name AS planet, pl.moon_size, p.id, p.name, p.status, a.tag, c.economy, c.military, c.r_total
+             FROM planet pl JOIN player p ON p.id = pl.player_id LEFT JOIN alliance a ON a.id = p.alliance_id LEFT JOIN player_current c ON c.player_id = p.id
+             WHERE pl.universe_id = ? AND pl.galaxy = ? AND pl.system = ? AND pl.position = ? AND pl.deleted_at IS NULL',
+            [(int) $u['id'], $c[0], $c[1], $c[2]]
+        );
+        return Response::json(['player' => $row]);
+    }
+
+    public function radar(Request $req): Response
+    {
+        if ($r = $this->guard($req, 30)) {
+            return $r;
+        }
+        $u = $this->uni($req);
+        $from = Calc::coords($req->str('from', '', 12));
+        if (!$from) {
+            return Response::json(['error' => 'from'], 422);
+        }
+        return Response::json(['targets' => Stats::radar($u, $from, max(1, min(200, $req->int('range', 30))), max(100, $req->int('speed', 12000)), max(10, min(100, $req->int('pct', 100))))]);
+    }
+
+    // ---------------------------------------------------------- Authentifié
+    private function me(Request $req, bool $write = false): array
+    {
+        return $this->apiUser($req, $write) ?? throw new Unauthenticated();
+    }
+
+    public function whoami(Request $req): Response
+    {
+        $u = $this->me($req);
+        return Response::json(['id' => (int) $u['id'], 'name' => $u['display_name'], 'spaces' => array_map(
+            fn($s) => ['id' => (int) $s['id'], 'name' => $s['name'], 'universe_id' => (int) $s['universe_id'], 'role' => $s['role']],
+            SpaceRepo::mine((int) $u['id'])
+        )]);
+    }
+
+    public function notifications(Request $req): Response
+    {
+        $u = $this->me($req);
+        $rows = (new UserRepo())->notifications((int) $u['id'], 20);
+        $out = [];
+        foreach ($rows as $r) {
+            $m = Notifier::message($r + ['data' => $r['data']]);
+            $out[] = ['id' => (int) $r['event_id'], 'title' => $m['title'], 'text' => $m['text'], 'url' => $m['url'], 'at' => $r['created_at']];
+        }
+        return Response::json(['notifications' => $out]);
+    }
+
+    /** Journal (expéditions, combats, recyclages) envoyé par l'extension, par lots, sans doublon. */
+    public function journalPush(Request $req): Response
+    {
+        $u = $this->me($req, true);
+        if ($r = $this->limit($req, 'journal', 60, 60)) {
+            return $r;
+        }
+        $entries = array_slice((array) ($req->json()['entries'] ?? []), 0, 500);
+        $n = 0;
+        foreach ($entries as $e) {
+            if (!is_array($e) || !in_array($e['kind'] ?? '', ['expedition', 'combat', 'debris'], true)) {
+                continue;
+            }
+            $cid = mb_substr((string) ($e['id'] ?? ''), 0, 80);
+            $at = (int) ($e['at'] ?? 0);
+            if ($cid === '' || $at <= 0) {
+                continue;
+            }
+            $uid = isset($e['host']) ? Db::value('SELECT id FROM universe WHERE host = ?', [(string) $e['host']]) : null;
+            $data = json_encode(array_intersect_key((array) ($e['data'] ?? []), array_flip(['result', 'metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'coords', 'lost', 'note'])), JSON_UNESCAPED_UNICODE);
+            if (strlen((string) $data) > 4000) {
+                continue;
+            }
+            $n += Db::run(
+                'INSERT INTO journal_entry (user_id, universe_id, client_id, kind, happened_at, data) VALUES (?, ?, ?, ?, to_timestamp(?), CAST(? AS jsonb)) ON CONFLICT (user_id, client_id) DO NOTHING',
+                [(int) $u['id'], $uid ? (int) $uid : null, $cid, $e['kind'], $at, $data]
+            )->rowCount();
+        }
+        return Response::json(['stored' => $n]);
+    }
+
+    public function journalList(Request $req): Response
+    {
+        $u = $this->me($req);
+        $days = max(1, min(90, $req->int('days', 7)));
+        $rows = Db::all(
+            "SELECT client_id AS id, kind, extract(epoch FROM happened_at)::bigint AS at, data FROM journal_entry
+             WHERE user_id = ? AND happened_at > now() - make_interval(days => ?) ORDER BY happened_at DESC LIMIT 1000",
+            [(int) $u['id'], $days]
+        );
+        foreach ($rows as &$r) {
+            $r['data'] = json_decode($r['data'], true);
+        }
+        return Response::json(['entries' => $rows]);
+    }
+
+    public function spaceTargets(Request $req): Response
+    {
+        $u = $this->me($req);
+        $s = SpaceRepo::forMember((int) $req->params['id'], (int) $u['id']) ?? throw new NotFound();
+        $rows = array_map(fn($t) => [
+            'id' => (int) $t['id'], 'coords' => $t['galaxy'] . ':' . $t['system'] . ':' . $t['position'], 'moon' => (bool) $t['is_moon'],
+            'name' => $t['target_name'] ?? $t['player_name'], 'loot' => $t['loot'] !== null ? (int) $t['loot'] : null,
+            'note' => $t['note'], 'spied_at' => $t['spied_at'], 'claimed_by' => $t['claimed_name'],
+            'mine' => $t['claimed_name'] !== null && (int) $t['claimed_by'] === (int) $u['id'], 'claimed_until' => $t['claimed_until'],
+            'player_status' => $t['player_status'],
+        ], SpaceRepo::targets((int) $s['id']));
+        return Response::json(['space' => ['id' => (int) $s['id'], 'name' => $s['name']], 'targets' => $rows]);
+    }
+
+    public function spaceTargetPush(Request $req): Response
+    {
+        $u = $this->me($req, true);
+        $s = SpaceRepo::forMember((int) $req->params['id'], (int) $u['id']) ?? throw new NotFound();
+        if ($r = $this->limit($req, 'target-push', 120, 60)) {
+            return $r;
+        }
+        $j = $req->json();
+        $c = Calc::coords((string) ($j['coords'] ?? ''));
+        if (!$c) {
+            return Response::json(['error' => 'coords'], 422);
+        }
+        $report = isset($j['report']) && is_array($j['report']) ? array_intersect_key($j['report'], array_flip(['metal', 'crystal', 'deuterium', 'fleet', 'defense', 'player', 'activity'])) : null;
+        $id = SpaceRepo::upsertTarget((int) $s['id'], (int) $u['id'], $c, !empty($j['moon']), [
+            'name' => isset($j['name']) ? mb_substr((string) $j['name'], 0, 60) : null,
+            'note' => isset($j['note']) ? mb_substr((string) $j['note'], 0, 200) : null,
+            'loot' => isset($j['loot']) ? max(0, (int) $j['loot']) : null,
+            'report' => $report,
+            'spied_at' => isset($j['spied_at']) ? gmdate('c', (int) $j['spied_at']) : null,
+        ]);
+        return Response::json(['id' => $id]);
+    }
+
+    public function spaceTargetAction(Request $req): Response
+    {
+        $u = $this->me($req, true);
+        $s = SpaceRepo::forMember((int) $req->params['id'], (int) $u['id']) ?? throw new NotFound();
+        $res = SpaceRepo::targetAction((int) $s['id'], (int) $req->params['tid'], (int) $u['id'], (string) ($req->json()['action'] ?? ''), in_array($s['role'], ['owner', 'admin'], true), (int) ($req->json()['minutes'] ?? 90));
+        return $res === true ? Response::json(['ok' => true]) : Response::json(['error' => $res], 409);
+    }
+
+    /** Partage d'un rapport (espionnage, combat, simulation) : page publique ou réservée à un espace. */
+    public function shareReport(Request $req): Response
+    {
+        $u = $this->me($req, true);
+        if ($r = $this->limit($req, 'report', 30, 600)) {
+            return $r;
+        }
+        $j = $req->json();
+        $kind = (string) ($j['kind'] ?? '');
+        if (!in_array($kind, ['spy', 'combat', 'expedition', 'recycle', 'simulation'], true) || !is_array($j['data'] ?? null)) {
+            return Response::json(['error' => 'invalid'], 422);
+        }
+        $data = json_encode($j['data'], JSON_UNESCAPED_UNICODE);
+        if (strlen((string) $data) > 60000) {
+            return Response::json(['error' => 'too_large'], 413);
+        }
+        $spaceId = null;
+        if (!empty($j['space_id'])) {
+            $s = SpaceRepo::forMember((int) $j['space_id'], (int) $u['id']) ?? throw new NotFound();
+            $spaceId = (int) $s['id'];
+        }
+        $uid = isset($j['host']) ? Db::value('SELECT id FROM universe WHERE host = ?', [(string) $j['host']]) : null;
+        $pid = substr(strtr(base64_encode(random_bytes(9)), '+/', '-_'), 0, 12);
+        $apiKey = isset($j['api_key']) && preg_match('/^(sr|cr|rr|mr)-[a-z]{2,3}-\d+-[a-f0-9]{20,64}$/i', (string) $j['api_key']) ? (string) $j['api_key'] : null;
+        Db::run(
+            'INSERT INTO report (public_id, universe_id, kind, title, api_key, data, is_public, space_id, created_by) VALUES (?, ?, ?, ?, ?, CAST(? AS jsonb), ?, ?, ?)',
+            [$pid, $uid ? (int) $uid : null, $kind, mb_substr((string) ($j['title'] ?? ''), 0, 120), $apiKey, $data, $spaceId === null && !empty($j['public']), $spaceId, (int) $u['id']]
+        );
+        return Response::json(['id' => $pid, 'url' => \Radar\Core\Config::appUrl() . '/r/' . $pid], 201);
+    }
+}

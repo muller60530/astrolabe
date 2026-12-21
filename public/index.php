@@ -1,0 +1,37 @@
+<?php
+declare(strict_types=1);
+
+use Radar\Controller\NotFound;
+use Radar\Controller\Unauthenticated;
+use Radar\Core\Config;
+use Radar\Core\Log;
+use Radar\Core\Request;
+use Radar\Core\Response;
+use Radar\Core\Session;
+use Radar\Core\View;
+
+require dirname(__DIR__) . '/src/bootstrap.php';
+
+$req = Request::fromGlobals();
+View::share('req', $req);
+View::share('appName', Config::get('APP_NAME', 'Radar Galactique'));
+
+try {
+    /** @var \Radar\Core\Router $router */
+    $router = require RADAR_ROOT . '/src/routes.php';
+    $resp = $router->dispatch($req);
+} catch (NotFound $e) {
+    $resp = $req->wantsJson() ? Response::json(['error' => 'not_found'], 404) : Response::notFound($e->getMessage());
+} catch (Unauthenticated) {
+    if ($req->wantsJson()) {
+        $resp = Response::json(['error' => 'unauthenticated'], 401);
+    } else {
+        Session::flash('info', 'Connecte-toi pour continuer.');
+        $resp = Response::redirect('/connexion?retour=' . rawurlencode($req->path));
+    }
+} catch (Throwable $e) {
+    Log::error('erreur non gérée', ['path' => $req->path, 'err' => $e->getMessage(), 'at' => $e->getFile() . ':' . $e->getLine()]);
+    $msg = Config::get('APP_ENV') === 'dev' ? $e->getMessage() : 'Une erreur est survenue. Elle a été enregistrée.';
+    $resp = $req->wantsJson() ? Response::json(['error' => 'server_error'], 500) : Response::html(View::render('error', ['code' => 500, 'message' => $msg]), 500);
+}
+$resp->send();

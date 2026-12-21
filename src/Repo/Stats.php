@@ -1,0 +1,345 @@
+<?php
+declare(strict_types=1);
+
+namespace Radar\Repo;
+
+use Radar\Core\Config;
+use Radar\Core\Db;
+use Radar\Ogame\Calc;
+
+/**
+ * Requêtes de lecture du site public.
+ */
+final class Stats
+{
+    public const CATEGORIES = [
+        'total' => 'Général',
+        'economy' => 'Économie',
+        'research' => 'Recherche',
+        'military' => 'Militaire',
+        'military_built' => 'Militaire construit',
+        'military_destroyed' => 'Militaire détruit',
+        'military_lost' => 'Militaire perdu',
+        'honor' => 'Honneur',
+    ];
+
+    // ------------------------------------------------------------ Univers
+    public static function universes(bool $all = false): array
+    {
+        return Db::all(
+            "SELECT u.*, (SELECT count(*) FROM player p WHERE p.universe_id = u.id AND p.deleted_at IS NULL) AS players,
+                    (SELECT max(last_fetch) FROM fetch_state f WHERE f.universe_id = u.id) AS last_fetch
+             FROM universe u " . ($all ? '' : 'WHERE u.active OR EXISTS (SELECT 1 FROM player_current c WHERE c.universe_id = u.id)') . "
+             ORDER BY u.community, u.number"
+        );
+    }
+
+    public static function universe(int $id): ?array
+    {
+        return Db::one('SELECT * FROM universe WHERE id = ?', [$id]);
+    }
+
+    public static function universeStats(int $uid): array
+    {
+        return Db::one(
+            "SELECT count(*) FILTER (WHERE deleted_at IS NULL) AS registered,
+                    count(*) FILTER (WHERE deleted_at IS NULL AND status !~ '[iIvb]') AS active,
+                    count(*) FILTER (WHERE deleted_at IS NULL AND status ~ '[iI]') AS inactive,
+                    count(*) FILTER (WHERE deleted_at IS NULL AND status ~ 'v') AS vacation,
+                    count(*) FILTER (WHERE deleted_at IS NULL AND status ~ 'b') AS banned,
+                    (SELECT count(*) FROM alliance a WHERE a.universe_id = :u AND a.deleted_at IS NULL) AS alliances,
+                    (SELECT max(ts) FROM player_current c WHERE c.universe_id = :u) AS last_scores
+             FROM player WHERE universe_id = :u",
+            ['u' => $uid]
+        ) ?? [];
+    }
+
+    // ------------------------------------------------------------ Recherche
+    public static function search(int $uid, string $q, int $limit = 20): array
+    {
+        $q = trim($q);
+        if ($q === '') {
+            return ['players' => [], 'alliances' => [], 'planets' => []];
+        }
+        $coords = Calc::coords($q);
+        $planets = [];
+        if ($coords) {
+            $planets = Db::all(
+                'SELECT pl.*, p.name AS player_name, p.id AS pid FROM planet pl LEFT JOIN player p ON p.id = pl.player_id
+                 WHERE pl.universe_id = ? AND pl.galaxy = ? AND pl.system = ? AND pl.position = ? AND pl.deleted_at IS NULL',
+                [$uid, $coords[0], $coords[1], $coords[2]]
+            );
+        }
+        $like = '%' . strtr(mb_strtolower($q), ['%' => '\%', '_' => '\_']) . '%';
+        $players = Db::all(
+            "SELECT p.id, p.name, p.status, a.tag, c.total, c.r_total,
+                    (SELECT h.old_name FROM name_history h WHERE h.player_id = p.id AND lower(h.old_name) LIKE :l ORDER BY changed_at DESC LIMIT 1) AS old_match
+             FROM player p LEFT JOIN alliance a ON a.id = p.alliance_id LEFT JOIN player_current c ON c.player_id = p.id
+             WHERE p.universe_id = :u AND p.deleted_at IS NULL
+               AND (lower(p.name) LIKE :l OR EXISTS (SELECT 1 FROM name_history h WHERE h.player_id = p.id AND lower(h.old_name) LIKE :l))
+             ORDER BY (lower(p.name) = :exact) DESC, c.r_total NULLS LAST LIMIT :lim",
+            ['u' => $uid, 'l' => $like, 'exact' => mb_strtolower($q), 'lim' => $limit]
+        );
+        $alliances = Db::all(
+            "SELECT a.id, a.name, a.tag, a.member_count, c.total, c.r_total FROM alliance a LEFT JOIN alliance_current c ON c.alliance_id = a.id
+             WHERE a.universe_id = :u AND a.deleted_at IS NULL AND (lower(a.name) LIKE :l OR lower(a.tag) LIKE :l)
+             ORDER BY (lower(a.tag) = :exact) DESC, c.r_total NULLS LAST LIMIT :lim",
+            ['u' => $uid, 'l' => $like, 'exact' => mb_strtolower($q), 'lim' => $limit]
+        );
+        return ['players' => $players, 'alliances' => $alliances, 'planets' => $planets];
+    }
+
+    // ------------------------------------------------------------ Classements
+    public static function ranking(int $uid, string $kind, string $cat, int $page, int $per = 100, string $status = ''): array
+    {
+        $cat = isset(self::CATEGORIES[$cat]) ? $cat : 'total';
+        $offset = max(0, $page - 1) * $per;
+        if ($kind === 'alliance') {
+            $rows = Db::all(
+                "SELECT a.id, a.name, a.tag, a.member_count, c.{$cat} AS score, c.r_{$cat} AS rank, c.d_{$cat} AS delta
+                 FROM alliance_current c JOIN alliance a ON a.id = c.alliance_id
+                 WHERE c.universe_id = ? AND a.deleted_at IS NULL AND c.r_{$cat} IS NOT NULL
+                 ORDER BY c.r_{$cat} LIMIT ? OFFSET ?",
+                [$uid, $per, $offset]
+            );
+            $count = (int) Db::value("SELECT count(*) FROM alliance_current c JOIN alliance a ON a.id = c.alliance_id WHERE c.universe_id = ? AND a.deleted_at IS NULL", [$uid]);
+            return ['rows' => $rows, 'count' => $count, 'cat' => $cat];
+        }
+        $filter = match ($status) {
+            'actifs' => "AND p.status !~ '[iIvb]'",
+            'inactifs' => "AND p.status ~ '[iI]' AND p.status !~ '[vb]'",
+            'vacances' => "AND p.status ~ 'v'",
+            default => '',
+        };
+        $rows = Db::all(
+            "SELECT p.id, p.name, p.status, a.id AS alliance_id, a.tag, c.{$cat} AS score, c.r_{$cat} AS rank, c.d_{$cat} AS delta
+             FROM player_current c JOIN player p ON p.id = c.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
+             WHERE c.universe_id = ? AND p.deleted_at IS NULL AND c.r_{$cat} IS NOT NULL {$filter}
+             ORDER BY c.r_{$cat} LIMIT ? OFFSET ?",
+            [$uid, $per, $offset]
+        );
+        $count = (int) Db::value("SELECT count(*) FROM player_current c JOIN player p ON p.id = c.player_id WHERE c.universe_id = ? AND p.deleted_at IS NULL {$filter}", [$uid]);
+        return ['rows' => $rows, 'count' => $count, 'cat' => $cat];
+    }
+
+    /** Meilleures et pires progressions sur 24 h. */
+    public static function topFlop(int $uid, string $cat = 'total', int $n = 10, string $kind = 'player'): array
+    {
+        $cat = isset(self::CATEGORIES[$cat]) ? $cat : 'total';
+        $table = $kind === 'alliance' ? 'alliance_current c JOIN alliance e ON e.id = c.alliance_id' : 'player_current c JOIN player e ON e.id = c.player_id';
+        $name = $kind === 'alliance' ? "e.tag AS name" : 'e.name';
+        $q = "SELECT e.id, {$name}, c.d_{$cat} AS delta, c.{$cat} AS score FROM {$table}
+              WHERE c.universe_id = ? AND e.deleted_at IS NULL AND c.d_{$cat} IS NOT NULL ORDER BY c.d_{$cat} %s LIMIT ?";
+        return [
+            'top' => Db::all(sprintf($q, 'DESC'), [$uid, $n]),
+            'flop' => Db::all(sprintf($q, 'ASC'), [$uid, $n]),
+        ];
+    }
+
+    // ------------------------------------------------------------ Joueur
+    public static function player(int $uid, int $id): ?array
+    {
+        return Db::one(
+            'SELECT c.*, p.*, a.tag AS alliance_tag, a.name AS alliance_name
+             FROM player p LEFT JOIN alliance a ON a.id = p.alliance_id LEFT JOIN player_current c ON c.player_id = p.id
+             WHERE p.universe_id = ? AND p.id = ?',
+            [$uid, $id]
+        );
+    }
+
+    public static function playerCount(int $uid): int
+    {
+        return (int) Db::value('SELECT count(*) FROM player_current WHERE universe_id = ?', [$uid]);
+    }
+
+    /**
+     * Série pour les graphiques.
+     * @param string $range 24h | 7j | 30j | tout
+     */
+    public static function series(string $kind, int $id, string $cat, string $range): array
+    {
+        $cat = isset(self::CATEGORIES[$cat]) ? $cat : 'total';
+        $fk = $kind === 'alliance' ? 'alliance_id' : 'player_id';
+        $hourly = $kind === 'alliance' ? 'alliance_score_hourly' : 'score_hourly';
+        $daily = $kind === 'alliance' ? 'alliance_score_daily' : 'score_daily';
+        if ($range === 'tout') {
+            $rows = Db::all("SELECT day::text AS t, {$cat} AS v, r_{$cat} AS r FROM {$daily} WHERE {$fk} = ? ORDER BY day", [$id]);
+        } else {
+            $interval = ['24h' => '24 hours', '7j' => '7 days', '30j' => '30 days'][$range] ?? '30 days';
+            $rows = Db::all(
+                "SELECT to_char(ts AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS t, {$cat} AS v, r_{$cat} AS r
+                 FROM {$hourly} WHERE {$fk} = ? AND ts > now() - interval '{$interval}' ORDER BY ts",
+                [$id]
+            );
+        }
+        return array_map(fn($r) => ['t' => $r['t'], 'v' => $r['v'] === null ? null : (int) $r['v'], 'r' => $r['r'] === null ? null : (int) $r['r']], $rows);
+    }
+
+    public static function planets(int $playerId): array
+    {
+        return Db::all(
+            "SELECT pl.*, (SELECT e.type FROM event e WHERE e.planet_id = pl.id AND e.created_at > now() - interval '14 days' ORDER BY e.created_at DESC LIMIT 1) AS recent_event
+             FROM planet pl WHERE pl.player_id = ? AND pl.deleted_at IS NULL ORDER BY pl.first_seen, pl.galaxy, pl.system, pl.position",
+            [$playerId]
+        );
+    }
+
+    public static function events(array $where, int $limit = 30): array
+    {
+        $cond = [];
+        $params = [];
+        foreach (['universe_id', 'player_id', 'alliance_id'] as $k) {
+            if (isset($where[$k])) {
+                $cond[] = "e.$k = ?";
+                $params[] = $where[$k];
+            }
+        }
+        if (!empty($where['types'])) {
+            $cond[] = 'e.type = ANY (CAST(? AS text[]))';
+            $params[] = '{' . implode(',', array_map(fn($t) => preg_replace('/[^a-z_]/', '', $t), $where['types'])) . '}';
+        }
+        $params[] = $limit;
+        return Db::all(
+            'SELECT e.*, p.name AS player_name, a.tag AS alliance_tag FROM event e
+             LEFT JOIN player p ON p.id = e.player_id LEFT JOIN alliance a ON a.id = e.alliance_id
+             WHERE ' . ($cond ? implode(' AND ', $cond) : 'TRUE') . ' ORDER BY e.created_at DESC, e.id DESC LIMIT ?',
+            $params
+        );
+    }
+
+    public static function nameHistory(int $playerId): array
+    {
+        return Db::all('SELECT * FROM name_history WHERE player_id = ? ORDER BY changed_at DESC', [$playerId]);
+    }
+
+    public static function memberships(int $playerId): array
+    {
+        return Db::all(
+            'SELECT m.*, a.id AS aid, COALESCE(a.tag, m.alliance_tag) AS tag, COALESCE(a.name, m.alliance_name) AS name
+             FROM membership_history m LEFT JOIN alliance a ON a.id = m.alliance_id WHERE m.player_id = ? ORDER BY m.joined_at DESC',
+            [$playerId]
+        );
+    }
+
+    /**
+     * Carte d'activité : heures où l'économie ou la recherche ont progressé, sur 28 jours, heure de Paris.
+     * @return array<int, array<int, int>> [jour ISO 1..7][heure 0..23] => nombre de relevés en progression
+     */
+    public static function activity(int $playerId, int $days = 28): array
+    {
+        $tz = Config::get('DISPLAY_TZ', 'Europe/Paris');
+        $rows = Db::all(
+            "SELECT extract(isodow FROM (ts - interval '30 minutes') AT TIME ZONE :tz)::int AS d,
+                    extract(hour FROM (ts - interval '30 minutes') AT TIME ZONE :tz)::int AS h, count(*) AS n
+             FROM (
+                SELECT ts, economy - lag(economy) OVER w AS de, research - lag(research) OVER w AS dr
+                FROM score_hourly WHERE player_id = :p AND ts > now() - make_interval(days => :days + 1)
+                WINDOW w AS (ORDER BY ts)
+             ) s
+             WHERE (de > 0 OR dr > 0) AND ts > now() - make_interval(days => :days)
+             GROUP BY 1, 2",
+            ['tz' => $tz, 'p' => $playerId, 'days' => $days]
+        );
+        $grid = [];
+        for ($d = 1; $d <= 7; $d++) {
+            $grid[$d] = array_fill(0, 24, 0);
+        }
+        foreach ($rows as $r) {
+            $grid[(int) $r['d']][(int) $r['h']] = (int) $r['n'];
+        }
+        return $grid;
+    }
+
+    // ------------------------------------------------------------ Alliance
+    public static function alliance(int $uid, int $id): ?array
+    {
+        return Db::one(
+            'SELECT c.*, a.* FROM alliance a LEFT JOIN alliance_current c ON c.alliance_id = a.id WHERE a.universe_id = ? AND a.id = ?',
+            [$uid, $id]
+        );
+    }
+
+    public static function allianceMembers(int $allianceId): array
+    {
+        return Db::all(
+            'SELECT p.id, p.name, p.status, c.total, c.r_total, c.d_total, c.military, c.economy,
+                    (SELECT m.joined_at FROM membership_history m WHERE m.player_id = p.id AND m.left_at IS NULL ORDER BY joined_at DESC LIMIT 1) AS joined_at
+             FROM player p LEFT JOIN player_current c ON c.player_id = p.id
+             WHERE p.alliance_id = ? AND p.deleted_at IS NULL ORDER BY c.r_total NULLS LAST',
+            [$allianceId]
+        );
+    }
+
+    public static function allianceGalaxyShare(int $allianceId): array
+    {
+        return Db::all(
+            'SELECT pl.galaxy, count(*) AS n FROM planet pl JOIN player p ON p.id = pl.player_id
+             WHERE p.alliance_id = ? AND pl.deleted_at IS NULL AND p.deleted_at IS NULL GROUP BY pl.galaxy ORDER BY pl.galaxy',
+            [$allianceId]
+        );
+    }
+
+    // ------------------------------------------------------------ Galaxie
+    public static function galaxy(int $uid, int $g): array
+    {
+        return Db::all(
+            "SELECT pl.system AS s, pl.position AS p, pl.name, pl.moon_size IS NOT NULL AS moon, pl.player_id AS pid,
+                    p.name AS player, p.status, p.alliance_id AS aid, a.tag, c.r_total AS rank,
+                    (pl.first_seen > now() - interval '7 days') AS recent
+             FROM planet pl JOIN player p ON p.id = pl.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
+             LEFT JOIN player_current c ON c.player_id = p.id
+             WHERE pl.universe_id = ? AND pl.galaxy = ? AND pl.deleted_at IS NULL AND p.deleted_at IS NULL
+             ORDER BY pl.system, pl.position",
+            [$uid, $g]
+        );
+    }
+
+    // ------------------------------------------------------------ Radar
+    /**
+     * Inactifs pillables autour d'une coordonnée, classés par potentiel estimé (points d'économie) par heure de vol.
+     */
+    public static function radar(array $u, array $from, int $range, int $shipSpeed, int $pct, bool $includeLong = true, int $limit = 80): array
+    {
+        $status = $includeLong ? '[iI]' : 'i';
+        $rows = Db::all(
+            "SELECT pl.galaxy, pl.system, pl.position, pl.name, pl.moon_size IS NOT NULL AS moon, p.id AS pid, p.name AS player, p.status,
+                    c.economy, c.military, c.r_total, c.d_economy,
+                    (SELECT count(*) FROM planet x WHERE x.player_id = p.id AND x.deleted_at IS NULL) AS planet_count
+             FROM planet pl JOIN player p ON p.id = pl.player_id LEFT JOIN player_current c ON c.player_id = p.id
+             WHERE pl.universe_id = :u AND pl.deleted_at IS NULL AND p.deleted_at IS NULL
+               AND p.status ~ :st AND p.status !~ '[vb]'
+               AND pl.galaxy = :g AND least(abs(pl.system - :s), :sys - abs(pl.system - :s)) <= :r",
+            ['u' => (int) $u['id'], 'st' => $status, 'g' => $from[0], 's' => $from[1], 'sys' => (int) $u['systems'], 'r' => $range]
+        );
+        foreach ($rows as &$r) {
+            $d = Calc::distance($from, [(int) $r['galaxy'], (int) $r['system'], (int) $r['position']], (int) $u['galaxies'], (int) $u['systems'], (bool) $u['donut_galaxy'], (bool) $u['donut_system']);
+            $r['distance'] = $d;
+            $r['duration'] = Calc::duration($d, $shipSpeed, $pct, (int) $u['speed_fleet_war']);
+            // Potentiel : économie du joueur répartie sur ses planètes, divisée par l'aller-retour en heures.
+            $perPlanet = (int) ($r['economy'] ?? 0) / max(1, (int) $r['planet_count']);
+            $r['potential'] = $perPlanet;
+            $r['score'] = $perPlanet / max(0.05, 2 * $r['duration'] / 3600);
+        }
+        unset($r);
+        usort($rows, fn($a, $b) => $b['score'] <=> $a['score']);
+        return array_slice($rows, 0, $limit);
+    }
+
+    /** Positions libres d'une galaxie (pour la recherche de position). */
+    public static function occupied(int $uid, int $g, int $sFrom, int $sTo): array
+    {
+        $out = [];
+        foreach (Db::all(
+            'SELECT system, position FROM planet WHERE universe_id = ? AND galaxy = ? AND system BETWEEN ? AND ? AND deleted_at IS NULL',
+            [$uid, $g, $sFrom, $sTo]
+        ) as $r) {
+            $out[(int) $r['system'] . ':' . (int) $r['position']] = true;
+        }
+        return $out;
+    }
+
+    public static function publicReports(int $limit = 50): array
+    {
+        return Db::all('SELECT r.public_id, r.kind, r.title, r.created_at, u.name AS universe_name FROM report r LEFT JOIN universe u ON u.id = r.universe_id WHERE r.is_public ORDER BY r.created_at DESC LIMIT ?', [$limit]);
+    }
+}

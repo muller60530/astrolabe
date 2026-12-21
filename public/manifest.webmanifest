@@ -1,0 +1,11 @@
+{
+  "name": "Radar Galactique",
+  "short_name": "Radar",
+  "description": "Statistiques, historique et outils pour OGame (site de fans non officiel)",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B1020",
+  "theme_color": "#0B1020",
+  "lang": "fr",
+  "icons": [{ "src": "/assets/img/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}

@@ -1,0 +1,116 @@
+<?php
+use Radar\Collector\EventWriter;
+use Radar\Core\View;
+use Radar\Service\Notifier;
+$types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail', 'webpush' => 'Navigateur'];
+?>
+<div class="head"><div><h1>Mon compte</h1><div class="meta"><span><?= e($user['email'] ?? 'Connexion Discord') ?></span><span>Inscrit le <?= e(dt($user['created_at'], 'd/m/Y')) ?></span><?php if ($user['supporter']): ?><span class="chip good">Soutien</span><?php endif; ?></div></div>
+  <form method="post" action="/deconnexion"><?= csrf_field() ?><button type="submit">Se déconnecter</button></form></div>
+
+<div class="cols">
+<div class="main">
+
+<section class="card" id="alertes">
+  <h2>Canaux d'alerte</h2>
+  <p class="muted small">Les événements de ta liste de surveillance sont envoyés sur chaque canal actif.</p>
+  <table class="t"><tbody>
+  <?php foreach ($channels as $c): $cfg = json_decode($c['config'], true) ?: []; ?>
+    <tr>
+      <th scope="row"><?= e($types[$c['type']] ?? $c['type']) ?> <span class="muted small"><?= e($c['label']) ?></span></th>
+      <td><?php if ($c['verified']): ?><span class="chip good">Actif</span><?php elseif ($c['type'] === 'telegram' && $telegramBot): ?>
+        <a class="btn small" href="https://t.me/<?= e($telegramBot) ?>?start=<?= e($cfg['code'] ?? '') ?>" target="_blank" rel="noopener">Ouvrir Telegram pour relier</a><?php else: ?><span class="chip warn">En attente</span><?php endif; ?></td>
+      <td class="num">
+        <?php if ($c['verified']): ?><form method="post" action="/compte/canaux/<?= (int) $c['id'] ?>/tester" class="inline"><?= csrf_field() ?><button class="small" type="submit">Tester</button></form><?php endif; ?>
+        <form method="post" action="/compte/canaux/<?= (int) $c['id'] ?>/supprimer" class="inline"><?= csrf_field() ?><button class="small danger" type="submit">Retirer</button></form>
+      </td>
+    </tr>
+  <?php endforeach; ?>
+  <?php if (!$channels): ?><tr><td class="muted">Aucun canal : ajoute-en un pour recevoir les alertes.</td></tr><?php endif; ?>
+  </tbody></table>
+
+  <div class="side-by-side" style="margin-top:16px">
+    <form method="post" action="/compte/canaux" class="stack card">
+      <?= csrf_field() ?><input type="hidden" name="type" value="discord">
+      <h3>Salon Discord</h3>
+      <label>Adresse du webhook<input type="url" name="webhook" required placeholder="https://discord.com/api/webhooks/…"></label>
+      <span class="muted small">Dans Discord : Paramètres du salon › Intégrations › Webhooks › Nouveau webhook › Copier l'URL.</span>
+      <label>Nom<input type="text" name="label" maxlength="60" placeholder="Salon #alertes"></label>
+      <button class="primary" type="submit">Ajouter</button>
+    </form>
+    <div class="stack card">
+      <h3>Autres canaux</h3>
+      <?php if ($telegramBot): ?><form method="post" action="/compte/canaux"><?= csrf_field() ?><input type="hidden" name="type" value="telegram"><button type="submit">Relier Telegram</button></form><?php endif; ?>
+      <?php if (!empty($user['email'])): ?><form method="post" action="/compte/canaux"><?= csrf_field() ?><input type="hidden" name="type" value="email"><button type="submit">Recevoir par e-mail</button></form><?php endif; ?>
+      <?php if ($vapid): ?><button type="button" data-webpush="<?= e($vapid) ?>">Activer les notifications du navigateur</button><span class="muted small" data-webpush-status></span><?php endif; ?>
+    </div>
+  </div>
+</section>
+
+<section class="card" id="surveillance">
+  <h2>Liste de surveillance <span class="muted small"><?= count($watches) ?> / <?= (int) $maxWatch ?></span></h2>
+  <?php if (!$watches): ?><p class="muted">Ouvre la fiche d'un joueur ou d'une alliance et clique sur « Surveiller ».</p><?php endif; ?>
+  <div class="stack">
+  <?php foreach ($watches as $w): $sel = trim((string) $w['event_types'], '{}'); $sel = $sel === '' ? [] : explode(',', $sel); ?>
+    <details class="card">
+      <summary><strong><?= $w['player_id'] ? e($w['player_name']) : '[' . e($w['alliance_tag']) . '] ' . e($w['alliance_name']) ?></strong>
+        <span class="muted small"> · <?= e($w['universe_name']) ?> · <?= count($sel) ?: 'tous les' ?> type(s) d'événement</span></summary>
+      <form method="post" action="/compte/surveillance/<?= (int) $w['id'] ?>" class="stack" style="margin-top:12px">
+        <?= csrf_field() ?>
+        <div class="unit-grid">
+          <?php foreach (EventWriter::LABELS as $k => $l): ?><label style="flex-direction:row;align-items:center"><input type="checkbox" name="types[]" value="<?= $k ?>" <?= in_array($k, $sel, true) ? 'checked' : '' ?>> <?= e($l) ?></label><?php endforeach; ?>
+        </div>
+        <div class="row">
+          <a class="btn small" href="/u/<?= (int) $w['universe_id'] ?>/<?= $w['player_id'] ? 'joueur/' . (int) $w['player_id'] : 'alliance/' . (int) $w['alliance_id'] ?>">Ouvrir la fiche</a>
+          <button class="small primary" type="submit" name="action" value="save">Enregistrer</button>
+          <button class="small danger" type="submit" name="action" value="delete">Ne plus surveiller</button>
+        </div>
+      </form>
+    </details>
+  <?php endforeach; ?>
+  </div>
+</section>
+
+<section class="card" id="extension">
+  <h2>Extension Companion</h2>
+  <p class="muted small">Crée un jeton et colle-le dans les réglages de l'extension. Il donne accès à ton journal, tes espaces et le partage de rapports ; jamais à ton compte de jeu.</p>
+  <?php if ($newToken): ?>
+    <div class="flash ok" role="status">Nouveau jeton (affiché une seule fois) :<br><code data-copy><?= e($newToken) ?></code></div>
+  <?php endif; ?>
+  <table class="t"><tbody>
+  <?php foreach ($tokens as $t): ?>
+    <tr><th scope="row"><?= e($t['name']) ?> <span class="muted small"><?= e($t['prefix']) ?>…</span></th><td class="muted small">utilisé <?= e(ago($t['last_used'])) ?></td>
+      <td class="num"><form method="post" action="/compte/jetons/<?= (int) $t['id'] ?>/supprimer" class="inline"><?= csrf_field() ?><button class="small danger" type="submit">Révoquer</button></form></td></tr>
+  <?php endforeach; ?>
+  </tbody></table>
+  <form method="post" action="/compte/jetons" class="row" style="margin-top:12px"><?= csrf_field() ?>
+    <label class="sr" for="tok">Nom du jeton</label><input id="tok" type="text" name="name" placeholder="Chrome du bureau" maxlength="60" style="max-width:260px">
+    <button type="submit" class="primary">Créer un jeton</button></form>
+</section>
+
+<section class="card" id="danger">
+  <h2>Supprimer mon compte</h2>
+  <p class="muted small">Supprime définitivement ton compte, tes alertes, ta surveillance, tes jetons et ton journal. Tes espaces sont transmis à un autre responsable, ou supprimés s'ils n'ont pas d'autre membre.</p>
+  <form method="post" action="/compte/supprimer" class="row"><?= csrf_field() ?>
+    <label class="sr" for="confirm">Confirmation</label><input id="confirm" type="text" name="confirm" placeholder="Tape SUPPRIMER" style="max-width:220px" autocomplete="off">
+    <button class="danger" type="submit">Supprimer définitivement</button></form>
+</section>
+</div>
+
+<aside class="side">
+  <section class="card">
+    <h2>Profil</h2>
+    <form method="post" action="/compte/profil" class="stack"><?= csrf_field() ?>
+      <label>Nom affiché dans les espaces<input type="text" name="display_name" value="<?= e($user['display_name']) ?>" maxlength="40"></label>
+      <button type="submit">Enregistrer</button></form>
+  </section>
+  <section class="card">
+    <h2>Dernières alertes</h2>
+    <ol class="feed">
+    <?php foreach ($notifications as $n): $m = Notifier::message($n); ?>
+      <li><span class="dot" aria-hidden="true"></span><div><a href="<?= e(parse_url($m['url'], PHP_URL_PATH) ?: '/') ?>"><?= e($m['text']) ?></a><div class="when"><?= e($n['universe_name']) ?> · <?= e(ago($n['created_at'])) ?></div></div></li>
+    <?php endforeach; ?>
+    <?php if (!$notifications): ?><li class="muted">Rien pour l'instant.</li><?php endif; ?>
+    </ol>
+  </section>
+</aside>
+</div>

@@ -1,0 +1,172 @@
+<?php
+declare(strict_types=1);
+
+namespace Radar\Controller;
+
+use Radar\Core\Db;
+use Radar\Core\Request;
+use Radar\Core\Response;
+use Radar\Core\Session;
+use Radar\Ogame\Calc;
+use Radar\Repo\Stats;
+use Radar\Repo\UserRepo;
+
+final class PublicController extends Base
+{
+    public function home(Request $req): Response
+    {
+        $universes = Stats::universes();
+        return $this->page('home', ['universes' => $universes, 'title' => 'Statistiques et outils OGame']);
+    }
+
+    public function universe(Request $req): Response
+    {
+        $u = $this->universeOr404($req) ?? throw new NotFound();
+        $cat = (string) $req->get('cat', 'total');
+        return $this->page('universe', [
+            'u' => $u,
+            'stats' => Stats::universeStats((int) $u['id']),
+            'tf' => Stats::topFlop((int) $u['id'], $cat, 10),
+            'cat' => isset(Stats::CATEGORIES[$cat]) ? $cat : 'total',
+            'events' => Stats::events(['universe_id' => (int) $u['id']], 25),
+            'title' => $u['name'],
+        ]);
+    }
+
+    public function search(Request $req): Response
+    {
+        $u = $this->universeOr404($req) ?? throw new NotFound();
+        if ($r = $this->limit($req, 'search', 60, 60)) {
+            return $r;
+        }
+        $q = $req->str('q', '', 60);
+        $res = Stats::search((int) $u['id'], $q);
+        // Un seul résultat exact : on va directement à la fiche.
+        if (count($res['players']) === 1 && !$res['alliances'] && !$res['planets'] && !$req->isHtmx()) {
+            return Response::redirect('/u/' . $u['id'] . '/joueur/' . $res['players'][0]['id'], 302);
+        }
+        return $this->page('search', ['u' => $u, 'q' => $q, 'res' => $res, 'title' => 'Recherche']);
+    }
+
+    public function ranking(Request $req): Response
+    {
+        $u = $this->universeOr404($req) ?? throw new NotFound();
+        $kind = $req->get('type') === 'alliances' ? 'alliance' : 'player';
+        $cat = (string) $req->get('cat', 'total');
+        $page = max(1, $req->int('page', 1));
+        $status = (string) $req->get('statut', '');
+        $data = Stats::ranking((int) $u['id'], $kind, $cat, $page, 100, $status);
+        return $this->page('ranking', ['u' => $u, 'kind' => $kind, 'data' => $data, 'page' => $page, 'status' => $status, 'title' => 'Classement']);
+    }
+
+    public function player(Request $req): Response
+    {
+        $u = $this->universeOr404($req) ?? throw new NotFound();
+        $p = Stats::player((int) $u['id'], (int) $req->params['id']) ?? throw new NotFound('Joueur introuvable');
+        $user = Session::user();
+        return $this->page('player', [
+            'u' => $u,
+            'p' => $p,
+            'count' => Stats::playerCount((int) $u['id']),
+            'planets' => Stats::planets((int) $p['id']),
+            'events' => Stats::events(['player_id' => (int) $p['id']], 15),
+            'names' => Stats::nameHistory((int) $p['id']),
+            'memberships' => Stats::memberships((int) $p['id']),
+            'activity' => Stats::activity((int) $p['id']),
+            'watching' => $user ? (new UserRepo())->isWatching((int) $user['id'], (int) $p['id'], null) : false,
+            'title' => $p['name'],
+        ]);
+    }
+
+    public function alliance(Request $req): Response
+    {
+        $u = $this->universeOr404($req) ?? throw new NotFound();
+        $a = Stats::alliance((int) $u['id'], (int) $req->params['id']) ?? throw new NotFound('Alliance introuvable');
+        $user = Session::user();
+        return $this->page('alliance', [
+            'u' => $u,
+            'a' => $a,
+            'members' => Stats::allianceMembers((int) $a['id']),
+            'share' => Stats::allianceGalaxyShare((int) $a['id']),
+            'events' => Stats::events(['alliance_id' => (int) $a['id']], 20),
+            'watching' => $user ? (new UserRepo())->isWatching((int) $user['id'], null, (int) $a['id']) : false,
+            'title' => '[' . $a['tag'] . '] ' . $a['name'],
+        ]);
+    }
+
+    public function galaxy(Request $req): Response
+    {
+        $u = $this->universeOr404($req) ?? throw new NotFound();
+        $g = max(1, min((int) $u['galaxies'], $req->int('g', 1)));
+        return $this->page('galaxy', ['u' => $u, 'g' => $g, 'title' => 'Galaxie ' . $g]);
+    }
+
+    public function radar(Request $req): Response
+    {
+        $u = $this->universeOr404($req) ?? throw new NotFound();
+        $from = Calc::coords($req->str('depuis', '', 12));
+        $range = max(1, min(200, $req->int('portee', 30)));
+        $speed = max(100, min(1_000_000, $req->int('vitesse', 12000)));
+        $pct = max(10, min(100, $req->int('pct', 100)));
+        $long = $req->get('longue') !== '0';
+        $rows = [];
+        if ($from) {
+            if ($r = $this->limit($req, 'radar', 30, 60)) {
+                return $r;
+            }
+            $rows = Stats::radar($u, $from, $range, $speed, $pct, $long);
+        }
+        return $this->page('radar', ['u' => $u, 'from' => $from, 'range' => $range, 'speed' => $speed, 'pct' => $pct, 'long' => $long, 'rows' => $rows, 'title' => 'Radar de cibles']);
+    }
+
+    public function events(Request $req): Response
+    {
+        $u = $this->universeOr404($req) ?? throw new NotFound();
+        $type = preg_replace('/[^a-z_]/', '', (string) $req->get('type', ''));
+        $events = Stats::events(['universe_id' => (int) $u['id']] + ($type ? ['types' => [$type]] : []), 150);
+        return $this->page('events', ['u' => $u, 'events' => $events, 'type' => $type, 'title' => 'Actualités']);
+    }
+
+    public function servers(Request $req): Response
+    {
+        return $this->page('servers', ['universes' => Stats::universes(true), 'title' => 'Serveurs']);
+    }
+
+    public function reports(Request $req): Response
+    {
+        return $this->page('reports', ['reports' => Stats::publicReports(), 'title' => 'Rapports publics']);
+    }
+
+    public function report(Request $req): Response
+    {
+        $r = Db::one(
+            'SELECT r.*, u.name AS universe_name FROM report r LEFT JOIN universe u ON u.id = r.universe_id WHERE r.public_id = ?',
+            [(string) $req->params['pid']]
+        ) ?? throw new NotFound('Rapport introuvable');
+        if (!$r['is_public']) {
+            $user = Session::user();
+            $member = $user && $r['space_id'] && Db::value('SELECT 1 FROM space_member WHERE space_id = ? AND user_id = ?', [(int) $r['space_id'], (int) $user['id']]);
+            if (!$member) {
+                throw new NotFound('Rapport introuvable');
+            }
+        }
+        $r['data'] = json_decode($r['data'], true) ?: [];
+        return $this->page('report', ['r' => $r, 'title' => $r['title'] ?: 'Rapport']);
+    }
+
+    public function status(Request $req): Response
+    {
+        $rows = Db::all(
+            "SELECT u.id, u.host, u.name, u.active, f.file, f.last_fetch, f.last_status, f.last_error, f.api_timestamp
+             FROM universe u LEFT JOIN fetch_state f ON f.universe_id = u.id AND f.file IN ('players.xml', 'universe.xml', 'highscore.xml?1/0')
+             ORDER BY u.community, u.number, f.file"
+        );
+        $pending = (int) Db::value("SELECT count(*) FROM notification WHERE status = 'pending'");
+        return $this->page('status', ['rows' => $rows, 'pending' => $pending, 'title' => 'Statut']);
+    }
+
+    public function legal(Request $req): Response
+    {
+        return $this->page('legal', ['title' => 'Mentions et données']);
+    }
+}

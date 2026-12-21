@@ -1,0 +1,179 @@
+#!/usr/bin/env php
+<?php
+declare(strict_types=1);
+
+/**
+ * Radar Galactique — commandes d'administration.
+ *
+ *   radar migrate                       applique les migrations SQL
+ *   radar universe:add <hôte>           suit un univers (ex. s166-fr.ogame.gameforge.com)
+ *   radar universe:discover <hôte>      ajoute tous les univers de la communauté de cet hôte
+ *   radar universe:list                 liste les univers suivis
+ *   radar universe:disable <hôte>       arrête la collecte d'un univers
+ *   radar collect [--force]             une passe de collecte
+ *   radar worker                        boucle : collecte, notifications, maintenance
+ *   radar notify                        envoie les notifications en attente
+ *   radar maintenance                   purge et rétention
+ *   radar demo [jours]                  crée l'univers de démonstration (données fictives)
+ *   radar user:admin <email>            donne les droits d'administration
+ *   radar discord:register              enregistre les commandes du bot Discord
+ *   radar vapid                         génère les clés du push web
+ */
+
+require dirname(__DIR__) . '/src/bootstrap.php';
+
+use Radar\Collector\Collector;
+use Radar\Core\Config;
+use Radar\Core\Db;
+use Radar\Core\Log;
+use Radar\Ogame\DirSource;
+use Radar\Ogame\HttpSource;
+use Radar\Service\DemoGenerator;
+use Radar\Service\Discord;
+use Radar\Service\Maintenance;
+use Radar\Service\Migrator;
+use Radar\Service\Notifier;
+use Radar\Service\WebPush;
+
+$args = array_slice($argv, 1);
+$cmd = $args[0] ?? 'help';
+$flags = array_filter($args, fn($a) => str_starts_with($a, '--'));
+$pos = array_values(array_filter(array_slice($args, 1), fn($a) => !str_starts_with($a, '--')));
+
+function out(string $s): void
+{
+    fwrite(STDOUT, $s . PHP_EOL);
+}
+
+function source(): \Radar\Ogame\Source
+{
+    $dir = Config::get('OGAME_FIXTURES_DIR');
+    return $dir ? new DirSource($dir) : new HttpSource();
+}
+
+try {
+    switch ($cmd) {
+        case 'migrate':
+            $done = (new Migrator())->migrate();
+            out($done ? 'Migrations appliquées : ' . implode(', ', $done) : 'Base à jour.');
+            break;
+
+        case 'universe:add':
+            $u = (new Collector(source()))->addUniverse($pos[0] ?? throw new InvalidArgumentException('Hôte manquant'));
+            out(sprintf('Univers suivi : %s (%s), vitesse %d', $u['host'], $u['name'], $u['speed']));
+            break;
+
+        case 'universe:discover':
+            $added = (new Collector(source()))->discover($pos[0] ?? throw new InvalidArgumentException('Hôte manquant'));
+            out(count($added) . ' univers suivis : ' . implode(', ', $added));
+            break;
+
+        case 'universe:list':
+            foreach (Db::all('SELECT host, name, active, speed FROM universe ORDER BY community, number') as $u) {
+                out(sprintf('%-32s %-14s x%-3d %s', $u['host'], $u['name'], $u['speed'], $u['active'] ? 'actif' : 'arrêté'));
+            }
+            break;
+
+        case 'universe:disable':
+            Db::run('UPDATE universe SET active = FALSE WHERE host = ?', [$pos[0] ?? '']);
+            out('Collecte arrêtée.');
+            break;
+
+        case 'collect':
+            $stats = (new Collector(source(), in_array('--force', $flags, true)))->runAll();
+            out(json_encode($stats, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            break;
+
+        case 'notify':
+            out((new Notifier())->sendPending() . ' notification(s) envoyée(s).');
+            break;
+
+        case 'maintenance':
+            out(json_encode((new Maintenance())->run(), JSON_UNESCAPED_UNICODE));
+            break;
+
+        case 'worker':
+            Log::info('worker démarré');
+            $stop = false;
+            if (function_exists('pcntl_async_signals')) {
+                pcntl_async_signals(true);
+                pcntl_signal(SIGTERM, function () use (&$stop) { $stop = true; });
+                pcntl_signal(SIGINT, function () use (&$stop) { $stop = true; });
+            }
+            $collector = new Collector(source());
+            $lastCollect = 0;
+            $lastMaint = 0;
+            while (!$stop) {
+                try {
+                    if (time() - $lastCollect >= Config::int('COLLECT_EVERY_SECONDS', 300)) {
+                        $collector->runAll();
+                        $lastCollect = time();
+                    }
+                    (new Notifier())->sendPending();
+                    if (time() - $lastMaint >= 3600) {
+                        (new Maintenance())->run();
+                        $lastMaint = time();
+                    }
+                } catch (Throwable $e) {
+                    Log::error('worker', ['err' => $e->getMessage()]);
+                    Db::reset();
+                }
+                for ($i = 0; $i < 20 && !$stop; $i++) {
+                    sleep(1);
+                }
+            }
+            Log::info('worker arrêté');
+            break;
+
+        case 'demo':
+            $days = (int) ($pos[0] ?? 30);
+            $dir = RADAR_ROOT . '/var/demo';
+            $gen = new DemoGenerator();
+            $source = new DirSource($dir);
+            $collector = new Collector($source, true);
+            $start = time() - $days * 86400;
+            $start -= $start % 21600;
+            Log::$quiet = true;
+            $u = null;
+            for ($t = $start, $i = 0; $t <= time(); $t += 21600, $i++) {
+                if ($i > 0) {
+                    $gen->step($t);
+                }
+                $gen->write($dir, $t);
+                if ($u === null) {
+                    $u = $collector->addUniverse(DemoGenerator::HOST);
+                }
+                // Les événements datent du relevé simulé, pas de l'heure réelle.
+                $collector->collectUniverse(Db::one('SELECT * FROM universe WHERE id = ?', [$u['id']]));
+                Db::run("UPDATE event SET created_at = to_timestamp(?) WHERE universe_id = ? AND created_at > now() - interval '1 minute'", [$t, $u['id']]);
+            }
+            Db::run('UPDATE universe SET active = FALSE WHERE id = ?', [$u['id']]);
+            out(sprintf('Univers de démonstration prêt : %s (%d jours simulés, collecte automatique désactivée).', DemoGenerator::HOST, $days));
+            break;
+
+        case 'user:admin':
+            Db::run('UPDATE app_user SET is_admin = TRUE WHERE lower(email) = lower(?)', [$pos[0] ?? '']);
+            out('Droits d\'administration accordés (si le compte existe).');
+            break;
+
+        case 'discord:register':
+            out(Discord::registerCommands());
+            break;
+
+        case 'vapid':
+            $k = WebPush::generateKeys();
+            out("VAPID_PUBLIC_KEY={$k['public']}\nVAPID_PRIVATE_KEY_PEM_B64={$k['private']}");
+            break;
+
+        default:
+            $doc = file_get_contents(__FILE__);
+            preg_match('#/\*\*(.*?)\*/#s', $doc, $m);
+            out(trim(preg_replace('/^\s*\* ?/m', '', $m[1] ?? '')));
+    }
+} catch (Throwable $e) {
+    fwrite(STDERR, 'Erreur : ' . $e->getMessage() . PHP_EOL);
+    if (Config::get('APP_ENV') === 'dev') {
+        fwrite(STDERR, $e->getTraceAsString() . PHP_EOL);
+    }
+    exit(1);
+}

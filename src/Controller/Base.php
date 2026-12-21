@@ -1,0 +1,76 @@
+<?php
+declare(strict_types=1);
+
+namespace Radar\Controller;
+
+use Radar\Core\Csrf;
+use Radar\Core\RateLimiter;
+use Radar\Core\Request;
+use Radar\Core\Response;
+use Radar\Core\Session;
+use Radar\Core\View;
+use Radar\Repo\Stats;
+use Radar\Repo\UserRepo;
+
+abstract class Base
+{
+    protected function page(string $tpl, array $vars = [], int $status = 200): Response
+    {
+        return View::page($tpl, $vars, $status);
+    }
+
+    protected function universeOr404(Request $req): ?array
+    {
+        $u = Stats::universe((int) ($req->params['uid'] ?? 0));
+        if ($u) {
+            View::share('universe', $u);
+        }
+        return $u;
+    }
+
+    /** Utilisateur web obligatoire. */
+    protected function requireUser(): ?array
+    {
+        return Session::user();
+    }
+
+    protected function loginRedirect(Request $req): Response
+    {
+        Session::flash('info', 'Connecte-toi pour utiliser cette fonction.');
+        return Response::redirect('/connexion?retour=' . rawurlencode($req->path));
+    }
+
+    protected function checkCsrf(Request $req): ?Response
+    {
+        if (!Csrf::check($req)) {
+            return $req->wantsJson()
+                ? Response::json(['error' => 'csrf'], 419)
+                : $this->page('error', ['code' => 419, 'message' => 'Session expirée : recharge la page et recommence.'], 419);
+        }
+        return null;
+    }
+
+    /** Utilisateur pour l'API : jeton Bearer (extension) ou session (site, avec jeton CSRF pour les écritures). */
+    protected function apiUser(Request $req, bool $write = false): ?array
+    {
+        $auth = $req->header('Authorization') ?? '';
+        if (str_starts_with($auth, 'Bearer ')) {
+            return (new UserRepo())->userFromApiToken(trim(substr($auth, 7)));
+        }
+        $u = Session::user();
+        if ($u && $write && !Csrf::check($req)) {
+            return null;
+        }
+        return $u;
+    }
+
+    protected function limit(Request $req, string $bucket, int $limit, int $window): ?Response
+    {
+        if (!RateLimiter::hit($bucket . ':' . $req->ip(), $limit, $window)) {
+            return $req->wantsJson()
+                ? Response::json(['error' => 'rate_limited'], 429, ['Retry-After' => (string) $window])
+                : $this->page('error', ['code' => 429, 'message' => 'Trop de requêtes : réessaie dans un instant.'], 429);
+        }
+        return null;
+    }
+}

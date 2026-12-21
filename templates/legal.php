@@ -1,0 +1,25 @@
+<?php use Radar\Core\Config; ?>
+<h1>Mentions et données</h1>
+<div class="stack">
+<section class="card">
+  <h2>Site de fans non officiel</h2>
+  <p><?= e($appName) ?> n'est ni édité ni approuvé par Gameforge. OGame est une marque de Gameforge 4D GmbH. Les statistiques viennent uniquement de l'API publique mise à disposition par le jeu ; aucune page du jeu n'est lue automatiquement et aucune action n'est faite à la place d'un joueur.</p>
+</section>
+<section class="card">
+  <h2>Données des joueurs</h2>
+  <p>Les pseudonymes, classements, alliances et coordonnées sont des données publiques du jeu. La « carte des créneaux de progression » est un indicateur statistique calculé à partir des écarts de points publiés toutes les heures ; ce n'est pas un relevé de connexion.</p>
+</section>
+<section class="card">
+  <h2>Ton compte</h2>
+  <ul>
+    <li>Données conservées : ton adresse e-mail ou ton identifiant Discord, ton nom d'affichage, tes listes de surveillance, tes canaux d'alerte, tes jetons d'extension (stockés sous forme chiffrée par hachage) et ton journal synchronisé.</li>
+    <li>Aucun traceur publicitaire, aucune revente de données. Un cookie de session sert uniquement à te garder connecté.</li>
+    <li>Tu peux supprimer ton compte et toutes ces données à tout moment depuis la page « Mon compte ».</li>
+  </ul>
+</section>
+<section class="card">
+  <h2>Contact</h2>
+  <p><?= e(Config::get('CONTACT_EMAIL', (string) Config::get('MAIL_FROM', ''))) ?></p>
+  <p class="muted small">Code source sous licence AGPL-3.0.</p>
+</section>
+</div>
