@@ -9,7 +9,7 @@
   <section class="card"><h2>Coordonnées</h2>
     <table class="t"><tbody>
     <?php foreach ($res['planets'] as $p): ?>
-      <tr><td class="coords"><?= (int) $p['galaxy'] ?>:<?= (int) $p['system'] ?>:<?= (int) $p['position'] ?></td><td><?= e($p['name']) ?></td>
+      <tr><td class="coords"><?= coords_link($u, (int) $p['galaxy'], (int) $p['system'], (int) $p['position']) ?></td><td><?= e($p['name']) ?></td>
         <td><?php if ($p['pid']): ?><a href="<?= $b ?>/joueur/<?= (int) $p['pid'] ?>" translate="no"><?= e($p['player_name']) ?></a><?php endif; ?></td>
         <td><?= $p['moon_size'] ? 'Lune' : '' ?></td></tr>
     <?php endforeach; ?>

@@ -561,3 +561,9 @@ details summary { cursor: pointer; color: var(--ink2); }
 @media (max-width: 1000px) { .rd-layout { grid-template-columns: 1fr; } .rd-scope { position: static; } }
 @media (prefers-reduced-motion: reduce) { .rd-svg .sweep { animation: none; } }
 .gx-grid.loading { opacity: .5; transition: opacity .15s; }
+
+/* Coordonnées cliquables et position visée dans la galaxie */
+.coords-link { font-weight: 700; color: var(--amber); border-bottom: 1px dashed rgba(245,181,68,.5); }
+.coords-link:hover { text-decoration: none; border-bottom-style: solid; color: var(--amber2); }
+.gx-row.target { background: rgba(245,181,68,.22) !important; box-shadow: inset 0 0 0 2px var(--amber); animation: target 1.2s ease-in-out 3; opacity: 1 !important; }
+@keyframes target { 50% { background: rgba(245,181,68,.45); } }

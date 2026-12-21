@@ -87,12 +87,12 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
     </section>
 
     <section class="card">
-      <div class="card-head"><h2>Planètes et lunes</h2><?php if ($home): ?><a class="small" href="<?= $b ?>/galaxie/<?= (int) $home['galaxy'] ?>/<?= max(1, (int) $home['system'] - 1) ?>">Voir dans la galaxie</a><?php endif; ?></div>
+      <div class="card-head"><h2>Planètes et lunes</h2><?php if ($home): ?><a class="small" href="<?= e(ub($u, '/galaxie/' . (int) $home['galaxy'] . '/' . (int) $home['system']) . '?repere=' . rawurlencode($p['name']) . '#p=' . (int) $home['system'] . '-' . (int) $home['position']) ?>">Voir dans la galaxie</a><?php endif; ?></div>
       <div class="table-wrap"><table class="t">
         <thead><tr><th scope="col">Coordonnées</th><th scope="col">Nom</th><th scope="col">Lune</th><th scope="col">Vue depuis</th><th scope="col">Événement récent</th></tr></thead>
         <tbody>
         <?php foreach ($planets as $pl): ?>
-          <tr><th scope="row" class="coords"><?= (int) $pl['galaxy'] ?>:<?= (int) $pl['system'] ?>:<?= (int) $pl['position'] ?></th>
+          <tr><th scope="row" class="coords"><?= coords_link($u, (int) $pl['galaxy'], (int) $pl['system'], (int) $pl['position'], $p['name']) ?></th>
             <td><?= e($pl['name']) ?></td><td><?= $pl['moon_size'] ? 'Oui (' . nf($pl['moon_size']) . ' km)' : 'Non' ?></td>
             <td class="muted"><?= e(ago($pl['first_seen'])) ?></td>
             <td class="small"><?= $pl['recent_event'] ? e(\Radar\Collector\EventWriter::LABELS[$pl['recent_event']] ?? '') : '' ?></td></tr>

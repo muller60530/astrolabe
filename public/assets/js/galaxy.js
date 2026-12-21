@@ -93,6 +93,7 @@
       list.forEach((p, i) => {
         const pos = i + 1;
         const li = el('li', 'gx-row');
+        if (target === s + ':' + pos) { li.classList.add('target'); setTimeout(() => li.scrollIntoView({ block: 'center', behavior: 'smooth' }), 50); }
         li.appendChild(el('span', 'gx-p', String(pos)));
         if (!p) {
           li.classList.add('free');
@@ -136,7 +137,7 @@
   let rz = null;
   window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (planets.length) { renderGrid(); renderOverview(); } }, 150); });
 
-  root.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => { const st = b.dataset.step; setStart(start + (st === 'page' ? WINDOW : st === '-page' ? -WINDOW : +st)); }));
+  root.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => { target = null; const st = b.dataset.step; setStart(start + (st === 'page' ? WINDOW : st === '-page' ? -WINDOW : +st)); }));
   sysInput.addEventListener('change', () => setStart(+sysInput.value || 1));
   onlyInactive.addEventListener('change', () => renderGrid());
   hlInput.addEventListener('input', () => { highlight = hlInput.value.trim().toLowerCase(); renderGrid(); });
@@ -169,5 +170,13 @@
     e.preventDefault();
     load(+a.dataset.gal, start);
   }));
-  load(+G, +root.dataset.s || 1);
+  // Arrivée depuis des coordonnées : #p=SYS-POS centre ce système et met la position en évidence ; ?repere=… repère le joueur.
+  const hm = /p=(\d+)-(\d+)/.exec(location.hash);
+  let target = hm ? hm[1] + ':' + hm[2] : null;
+  const rep = new URLSearchParams(location.search).get('repere');
+  if (rep) { hlInput.value = rep; highlight = rep.trim().toLowerCase(); }
+  const s0 = +root.dataset.s || 1;
+  load(+G, hm ? s0 - Math.floor((fit() - 1) / 2) : s0);
+  window.RGTarget = () => target;
+  window.RGClearTarget = () => { target = null; };
 })();

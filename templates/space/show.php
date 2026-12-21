@@ -27,7 +27,7 @@ $metrics = ['total' => 'Points', 'economy' => 'Économie', 'research' => 'Recher
       <tbody>
       <?php foreach ($targets as $t): $mine = $t['claimed_name'] !== null && (int) $t['claimed_by'] === (int) $user['id']; [$sl, $sc] = status_label($t['player_status']); ?>
         <tr>
-          <th scope="row" class="coords"><?= (int) $t['galaxy'] ?>:<?= (int) $t['system'] ?>:<?= (int) $t['position'] ?><?= $t['is_moon'] ? ' <span class="muted small">lune</span>' : '' ?>
+          <th scope="row" class="coords"><?= coords_link((int) $s['universe_id'], (int) $t['galaxy'], (int) $t['system'], (int) $t['position'], $t['player_name'] ?? null) ?><?= $t['is_moon'] ? ' <span class="muted small">lune</span>' : '' ?>
             <?php if ($t['note']): ?><div class="muted small"><?= e($t['note']) ?></div><?php endif; ?></th>
           <td><?php if ($t['player_id']): ?><a href="<?= e(ub((int) $s['universe_id'], '/joueur/' . (int) $t['player_id'])) ?>" translate="no"><?= e($t['player_name']) ?></a> <span class="chip <?= $sc ?>"><?= $sl ?></span><?php else: ?><span class="muted"><?= e($t['target_name'] ?? '—') ?></span><?php endif; ?></td>
           <td class="num"><?= $t['loot'] ? nf($t['loot']) : '—' ?></td>

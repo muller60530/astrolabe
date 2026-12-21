@@ -140,3 +140,13 @@ function ub(array|int $u, string $path = ''): string
 {
     return \Radar\Repo\Universes::base($u) . $path;
 }
+
+/**
+ * Coordonnées cliquables : ouvrent la vue galaxie sur ce système, la position mise en évidence,
+ * et (si on le donne) le joueur repéré dans les systèmes voisins.
+ */
+function coords_link(array|int $u, int $g, int $s, int $p, ?string $player = null, string $extra = ''): string
+{
+    $href = ub($u, '/galaxie/' . $g . '/' . $s) . ($player !== null && $player !== '' ? '?repere=' . rawurlencode($player) : '') . '#p=' . $s . '-' . $p;
+    return '<a class="coords-link" href="' . e($href) . '" title="Voir dans la galaxie">' . $g . ':' . $s . ':' . $p . $extra . '</a>';
+}

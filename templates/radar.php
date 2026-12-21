@@ -97,7 +97,7 @@ $pt = function (array $r) use ($C, $Rmax, $range, $maxDur) {
               <span title="Points d'économie du joueur répartis sur ses planètes">⛏ <strong><?= nf($r['potential']) ?></strong> pts éco / planète</span>
               <span class="<?= (int) $r['military'] > 0 ? 'warn' : 'good' ?>"><?= (int) $r['military'] > 0 ? '⚠ ' . nf($r['military']) . ' pts militaires' : '✓ sans défense' ?></span>
               <span>⏱ <strong><?= e(Calc::formatDuration((int) $r['duration'])) ?></strong> <span class="muted"><?= $r['dsys'] === 0 ? 'même système' : (abs($r['dsys']) . ' syst.') ?></span></span>
-              <a class="small" href="<?= $b ?>/galaxie/<?= (int) $r['galaxy'] ?>/<?= max(1, (int) $r['system'] - 1) ?>">voir dans la galaxie</a>
+              <a class="small" href="<?= e(ub($u, '/galaxie/' . (int) $r['galaxy'] . '/' . (int) $r['system']) . '?repere=' . rawurlencode($r['player']) . '#p=' . (int) $r['system'] . '-' . (int) $r['position']) ?>">voir dans la galaxie</a>
             </div>
           </div>
           <span class="rd-rel"><?= (int) $r['rel'] ?></span>
