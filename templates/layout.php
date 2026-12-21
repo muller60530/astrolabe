@@ -10,6 +10,9 @@ $universe = $universe ?? null;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e(($title ?? '') !== '' ? \Radar\Core\I18n::t($title) . ' · ' . $appName : $appName) ?></title>
 <meta name="description" content="<?= e(\Radar\Core\I18n::t('Statistiques, historique et outils pour les joueurs d\'OGame. Site de fans non officiel.')) ?>">
+<?php foreach (($meta ?? []) as $mk => $mv): if ($mv === null || $mv === '') continue; ?>
+<meta <?= str_starts_with($mk, 'twitter:') ? 'name' : 'property' ?>="<?= e($mk) ?>" content="<?= e((string) $mv) ?>">
+<?php endforeach; ?>
 <meta name="theme-color" content="#0D1326">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">

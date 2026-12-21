@@ -489,7 +489,8 @@ final class PublicController extends Base
             'SELECT r.*, u.name AS universe_name FROM report r LEFT JOIN universe u ON u.id = r.universe_id WHERE r.public_id = ?',
             [(string) $req->params['pid']]
         ) ?? throw new NotFound('Rapport introuvable');
-        if (!$r['is_public']) {
+        // Non public : accessible par lien, sauf les rapports d'un espace d'alliance, réservés à ses membres.
+        if (!$r['is_public'] && $r['space_id']) {
             $user = Session::user();
             $member = $user && $r['space_id'] && Db::value('SELECT 1 FROM space_member WHERE space_id = ? AND user_id = ?', [(int) $r['space_id'], (int) $user['id']]);
             if (!$member) {
@@ -497,7 +498,33 @@ final class PublicController extends Base
             }
         }
         $r['data'] = json_decode($r['data'], true) ?: [];
+        $hasImage = (bool) Db::value('SELECT image IS NOT NULL FROM report WHERE id = ?', [(int) $r['id']]);
+        unset($r['image'], $r['owner_hash']);
+        $ua = (string) ($req->header('User-Agent') ?? '');
+        if ($ua !== '' && !preg_match('/bot|crawl|spider|preview|discord|slack|telegram|whatsapp|facebook/i', $ua)) {
+            Db::run('UPDATE report SET views = views + 1 WHERE id = ?', [(int) $r['id']]);
+        }
+        if ($r['kind'] === 'combat' && isset($r['data']['battle'])) {
+            $url = \Radar\Core\Config::appUrl() . '/r/' . $r['public_id'];
+            return $this->page('report_combat', ['r' => $r, 'title' => $r['title'] ?: 'Rapport de combat', 'hasImage' => $hasImage,
+                'meta' => ['og:title' => $r['title'] ?: 'Rapport de combat', 'og:type' => 'article', 'og:url' => $url,
+                    'og:description' => 'Rapport de combat OGame mis en forme par Radar Galactique.',
+                    'og:image' => $hasImage ? $url . '/image.png' : null, 'twitter:card' => $hasImage ? 'summary_large_image' : 'summary']]);
+        }
         return $this->page('report', ['r' => $r, 'title' => $r['title'] ?: 'Rapport']);
+    }
+
+    /** Image d'aperçu d'un combat partagé (sert aussi d'aperçu dans Discord). */
+    public function reportImage(Request $req): Response
+    {
+        $st = Db::pdo()->prepare('SELECT image FROM report WHERE public_id = ? AND image IS NOT NULL');
+        $st->execute([(string) $req->params['pid']]);
+        $img = $st->fetchColumn();
+        if ($img === false || $img === null) {
+            throw new NotFound('Image introuvable');
+        }
+        $bin = is_resource($img) ? stream_get_contents($img) : (string) $img;
+        return new Response($bin, 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=31536000, immutable']);
     }
 
     /** Statut de la collecte : une ligne par univers, avec la prochaine publication attendue de chaque fichier. */

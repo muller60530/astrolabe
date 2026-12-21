@@ -1,5 +1,37 @@
 {
 "exact": {
+"Colle la clé API du combat (cr-fr-…) et, si tu veux, celles des recyclages (rr-fr-…). Ou le texte du rapport : ouvre-le dans OGame, sélectionne tout (Ctrl+A), copie (Ctrl+C) et colle ici.": "Füge den API-Schlüssel des Kampfes (cr-de-…) und gern die der Abbauberichte (rr-de-…) ein. Oder den Berichtstext: in OGame öffnen, alles markieren (Strg+A), kopieren (Strg+C) und hier einfügen.",
+"Les clés API se trouvent sous le bouton « API » d'un rapport dans le jeu. Tu peux en coller plusieurs : le combat, puis les recyclages qui ont suivi. Un texte collé est lu dans ton navigateur et n'est envoyé nulle part.": "API-Schlüssel findest du hinter dem „API“-Knopf eines Berichts im Spiel. Du kannst mehrere einfügen: den Kampf, dann die folgenden Abbauberichte. Eingefügter Text wird in deinem Browser gelesen und nirgendwohin gesendet.",
+"Disposition": "Aufbau",
+"Complète": "Vollständig",
+"Pertes seulement": "Nur Verluste",
+"Nuit": "Nacht",
+"Classique": "Klassisch",
+"Néon": "Neon",
+"Empire": "Imperium",
+"Clair": "Hell",
+"Sobre": "Schlicht",
+"Design": "Design",
+"5. Enregistrer et partager": "5. Speichern und teilen",
+"Le combat est enregistré tel qu'il s'affiche, avec les options de masquage choisies plus haut : un pseudo masqué n'est pas envoyé. Tu obtiens un lien avec un aperçu qui s'affiche dans Discord.": "Der Kampf wird so gespeichert, wie er angezeigt wird, mit den oben gewählten Ausblendungen: Ein ausgeblendeter Name wird nicht gesendet. Du bekommst einen Link mit Vorschau in Discord.",
+"Visibilité": "Sichtbarkeit",
+"Seulement avec le lien": "Nur mit dem Link",
+"Public (liste des rapports)": "Öffentlich (Berichtsliste)",
+"Enregistrer et obtenir le lien": "Speichern und Link erhalten",
+"Enregistrement…": "Speichern…",
+"Mes combats enregistrés sur ce navigateur": "Meine in diesem Browser gespeicherten Kämpfe",
+"Supprimer": "Löschen",
+"Supprimer ce combat ? Le lien ne marchera plus.": "Diesen Kampf löschen? Der Link funktioniert dann nicht mehr.",
+"lien copié": "Link kopiert",
+"Trop d'enregistrements d'affilée : réessaie dans quelques minutes.": "Zu viele Speicherungen hintereinander: versuche es in ein paar Minuten erneut.",
+"Échec de l'enregistrement.": "Speichern fehlgeschlagen.",
+"Lecture des clés…": "Schlüssel werden gelesen…",
+"La lecture des clés API n'est pas encore ouverte : Radar Galactique attend l'autorisation de Gameforge. En attendant, colle le texte du rapport.": "Das Lesen von API-Schlüsseln ist noch nicht freigeschaltet: Radar Galactique wartet auf die Freigabe von Gameforge. Füge bis dahin den Berichtstext ein.",
+"Clé d'espionnage : colle-la plutôt dans le simulateur.": "Spionageschlüssel: füge ihn lieber im Simulator ein.",
+"Lu avec la clé API du jeu": "Mit dem API-Schlüssel des Spiels gelesen",
+"Copier pour Discord": "Für Discord kopieren",
+"Copier pour un forum": "Für ein Forum kopieren",
+"Modifier une copie": "Eine Kopie bearbeiten",
 "Chances de victoire, pertes au mieux et au pire, débris, lune et rentabilité. Lit les rapports d'espionnage.": "Siegchancen, Verluste im besten und schlechtesten Fall, Trümmer, Mond und Rentabilität. Liest Spionageberichte.",
 "Colle un rapport de combat : il devient un message Discord, un post de forum ou une image.": "Füge einen Kampfbericht ein: Er wird zur Discord-Nachricht, zum Forenbeitrag oder zum Bild.",
 "1. Colle ton rapport": "1. Bericht einfügen",
@@ -964,6 +996,10 @@
 "Commande inconnue.": "Unbekannter Befehl."
 },
 "patterns": [
+[
+"^(\\d[\\d  .,]*) vues$",
+"$1 Aufrufe"
+],
 [
 "^Lu : (\\d+) types? d'unités, (.+) de ressources(, technologies)?\\.$",
 "Gelesen: $1 Einheitentyp(en), $2 Rohstoffe$3."

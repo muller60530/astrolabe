@@ -16,6 +16,10 @@
 
   let B = null;          // bataille en cours (modifiable)
   let fmt = 'discord';
+  let skin = 'nuit';
+  let harvests = [];   // rapports de recyclage lus avec leur clé
+  let apiKey = null;   // clé du combat, gardée avec le partage
+  let host = null;
   const text = $('text');
   const pageLang = (document.documentElement.lang || 'fr').slice(0, 2);
   const langSel = root.querySelector('[data-o="lang"]');
@@ -31,6 +35,7 @@
     o.debrisFactorDef = +d.dfd || 0;
     o.fuel = +o.fuel || 0;
     o.notes = (o.notes || '').trim();
+    o.skin = skin;
     return o;
   };
 
@@ -99,12 +104,29 @@
     });
   });
 
+  // ------------------------------------------------------------ Designs
+  const skinsBox = $('skins');
+  function drawSkins() {
+    skinsBox.innerHTML = '';
+    for (const k in R.SKINS) {
+      const S = R.SKINS[k];
+      const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(k === skin), class: 'cv-skin', title: S.label,
+        style: 'background:linear-gradient(135deg,' + S.bg[0] + ',' + S.bg[1] + ');color:' + S.ink },
+        h('span', { class: 'sw' }, h('i', { style: 'background:' + S.att }), h('i', { style: 'background:' + S.def }), h('i', { style: 'background:' + S.accent })),
+        h('span', { class: 'nm' }, T(S.label)));
+      b.addEventListener('click', () => { skin = k; drawSkins(); if (fmt === 'text' || fmt === 'discord') { fmt = 'image'; root.querySelectorAll('[data-fmt]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.fmt === 'image'))); } update(); });
+      skinsBox.appendChild(b);
+    }
+  }
+  drawSkins();
+
   // ------------------------------------------------------------ Sortie
   let timer = 0;
   function update() { clearTimeout(timer); timer = setTimeout(render, 120); save(); }
   function render() {
-    if (!B || !B.participants.length) { ['edit', 'opts', 'out'].forEach((k) => { $(k).hidden = !B; }); return; }
+    if (!B || !B.participants.length) { ['edit', 'opts', 'out', 'save'].forEach((k) => { $(k).hidden = !B; }); return; }
     const o = opt();
+    B.harvests = harvests;
     const M = R.model(B, o);
     const pre = $('pre'), img = $('img'), count = $('count');
     $('download').hidden = fmt !== 'image';
@@ -121,7 +143,8 @@
     const tech = (role) => { const p = B.participants.find((x) => x.role === role); return p ? [p.tech.weapons, p.tech.shields, p.tech.armour].map((x) => x == null ? 0 : +(x / 10).toFixed(1)).join(',') : ''; };
     const uni = root.querySelector('[data-uni]');
     $('to-sim').href = '/outils/simulateur' + (uni && uni.value ? '?u=' + uni.value : '') + '#' + new URLSearchParams({ a: pick('attacker'), d: pick('defender'), ta: tech('attacker'), td: tech('defender') }).toString();
-    ['edit', 'opts', 'out'].forEach((k) => { $(k).hidden = false; });
+    ['edit', 'opts', 'out', 'save'].forEach((k) => { $(k).hidden = false; });
+    if (!$('title').dataset.touched) $('title').value = M.title;
   }
 
   root.querySelectorAll('[data-fmt]').forEach((b) => b.addEventListener('click', () => {
@@ -158,9 +181,44 @@
     [...new Set(list)].forEach((x) => w.appendChild(h('p', {}, T(x))));
     w.hidden = !list.length;
   }
+  const KEY_RX = /\b(cr|sr|rr|mr)-[a-z]{2,3}-\d{1,4}-[a-f0-9]{40}\b/gi;
+  const API_ERR = {
+    no_access: 'La lecture des clés API n\'est pas encore ouverte : Radar Galactique attend l\'autorisation de Gameforge. En attendant, colle le texte du rapport.',
+    not_found: 'Clé inconnue ou rapport expiré : ', bad_key: 'Clé mal recopiée : ', unreachable: 'Le serveur du jeu ne répond pas, réessaie dans un instant : '
+  };
+  async function readKeys(keys, rest) {
+    showWarnings(['Lecture des clés…']);
+    let j;
+    try {
+      const r = await fetch('/api/v1/cles-rapport?cles=' + encodeURIComponent(keys.join(',')), { headers: { Accept: 'application/json' } });
+      j = await r.json();
+    } catch (e) { showWarnings([API_ERR.unreachable]); return; }
+    const warn = [];
+    for (const k in (j.errors || {})) {
+      const code = j.errors[k];
+      warn.push(code === 'no_access' ? API_ERR.no_access : (API_ERR[code] || 'Erreur de l\'API (' + code + ') : ') + k.slice(0, 14) + '…');
+    }
+    const combat = (j.items || []).find((x) => x.kind === 'combat');
+    harvests = (j.items || []).filter((x) => x.kind === 'harvest').map((x) => x.harvest);
+    if (combat) { B = combat.battle; apiKey = combat.key; host = combat.host; }
+    else if (rest) { B = R.parse(rest); warn.push(...B.warnings); }
+    else if (!B) { B = null; }
+    if ((j.items || []).some((x) => x.kind === 'spy')) warn.push('Clé d\'espionnage : colle-la plutôt dans le simulateur.');
+    showWarnings([...new Set(warn)]);
+    if (B) drawEdit();
+    render(); save();
+  }
   function read() {
     const s = text.value.trim();
-    if (!s) { B = null; showWarnings([]); render(); save(); return; }
+    apiKey = null; host = null;
+    if (!s) { B = null; harvests = []; showWarnings([]); render(); save(); return; }
+    const keys = s.match(KEY_RX) || [];
+    if (keys.length) {
+      const rest = s.replace(KEY_RX, '').trim();
+      readKeys([...new Set(keys.map((k) => k.toLowerCase()))], rest.length > 40 ? rest : '');
+      return;
+    }
+    harvests = [];
     B = R.parse(s);
     showWarnings(B.warnings);
     drawEdit(); render(); save();
@@ -191,20 +249,97 @@
     simBtn.addEventListener('click', () => { text.value = ''; B = R.fromSim(lastSim); showWarnings([]); drawEdit(); render(); save(); });
   }
 
+  // ------------------------------------------------------------ Enregistrer et partager
+  const MINE = 'radar.convert.mine';
+  const mine = () => { try { return JSON.parse(localStorage.getItem(MINE) || '[]'); } catch (e) { return []; } };
+  const setMine = (l) => { try { localStorage.setItem(MINE, JSON.stringify(l.slice(0, 50))); } catch (e) {} };
+  $('title').addEventListener('input', () => { $('title').dataset.touched = '1'; });
+  /** Copie de la bataille telle qu'affichée : les éléments masqués ne quittent pas le navigateur. */
+  function sanitized(o) {
+    const c = JSON.parse(JSON.stringify(B));
+    const n = { attacker: 0, defender: 0 };
+    c.participants.forEach((p) => {
+      n[p.role]++;
+      if (o.anonymize) { p.name = (p.role === 'attacker' ? 'Attaquant' : 'Défenseur') + (n[p.role] > 1 ? ' ' + n[p.role] : ''); p.tag = ''; }
+      if (o.hideCoords) p.coords = '';
+      if (o.hideTech) p.tech = {};
+    });
+    if (o.hideCoords) delete c.coords;
+    delete c.warnings;
+    c.harvests = harvests;
+    return c;
+  }
+  function drawMine() {
+    const box = $('mine'), list = mine();
+    box.innerHTML = '';
+    if (!list.length) return;
+    box.appendChild(h('h3', {}, T('Mes combats enregistrés sur ce navigateur')));
+    box.appendChild(h('ul', { class: 'cv-mine' }, list.map((x) => h('li', {},
+      h('a', { href: x.url, target: '_blank', rel: 'noopener' }, x.title || x.id),
+      h('span', { class: 'muted small' }, new Date(x.at).toLocaleDateString(document.documentElement.lang || 'fr')),
+      h('button', { type: 'button', onclick: (e) => { navigator.clipboard && navigator.clipboard.writeText(x.url); flash(e.target, T('Copié')); } }, T('Copier le lien')),
+      h('button', { type: 'button', class: 'danger', onclick: async () => {
+        if (!confirm(T('Supprimer ce combat ? Le lien ne marchera plus.'))) return;
+        const r = await fetch('/api/v1/combats/' + encodeURIComponent(x.id) + '/supprimer', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ token: x.token }) });
+        if (r.ok || r.status === 404) { setMine(mine().filter((y) => y.id !== x.id)); drawMine(); }
+      } }, T('Supprimer'))))));
+  }
+  drawMine();
+  $('share').addEventListener('click', async () => {
+    if (!B) return;
+    const btn = $('share'), out = $('share-out');
+    const o = opt();
+    btn.disabled = true; out.className = 'small muted'; out.textContent = T('Enregistrement…');
+    const clean = sanitized(o);
+    // Aperçu pour Discord et les réseaux : l'image du design choisi
+    const cv = document.createElement('canvas');
+    R.drawCard(cv, R.model(clean, o), o);
+    const uni = root.querySelector('[data-uni]');
+    const csrfEl = document.querySelector('input[name=_csrf]');
+    try {
+      const r = await fetch('/api/v1/combats', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrfEl ? csrfEl.value : '' },
+        body: JSON.stringify({ battle: clean, harvests, opts: { lang: o.lang, skin, layout: o.layout, showBalance: o.showBalance, recycler: o.recycler, fuel: o.fuel, notes: o.notes, debrisFactor: o.debrisFactor, debrisFactorDef: o.debrisFactorDef },
+          skin, title: $('title').value, public: $('public').value === '1', image: cv.toDataURL('image/png'), api_key: apiKey, host, universe_id: uni && uni.value ? +uni.value : null }) });
+      const j = await r.json();
+      if (!r.ok) throw new Error(j.error || r.status);
+      setMine([{ id: j.id, url: j.url, token: j.token, title: $('title').value, at: Date.now() }].concat(mine()));
+      drawMine();
+      out.className = 'small good';
+      out.innerHTML = '';
+      out.appendChild(h('a', { href: j.url, target: '_blank', rel: 'noopener' }, j.url));
+      if (navigator.share && /Mobi|Android/i.test(navigator.userAgent)) navigator.share({ title: $('title').value, url: j.url }).catch(() => {});
+      else if (navigator.clipboard) { navigator.clipboard.writeText(j.url).catch(() => {}); out.appendChild(h('span', { class: 'muted' }, ' · ' + T('lien copié'))); }
+    } catch (e) {
+      out.className = 'small bad';
+      out.textContent = String(e.message) === 'rate_limited' ? T('Trop d\'enregistrements d\'affilée : réessaie dans quelques minutes.') : T('Échec de l\'enregistrement.');
+    } finally { btn.disabled = false; }
+  });
+
   // ------------------------------------------------------------ Mémoire du navigateur
   function save() {
     try {
       const o = {}; root.querySelectorAll('[data-o]').forEach((el) => { o[el.dataset.o] = el.type === 'checkbox' ? el.checked : el.value; });
-      localStorage.setItem(STORE, JSON.stringify({ text: text.value, fmt, o, B: text.value.trim() ? null : B }));
+      localStorage.setItem(STORE, JSON.stringify({ text: text.value, fmt, skin, o, B: text.value.trim() ? null : B }));
     } catch (e) {}
   }
   try {
     const s = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (s) {
       for (const k in (s.o || {})) { const el = root.querySelector('[data-o="' + k + '"]'); if (el) { if (el.type === 'checkbox') el.checked = s.o[k]; else el.value = s.o[k]; } }
+      if (s.skin && R.SKINS[s.skin]) { skin = s.skin; drawSkins(); }
       if (s.fmt) { fmt = s.fmt; root.querySelectorAll('[data-fmt]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.fmt === fmt))); }
       if (s.text) { text.value = s.text; read(); } else if (s.B) { B = s.B; drawEdit(); render(); }
     }
   } catch (e) {}
   if (/[?&]depuis=simulateur/.test(location.search) && lastSim && lastSim.A) simBtn.click();
+  try {
+    const shared = JSON.parse(sessionStorage.getItem('radar.convert.open') || 'null');
+    if (shared && shared.battle) {
+      sessionStorage.removeItem('radar.convert.open');
+      text.value = ''; B = shared.battle; harvests = shared.harvests || [];
+      if (shared.opts) for (const k in shared.opts) { const el = root.querySelector('[data-o="' + k + '"]'); if (el) { if (el.type === 'checkbox') el.checked = !!shared.opts[k]; else el.value = shared.opts[k]; } }
+      if (shared.opts && R.SKINS[shared.opts.skin]) { skin = shared.opts.skin; drawSkins(); }
+      showWarnings([]); drawEdit(); render();
+    }
+  } catch (e) {}
 })();

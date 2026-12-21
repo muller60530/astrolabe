@@ -12,6 +12,9 @@ use Radar\Repo\SpaceRepo;
 use Radar\Repo\Stats;
 use Radar\Repo\UserRepo;
 use Radar\Service\Notifier;
+use Radar\Service\ReportApi;
+use Radar\Service\ReportApiError;
+use Radar\Core\Session;
 
 /**
  * API JSON v1 : lecture publique (limitée en débit) et endpoints authentifiés pour l'extension.
@@ -316,5 +319,101 @@ final class ApiController extends Base
             [$pid, $uid ? (int) $uid : null, $kind, mb_substr((string) ($j['title'] ?? ''), 0, 120), $apiKey, $data, $spaceId === null && !empty($j['public']), $spaceId, (int) $u['id']]
         );
         return Response::json(['id' => $pid, 'url' => \Radar\Core\Config::appUrl() . '/r/' . $pid], 201);
+    }
+
+    /**
+     * Lecture de clés de rapport (cr-, rr-, sr-, mr-) : ?cles=cr-fr-285-…,rr-fr-285-…
+     * Répond { enabled, items: [{ key, kind, battle|harvest|spy }] , errors: { key: code } }.
+     */
+    public function reportKeys(Request $req): Response
+    {
+        if ($r = $this->limit($req, 'report-keys', 60, 600)) {
+            return $r;
+        }
+        $keys = array_slice(ReportApi::keys((string) $req->get('cles', '')), 0, 12);
+        if (!$keys) {
+            return Response::json(['error' => 'bad_key'], 422);
+        }
+        $items = $errors = [];
+        foreach ($keys as $k) {
+            try {
+                $items[] = ReportApi::get($k);
+            } catch (ReportApiError $e) {
+                $errors[$k] = $e->getMessage();
+            }
+        }
+        return Response::json(['enabled' => ReportApi::enabled(), 'items' => $items, 'errors' => (object) $errors]);
+    }
+
+    /**
+     * Enregistre un combat mis en forme, sans compte obligatoire. Le navigateur reçoit un jeton de propriétaire
+     * (gardé chez lui) pour pouvoir le supprimer ; seul son empreinte est stockée.
+     */
+    public function shareCombat(Request $req): Response
+    {
+        if ($r = $this->limit($req, 'share-combat', 20, 600)) {
+            return $r;
+        }
+        $j = $req->json();
+        $battle = $j['battle'] ?? null;
+        if (!is_array($battle) || !is_array($battle['participants'] ?? null) || !$battle['participants']) {
+            return Response::json(['error' => 'invalid'], 422);
+        }
+        $payload = ['battle' => $battle, 'opts' => is_array($j['opts'] ?? null) ? $j['opts'] : [], 'harvests' => is_array($j['harvests'] ?? null) ? array_slice($j['harvests'], 0, 20) : []];
+        $data = json_encode($payload, JSON_UNESCAPED_UNICODE);
+        if ($data === false || strlen($data) > 80000) {
+            return Response::json(['error' => 'too_large'], 413);
+        }
+        $image = null;
+        if (is_string($j['image'] ?? null) && str_starts_with($j['image'], 'data:image/png;base64,')) {
+            $bin = base64_decode(substr($j['image'], 22), true);
+            if ($bin !== false && strlen($bin) <= 2500000 && str_starts_with($bin, "\x89PNG")) {
+                $image = $bin;
+            }
+        }
+        $skin = preg_match('/^[a-z]{2,12}$/', (string) ($j['skin'] ?? '')) ? (string) $j['skin'] : 'nuit';
+        $user = Session::user();
+        $owner = $user && \Radar\Core\Csrf::check($req) ? (int) $user['id'] : null;
+        $uid = isset($j['host']) ? Db::value('SELECT id FROM universe WHERE host = ?', [(string) $j['host']]) : null;
+        if (!$uid && !empty($j['universe_id'])) {
+            $uid = Db::value('SELECT id FROM universe WHERE id = ?', [(int) $j['universe_id']]);
+        }
+        $pid = substr(strtr(base64_encode(random_bytes(9)), '+/', '-_'), 0, 12);
+        $token = bin2hex(random_bytes(18));
+        $apiKey = isset($j['api_key']) && preg_match(ReportApi::KEY_RX, (string) $j['api_key']) ? strtolower((string) $j['api_key']) : null;
+        $pdo = Db::pdo();
+        $st = $pdo->prepare('INSERT INTO report (public_id, universe_id, kind, title, api_key, data, is_public, created_by, owner_hash, image, skin)
+            VALUES (?, ?, \'combat\', ?, ?, CAST(? AS jsonb), ?, ?, ?, ?, ?)');
+        $st->bindValue(1, $pid);
+        $st->bindValue(2, $uid ? (int) $uid : null, $uid ? \PDO::PARAM_INT : \PDO::PARAM_NULL);
+        $st->bindValue(3, mb_substr(trim((string) ($j['title'] ?? '')), 0, 120));
+        $st->bindValue(4, $apiKey);
+        $st->bindValue(5, $data);
+        $st->bindValue(6, !empty($j['public']), \PDO::PARAM_BOOL);
+        $st->bindValue(7, $owner, $owner ? \PDO::PARAM_INT : \PDO::PARAM_NULL);
+        $st->bindValue(8, hash('sha256', $token));
+        $st->bindValue(9, $image, $image === null ? \PDO::PARAM_NULL : \PDO::PARAM_LOB);
+        $st->bindValue(10, $skin);
+        $st->execute();
+        return Response::json(['id' => $pid, 'url' => \Radar\Core\Config::appUrl() . '/r/' . $pid, 'token' => $token], 201);
+    }
+
+    /** Suppression par le propriétaire : jeton reçu à l'enregistrement, ou compte qui l'a créé. */
+    public function deleteCombat(Request $req): Response
+    {
+        $pid = (string) $req->params['pid'];
+        $row = Db::one('SELECT id, owner_hash, created_by FROM report WHERE public_id = ?', [$pid]);
+        if (!$row) {
+            return Response::json(['error' => 'not_found'], 404);
+        }
+        $token = (string) ($req->json()['token'] ?? '');
+        $user = Session::user();
+        $ok = ($token !== '' && $row['owner_hash'] && hash_equals((string) $row['owner_hash'], hash('sha256', $token)))
+            || ($user && $row['created_by'] && (int) $row['created_by'] === (int) $user['id'] && \Radar\Core\Csrf::check($req));
+        if (!$ok) {
+            return Response::json(['error' => 'forbidden'], 403);
+        }
+        Db::run('DELETE FROM report WHERE id = ?', [(int) $row['id']]);
+        return Response::json(['ok' => true]);
     }
 }

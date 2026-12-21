@@ -25,6 +25,7 @@ $r->post("$u/surveiller", [Acc::class, 'toggleWatch']);
 $r->get('/serveurs', [Pub::class, 'servers']);
 $r->get('/rapports', [Pub::class, 'reports']);
 $r->get('/r/{pid:[A-Za-z0-9_-]+}', [Pub::class, 'report']);
+$r->get('/r/{pid:[A-Za-z0-9_-]+}/image.png', [Pub::class, 'reportImage']);
 $r->get('/statut', [Pub::class, 'status']);
 $r->get('/mentions', [Pub::class, 'legal']);
 
@@ -95,6 +96,9 @@ $r->get("/api/v1/spaces/$id/targets", [Api::class, 'spaceTargets']);
 $r->post("/api/v1/spaces/$id/targets", [Api::class, 'spaceTargetPush']);
 $r->post("/api/v1/spaces/$id/targets/{tid:\d+}", [Api::class, 'spaceTargetAction']);
 $r->post('/api/v1/reports', [Api::class, 'shareReport']);
+$r->get('/api/v1/cles-rapport', [Api::class, 'reportKeys']);
+$r->post('/api/v1/combats', [Api::class, 'shareCombat']);
+$r->post('/api/v1/combats/{pid:[A-Za-z0-9_-]+}/supprimer', [Api::class, 'deleteCombat']);
 
 // Pages d'un univers, adresses lisibles : /fr/dawn, /fr/dawn/radar/6:50:8, /fr/dawn/galaxie/6/50…
 // En dernier : la communauté fait 2 ou 3 lettres, sans conflit avec les autres adresses.

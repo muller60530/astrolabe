@@ -1,5 +1,37 @@
 {
 "exact": {
+"Colle la clé API du combat (cr-fr-…) et, si tu veux, celles des recyclages (rr-fr-…). Ou le texte du rapport : ouvre-le dans OGame, sélectionne tout (Ctrl+A), copie (Ctrl+C) et colle ici.": "Paste the combat API key (cr-en-…) and, if you like, the recycling ones (rr-en-…). Or the report text: open it in OGame, select all (Ctrl+A), copy (Ctrl+C) and paste here.",
+"Les clés API se trouvent sous le bouton « API » d'un rapport dans le jeu. Tu peux en coller plusieurs : le combat, puis les recyclages qui ont suivi. Un texte collé est lu dans ton navigateur et n'est envoyé nulle part.": "API keys are behind a report's “API” button in the game. You can paste several: the battle, then the recyclings that followed. Pasted text is read in your browser and sent nowhere.",
+"Disposition": "Layout",
+"Complète": "Full",
+"Pertes seulement": "Losses only",
+"Nuit": "Night",
+"Classique": "Classic",
+"Néon": "Neon",
+"Empire": "Empire",
+"Clair": "Light",
+"Sobre": "Plain",
+"Design": "Design",
+"5. Enregistrer et partager": "5. Save and share",
+"Le combat est enregistré tel qu'il s'affiche, avec les options de masquage choisies plus haut : un pseudo masqué n'est pas envoyé. Tu obtiens un lien avec un aperçu qui s'affiche dans Discord.": "The battle is saved as displayed, with the hiding options chosen above: a hidden name is not sent. You get a link with a preview that shows in Discord.",
+"Visibilité": "Visibility",
+"Seulement avec le lien": "Only with the link",
+"Public (liste des rapports)": "Public (report list)",
+"Enregistrer et obtenir le lien": "Save and get the link",
+"Enregistrement…": "Saving…",
+"Mes combats enregistrés sur ce navigateur": "My battles saved in this browser",
+"Supprimer": "Delete",
+"Supprimer ce combat ? Le lien ne marchera plus.": "Delete this battle? The link will stop working.",
+"lien copié": "link copied",
+"Trop d'enregistrements d'affilée : réessaie dans quelques minutes.": "Too many saves in a row: try again in a few minutes.",
+"Échec de l'enregistrement.": "Saving failed.",
+"Lecture des clés…": "Reading keys…",
+"La lecture des clés API n'est pas encore ouverte : Radar Galactique attend l'autorisation de Gameforge. En attendant, colle le texte du rapport.": "API key reading isn't open yet: Radar Galactique is waiting for Gameforge's approval. Meanwhile, paste the report text.",
+"Clé d'espionnage : colle-la plutôt dans le simulateur.": "Espionage key: paste it in the simulator instead.",
+"Lu avec la clé API du jeu": "Read with the game's API key",
+"Copier pour Discord": "Copy for Discord",
+"Copier pour un forum": "Copy for a forum",
+"Modifier une copie": "Edit a copy",
 "Chances de victoire, pertes au mieux et au pire, débris, lune et rentabilité. Lit les rapports d'espionnage.": "Odds of victory, best and worst losses, debris, moon and profit. Reads espionage reports.",
 "Colle un rapport de combat : il devient un message Discord, un post de forum ou une image.": "Paste a combat report: it becomes a Discord message, a forum post or an image.",
 "1. Colle ton rapport": "1. Paste your report",
@@ -964,6 +996,10 @@
 "Commande inconnue.": "Unknown command."
 },
 "patterns": [
+[
+"^(\\d[\\d  .,]*) vues$",
+"$1 views"
+],
 [
 "^Lu : (\\d+) types? d'unités, (.+) de ressources(, technologies)?\\.$",
 "Read: $1 unit type(s), $2 of resources$3."

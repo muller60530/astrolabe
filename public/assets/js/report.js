@@ -323,26 +323,42 @@
     const moonChance = B.moonChance != null ? B.moonChance : Math.min(opts.moonMax || 20, Math.floor(debrisTotal / 100000));
     const fuel = +opts.fuel || 0;
     const rec = opts.recycler || 'attacker';
-    const gainA = lootTotal + (rec === 'attacker' ? debrisTotal : 0) - A.cost.total - fuel;
-    const gainD = -lootTotal + (rec === 'defender' ? debrisTotal : 0) - D.cost.total;
+    // Récoltes réelles (rapports de recyclage) : elles remplacent l'hypothèse « tout le champ est recyclé ».
+    const hv = (B.harvests || []).reduce((a, x) => ({ metal: a.metal + (+x.metal || 0), crystal: a.crystal + (+x.crystal || 0), deuterium: a.deuterium + (+x.deuterium || 0), recyclers: a.recyclers + (+x.recyclers || 0) }), { metal: 0, crystal: 0, deuterium: 0, recyclers: 0 });
+    const harvested = hv.metal + hv.crystal + hv.deuterium;
+    const recovered = (B.harvests && B.harvests.length) ? harvested : debrisTotal;
+    const gainA = lootTotal + (rec === 'attacker' ? recovered : 0) - A.cost.total - fuel;
+    const gainD = -lootTotal + (rec === 'defender' ? recovered : 0) - D.cost.total;
     let winner = B.winner;
     if (!winner && B.participants.every((p) => p.end)) {
       const left = (s) => Object.values(s.end).reduce((x, y) => x + y, 0);
       winner = left(D) === 0 && left(A) > 0 ? 'attacker' : left(A) === 0 && left(D) > 0 ? 'defender' : 'draw';
     }
-    return { A, D, debris, debrisTotal, loot, lootTotal, moonChance, gainA, gainD, winner, recyclers: Math.ceil(debrisTotal / 20000) };
+    return { A, D, debris, debrisTotal, loot, lootTotal, moonChance, gainA, gainD, winner, recyclers: Math.ceil(debrisTotal / 20000), harvest: (B.harvests && B.harvests.length) ? hv : null, harvested };
   }
+
+
+  // ------------------------------------------------------------ Designs (image, forum, page publique)
+  const SKINS = {
+    nuit: { label: 'Nuit', bg: ['#141b33', '#0b1020'], panel: 'rgba(255,255,255,0.045)', ink: '#e8ecf6', ink2: '#c9d1e6', muted: '#8a93a8', accent: '#f5b544', att: '#ff6b6b', def: '#5cc8ff', good: '#34d399', bad: '#f87171' },
+    classique: { label: 'Classique', bg: ['#1d2833', '#0c1117'], panel: 'rgba(120,160,200,0.08)', ink: '#d8e3ec', ink2: '#a9bccb', muted: '#6f8698', accent: '#ff9b00', att: '#e8664f', def: '#6fb4e6', good: '#8fd14f', bad: '#e8664f' },
+    neon: { label: 'Néon', bg: ['#14002e', '#05000d'], panel: 'rgba(255,43,214,0.07)', ink: '#f6f0ff', ink2: '#d9ccff', muted: '#9c8cc9', accent: '#00f0ff', att: '#ff2bd6', def: '#00f0ff', good: '#39ff88', bad: '#ff4d6d' },
+    empire: { label: 'Empire', bg: ['#2b0f0c', '#120604'], panel: 'rgba(255,200,120,0.07)', ink: '#fbeee0', ink2: '#ebd3b4', muted: '#b4937c', accent: '#e8b04a', att: '#ff6a4a', def: '#7fc8ff', good: '#a3e35f', bad: '#ff6a4a' },
+    clair: { label: 'Clair', bg: ['#ffffff', '#eef1f7'], panel: 'rgba(15,23,42,0.05)', ink: '#111827', ink2: '#374151', muted: '#6b7280', accent: '#b45309', att: '#c81e1e', def: '#0369a1', good: '#047857', bad: '#b91c1c' },
+    sobre: { label: 'Sobre', bg: ['#1c1c20', '#0a0a0b'], panel: 'rgba(255,255,255,0.05)', ink: '#fafafa', ink2: '#d4d4d8', muted: '#8b8b94', accent: '#fafafa', att: '#fafafa', def: '#b4b4bc', good: '#e4e4e7', bad: '#a1a1aa' }
+  };
+  const skinOf = (o) => SKINS[o && o.skin] || SKINS.nuit;
 
   // ------------------------------------------------------------ Mise en forme
   const L = {
     fr: { title: 'Combat', vs: 'contre', att: 'Attaquant', def: 'Défenseur', rounds: 'tours', round1: 'tour', win_attacker: 'Victoire de l\'attaquant', win_defender: 'Victoire du défenseur', win_draw: 'Match nul', win_null: 'Issue inconnue',
-      loot: 'Butin', debris: 'Débris', moon: 'Lune', moonMade: 'une lune s\'est formée', lost: 'Pertes', balance: 'Bilan', result: 'Résultat', none: 'aucune unité', destroyed: 'détruit', recyclers: 'recycleurs', metal: 'métal', crystal: 'cristal', deuterium: 'deutérium', units: 'unités', tech: 'Armes / Boucliers / Coque', repaired: 'réparées', sim: 'Simulation', fuel: 'trajet' },
+      loot: 'Butin', debris: 'Débris', moon: 'Lune', moonMade: 'une lune s\'est formée', lost: 'Pertes', balance: 'Bilan', result: 'Résultat', none: 'aucune unité', destroyed: 'détruit', recyclers: 'recycleurs', metal: 'métal', crystal: 'cristal', deuterium: 'deutérium', units: 'unités', tech: 'Armes / Boucliers / Coque', repaired: 'réparées', sim: 'Simulation', fuel: 'trajet', recycled: 'Recyclé', lostShort: 'pertes' },
     en: { title: 'Battle', vs: 'vs', att: 'Attacker', def: 'Defender', rounds: 'rounds', round1: 'round', win_attacker: 'Attacker wins', win_defender: 'Defender wins', win_draw: 'Draw', win_null: 'Unknown outcome',
-      loot: 'Loot', debris: 'Debris', moon: 'Moon', moonMade: 'a moon was created', lost: 'Losses', balance: 'Balance', result: 'Result', none: 'no units', destroyed: 'destroyed', recyclers: 'recyclers', metal: 'metal', crystal: 'crystal', deuterium: 'deuterium', units: 'units', tech: 'Weapons / Shields / Armour', repaired: 'repaired', sim: 'Simulation', fuel: 'flight' },
+      loot: 'Loot', debris: 'Debris', moon: 'Moon', moonMade: 'a moon was created', lost: 'Losses', balance: 'Balance', result: 'Result', none: 'no units', destroyed: 'destroyed', recyclers: 'recyclers', metal: 'metal', crystal: 'crystal', deuterium: 'deuterium', units: 'units', tech: 'Weapons / Shields / Armour', repaired: 'repaired', sim: 'Simulation', fuel: 'flight', recycled: 'Recycled', lostShort: 'losses' },
     de: { title: 'Kampf', vs: 'gegen', att: 'Angreifer', def: 'Verteidiger', rounds: 'Runden', round1: 'Runde', win_attacker: 'Sieg des Angreifers', win_defender: 'Sieg des Verteidigers', win_draw: 'Unentschieden', win_null: 'Ausgang unbekannt',
-      loot: 'Beute', debris: 'Trümmerfeld', moon: 'Mond', moonMade: 'ein Mond ist entstanden', lost: 'Verluste', balance: 'Bilanz', result: 'Ergebnis', none: 'keine Einheiten', destroyed: 'zerstört', recyclers: 'Recycler', metal: 'Metall', crystal: 'Kristall', deuterium: 'Deuterium', units: 'Einheiten', tech: 'Waffen / Schilde / Panzerung', repaired: 'repariert', sim: 'Simulation', fuel: 'Flug' },
+      loot: 'Beute', debris: 'Trümmerfeld', moon: 'Mond', moonMade: 'ein Mond ist entstanden', lost: 'Verluste', balance: 'Bilanz', result: 'Ergebnis', none: 'keine Einheiten', destroyed: 'zerstört', recyclers: 'Recycler', metal: 'Metall', crystal: 'Kristall', deuterium: 'Deuterium', units: 'Einheiten', tech: 'Waffen / Schilde / Panzerung', repaired: 'repariert', sim: 'Simulation', fuel: 'Flug', recycled: 'Abgebaut', lostShort: 'Verluste' },
     es: { title: 'Combate', vs: 'contra', att: 'Atacante', def: 'Defensor', rounds: 'rondas', round1: 'ronda', win_attacker: 'Gana el atacante', win_defender: 'Gana el defensor', win_draw: 'Empate', win_null: 'Resultado desconocido',
-      loot: 'Botín', debris: 'Escombros', moon: 'Luna', moonMade: 'se ha formado una luna', lost: 'Pérdidas', balance: 'Balance', result: 'Resultado', none: 'sin unidades', destroyed: 'destruido', recyclers: 'recicladores', metal: 'metal', crystal: 'cristal', deuterium: 'deuterio', units: 'unidades', tech: 'Armas / Escudos / Blindaje', repaired: 'reparadas', sim: 'Simulación', fuel: 'vuelo' }
+      loot: 'Botín', debris: 'Escombros', moon: 'Luna', moonMade: 'se ha formado una luna', lost: 'Pérdidas', balance: 'Balance', result: 'Resultado', none: 'sin unidades', destroyed: 'destruido', recyclers: 'recicladores', metal: 'metal', crystal: 'cristal', deuterium: 'deuterio', units: 'unidades', tech: 'Armas / Escudos / Blindaje', repaired: 'reparadas', sim: 'Simulación', fuel: 'vuelo', recycled: 'Reciclado', lostShort: 'pérdidas' }
   };
   const LOCALE = { fr: 'fr-FR', en: 'en-GB', de: 'de-DE', es: 'es-ES' };
   const nf = (n, lang) => Math.round(n || 0).toLocaleString(LOCALE[lang] || 'fr-FR');
@@ -369,18 +385,21 @@
         tech: opts.hideTech || p.tech.weapons == null ? '' : [p.tech.weapons, p.tech.shields, p.tech.armour].map((x) => (x == null ? '?' : x) + ' %').join(' / ')
       }));
       const ids = SHIPS.concat(DEFS).filter((id) => id in s.start && s.start[id] > 0);
-      const units = ids.map((id) => ({ id, name: unitName(id, lang), start: s.start[id], end: s.end[id], lost: s.start[id] - s.end[id], repaired: role === 'defender' ? (+B.repaired[id] || 0) : 0 }));
-      return { role, title: role === 'attacker' ? t.att : t.def, people, units, cost: s.cost, wiped: units.length > 0 && units.every((u) => u.end === 0) };
+      let units = ids.map((id) => ({ id, name: unitName(id, lang), start: s.start[id], end: s.end[id], lost: s.start[id] - s.end[id], repaired: role === 'defender' ? (+(B.repaired || {})[id] || 0) : 0 }));
+      const allUnits = units;
+      if (opts.layout === 'losses') units = units.filter((u) => u.lost > 0);
+      if (opts.layout === 'summary') units = [];
+      return { role, title: role === 'attacker' ? t.att : t.def, people, units, cost: s.cost, wiped: allUnits.length > 0 && allUnits.every((u) => u.end === 0) };
     });
-    return { lang, t, B, S, sides, date: B.date, rounds: B.rounds, sim: B.source === 'sim', winPct: B.winPct || null,
-      winner: S.winner, title: sides.map((s) => s.people.map((p) => p.label).join(', ') || s.title).join(' ' + t.vs + ' ') };
+    return { lang, t, B, S, sides, layout: opts.layout || 'full', skin: skinOf(opts), date: B.date, rounds: B.rounds, sim: B.source === 'sim', winPct: B.winPct || null,
+      hideCoords: !!opts.hideCoords, winner: S.winner, title: sides.map((s) => s.people.map((p) => p.label).join(', ') || s.title).join(' ' + t.vs + ' ') };
   }
 
   function resLine(r, M) { return [['metal', r.metal], ['crystal', r.crystal], ['deuterium', r.deuterium]].filter(([, v]) => v).map(([k, v]) => short(v, M.lang) + ' ' + M.t[k]).join(' · ') || '0'; }
   function meta(M) {
     const bits = [];
     if (M.date) bits.push(M.date);
-    const c = M.sides[1].people[0] && M.sides[1].people[0].coords;
+    const c = M.B.coords && !M.hideCoords ? M.B.coords : (M.sides[1].people[0] && M.sides[1].people[0].coords);
     if (c) bits.push('[' + c + ']');
     if (M.rounds) bits.push(M.rounds + ' ' + (M.rounds > 1 ? M.t.rounds : M.t.round1));
     if (M.sim) bits.push(M.t.sim);
@@ -407,6 +426,7 @@
     out.push('', '**🏁 ' + resultText(M) + '**');
     if (M.S.lootTotal) out.push('💰 ' + t.loot + ' : ' + resLine(M.S.loot, M));
     if (M.S.debrisTotal) out.push('♻️ ' + t.debris + ' : ' + resLine(M.S.debris, M) + ' (' + nf(M.S.recyclers, M.lang) + ' ' + t.recyclers + ')');
+    if (M.S.harvest) out.push('🚛 ' + t.recycled + ' : ' + resLine(M.S.harvest, M) + ' (' + nf(M.S.harvest.recyclers, M.lang) + ' ' + t.recyclers + ')');
     if (M.S.moonChance || M.B.moonCreated) out.push('🌙 ' + t.moon + ' : ' + M.S.moonChance + ' %' + (M.B.moonCreated ? ' — **' + t.moonMade + '**' : ''));
     if (opts.showBalance !== false) out.push('📊 ' + t.balance + ' : ' + t.att + ' **' + signed(M.S.gainA, M.lang) + '** · ' + t.def + ' **' + signed(M.S.gainD, M.lang) + '**');
     if (opts.notes) out.push('', opts.notes);
@@ -416,7 +436,8 @@
 
   function toBBCode(M, opts) {
     const t = M.t, out = [];
-    const col = { attacker: '#ff6b6b', defender: '#5cc8ff', good: '#34d399', bad: '#f87171', gold: '#f5b544', muted: '#8a93a8' };
+    const k = skinOf(opts);
+    const col = { attacker: k.att, defender: k.def, good: k.good, bad: k.bad, gold: k.accent, muted: k.muted };
     out.push('[align=center][size=18][b]' + M.title + '[/b][/size]');
     const mt = meta(M); if (mt) out.push('[color=' + col.muted + ']' + mt + '[/color]');
     out.push('[/align]');
@@ -430,6 +451,7 @@
     out.push('', '[align=center][b][size=14][color=' + col.gold + ']' + resultText(M) + '[/color][/size][/b]');
     if (M.S.lootTotal) out.push(t.loot + ' : [b]' + resLine(M.S.loot, M) + '[/b]');
     if (M.S.debrisTotal) out.push(t.debris + ' : [b]' + resLine(M.S.debris, M) + '[/b] (' + nf(M.S.recyclers, M.lang) + ' ' + t.recyclers + ')');
+    if (M.S.harvest) out.push(t.recycled + ' : [b]' + resLine(M.S.harvest, M) + '[/b] (' + nf(M.S.harvest.recyclers, M.lang) + ' ' + t.recyclers + ')');
     if (M.S.moonChance || M.B.moonCreated) out.push(t.moon + ' : ' + M.S.moonChance + ' %' + (M.B.moonCreated ? ' — [b]' + t.moonMade + '[/b]' : ''));
     if (opts.showBalance !== false) {
       const g = (n) => '[color=' + (n >= 0 ? col.good : col.bad) + '][b]' + signed(n, M.lang) + '[/b][/color]';
@@ -456,6 +478,7 @@
     out.push('', t.result + ' : ' + resultText(M));
     if (M.S.lootTotal) out.push(t.loot + ' : ' + resLine(M.S.loot, M));
     if (M.S.debrisTotal) out.push(t.debris + ' : ' + resLine(M.S.debris, M) + ' (' + nf(M.S.recyclers, M.lang) + ' ' + t.recyclers + ')');
+    if (M.S.harvest) out.push(t.recycled + ' : ' + resLine(M.S.harvest, M) + ' (' + nf(M.S.harvest.recyclers, M.lang) + ' ' + t.recyclers + ')');
     if (M.S.moonChance || M.B.moonCreated) out.push(t.moon + ' : ' + M.S.moonChance + ' %' + (M.B.moonCreated ? ' — ' + t.moonMade : ''));
     if (opts.showBalance !== false) out.push(t.balance + ' : ' + t.att + ' ' + signed(M.S.gainA, M.lang) + ' · ' + t.def + ' ' + signed(M.S.gainD, M.lang));
     if (opts.notes) out.push('', opts.notes);
@@ -463,73 +486,101 @@
     return out.join('\n');
   }
 
-  /** Carte image (PNG) : se colle partout, même là où le BBCode ne passe pas. */
+  /** Carte image (PNG) : se colle partout, même là où le BBCode ne passe pas. Couleurs du design choisi. */
   function drawCard(canvas, M, opts) {
+    opts = opts || {};
+    const K = skinOf(opts);
     const W = 1080, pad = 48, colW = (W - pad * 3) / 2, rowH = 40;
-    const rows = Math.max(1, ...M.sides.map((s) => s.units.length + s.people.length));
-    const H = 230 + rows * rowH + 330 + (opts && opts.notes ? 60 : 0);
-    const dpr = 1;
-    canvas.width = W * dpr; canvas.height = H * dpr;
+    const rows = Math.max(1, ...M.sides.map((s) => s.units.length + s.people.length * 1.2));
+    const tilesN = 3 + (M.S.lootTotal ? 1 : 0) + (M.S.harvest ? 1 : 0) + (opts.showBalance !== false ? 2 : 0);
+    const H = Math.round(200 + rows * rowH + 170 + Math.ceil(tilesN / 3) * 112 + (opts.notes ? 50 : 0));
+    canvas.width = W; canvas.height = H;
     const c = canvas.getContext('2d');
-    c.scale(dpr, dpr);
-    const font = (w, s) => w + ' ' + s + 'px Inter, "Segoe UI", system-ui, sans-serif';
-    const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#141b33'); g.addColorStop(1, '#0b1020');
+    const font = (w, sz) => w + ' ' + sz + 'px Inter, "Segoe UI", system-ui, sans-serif';
+    const fit = (txt, max, size, weight) => { let sz = size; c.font = font(weight, sz); while (c.measureText(txt).width > max && sz > 12) { sz -= 1; c.font = font(weight, sz); } return txt; };
+    const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, K.bg[0]); g.addColorStop(1, K.bg[1]);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
-    c.fillStyle = '#f5b544'; c.fillRect(0, 0, W, 6);
+    // Liseré aux couleurs des deux camps
+    const band = c.createLinearGradient(0, 0, W, 0); band.addColorStop(0, K.att); band.addColorStop(1, K.def);
+    c.fillStyle = band; c.fillRect(0, 0, W, 6);
     c.textBaseline = 'alphabetic';
-    // En-tête
-    c.fillStyle = '#e8ecf6'; c.font = font(700, 40);
-    const fit = (txt, max, size, weight) => { let s = size; c.font = font(weight, s); while (c.measureText(txt).width > max && s > 16) { s -= 2; c.font = font(weight, s); } return txt; };
-    fit(M.title, W - pad * 2, 40, 700); c.fillText(M.title, pad, 78);
-    c.fillStyle = '#8a93a8'; c.font = font(500, 22); c.fillText(meta(M), pad, 114);
-    // Colonnes
-    const top = 160;
+    c.fillStyle = K.ink; fit(M.title, W - pad * 2, 40, 700); c.fillText(M.title, pad, 78);
+    c.fillStyle = K.muted; c.font = font(500, 22); c.fillText(meta(M), pad, 114);
+    const top = 170;
     M.sides.forEach((s, k) => {
       const x = pad + k * (colW + pad);
-      const accent = s.role === 'attacker' ? '#ff6b6b' : '#5cc8ff';
-      c.fillStyle = 'rgba(255,255,255,0.04)'; roundRect(c, x - 16, top - 36, colW + 32, rows * rowH + 64, 18); c.fill();
-      c.fillStyle = accent; c.font = font(700, 24); c.fillText(s.title.toUpperCase(), x, top);
+      const accent = s.role === 'attacker' ? K.att : K.def;
+      c.fillStyle = K.panel; roundRect(c, x - 16, top - 38, colW + 32, rows * rowH + 64, 18); c.fill();
+      c.fillStyle = accent; c.font = font(800, 22); c.fillText(s.title.toUpperCase(), x, top);
+      if (s.cost.total) { c.textAlign = 'right'; c.fillStyle = K.muted; c.font = font(600, 17); c.fillText(M.t.lostShort + ' ' + short(s.cost.total, M.lang), x + colW, top); c.textAlign = 'left'; }
       let y = top + 40;
       s.people.forEach((p) => {
-        c.fillStyle = '#e8ecf6'; c.font = font(600, 22); fit(p.label, colW - 10, 22, 600); c.fillText(p.label, x, y);
-        c.fillStyle = '#8a93a8'; c.font = font(400, 17);
-        c.fillText([p.coords, p.tech].filter(Boolean).join(' · '), x, y + 22); y += rowH + 8;
+        c.fillStyle = K.ink; fit(p.label, colW - 10, 22, 650); c.fillText(p.label, x, y);
+        const sub = [p.coords, p.tech].filter(Boolean).join(' · ');
+        if (sub) { c.fillStyle = K.muted; fit(sub, colW, 16, 400); c.fillText(sub, x, y + 22); }
+        y += rowH + 8;
       });
-      if (!s.units.length) { c.fillStyle = '#8a93a8'; c.font = font(400, 20); c.fillText(M.t.none, x, y); }
+      if (!s.units.length && M.layout !== 'summary') { c.fillStyle = K.muted; c.font = font(400, 20); c.fillText(M.t.none, x, y); }
       s.units.forEach((u) => {
-        c.fillStyle = '#c9d1e6'; c.font = font(500, 20); fit(u.name, colW * 0.5, 20, 500); c.fillText(u.name, x, y);
+        c.fillStyle = K.ink2; fit(u.name, colW * 0.52, 20, 500); c.fillText(u.name, x, y);
         c.textAlign = 'right';
-        c.fillStyle = u.end === 0 ? '#f87171' : '#e8ecf6'; c.font = font(700, 20);
-        c.fillText(nf(u.end, M.lang), x + colW - 110, y);
-        c.fillStyle = '#8a93a8'; c.font = font(400, 17); c.fillText('/ ' + nf(u.start, M.lang), x + colW, y);
+        c.fillStyle = u.end === 0 ? K.bad : K.ink; c.font = font(700, 20); c.fillText(nf(u.end, M.lang), x + colW - 110, y);
+        c.fillStyle = K.muted; c.font = font(400, 16); c.fillText('/ ' + nf(u.start, M.lang), x + colW, y);
         c.textAlign = 'left';
         y += rowH;
       });
     });
-    // Résultat
-    let y = top + rows * rowH + 90;
-    c.fillStyle = '#f5b544'; c.font = font(800, 30); c.fillText(resultText(M), pad, y);
-    y += 30;
+    let y = top + rows * rowH + 92;
+    c.fillStyle = K.accent; c.font = font(800, 30); c.fillText(resultText(M), pad, y);
+    y += 26;
     const tiles = [];
     if (M.S.lootTotal) tiles.push([M.t.loot, short(M.S.lootTotal, M.lang), resLine(M.S.loot, M)]);
     tiles.push([M.t.debris, short(M.S.debrisTotal, M.lang), nf(M.S.recyclers, M.lang) + ' ' + M.t.recyclers]);
+    if (M.S.harvest) tiles.push([M.t.recycled, short(M.S.harvested, M.lang), nf(M.S.harvest.recyclers, M.lang) + ' ' + M.t.recyclers]);
     tiles.push([M.t.moon, M.S.moonChance + ' %', M.B.moonCreated ? M.t.moonMade : '']);
-    if (!opts || opts.showBalance !== false) {
+    if (opts.showBalance !== false) {
       tiles.push([M.t.balance + ' · ' + M.t.att, signed(M.S.gainA, M.lang), '', M.S.gainA >= 0]);
       tiles.push([M.t.balance + ' · ' + M.t.def, signed(M.S.gainD, M.lang), '', M.S.gainD >= 0]);
     }
     const per = 3, tw = (W - pad * 2 - (per - 1) * 16) / per;
     tiles.forEach((tl, i) => {
       const tx = pad + (i % per) * (tw + 16), ty = y + Math.floor(i / per) * 112;
-      c.fillStyle = 'rgba(255,255,255,0.05)'; roundRect(c, tx, ty, tw, 96, 14); c.fill();
-      c.fillStyle = '#8a93a8'; c.font = font(500, 17); c.fillText(tl[0], tx + 18, ty + 30);
-      c.fillStyle = tl[3] === true ? '#34d399' : tl[3] === false ? '#f87171' : '#e8ecf6'; c.font = font(800, 28); c.fillText(tl[1], tx + 18, ty + 66);
-      if (tl[2]) { c.fillStyle = '#8a93a8'; c.font = font(400, 14); fit(tl[2], tw - 36, 14, 400); c.fillText(tl[2], tx + 18, ty + 87); }
+      c.fillStyle = K.panel; roundRect(c, tx, ty, tw, 96, 14); c.fill();
+      c.fillStyle = K.muted; c.font = font(500, 17); c.fillText(tl[0], tx + 18, ty + 30);
+      c.fillStyle = tl[3] === true ? K.good : tl[3] === false ? K.bad : K.ink; c.font = font(800, 28); c.fillText(tl[1], tx + 18, ty + 66);
+      if (tl[2]) { c.fillStyle = K.muted; fit(tl[2], tw - 36, 14, 400); c.fillText(tl[2], tx + 18, ty + 87); }
     });
-    if (opts && opts.notes) { c.fillStyle = '#c9d1e6'; c.font = font(400, 18); c.fillText(String(opts.notes).split('\n')[0].slice(0, 110), pad, H - 64); }
-    c.fillStyle = '#5b647c'; c.font = font(600, 16); c.fillText('Radar Galactique · radargalactique.com', pad, H - 26);
+    if (opts.notes) { c.fillStyle = K.ink2; fit(String(opts.notes).split('\n')[0], W - pad * 2, 18, 400); c.fillText(String(opts.notes).split('\n')[0], pad, H - 62); }
+    c.fillStyle = K.muted; c.font = font(600, 15); c.fillText('Radar Galactique · radargalactique.com', pad, H - 24);
     return canvas;
   }
+
+  /** Version HTML (page publique d'un combat partagé). Tout le texte est échappé. */
+  const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  function toHTML(M, opts) {
+    opts = opts || {};
+    const K = skinOf(opts), t = M.t;
+    const vars = '--k-bg1:' + K.bg[0] + ';--k-bg2:' + K.bg[1] + ';--k-panel:' + K.panel + ';--k-ink:' + K.ink + ';--k-ink2:' + K.ink2 + ';--k-muted:' + K.muted +
+      ';--k-accent:' + K.accent + ';--k-att:' + K.att + ';--k-def:' + K.def + ';--k-good:' + K.good + ';--k-bad:' + K.bad;
+    const side = (s) => '<section class="cr-side ' + s.role + '"><header><h3>' + esc(s.title) + '</h3>' + (s.cost.total ? '<span>' + esc(t.lostShort + ' ' + short(s.cost.total, M.lang)) + '</span>' : '') + '</header>' +
+      s.people.map((p) => '<div class="cr-who"><strong translate="no">' + esc(p.label) + '</strong>' + ([p.coords, p.tech].filter(Boolean).length ? '<small>' + esc([p.coords, p.tech].filter(Boolean).join(' · ')) + '</small>' : '') + '</div>').join('') +
+      (s.units.length ? '<table><tbody>' + s.units.map((u) => '<tr><th scope="row">' + esc(u.name) + '</th><td class="' + (u.end === 0 ? 'zero' : '') + '">' + esc(nf(u.end, M.lang)) + '</td><td class="of">/ ' + esc(nf(u.start, M.lang)) + '</td><td class="lost">' + (u.lost ? '−' + esc(nf(u.lost, M.lang)) : '') + '</td></tr>').join('') + '</tbody></table>'
+        : (M.layout === 'summary' ? '' : '<p class="cr-none">' + esc(t.none) + '</p>')) + '</section>';
+    const tile = (label, value, sub, cls) => '<div class="cr-tile ' + (cls || '') + '"><span>' + esc(label) + '</span><b>' + esc(value) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
+    const tiles = [];
+    if (M.S.lootTotal) tiles.push(tile(t.loot, short(M.S.lootTotal, M.lang), resLine(M.S.loot, M)));
+    tiles.push(tile(t.debris, short(M.S.debrisTotal, M.lang), resLine(M.S.debris, M)));
+    if (M.S.harvest) tiles.push(tile(t.recycled, short(M.S.harvested, M.lang), nf(M.S.harvest.recyclers, M.lang) + ' ' + t.recyclers));
+    tiles.push(tile(t.moon, M.S.moonChance + ' %', M.B.moonCreated ? t.moonMade : ''));
+    if (opts.showBalance !== false) {
+      tiles.push(tile(t.balance + ' · ' + t.att, signed(M.S.gainA, M.lang), '', M.S.gainA >= 0 ? 'good' : 'bad'));
+      tiles.push(tile(t.balance + ' · ' + t.def, signed(M.S.gainD, M.lang), '', M.S.gainD >= 0 ? 'good' : 'bad'));
+    }
+    return '<article class="cr-card" style="' + vars + '"><header class="cr-head"><h2 translate="no">' + esc(M.title) + '</h2><p>' + esc(meta(M)) + '</p></header>' +
+      '<div class="cr-sides">' + M.sides.map(side).join('') + '</div><p class="cr-result">' + esc(resultText(M)) + '</p><div class="cr-tiles">' + tiles.join('') + '</div>' +
+      (opts.notes ? '<p class="cr-notes">' + esc(opts.notes) + '</p>' : '') + '</article>';
+  }
+
   function roundRect(c, x, y, w, h, r) {
     c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
   }
@@ -591,5 +642,5 @@
     return out;
   }
 
-  root.RadarReport = { NAMES, SHIPS, DEFS, LANGS, lookup, unitName, toNum, parse, summarize, model, toDiscord, toBBCode, toText, drawCard, fromSim, short, parseSpy };
+  root.RadarReport = { NAMES, SHIPS, DEFS, LANGS, lookup, unitName, toNum, parse, summarize, model, toDiscord, toBBCode, toText, drawCard, toHTML, fromSim, short, parseSpy, SKINS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
