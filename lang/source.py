@@ -651,7 +651,6 @@ EXACT = {
 'Effacer les filtres': ('Clear filters', 'Filter löschen', 'Borrar filtros'), 'Aucun résultat pour ces filtres.': ('No results for these filters.', 'Keine Ergebnisse für diese Filter.', 'Sin resultados para estos filtros.'),
 'Activité 7 j': ('Activity 7 d', 'Aktivität 7 T.', 'Actividad 7 d'), 'Places gagnées ou perdues en 24 h': ('Places gained or lost in 24 h', 'Plätze gewonnen oder verloren in 24 Std.', 'Puestos ganados o perdidos en 24 h'),
 'Jours où l\'économie ou la recherche a progressé': ('Days when economy or research grew', 'Tage mit Wirtschafts- oder Forschungszuwachs', 'Días en que creció la economía o la investigación'),
-'Tag ou nom d\'alliance': ('Alliance tag or name', 'Allianz-Tag oder -Name', 'Etiqueta o nombre de alianza'),
 
 'Part': ('Share', 'Anteil', 'Parte'), 'Part des points de l\'alliance': ('Share of alliance points', 'Anteil an den Allianzpunkten', 'Parte de los puntos de la alianza'),
 
@@ -818,7 +817,6 @@ EXACT = {
 'Deutérium dépensé': ('Deuterium spent', 'Verbrauchtes Deuterium', 'Deuterio gastado'),
 'Ressources rapportées': ('Resources brought back', 'Mitgebrachte Rohstoffe', 'Recursos traídos'),
 'Participant': ('Participant', 'Teilnehmer', 'Participante'),
-'Part': ('Share', 'Anteil', 'Parte'),
 'Doit recevoir (+) ou donner (−)': ('Gets (+) or gives (−)', 'Erhält (+) oder gibt (−)', 'Recibe (+) o da (−)'),
 
 # --- Convertisseur
