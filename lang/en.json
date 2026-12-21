@@ -561,6 +561,8 @@
 "une fois par jour": "once a day",
 "une fois par semaine": "once a week",
 "en attente": "pending",
+"Serveur du jeu indisponible": "Game server unavailable",
+"recollecte demandée": "recollection requested",
 "Administration": "Administration",
 "Univers suivis, collecte et chiffres du site.": "Tracked universes, collection and site figures.",
 "Chiffres": "Figures",
@@ -1288,6 +1290,14 @@
 [
 "^prochaine : (.+) ·$",
 "next: {{$1}} ·"
+],
+[
+"^nouvel essai dans (\\d+) min( · dernier succès )?(.*)$",
+"retry in $1 min{{$2}}{{$3}}"
+],
+[
+"^ · dernier succès $",
+" · last success "
 ],
 [
 "^OK \\((\\d+)\\)$",

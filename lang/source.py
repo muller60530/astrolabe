@@ -609,6 +609,9 @@ EXACT = {
 'une fois par jour': ('once a day', 'einmal am Tag', 'una vez al día'), 'une fois par semaine': ('once a week', 'einmal pro Woche', 'una vez por semana'),
 'en attente': ('pending', 'ausstehend', 'pendiente'),
 
+'Serveur du jeu indisponible': ('Game server unavailable', 'Spielserver nicht erreichbar', 'Servidor del juego no disponible'),
+'recollecte demandée': ('recollection requested', 'Neuerfassung angefordert', 'nueva recogida solicitada'),
+
 # --- Administration
 'Administration': ('Administration', 'Verwaltung', 'Administración'),
 'Univers suivis, collecte et chiffres du site.': ('Tracked universes, collection and site figures.', 'Erfasste Universen, Erfassung und Kennzahlen.', 'Universos seguidos, recogida y cifras del sitio.'),
@@ -1003,6 +1006,8 @@ PATTERNS = [
  (r'^prochaine : dans (\d+) (min|h|j)$', ('next: in $1 {{$2}}', 'nächste: in $1 {{$2}}', 'próxima: en $1 {{$2}}')),
  (r'^prochaine : imminente$', ('next: any moment', 'nächste: in Kürze', 'próxima: inminente')),
  (r'^prochaine : (.+) ·$', ('next: {{$1}} ·', 'nächste: {{$1}} ·', 'próxima: {{$1}} ·')),
+ (r'^nouvel essai dans (\d+) min( · dernier succès )?(.*)$', ('retry in $1 min{{$2}}{{$3}}', 'neuer Versuch in $1 Min.{{$2}}{{$3}}', 'nuevo intento en $1 min{{$2}}{{$3}}')),
+ (r'^ · dernier succès $', (' · last success ', ' · letzter Erfolg ', ' · último éxito ')),
  (r'^OK \((\d+)\)$', ('OK ($1)',) * 3),
 ]
 

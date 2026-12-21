@@ -15,8 +15,8 @@ final class HttpSource implements Source
         if (!preg_match('/^s\d+-[a-z]{2,3}\.ogame\.gameforge\.com$/', $host)) {
             throw new \InvalidArgumentException('Hôte OGame invalide : ' . $host);
         }
-        // Politesse : délai minimal entre deux appels (OGAME_MIN_DELAY_MS, 250 ms par défaut).
-        $delay = Config::int('OGAME_MIN_DELAY_MS', 250) / 1000;
+        // Politesse : délai minimal entre deux appels (OGAME_MIN_DELAY_MS, 1 s par défaut).
+        $delay = Config::int('OGAME_MIN_DELAY_MS', 1000) / 1000;
         $wait = $this->lastCall + $delay - microtime(true);
         if ($wait > 0) {
             usleep((int) ($wait * 1e6));
@@ -37,6 +37,7 @@ final class HttpSource implements Source
             'body' => $r['status'] === 200 ? $r['body'] : null,
             'last_modified' => $r['headers']['last-modified'] ?? null,
             'etag' => $r['headers']['etag'] ?? null,
+            'retry_after' => isset($r['headers']['retry-after']) && ctype_digit($r['headers']['retry-after']) ? (int) $r['headers']['retry-after'] : null,
         ];
     }
 }

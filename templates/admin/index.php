@@ -50,8 +50,19 @@
         <th scope="row"><a href="<?= e(ub($u)) ?>"><?= e($u['name'] ?: '—') ?></a> <span class="muted small"><?= e($u['host']) ?></span></th>
         <td class="num">x<?= (int) $u['speed'] ?> / x<?= (int) $u['speed_fleet_war'] ?></td>
         <td class="num"><?= nf($u['players']) ?></td>
-        <td class="muted"><?= e(ago($u['last_fetch'])) ?></td>
-        <td class="small <?= $u['errors'] ? 'bad' : 'muted' ?>"><?= $u['errors'] ? e(mb_substr((string) $u['error_text'], 0, 120)) : 'aucune' ?></td>
+        <td class="muted"><?= $u['last_fetch'] ? e(ago($u['last_fetch'])) : 'recollecte demandée' ?></td>
+        <?php $er = $errs[(int) $u['id']] ?? null; ?>
+        <td class="small err-cell">
+          <?php if (!$er): ?><span class="muted">aucune</span>
+          <?php else:
+              $codes = array_keys($er['codes']);
+              $busy = (bool) array_filter($codes, fn ($c) => preg_match('/HTTP (429|502|503|504)/', $c));
+              $wait = max(0, $er['next'] - time()); ?>
+            <span class="<?= $er['fails'] >= 4 ? 'bad' : 'warn' ?>"><?= $busy ? 'Serveur du jeu indisponible' : e(mb_substr(implode(' · ', $codes), 0, 80)) ?></span>
+            <span class="muted"><?= $busy ? '(' . e(implode(', ', array_map(fn ($c) => str_replace('HTTP ', '', $c), $codes))) . ')' : '' ?> · <?= (int) $er['n'] ?> fichier<?= $er['n'] > 1 ? 's' : '' ?></span><br>
+            <span class="muted">nouvel essai <?= $wait < 60 ? 'imminent' : 'dans ' . (int) ceil($wait / 60) . ' min' ?><?= $er['last_ok'] ? ' · dernier succès ' . e(ago($er['last_ok'])) : '' ?></span>
+          <?php endif; ?>
+        </td>
         <td><span class="chip <?= $u['active'] ? 'good' : 'muted' ?>"><?= $u['active'] ? 'Collecte active' : 'Arrêté' ?></span><?php if ((int) $stats['default_universe'] === (int) $u['id']): ?> <span class="chip ally">Par défaut</span><?php endif; ?></td>
         <td class="num">
           <form method="post" action="/admin/univers" class="inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $u['id'] ?>">

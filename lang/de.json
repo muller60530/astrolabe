@@ -561,6 +561,8 @@
 "une fois par jour": "einmal am Tag",
 "une fois par semaine": "einmal pro Woche",
 "en attente": "ausstehend",
+"Serveur du jeu indisponible": "Spielserver nicht erreichbar",
+"recollecte demandée": "Neuerfassung angefordert",
 "Administration": "Verwaltung",
 "Univers suivis, collecte et chiffres du site.": "Erfasste Universen, Erfassung und Kennzahlen.",
 "Chiffres": "Kennzahlen",
@@ -1288,6 +1290,14 @@
 [
 "^prochaine : (.+) ·$",
 "nächste: {{$1}} ·"
+],
+[
+"^nouvel essai dans (\\d+) min( · dernier succès )?(.*)$",
+"neuer Versuch in $1 Min.{{$2}}{{$3}}"
+],
+[
+"^ · dernier succès $",
+" · letzter Erfolg "
 ],
 [
 "^OK \\((\\d+)\\)$",

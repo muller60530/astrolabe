@@ -574,3 +574,4 @@ details summary { cursor: pointer; color: var(--ink2); }
 .st-line { display: flex; align-items: center; gap: 8px; }
 .dot-s { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .dot-s.good { background: var(--good); } .dot-s.bad { background: var(--bad); }
+.err-cell { line-height: 1.35; min-width: 220px; }

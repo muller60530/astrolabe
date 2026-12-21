@@ -35,6 +35,18 @@ final class AdminController extends Base
                     (SELECT string_agg(DISTINCT f.last_error, ' · ') FROM fetch_state f WHERE f.universe_id = u.id AND f.last_error IS NOT NULL) AS error_text
              FROM universe u ORDER BY u.active DESC, u.community, u.number"
         );
+        // Erreurs en cours, par univers : message lisible, prochain essai, dernier succès.
+        $errs = [];
+        foreach (Db::all('SELECT universe_id, file, last_error, last_fetch, fail_count, retry_after, last_ok FROM fetch_state WHERE last_error IS NOT NULL') as $e) {
+            $next = strtotime($e['last_fetch'] . ' UTC') + Collector::retryDelay($e);
+            $x = &$errs[(int) $e['universe_id']];
+            $x['n'] = ($x['n'] ?? 0) + 1;
+            $x['codes'][$e['last_error']] = true;
+            $x['next'] = min($x['next'] ?? PHP_INT_MAX, $next);
+            $x['fails'] = max($x['fails'] ?? 0, (int) $e['fail_count']);
+            $x['last_ok'] = $e['last_ok'] && (!isset($x['last_ok']) || $e['last_ok'] < $x['last_ok']) ? $e['last_ok'] : ($x['last_ok'] ?? null);
+            unset($x);
+        }
         $stats = Db::one(
             "SELECT (SELECT count(*) FROM app_user) AS users,
                     (SELECT count(*) FROM app_user WHERE last_login > now() - interval '7 days') AS users_7d,
@@ -65,7 +77,7 @@ final class AdminController extends Base
         usort($countries, fn ($a, $b) => strcmp($a['name'], $b['name']));
         $fromEnv = Db::value("SELECT 1 FROM app_setting WHERE key = 'communities'") === null;
         return $this->page('admin/index', [
-            'universes' => $universes, 'stats' => $stats, 'title' => 'Administration',
+            'universes' => $universes, 'stats' => $stats, 'title' => 'Administration', 'errs' => $errs,
             'countries' => $countries, 'chosen' => $chosen, 'fromEnv' => $fromEnv, 'lobbyAt' => $lobby['at'] ?? null,
         ]);
     }

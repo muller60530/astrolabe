@@ -253,6 +253,10 @@ final class Collector
             return true;
         }
         $last = strtotime($state['last_fetch'] . ' UTC');
+        // Après une erreur : nouvel essai dans 5, 10, 20, 40 puis 60 min (ou le délai demandé par le serveur).
+        if ($state['last_error'] !== null) {
+            return time() - $last >= self::retryDelay($state);
+        }
         $apiTs = $state['api_timestamp'] !== null ? (int) $state['api_timestamp'] : null;
         // Version connue sans erreur : on attend l'heure où le jeu publiera la suivante, puis on réessaie toutes les 15 min.
         if ($apiTs !== null && $state['last_error'] === null && isset(self::GAME_REFRESH[$file])) {
@@ -261,17 +265,28 @@ final class Collector
         return $last + (self::INTERVALS[$file] ?? 3600) <= time();
     }
 
+    /** Délai avant un nouvel essai après une erreur, en secondes. */
+    public static function retryDelay(array $state): int
+    {
+        $n = max(1, (int) ($state['fail_count'] ?? 1));
+        return max((int) ($state['retry_after'] ?? 0), min(3600, 300 * 2 ** min($n - 1, 4)));
+    }
+
     private function saveState(int $uid, string $key, array $r, ?int $apiTs, ?string $error = null): void
     {
         Db::run(
-            'INSERT INTO fetch_state (universe_id, file, api_timestamp, last_modified, etag, last_fetch, last_status, last_error)
-             VALUES (:u, :f, :ts, :lm, :et, now(), :st, :err)
+            'INSERT INTO fetch_state (universe_id, file, api_timestamp, last_modified, etag, last_fetch, last_status, last_error, fail_count, last_ok, retry_after)
+             VALUES (:u, :f, :ts, :lm, :et, now(), :st, :err, CASE WHEN CAST(:err AS text) IS NULL THEN 0 ELSE 1 END,
+                     CASE WHEN CAST(:err AS text) IS NULL THEN now() END, :ra)
              ON CONFLICT (universe_id, file) DO UPDATE SET
                api_timestamp = COALESCE(EXCLUDED.api_timestamp, fetch_state.api_timestamp),
                last_modified = COALESCE(EXCLUDED.last_modified, fetch_state.last_modified),
                etag = COALESCE(EXCLUDED.etag, fetch_state.etag),
-               last_fetch = now(), last_status = EXCLUDED.last_status, last_error = EXCLUDED.last_error',
-            ['u' => $uid, 'f' => $key, 'ts' => $apiTs, 'lm' => $r['last_modified'] ?? null, 'et' => $r['etag'] ?? null, 'st' => $r['status'] ?? 0, 'err' => $error]
+               last_fetch = now(), last_status = EXCLUDED.last_status, last_error = EXCLUDED.last_error,
+               fail_count = CASE WHEN EXCLUDED.last_error IS NULL THEN 0 ELSE fetch_state.fail_count + 1 END,
+               last_ok = CASE WHEN EXCLUDED.last_error IS NULL THEN now() ELSE fetch_state.last_ok END,
+               retry_after = EXCLUDED.retry_after',
+            ['u' => $uid, 'f' => $key, 'ts' => $apiTs, 'lm' => $r['last_modified'] ?? null, 'et' => $r['etag'] ?? null, 'st' => $r['status'] ?? 0, 'err' => $error, 'ra' => $r['retry_after'] ?? null]
         );
     }
 
@@ -297,6 +312,11 @@ final class Collector
         }
         if ($r['status'] !== 200 || $r['body'] === null) {
             $this->saveState($uid, $key, $r, null, $r['status'] === 304 ? null : 'HTTP ' . $r['status']);
+            // Serveur surchargé ou en maintenance : on ne lui demande plus rien pendant ce passage.
+            if (in_array($r['status'], [429, 502, 503, 504], true)) {
+                $this->unreachable = true;
+                Log::warn('serveur du jeu indisponible, univers remis à plus tard', ['host' => $u['host'], 'file' => $key, 'status' => $r['status']]);
+            }
             return false;
         }
         $ts = XmlParser::timestamp($r['body']);

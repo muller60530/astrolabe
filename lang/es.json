@@ -561,6 +561,8 @@
 "une fois par jour": "una vez al día",
 "une fois par semaine": "una vez por semana",
 "en attente": "pendiente",
+"Serveur du jeu indisponible": "Servidor del juego no disponible",
+"recollecte demandée": "nueva recogida solicitada",
 "Administration": "Administración",
 "Univers suivis, collecte et chiffres du site.": "Universos seguidos, recogida y cifras del sitio.",
 "Chiffres": "Cifras",
@@ -1288,6 +1290,14 @@
 [
 "^prochaine : (.+) ·$",
 "próxima: {{$1}} ·"
+],
+[
+"^nouvel essai dans (\\d+) min( · dernier succès )?(.*)$",
+"nuevo intento en $1 min{{$2}}{{$3}}"
+],
+[
+"^ · dernier succès $",
+" · último éxito "
 ],
 [
 "^OK \\((\\d+)\\)$",
