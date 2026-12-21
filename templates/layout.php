@@ -10,8 +10,14 @@ $universe = $universe ?? null;
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e(($title ?? '') !== '' ? \Radar\Core\I18n::t($title) . ' · ' . $appName : $appName) ?></title>
 <meta name="description" content="<?= e(\Radar\Core\I18n::t('Statistiques, historique et outils pour les joueurs d\'OGame. Site de fans non officiel.')) ?>">
-<meta name="theme-color" content="#0B1020">
+<meta name="theme-color" content="#0D1326">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Radar">
 <link rel="icon" href="<?= asset('img/icon.svg') ?>" type="image/svg+xml">
+<link rel="icon" href="/assets/img/icon-192.png" sizes="192x192" type="image/png">
+<link rel="apple-touch-icon" href="/assets/img/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="stylesheet" href="<?= asset('css/app.css') ?>">
 <?php $dictFile = RADAR_ROOT . '/lang/' . ($lang ?? 'fr') . '.json'; ?>
@@ -38,6 +44,8 @@ $universe = $universe ?? null;
     <?php else: ?>
       <span class="grow"></span>
     <?php endif; ?>
+    <?php if ($universe): ?><button type="button" class="icon-btn" data-toggle="search-open" aria-label="Rechercher" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><?php endif; ?>
+    <button type="button" class="icon-btn" data-toggle="menu-open" aria-label="Menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav aria-label="Navigation principale" class="nav">
       <?php if ($universe): $b = ub($universe); ?>
         <a href="<?= $b ?>/classement">Classements</a>
@@ -49,6 +57,7 @@ $universe = $universe ?? null;
       <?php endif; ?>
         <a href="/univers">Univers</a>
       <a href="/outils<?= $universe ? '?u=' . (int) $universe['id'] : '' ?>">Outils</a>
+      <a href="#" class="install-btn" data-install hidden>Installer l'appli</a>
       <?php if ($user): ?>
         <a href="/espaces">Espaces</a>
         <?php if ($user['is_admin']): ?><a href="/admin">Admin</a><?php endif; ?>
@@ -65,6 +74,29 @@ $universe = $universe ?? null;
   <?php endforeach; ?>
   <?= $content ?>
 </main>
+<?php
+$path = (string) parse_url((string) ($_SERVER['REQUEST_URI'] ?? '/'), PHP_URL_PATH);
+$ico = [
+    'home' => '<path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/>',
+    'rank' => '<path d="M5 20V10M12 20V4M19 20v-7"/>',
+    'galaxy' => '<circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4.5"/>',
+    'radar' => '<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 12 19 5"/>',
+    'compare' => '<path d="M4 18l5-6 4 3 7-9"/>',
+    'list' => '<path d="M4 6h16M4 12h16M4 18h10"/>',
+    'tools' => '<path d="M14 6a4 4 0 0 0 5 5l-9 9-4-4 9-9z"/>',
+    'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/>',
+];
+$items = $universe ? [
+    [ub($universe), 'Univers', 'home'], [ub($universe, '/classement'), 'Classement', 'rank'], [ub($universe, '/galaxie'), 'Galaxie', 'galaxy'],
+    [ub($universe, '/radar'), 'Radar', 'radar'], [ub($universe, '/comparer'), 'Comparer', 'compare'],
+] : [['/univers', 'Univers', 'list'], ['/outils', 'Outils', 'tools'], [$user ? '/compte' : '/connexion', $user ? 'Compte' : 'Connexion', 'user']];
+?>
+<nav class="bottom-bar" aria-label="Navigation rapide" style="grid-template-columns: repeat(<?= count($items) ?>, 1fr)">
+  <?php foreach ($items as $i => [$href, $label, $k]):
+      $on = $i === 0 ? $path === $href : str_starts_with($path, $href); ?>
+    <a href="<?= e($href) ?>" class="<?= $on ? 'on' : '' ?>"<?= $on ? ' aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $ico[$k] ?></svg><?= e($label) ?></a>
+  <?php endforeach; ?>
+</nav>
 <footer class="foot">
   <div class="wrap foot-row">
     <span><?= e($appName) ?> est un site de fans non officiel, sans lien avec Gameforge. OGame est une marque de Gameforge 4D GmbH.</span>

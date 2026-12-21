@@ -9,6 +9,13 @@ import json, os
 LANGS = ['en', 'de', 'es']
 
 EXACT = {
+    "Installer l'appli": ('Install the app', 'App installieren', 'Instalar la app'),
+    'Installer Radar Galactique': ('Install Radar Galactique', 'Radar Galactique installieren', 'Instalar Radar Galactique'),
+    "Touche le bouton Partager, puis « Sur l'écran d'accueil ».": ('Tap the Share button, then “Add to Home Screen”.', 'Tippe auf Teilen, dann „Zum Home-Bildschirm“.', 'Pulsa Compartir y luego «Añadir a pantalla de inicio».'),
+    'Compris': ('Got it', 'Verstanden', 'Entendido'),
+    'Menu': ('Menu', 'Menü', 'Menú'),
+    'Navigation rapide': ('Quick navigation', 'Schnellnavigation', 'Navegación rápida'),
+    'Compte': ('Account', 'Konto', 'Cuenta'),
 # --- Navigation, en-tête, pied de page
 'Aller au contenu': ('Skip to content', 'Zum Inhalt springen', 'Ir al contenido'),
 'Rechercher': ('Search', 'Suchen', 'Buscar'),

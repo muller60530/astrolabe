@@ -219,3 +219,50 @@ document.querySelectorAll('[role="tablist"]').forEach(function (list) {
       .finally(function () { box.classList.remove('loading'); });
   });
 })();
+
+// En-tête mobile : ouvrir le menu ou la recherche.
+document.querySelectorAll('[data-toggle]').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var top = document.querySelector('.top'), cls = b.getAttribute('data-toggle');
+    var on = !top.classList.contains(cls);
+    top.classList.remove('menu-open', 'search-open');
+    if (on) top.classList.add(cls);
+    document.querySelectorAll('[data-toggle]').forEach(function (x) { x.setAttribute('aria-expanded', String(top.classList.contains(x.getAttribute('data-toggle')))); });
+    if (on && cls === 'search-open') { var q = document.getElementById('q'); if (q) q.focus(); }
+  });
+});
+
+// Appli installable : service worker (hors ligne) et bouton « Installer l'appli ».
+(function () {
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () { navigator.serviceWorker.register('/sw.js').catch(function () {}); });
+  }
+  var deferred = null;
+  var btns = document.querySelectorAll('[data-install]');
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault(); deferred = e;
+    btns.forEach(function (b) { b.hidden = false; });
+  });
+  btns.forEach(function (b) {
+    b.addEventListener('click', function (e) {
+      e.preventDefault();
+      if (deferred) { deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; btns.forEach(function (x) { x.hidden = true; }); }); }
+    });
+  });
+  window.addEventListener('appinstalled', function () { btns.forEach(function (x) { x.hidden = true; }); });
+  // iPhone / iPad : pas d'invite automatique, on explique une seule fois comment faire.
+  var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
+  var standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+  var seen = false;
+  try { seen = localStorage.getItem('rg_ios_hint') === '1'; } catch (e) {}
+  if (ios && !standalone && !seen) {
+    var T = window.T || function (s) { return s; };
+    var d = document.createElement('div'); d.className = 'ios-hint'; d.setAttribute('role', 'dialog');
+    d.innerHTML = '<strong></strong><div></div><button type="button" class="small"></button>';
+    d.querySelector('strong').textContent = T('Installer Radar Galactique');
+    d.querySelector('div').textContent = T('Touche le bouton Partager, puis « Sur l\'écran d\'accueil ».');
+    d.querySelector('button').textContent = T('Compris');
+    d.querySelector('button').addEventListener('click', function () { d.remove(); try { localStorage.setItem('rg_ios_hint', '1'); } catch (e) {} });
+    setTimeout(function () { document.body.appendChild(d); }, 4000);
+  }
+})();

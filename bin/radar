@@ -95,16 +95,10 @@ try {
             break;
 
         case 'scores:repair':
-            // Efface les valeurs impossibles déjà enregistrées : points cumulés plus bas que le maximum déjà atteint.
-            $n = 0;
-            foreach ([['score_hourly', 'player_id', 'ts'], ['score_daily', 'player_id', 'day'], ['alliance_score_hourly', 'alliance_id', 'ts'], ['alliance_score_daily', 'alliance_id', 'day']] as [$t, $fk, $tc]) {
-                foreach (['military_lost', 'military_built', 'military_destroyed'] as $c) {
-                    $n += Db::run("UPDATE {$t} h SET {$c} = NULL FROM (
-                        SELECT {$fk} AS k, {$tc} AS at, max({$c}) OVER (PARTITION BY {$fk} ORDER BY {$tc} ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS m, {$c} AS v FROM {$t}
-                      ) x WHERE h.{$fk} = x.k AND h.{$tc} = x.at AND x.v < 0.9 * x.m")->rowCount();
-                }
-            }
-            out("Valeurs incohérentes effacées : {$n}.");
+            // Efface les valeurs aberrantes déjà enregistrées : un relevé qui s'écarte de plus de 30 % de ses deux voisins
+            // alors que ces voisins concordent entre eux (fichier de classement mal servi par le jeu).
+            $n = (new \Radar\Service\ScoreRepair())->run();
+            out("Valeurs aberrantes effacées : {$n}.");
             break;
 
         case 'geo:update':
@@ -148,6 +142,8 @@ try {
                     (new Notifier())->sendPending();
                     if (time() - $lastMaint >= 3600) {
                         (new Maintenance())->run();
+                        // Pics de valeurs aberrantes des 3 derniers jours (fichier mal servi par le jeu).
+                        (new \Radar\Service\ScoreRepair())->run(null, 3);
                         \Radar\Service\Geo::refreshIfStale();
                         $lastMaint = time();
                     }
