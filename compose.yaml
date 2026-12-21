@@ -28,7 +28,8 @@ services:
       - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
       - ./public:/app/public:ro
     ports:
-      - "127.0.0.1:${HTTP_PORT:-8088}:80"
+      # HTTP_BIND : 127.0.0.1 par défaut ; adresse de la passerelle du réseau de Vigie (10.231.53.1) pour que son Caddy relaie.
+      - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8088}:80"
     depends_on: [php]
     restart: unless-stopped
     networks: [internal]

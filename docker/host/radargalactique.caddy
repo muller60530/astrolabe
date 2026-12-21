@@ -1,0 +1,5 @@
+# Radar Galactique, relayé par le Caddy de Vigie. À copier dans ~/vigie/backoffice/deploy/sites/radargalactique.caddy
+radargalactique.com, www.radargalactique.com {
+	import common
+	reverse_proxy 10.231.53.1:8088
+}
