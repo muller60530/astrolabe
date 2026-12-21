@@ -27,6 +27,7 @@ $r->get("$u/galaxie", [Pub::class, 'galaxy']);
 $r->get("$u/radar", [Pub::class, 'radar']);
 $r->get("$u/actualites", [Pub::class, 'events']);
 $r->get("$u/comparer", [Pub::class, 'compare']);
+$r->get("$u/territoires", [Pub::class, 'territories']);
 $r->post("$u/surveiller", [Acc::class, 'toggleWatch']);
 $r->get('/serveurs', [Pub::class, 'servers']);
 $r->get('/rapports', [Pub::class, 'reports']);

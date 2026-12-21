@@ -131,6 +131,7 @@ final class PublicController extends Base
         $counts24 = Stats::eventCounts($uid, 24);
         $mv['battles'] = array_slice($battles, 0, 8);
         $mv['rising'] = $rising;
+        $mv['overtakes'] = array_slice(Stats::overtakes($uid, 'player', 100, 30), 0, 6);
         $mv['briefing'] = self::briefing($uid, $battles, $rising, $counts24, Stats::eventCounts($uid, 168));
         $mv['activity'] = Stats::eventsPerDay($uid, 30, [
             'Joueurs' => array_merge(...array_column(self::NEWS_PLAYERS, 1)),
@@ -252,6 +253,21 @@ final class PublicController extends Base
                 'name' => $kind === 'alliance' ? '[' . $r['tag'] . ']' : $r['name'], 'color' => $r['color'], 'points' => $series[(int) $r['id']] ?? []], $rows)],
             'title' => 'Comparer',
         ]);
+    }
+
+    /** Carte des territoires : alliance dominante par tranche de 5 systèmes, galaxie par galaxie. */
+    public function territories(Request $req): Response
+    {
+        $u = $this->universeOr404($req) ?? throw new NotFound();
+        $t = Stats::territories((int) $u['id'], 5);
+        $colors = ['#F5B544', '#5CC8FF', '#A78BFA', '#34D399', '#F472B6', '#FB923C', '#60A5FA', '#2DD4BF', '#FACC15', '#E879F9', '#F87171', '#A3E635'];
+        $i = 0;
+        foreach ($t['alliances'] as $id => &$a) {
+            $a['color'] = $colors[$i++ % 12];
+        }
+        unset($a);
+        return $this->page('territories', ['u' => $u, 'cells' => $t['cells'], 'alliances' => $t['alliances'],
+            'focus' => (int) $req->get('alliance', 0), 'title' => 'Territoires']);
     }
 
     public function alliance(Request $req): Response

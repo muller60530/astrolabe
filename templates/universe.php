@@ -76,6 +76,25 @@
       </tbody></table>
     </section>
     <?php endif; ?>
+    <section class="card overtakes">
+      <div class="card-head"><h2>Dépassements en vue</h2></div>
+      <?php if (empty($overtakes)): ?><p class="muted small">Aucun dépassement prévu dans le top 100 d'ici 30 jours, au rythme actuel.</p><?php else: ?>
+      <ol>
+        <?php foreach ($overtakes as $o): $d = $o['days']; ?>
+          <li>
+            <div class="ot-who"><a href="<?= $b ?>/joueur/<?= (int) $o['chaser']['id'] ?>" translate="no"><?= e($o['chaser']['name']) ?></a>
+              <span class="arr" aria-hidden="true">➜</span> <span class="muted small">doublera</span>
+              <a href="<?= $b ?>/joueur/<?= (int) $o['target']['id'] ?>" translate="no"><?= e($o['target']['name']) ?></a>
+              <span class="chip small-chip">#<?= (int) $o['target']['rank'] ?></span></div>
+            <div class="ot-meta"><?= $d < 1 ? 'dans moins d\'un jour' : 'dans ' . (int) round($d) . ' j' ?> · vers le <?= e(dt($o['date'], 'd/m')) ?> · écart <?= nf($o['gap']) ?> points ·
+              <a href="<?= $b ?>/comparer?ids=<?= (int) $o['target']['id'] ?>,<?= (int) $o['chaser']['id'] ?>&amp;periode=7j">comparer</a></div>
+            <div class="ot-bar" aria-hidden="true"><span style="width: <?= max(4, (int) round(100 * (1 - min(30, $d) / 30))) ?>%"></span></div>
+          </li>
+        <?php endforeach; ?>
+      </ol>
+      <?php endif; ?>
+      <p class="muted small">Pronostic : rythme moyen des 7 derniers jours, prolongé tel quel.</p>
+    </section>
     <section class="card fights">
       <div class="card-head"><h2>Combats probables · 24 h</h2></div>
       <?php if (!$battles): ?><p class="muted small">Aucun combat repéré dans les classements des dernières 24 h.</p><?php else: ?>

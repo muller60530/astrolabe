@@ -41,6 +41,7 @@ $universe = $universe ?? null;
       <?php if ($universe): $b = '/u/' . (int) $universe['id']; ?>
         <a href="<?= $b ?>/classement">Classements</a>
         <a href="<?= $b ?>/galaxie">Galaxie</a>
+        <a href="<?= $b ?>/territoires">Territoires</a>
         <a href="<?= $b ?>/radar">Radar</a>
         <a href="<?= $b ?>#mouvements">Actualités</a>
         <a href="<?= $b ?>/comparer">Comparer</a>

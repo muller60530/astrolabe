@@ -550,6 +550,21 @@ EXACT = {
 'Pseudo du joueur': ('Player name', 'Spielername', 'Nombre del jugador'),
 'Tag ou nom d\'alliance': ('Alliance tag or name', 'Allianz-Tag oder -Name', 'Etiqueta o nombre de alianza'),
 
+# --- Territoires, dépassements
+'Territoires': ('Territories', 'Territorien', 'Territorios'),
+'Autres alliances': ('Other alliances', 'Andere Allianzen', 'Otras alianzas'),
+'Sans alliance': ('No alliance', 'Ohne Allianz', 'Sin alianza'),
+'Carte des territoires par galaxie': ('Territory map by galaxy', 'Territorienkarte nach Galaxie', 'Mapa de territorios por galaxia'),
+'Survole une case pour voir les alliances présentes, clique pour l\'ouvrir dans la galaxie. Clique sur une alliance pour n\'afficher qu\'elle. Carte mise à jour une fois par semaine par le jeu.': ('Hover a cell to see the alliances there, click to open it in the galaxy. Click an alliance to show only it. Map updated once a week by the game.', 'Fahre über ein Feld, um die Allianzen zu sehen, klicke, um es in der Galaxie zu öffnen. Klicke auf eine Allianz, um nur sie zu zeigen. Karte wird vom Spiel einmal pro Woche aktualisiert.', 'Pasa sobre una casilla para ver las alianzas, haz clic para abrirla en la galaxia. Haz clic en una alianza para ver solo esa. Mapa actualizado una vez por semana por el juego.'),
+'Présence par galaxie': ('Presence by galaxy', 'Präsenz nach Galaxie', 'Presencia por galaxia'),
+'Total': ('Total', 'Gesamt', 'Total'),
+'Dépassements en vue': ('Overtakes ahead', 'Bevorstehende Überholungen', 'Adelantamientos a la vista'),
+'Aucun dépassement prévu dans le top 100 d\'ici 30 jours, au rythme actuel.': ('No overtake expected in the top 100 within 30 days at the current pace.', 'Keine Überholung im Top 100 innerhalb von 30 Tagen beim aktuellen Tempo.', 'Ningún adelantamiento previsto en el top 100 en 30 días al ritmo actual.'),
+'Pronostic : rythme moyen des 7 derniers jours, prolongé tel quel.': ('Forecast: average pace of the last 7 days, extended as is.', 'Prognose: Durchschnittstempo der letzten 7 Tage, unverändert fortgeschrieben.', 'Pronóstico: ritmo medio de los últimos 7 días, prolongado tal cual.'),
+'comparer': ('compare', 'vergleichen', 'comparar'),
+'doublera': ('will overtake', 'überholt bald', 'adelantará a'),
+'dans moins d\'un jour': ('in under a day', 'in weniger als einem Tag', 'en menos de un día'),
+
 # --- Administration
 'Administration': ('Administration', 'Verwaltung', 'Administración'),
 'Univers suivis, collecte et chiffres du site.': ('Tracked universes, collection and site figures.', 'Erfasste Universen, Erfassung und Kennzahlen.', 'Universos seguidos, recogida y cifras del sitio.'),
@@ -926,6 +941,10 @@ PATTERNS = [
  (r'^(\d+) passages inactifs, (\d+) retours · (\d+) nouvelles lunes en 7 jours$', ('$1 went inactive, $2 came back · $3 new moons in 7 days', '$1 inaktiv geworden, $2 zurück · $3 neue Monde in 7 Tagen', '$1 pasaron a inactivos, $2 volvieron · $3 nuevas lunas en 7 días')),
  (r'^Jusqu\'à 6 (joueurs|alliances) côte à côte : courbes, profil et scores\.$', ('Up to 6 {{$1}} side by side: curves, profile and scores.', 'Bis zu 6 {{$1}} nebeneinander: Kurven, Profil und Punkte.', 'Hasta 6 {{$1}} lado a lado: curvas, perfil y puntos.')),
  (r'^#(\d[\d  ]*)$', ('#$1',) * 3),
+ (r'^rang (\d+), devant$', ('rank $1, ahead:', 'Rang $1, vor', 'puesto $1, por delante')),
+ (r'^dans (\d+) j · vers le (.+) · écart (.+) points ·$', ('in $1 d · around $2 · gap $3 points ·', 'in $1 T. · um den $2 · Abstand $3 Punkte ·', 'en $1 d · hacia el $2 · diferencia $3 puntos ·')),
+ (r'^· vers le (.+) · écart (.+) points ·$', ('· around $1 · gap $2 points ·', '· um den $1 · Abstand $2 Punkte ·', '· hacia el $1 · diferencia $2 puntos ·')),
+ (r'^Qui tient quelle zone de l\'univers : chaque case regroupe (\d+) systèmes, colorée par l\'alliance qui y a le plus de planètes\. Plus la case est vive, plus la zone est peuplée\.$', ('Who holds which area of the universe: each cell groups $1 systems, coloured by the alliance with the most planets there. The brighter the cell, the more populated the area.', 'Wer welche Zone hält: Jedes Feld fasst $1 Systeme zusammen, gefärbt nach der Allianz mit den meisten Planeten. Je heller, desto dichter besiedelt.', 'Quién domina cada zona: cada casilla agrupa $1 sistemas, coloreada por la alianza con más planetas. Cuanto más viva, más poblada.')),
  (r'^OK \((\d+)\)$', ('OK ($1)',) * 3),
 ]
 

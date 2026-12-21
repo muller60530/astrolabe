@@ -441,3 +441,30 @@ details summary { cursor: pointer; color: var(--ink2); }
 .fl-who { display: flex; align-items: center; gap: 8px; font-weight: 600; flex-wrap: wrap; }
 .fl-who .vs { color: var(--orange); }
 .fl-meta { font-size: 12px; color: var(--ink2); margin-top: 2px; }
+
+/* Territoires */
+.terr-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 14px; }
+.tl { --c: var(--ink2); display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line2); color: var(--ink); font-size: 13px; font-weight: 600; }
+.tl:hover { text-decoration: none; border-color: var(--c); }
+.tl.on { background: color-mix(in srgb, var(--c) 22%, transparent); border-color: var(--c); }
+.tl.static { cursor: default; color: var(--muted); font-weight: 500; }
+.tl .sw { background: var(--c); }
+.tl .sw.all { background: conic-gradient(#F5B544, #5CC8FF, #A78BFA, #34D399, #F472B6, #F5B544); }
+.tl .sw.other { background: #6B7593; } .tl .sw.none { background: #3A4566; }
+.terr-map svg { width: 100%; height: auto; display: block; }
+.terr-map rect.empty { fill: var(--bg2); }
+.terr-map a rect { transition: filter .12s; }
+.terr-map a:hover rect { filter: brightness(1.4); stroke: #fff; stroke-width: 1; }
+.terr-map .gl { fill: var(--ink2); font: 700 13px var(--font); }
+.terr-map .sl { fill: var(--muted); font-size: 11px; }
+.terr-table td { min-width: 46px; }
+/* Dépassements */
+.overtakes ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.overtakes li { padding: 8px 10px; border-radius: 10px; background: var(--bg2); }
+.ot-who { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-weight: 600; }
+.ot-who .arr { color: var(--cyan); }
+.ot-meta { font-size: 12px; color: var(--ink2); margin-top: 2px; }
+.ot-bar { height: 4px; border-radius: 99px; background: var(--line); margin-top: 6px; overflow: hidden; }
+.ot-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--violet)); }
+.overtakes h2::before { content: "⇡ "; color: var(--cyan); }
+.small-chip { font-size: 11px; padding: 1px 7px; margin-left: auto; }

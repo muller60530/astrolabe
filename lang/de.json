@@ -491,6 +491,19 @@
 "Ajouter une alliance (tag ou nom)": "Allianz hinzufügen (Tag oder Name)",
 "Pseudo du joueur": "Spielername",
 "Tag ou nom d'alliance": "Allianz-Tag oder -Name",
+"Territoires": "Territorien",
+"Autres alliances": "Andere Allianzen",
+"Sans alliance": "Ohne Allianz",
+"Carte des territoires par galaxie": "Territorienkarte nach Galaxie",
+"Survole une case pour voir les alliances présentes, clique pour l'ouvrir dans la galaxie. Clique sur une alliance pour n'afficher qu'elle. Carte mise à jour une fois par semaine par le jeu.": "Fahre über ein Feld, um die Allianzen zu sehen, klicke, um es in der Galaxie zu öffnen. Klicke auf eine Allianz, um nur sie zu zeigen. Karte wird vom Spiel einmal pro Woche aktualisiert.",
+"Présence par galaxie": "Präsenz nach Galaxie",
+"Total": "Gesamt",
+"Dépassements en vue": "Bevorstehende Überholungen",
+"Aucun dépassement prévu dans le top 100 d'ici 30 jours, au rythme actuel.": "Keine Überholung im Top 100 innerhalb von 30 Tagen beim aktuellen Tempo.",
+"Pronostic : rythme moyen des 7 derniers jours, prolongé tel quel.": "Prognose: Durchschnittstempo der letzten 7 Tage, unverändert fortgeschrieben.",
+"comparer": "vergleichen",
+"doublera": "überholt bald",
+"dans moins d'un jour": "in weniger als einem Tag",
 "Administration": "Verwaltung",
 "Univers suivis, collecte et chiffres du site.": "Erfasste Universen, Erfassung und Kennzahlen.",
 "Chiffres": "Kennzahlen",
@@ -1142,6 +1155,22 @@
 [
 "^#(\\d[\\d  ]*)$",
 "#$1"
+],
+[
+"^rang (\\d+), devant$",
+"Rang $1, vor"
+],
+[
+"^dans (\\d+) j · vers le (.+) · écart (.+) points ·$",
+"in $1 T. · um den $2 · Abstand $3 Punkte ·"
+],
+[
+"^· vers le (.+) · écart (.+) points ·$",
+"· um den $1 · Abstand $2 Punkte ·"
+],
+[
+"^Qui tient quelle zone de l'univers : chaque case regroupe (\\d+) systèmes, colorée par l'alliance qui y a le plus de planètes\\. Plus la case est vive, plus la zone est peuplée\\.$",
+"Wer welche Zone hält: Jedes Feld fasst $1 Systeme zusammen, gefärbt nach der Allianz mit den meisten Planeten. Je heller, desto dichter besiedelt."
 ],
 [
 "^OK \\((\\d+)\\)$",

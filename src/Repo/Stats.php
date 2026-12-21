@@ -377,6 +377,90 @@ final class Stats
         ));
     }
 
+    /**
+     * Carte des territoires : pour chaque galaxie et chaque tranche de $width systèmes,
+     * nombre de planètes par alliance (les « sans alliance » ont l'id 0).
+     * @return array{cells: array<int, array<int, array<int,int>>>, alliances: array<int, array>}
+     */
+    public static function territories(int $uid, int $width = 5): array
+    {
+        return \Radar\Core\Cache::remember("territories_{$uid}_{$width}", 1800, function () use ($uid, $width): array {
+            $rows = Db::all(
+                "SELECT pl.galaxy AS g, (pl.system - 1) / :w AS b, COALESCE(p.alliance_id, 0) AS a, count(*) AS n
+                 FROM planet pl JOIN player p ON p.id = pl.player_id
+                 WHERE pl.universe_id = :u AND pl.deleted_at IS NULL AND p.deleted_at IS NULL
+                 GROUP BY 1, 2, 3",
+                ['u' => $uid, 'w' => $width]
+            );
+            $cells = [];
+            $byAlly = [];
+            foreach ($rows as $r) {
+                $cells[(int) $r['g']][(int) $r['b']][(int) $r['a']] = (int) $r['n'];
+                $byAlly[(int) $r['a']] = ($byAlly[(int) $r['a']] ?? 0) + (int) $r['n'];
+            }
+            unset($byAlly[0]);
+            arsort($byAlly);
+            $ids = array_slice(array_keys($byAlly), 0, 12);
+            $alliances = [];
+            if ($ids) {
+                foreach (Db::all('SELECT a.id, a.tag, a.name, c.r_total FROM alliance a LEFT JOIN alliance_current c ON c.alliance_id = a.id
+                                  WHERE a.id = ANY (CAST(? AS bigint[]))', ['{' . implode(',', $ids) . '}']) as $a) {
+                    $alliances[(int) $a['id']] = $a + ['planets' => $byAlly[(int) $a['id']]];
+                }
+                uasort($alliances, fn ($x, $y) => $y['planets'] <=> $x['planets']);
+            }
+            return ['cells' => $cells, 'alliances' => $alliances];
+        });
+    }
+
+    /**
+     * Pronostics de dépassement : pour chaque joueur du top $top, si celui qui le suit progresse plus vite
+     * (rythme moyen sur 7 jours), date estimée à laquelle il le dépassera, dans les $days jours.
+     */
+    public static function overtakes(int $uid, string $kind = 'player', int $top = 100, int $days = 30): array
+    {
+        return \Radar\Core\Cache::remember("overtakes_{$uid}_{$kind}_{$top}_{$days}", 1800, function () use ($uid, $kind, $top, $days): array {
+            $cur = $kind === 'alliance' ? 'alliance_current' : 'player_current';
+            $hist = $kind === 'alliance' ? 'alliance_score_daily' : 'score_daily';
+            $fk = $kind === 'alliance' ? 'alliance_id' : 'player_id';
+            $ent = $kind === 'alliance' ? 'alliance' : 'player';
+            $name = $kind === 'alliance' ? "'[' || e.tag || ']'" : 'e.name';
+            $rows = Db::all(
+                "SELECT e.id, {$name} AS name, c.total, c.r_total AS rank, r.total AS ref, r.day::text AS ref_day
+                 FROM {$cur} c JOIN {$ent} e ON e.id = c.{$fk}
+                 LEFT JOIN LATERAL (SELECT total, day FROM {$hist} h WHERE h.{$fk} = c.{$fk} AND h.day >= current_date - 7 ORDER BY h.day ASC LIMIT 1) r ON TRUE
+                 WHERE c.universe_id = :u AND c.r_total BETWEEN 1 AND :t AND e.deleted_at IS NULL
+                 ORDER BY c.r_total",
+                ['u' => $uid, 't' => $top + 1]
+            );
+            foreach ($rows as &$r) {
+                $span = $r['ref_day'] ? max(1, (int) round((time() - strtotime($r['ref_day'] . ' 12:00 UTC')) / 86400)) : 0;
+                $r['rate'] = $span > 0 && $r['ref'] !== null ? ((int) $r['total'] - (int) $r['ref']) / $span : null;
+            }
+            unset($r);
+            $out = [];
+            for ($i = 1; $i < count($rows); $i++) {
+                $a = $rows[$i - 1];
+                $b = $rows[$i];
+                if ($a['rate'] === null || $b['rate'] === null || $b['rate'] <= $a['rate']) {
+                    continue;
+                }
+                $gap = (int) $a['total'] - (int) $b['total'];
+                // Écart insignifiant (moins de 0,5 % du score) : simple bruit, pas un vrai dépassement.
+                if ($gap <= max(5, 0.005 * (int) $a['total']) || $b['rate'] <= 0) {
+                    continue;
+                }
+                $eta = $gap / ($b['rate'] - $a['rate']);
+                if ($eta <= $days) {
+                    $out[] = ['chaser' => $b, 'target' => $a, 'gap' => $gap, 'days' => $eta,
+                        'date' => gmdate('Y-m-d H:i:s', time() + (int) round($eta * 86400))];
+                }
+            }
+            usort($out, fn ($x, $y) => $x['days'] <=> $y['days']);
+            return $out;
+        });
+    }
+
     /** Nombre d'événements par type depuis $hours heures. */
     public static function eventCounts(int $uid, int $hours): array
     {

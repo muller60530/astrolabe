@@ -491,6 +491,19 @@
 "Ajouter une alliance (tag ou nom)": "Add an alliance (tag or name)",
 "Pseudo du joueur": "Player name",
 "Tag ou nom d'alliance": "Alliance tag or name",
+"Territoires": "Territories",
+"Autres alliances": "Other alliances",
+"Sans alliance": "No alliance",
+"Carte des territoires par galaxie": "Territory map by galaxy",
+"Survole une case pour voir les alliances présentes, clique pour l'ouvrir dans la galaxie. Clique sur une alliance pour n'afficher qu'elle. Carte mise à jour une fois par semaine par le jeu.": "Hover a cell to see the alliances there, click to open it in the galaxy. Click an alliance to show only it. Map updated once a week by the game.",
+"Présence par galaxie": "Presence by galaxy",
+"Total": "Total",
+"Dépassements en vue": "Overtakes ahead",
+"Aucun dépassement prévu dans le top 100 d'ici 30 jours, au rythme actuel.": "No overtake expected in the top 100 within 30 days at the current pace.",
+"Pronostic : rythme moyen des 7 derniers jours, prolongé tel quel.": "Forecast: average pace of the last 7 days, extended as is.",
+"comparer": "compare",
+"doublera": "will overtake",
+"dans moins d'un jour": "in under a day",
 "Administration": "Administration",
 "Univers suivis, collecte et chiffres du site.": "Tracked universes, collection and site figures.",
 "Chiffres": "Figures",
@@ -1142,6 +1155,22 @@
 [
 "^#(\\d[\\d  ]*)$",
 "#$1"
+],
+[
+"^rang (\\d+), devant$",
+"rank $1, ahead:"
+],
+[
+"^dans (\\d+) j · vers le (.+) · écart (.+) points ·$",
+"in $1 d · around $2 · gap $3 points ·"
+],
+[
+"^· vers le (.+) · écart (.+) points ·$",
+"· around $1 · gap $2 points ·"
+],
+[
+"^Qui tient quelle zone de l'univers : chaque case regroupe (\\d+) systèmes, colorée par l'alliance qui y a le plus de planètes\\. Plus la case est vive, plus la zone est peuplée\\.$",
+"Who holds which area of the universe: each cell groups $1 systems, coloured by the alliance with the most planets there. The brighter the cell, the more populated the area."
 ],
 [
 "^OK \\((\\d+)\\)$",
