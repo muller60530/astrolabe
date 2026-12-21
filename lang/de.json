@@ -473,6 +473,7 @@
 "accuse la plus forte baisse du jour :": "hat den größten Verlust des Tages:",
 "est la fusée de la semaine :": "ist die Rakete der Woche:",
 "Aujourd'hui :": "Heute:",
+"Disponible quand l'univers aura quelques jours d'historique.": "Verfügbar, sobald das Universum einige Tage Verlauf hat.",
 "Fusées de la semaine": "Raketen der Woche",
 "Plus forte progression en % sur 7 jours, parmi la moitié haute du classement.": "Größter Zuwachs in % über 7 Tage, in der oberen Hälfte der Rangliste.",
 "Combats probables · 24 h": "Wahrscheinliche Kämpfe · 24 Std.",
@@ -1133,8 +1134,8 @@
 "· Top 5 in {{$1}}, {{$2}}"
 ],
 [
-"^· événements par jour, 30 jours$",
-"· Ereignisse pro Tag, 30 Tage"
+"^· événements par jour, (\\d+) jours$",
+"· Ereignisse pro Tag, $1 Tage"
 ],
 [
 "^([+−]?[\\d  ]+) points \\(([+−]?\\d+) %\\)$",

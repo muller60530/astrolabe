@@ -479,3 +479,10 @@ details summary { cursor: pointer; color: var(--ink2); }
 .chart-stats .v { font: 700 17px var(--display); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
 .chart-stats .s { font-size: 12px; color: var(--ink2); }
 .chart-stats .good { color: var(--good); } .chart-stats .bad { color: var(--bad); }
+
+/* Bloc « tendances » sous le classement */
+.insights { display: grid; gap: 18px; margin-top: 24px; grid-template-columns: minmax(320px, 1fr) minmax(420px, 2fr); align-items: start; }
+.insights .overtakes ol { grid-template-columns: 1fr; }
+.insights .fight-list { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+@media (max-width: 1100px) { .insights { grid-template-columns: 1fr; } }
+@media (max-width: 720px) { .insights { grid-template-columns: 1fr; } }

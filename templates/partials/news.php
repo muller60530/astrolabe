@@ -39,7 +39,7 @@ $tabbed = function (string $id, array $groups, array $counts) use ($lists, $b, $
 </div>
 
 <section class="card activity" aria-labelledby="h-activity">
-  <div class="card-head"><h3 id="h-activity">Activité de l'univers <span class="muted small">· événements par jour, 30 jours</span></h3></div>
+  <div class="card-head"><h3 id="h-activity">Activité de l'univers <span class="muted small">· événements par jour, <?= count($activity['labels']) ?> jours</span></h3></div>
   <?php $pal = ['Joueurs' => '#5CC8FF', 'Alliances' => '#A78BFA', 'Galaxie' => '#F472B6']; ?>
   <div data-bars="<?= e(json_encode(['labels' => $activity['labels'], 'series' => array_map(fn ($k, $v) => ['name' => $k, 'color' => $pal[$k], 'values' => $v], array_keys($activity['series']), $activity['series'])], JSON_UNESCAPED_UNICODE)) ?>"><p class="muted small">Chargement du graphique…</p></div>
 </section>

@@ -271,6 +271,12 @@ final class Stats
     {
         $rows = Db::all("SELECT (created_at AT TIME ZONE 'Europe/Paris')::date::text AS d, type, count(*) AS n FROM event
                          WHERE universe_id = ? AND created_at > now() - make_interval(days => ?) GROUP BY 1, 2", [$uid, $days]);
+        // Univers suivi depuis peu : on ne montre pas des semaines vides, au moins 7 jours.
+        $first = Db::value("SELECT min(created_at) FROM event WHERE universe_id = ?", [$uid]);
+        if ($first) {
+            $since = (int) ceil((time() - strtotime($first . ' UTC')) / 86400) + 1;
+            $days = max(7, min($days, $since));
+        }
         $labels = [];
         for ($i = $days - 1; $i >= 0; $i--) {
             $labels[] = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->modify("-{$i} days")->format('Y-m-d');

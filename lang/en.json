@@ -473,6 +473,7 @@
 "accuse la plus forte baisse du jour :": "has the biggest drop of the day:",
 "est la fusée de la semaine :": "is the rocket of the week:",
 "Aujourd'hui :": "Today:",
+"Disponible quand l'univers aura quelques jours d'historique.": "Available once the universe has a few days of history.",
 "Fusées de la semaine": "Rockets of the week",
 "Plus forte progression en % sur 7 jours, parmi la moitié haute du classement.": "Biggest % gain over 7 days, among the top half of the ranking.",
 "Combats probables · 24 h": "Probable battles · 24 h",
@@ -1133,8 +1134,8 @@
 "· top 5 in {{$1}}, {{$2}}"
 ],
 [
-"^· événements par jour, 30 jours$",
-"· events per day, 30 days"
+"^· événements par jour, (\\d+) jours$",
+"· events per day, $1 days"
 ],
 [
 "^([+−]?[\\d  ]+) points \\(([+−]?\\d+) %\\)$",

@@ -473,6 +473,7 @@
 "accuse la plus forte baisse du jour :": "sufre la mayor caída del día:",
 "est la fusée de la semaine :": "es el cohete de la semana:",
 "Aujourd'hui :": "Hoy:",
+"Disponible quand l'univers aura quelques jours d'historique.": "Disponible cuando el universo tenga unos días de historial.",
 "Fusées de la semaine": "Cohetes de la semana",
 "Plus forte progression en % sur 7 jours, parmi la moitié haute du classement.": "Mayor progreso en % en 7 días, entre la mitad alta de la clasificación.",
 "Combats probables · 24 h": "Combates probables · 24 h",
@@ -1133,8 +1134,8 @@
 "· top 5 en {{$1}}, {{$2}}"
 ],
 [
-"^· événements par jour, 30 jours$",
-"· eventos por día, 30 días"
+"^· événements par jour, (\\d+) jours$",
+"· eventos por día, $1 días"
 ],
 [
 "^([+−]?[\\d  ]+) points \\(([+−]?\\d+) %\\)$",
