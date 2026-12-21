@@ -131,6 +131,7 @@ final class PublicController extends Base
         $counts24 = Stats::eventCounts($uid, 24);
         $mv['battles'] = array_slice($battles, 0, 8);
         $mv['rising'] = $rising;
+        $mv['viewed'] = Stats::mostViewed($uid);
         $mv['overtakes'] = array_slice(Stats::overtakes($uid, 'player', 100, 30), 0, 6);
         $mv['briefing'] = self::briefing($uid, $battles, $rising, $counts24, Stats::eventCounts($uid, 168));
         $mv['activity'] = Stats::eventsPerDay($uid, 30, [
@@ -204,14 +205,21 @@ final class PublicController extends Base
         $cat = (string) $req->get('cat', 'total');
         $page = max(1, $req->int('page', 1));
         $status = (string) $req->get('statut', '');
-        $data = Stats::ranking((int) $u['id'], $kind, $cat, $page, 100, $status);
-        return $this->page('ranking', ['u' => $u, 'kind' => $kind, 'data' => $data, 'page' => $page, 'status' => $status, 'title' => 'Classement']);
+        $q = $req->str('q', '', 40);
+        $ally = $req->str('alliance', '', 12);
+        $data = Stats::ranking((int) $u['id'], $kind, $cat, $page, 100, $status, $q, $ally);
+        return $this->page('ranking', ['u' => $u, 'kind' => $kind, 'data' => $data, 'page' => $page, 'status' => $status, 'q' => $q, 'ally' => $ally, 'title' => 'Classement']);
     }
 
     public function player(Request $req): Response
     {
         $u = $this->universeOr404($req) ?? throw new NotFound();
         $p = Stats::player((int) $u['id'], (int) $req->params['id']) ?? throw new NotFound('Joueur introuvable');
+        // Compteur de visites (anonyme), sans les robots d'indexation.
+        if (!preg_match('/bot|crawl|spider|slurp|preview|monitor/i', (string) ($req->server['HTTP_USER_AGENT'] ?? 'bot'))) {
+            Db::run("INSERT INTO player_view (player_id, universe_id, day, n) VALUES (?, ?, current_date, 1)
+                     ON CONFLICT (player_id, day) DO UPDATE SET n = player_view.n + 1", [(int) $p['id'], (int) $u['id']]);
+        }
         $user = Session::user();
         return $this->page('player', [
             'u' => $u,

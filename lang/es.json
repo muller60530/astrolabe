@@ -602,6 +602,17 @@
 "Pas encore de progression enregistrée : il faut au moins deux relevés horaires.": "Aún no hay progreso registrado: se necesitan al menos dos registros horarios.",
 "Aucun changement dans les heures précédentes": "Sin cambios en las horas anteriores",
 "jour par jour, 30 derniers jours": "día a día, últimos 30 días",
+"Les plus consultés": "Más consultados",
+"vues": "visitas",
+"Les fiches les plus visitées apparaîtront ici.": "Las fichas más visitadas aparecerán aquí.",
+"±24 h": "±24 h",
+"recrute": "recluta",
+"Filtrer sur cette alliance": "Filtrar por esta alianza",
+"Effacer les filtres": "Borrar filtros",
+"Aucun résultat pour ces filtres.": "Sin resultados para estos filtros.",
+"Activité 7 j": "Actividad 7 d",
+"Places gagnées ou perdues en 24 h": "Puestos ganados o perdidos en 24 h",
+"Jours où l'économie ou la recherche a progressé": "Días en que creció la economía o la investigación",
 "Administration": "Administración",
 "Univers suivis, collecte et chiffres du site.": "Universos seguidos, recogida y cifras del sitio.",
 "Chiffres": "Cifras",
@@ -1357,6 +1368,14 @@
 [
 "^· (\\d+) h$",
 "· $1 h"
+],
+[
+"^(.+) (joueurs|alliances)( correspondant aux filtres)? · (.+)$",
+"$1 {{$2}}{{$3}} · {{$4}}"
+],
+[
+"^ correspondant aux filtres$",
+" que coinciden con los filtros"
 ],
 [
 "^OK \\((\\d+)\\)$",

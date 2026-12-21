@@ -134,19 +134,28 @@ final class Stats
     }
 
     // ------------------------------------------------------------ Classements
-    public static function ranking(int $uid, string $kind, string $cat, int $page, int $per = 100, string $status = ''): array
+    public static function ranking(int $uid, string $kind, string $cat, int $page, int $per = 100, string $status = '', string $q = '', string $ally = ''): array
     {
         $cat = isset(self::CATEGORIES[$cat]) ? $cat : 'total';
         $offset = max(0, $page - 1) * $per;
+        $params = ['u' => $uid];
         if ($kind === 'alliance') {
+            $where = "c.universe_id = :u AND a.deleted_at IS NULL AND c.r_{$cat} IS NOT NULL";
+            if ($q !== '') {
+                $where .= ' AND (lower(a.tag) LIKE :q OR lower(a.name) LIKE :q)';
+                $params['q'] = '%' . mb_strtolower($q) . '%';
+            }
             $rows = Db::all(
-                "SELECT a.id, a.name, a.tag, a.member_count, c.{$cat} AS score, c.r_{$cat} AS rank, c.d_{$cat} AS delta
+                "SELECT a.id, a.name, a.tag, a.member_count, a.open, c.{$cat} AS score, c.r_{$cat} AS rank, c.d_{$cat} AS delta,
+                        r.r AS rank_ref, w.v AS week_ref
                  FROM alliance_current c JOIN alliance a ON a.id = c.alliance_id
-                 WHERE c.universe_id = ? AND a.deleted_at IS NULL AND c.r_{$cat} IS NOT NULL
-                 ORDER BY c.r_{$cat} LIMIT ? OFFSET ?",
-                [$uid, $per, $offset]
+                 LEFT JOIN LATERAL (SELECT h.r_{$cat} AS r FROM alliance_score_hourly h WHERE h.alliance_id = c.alliance_id AND h.ts <= now() - interval '24 hours' ORDER BY h.ts DESC LIMIT 1) r ON TRUE
+                 LEFT JOIN LATERAL (SELECT d.{$cat} AS v FROM alliance_score_daily d WHERE d.alliance_id = c.alliance_id
+                                ORDER BY (d.day <= current_date - 7) DESC, CASE WHEN d.day <= current_date - 7 THEN current_date - d.day ELSE d.day - current_date END LIMIT 1) w ON TRUE
+                 WHERE {$where} ORDER BY c.r_{$cat} LIMIT :lim OFFSET :off",
+                $params + ['lim' => $per, 'off' => $offset]
             );
-            $count = (int) Db::value("SELECT count(*) FROM alliance_current c JOIN alliance a ON a.id = c.alliance_id WHERE c.universe_id = ? AND a.deleted_at IS NULL", [$uid]);
+            $count = (int) Db::value("SELECT count(*) FROM alliance_current c JOIN alliance a ON a.id = c.alliance_id WHERE {$where}", $params);
             return ['rows' => $rows, 'count' => $count, 'cat' => $cat];
         }
         $filter = match ($status) {
@@ -155,14 +164,39 @@ final class Stats
             'vacances' => "AND p.status ~ 'v'",
             default => '',
         };
+        if ($q !== '') {
+            $filter .= ' AND lower(p.name) LIKE :q';
+            $params['q'] = '%' . mb_strtolower($q) . '%';
+        }
+        if ($ally !== '') {
+            $filter .= ' AND lower(a.tag) = :ally';
+            $params['ally'] = mb_strtolower($ally);
+        }
         $rows = Db::all(
-            "SELECT p.id, p.name, p.status, a.id AS alliance_id, a.tag, c.{$cat} AS score, c.r_{$cat} AS rank, c.d_{$cat} AS delta
+            "SELECT p.id, p.name, p.status, a.id AS alliance_id, a.tag, c.{$cat} AS score, c.r_{$cat} AS rank, c.d_{$cat} AS delta,
+                    r.r AS rank_ref, w.v AS week_ref, act.days AS eco_days,
+                    (SELECT count(*) FROM planet pl WHERE pl.player_id = p.id AND pl.deleted_at IS NULL) AS planets
              FROM player_current c JOIN player p ON p.id = c.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
-             WHERE c.universe_id = ? AND p.deleted_at IS NULL AND c.r_{$cat} IS NOT NULL {$filter}
-             ORDER BY c.r_{$cat} LIMIT ? OFFSET ?",
-            [$uid, $per, $offset]
+             LEFT JOIN LATERAL (SELECT h.r_{$cat} AS r FROM score_hourly h WHERE h.player_id = c.player_id AND h.ts <= now() - interval '24 hours' ORDER BY h.ts DESC LIMIT 1) r ON TRUE
+             LEFT JOIN LATERAL (SELECT d.{$cat} AS v FROM score_daily d WHERE d.player_id = c.player_id
+                                ORDER BY (d.day <= current_date - 7) DESC, CASE WHEN d.day <= current_date - 7 THEN current_date - d.day ELSE d.day - current_date END LIMIT 1) w ON TRUE
+             LEFT JOIN LATERAL (SELECT array_agg(coalesce(d.economy, 0) + coalesce(d.research, 0) ORDER BY d.day) AS days
+                                FROM score_daily d WHERE d.player_id = c.player_id AND d.day >= current_date - 7) act ON TRUE
+             WHERE c.universe_id = :u AND p.deleted_at IS NULL AND c.r_{$cat} IS NOT NULL {$filter}
+             ORDER BY c.r_{$cat} LIMIT :lim OFFSET :off",
+            $params + ['lim' => $per, 'off' => $offset]
         );
-        $count = (int) Db::value("SELECT count(*) FROM player_current c JOIN player p ON p.id = c.player_id WHERE c.universe_id = ? AND p.deleted_at IS NULL {$filter}", [$uid]);
+        foreach ($rows as &$r) {
+            // Jours de progression (économie + recherche) sur la semaine, à partir du tableau PostgreSQL {a,b,c}.
+            $v = $r['eco_days'] ? array_map('intval', explode(',', trim((string) $r['eco_days'], '{}'))) : [];
+            $r['active_days'] = [];
+            for ($i = 1; $i < count($v); $i++) {
+                $r['active_days'][] = $v[$i] > $v[$i - 1];
+            }
+        }
+        unset($r);
+        $count = (int) Db::value("SELECT count(*) FROM player_current c JOIN player p ON p.id = c.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
+                                  WHERE c.universe_id = :u AND p.deleted_at IS NULL AND c.r_{$cat} IS NOT NULL {$filter}", $params);
         return ['rows' => $rows, 'count' => $count, 'cat' => $cat];
     }
 
@@ -469,6 +503,18 @@ final class Stats
             usort($out, fn ($x, $y) => $x['days'] <=> $y['days']);
             return $out;
         });
+    }
+
+    /** Les plus consultés : fiches joueur les plus visitées sur $days jours. */
+    public static function mostViewed(int $uid, int $days = 7, int $n = 8): array
+    {
+        return \Radar\Core\Cache::remember("viewed_{$uid}_{$days}_{$n}", 300, fn () => Db::all(
+            "SELECT p.id, p.name, a.tag, c.r_total AS rank, sum(v.n) AS views
+             FROM player_view v JOIN player p ON p.id = v.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
+             LEFT JOIN player_current c ON c.player_id = p.id
+             WHERE v.universe_id = ? AND v.day > current_date - CAST(? AS int) GROUP BY p.id, p.name, a.tag, c.r_total ORDER BY views DESC LIMIT ?",
+            [$uid, $days, $n]
+        ));
     }
 
     /** Nombre d'événements par type depuis $hours heures. */

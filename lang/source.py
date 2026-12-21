@@ -638,6 +638,14 @@ EXACT = {
 'Aucun changement dans les heures précédentes': ('No change in the previous hours', 'Keine Änderung in den Stunden davor', 'Sin cambios en las horas anteriores'),
 'jour par jour, 30 derniers jours': ('day by day, last 30 days', 'Tag für Tag, letzte 30 Tage', 'día a día, últimos 30 días'),
 
+'Les plus consultés': ('Most viewed', 'Meistgesehen', 'Más consultados'), 'vues': ('views', 'Aufrufe', 'visitas'),
+'Les fiches les plus visitées apparaîtront ici.': ('The most visited profiles will appear here.', 'Die meistbesuchten Profile erscheinen hier.', 'Las fichas más visitadas aparecerán aquí.'),
+'±24 h': ('±24 h', '±24 Std.', '±24 h'), 'recrute': ('recruiting', 'sucht', 'recluta'), 'Filtrer sur cette alliance': ('Filter on this alliance', 'Nach dieser Allianz filtern', 'Filtrar por esta alianza'),
+'Effacer les filtres': ('Clear filters', 'Filter löschen', 'Borrar filtros'), 'Aucun résultat pour ces filtres.': ('No results for these filters.', 'Keine Ergebnisse für diese Filter.', 'Sin resultados para estos filtros.'),
+'Activité 7 j': ('Activity 7 d', 'Aktivität 7 T.', 'Actividad 7 d'), 'Places gagnées ou perdues en 24 h': ('Places gained or lost in 24 h', 'Plätze gewonnen oder verloren in 24 Std.', 'Puestos ganados o perdidos en 24 h'),
+'Jours où l\'économie ou la recherche a progressé': ('Days when economy or research grew', 'Tage mit Wirtschafts- oder Forschungszuwachs', 'Días en que creció la economía o la investigación'),
+'Tag ou nom d\'alliance': ('Alliance tag or name', 'Allianz-Tag oder -Name', 'Etiqueta o nombre de alianza'),
+
 # --- Administration
 'Administration': ('Administration', 'Verwaltung', 'Administración'),
 'Univers suivis, collecte et chiffres du site.': ('Tracked universes, collection and site figures.', 'Erfasste Universen, Erfassung und Kennzahlen.', 'Universos seguidos, recogida y cifras del sitio.'),
@@ -1039,6 +1047,8 @@ PATTERNS = [
  (r'^Comparé au relevé du (.+)$', ('Compared with the snapshot of $1', 'Verglichen mit der Erfassung vom $1', 'Comparado con el registro del $1')),
  (r'^(\d+) relevés$', ('$1 snapshots', '$1 Erfassungen', '$1 registros')),
  (r'^· (\d+) h$', ('· $1 h', '· $1 Std.', '· $1 h')),
+ (r'^(.+) (joueurs|alliances)( correspondant aux filtres)? · (.+)$', ('$1 {{$2}}{{$3}} · {{$4}}', '$1 {{$2}}{{$3}} · {{$4}}', '$1 {{$2}}{{$3}} · {{$4}}')),
+ (r'^ correspondant aux filtres$', (' matching the filters', ' passend zu den Filtern', ' que coinciden con los filtros')),
  (r'^OK \((\d+)\)$', ('OK ($1)',) * 3),
 ]
 

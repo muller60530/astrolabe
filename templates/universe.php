@@ -75,6 +75,17 @@
       </tbody></table>
       <?php if (empty($rising)): ?><p class="muted small">Disponible quand l'univers aura quelques jours d'historique.</p><?php endif; ?>
     </section>
+    <section class="card viewed">
+      <div class="card-head"><h2>Les plus consultés</h2><span class="muted small">7 jours</span></div>
+      <?php if (empty($viewed)): ?><p class="muted small">Les fiches les plus visitées apparaîtront ici.</p><?php else: ?>
+      <table class="t"><tbody>
+      <?php foreach ($viewed as $i => $v): ?>
+        <tr><td class="num muted"><?= $i + 1 ?></td><th scope="row"><a href="<?= $b ?>/joueur/<?= (int) $v['id'] ?>" translate="no"><?= e($v['name']) ?></a><?php if ($v['tag']): ?> <span class="muted small" translate="no">[<?= e($v['tag']) ?>]</span><?php endif; ?></th>
+          <td class="num muted small">#<?= nf($v['rank']) ?></td><td class="num"><strong><?= nf($v['views']) ?></strong> <span class="muted small">vues</span></td></tr>
+      <?php endforeach; ?>
+      </tbody></table>
+      <?php endif; ?>
+    </section>
   </aside>
 </div>
 

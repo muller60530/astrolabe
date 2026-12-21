@@ -602,6 +602,17 @@
 "Pas encore de progression enregistrée : il faut au moins deux relevés horaires.": "No progress recorded yet: at least two hourly snapshots are needed.",
 "Aucun changement dans les heures précédentes": "No change in the previous hours",
 "jour par jour, 30 derniers jours": "day by day, last 30 days",
+"Les plus consultés": "Most viewed",
+"vues": "views",
+"Les fiches les plus visitées apparaîtront ici.": "The most visited profiles will appear here.",
+"±24 h": "±24 h",
+"recrute": "recruiting",
+"Filtrer sur cette alliance": "Filter on this alliance",
+"Effacer les filtres": "Clear filters",
+"Aucun résultat pour ces filtres.": "No results for these filters.",
+"Activité 7 j": "Activity 7 d",
+"Places gagnées ou perdues en 24 h": "Places gained or lost in 24 h",
+"Jours où l'économie ou la recherche a progressé": "Days when economy or research grew",
 "Administration": "Administration",
 "Univers suivis, collecte et chiffres du site.": "Tracked universes, collection and site figures.",
 "Chiffres": "Figures",
@@ -1357,6 +1368,14 @@
 [
 "^· (\\d+) h$",
 "· $1 h"
+],
+[
+"^(.+) (joueurs|alliances)( correspondant aux filtres)? · (.+)$",
+"$1 {{$2}}{{$3}} · {{$4}}"
+],
+[
+"^ correspondant aux filtres$",
+" matching the filters"
 ],
 [
 "^OK \\((\\d+)\\)$",

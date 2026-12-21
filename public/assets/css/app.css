@@ -639,3 +639,11 @@ details summary { cursor: pointer; color: var(--ink2); }
 .hr-table td, .hr-table th { white-space: nowrap; }
 .hr-split { width: 22%; }
 @media (max-width: 900px) { .hr-summary { grid-template-columns: 1fr; } }
+
+/* Classement */
+.rk-filters { display: flex; flex-wrap: wrap; gap: 10px 14px; align-items: center; margin-bottom: 14px; padding: 12px 14px; }
+.rk-filters .field { margin: 0; }
+.rk-table td, .rk-table th { white-space: nowrap; }
+.mini-act .act-day { width: 10px; height: 14px; border-radius: 3px; }
+.pager { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; margin-top: 14px; }
+.viewed h2::before { content: "👁 "; }
