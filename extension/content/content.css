@@ -2,3 +2,5 @@
 .radar-label { color: #FFD58A; font-weight: 600; }
 .radar-btn { background: transparent; color: #FFD58A; border: 1px solid #F5B544; border-radius: 6px; padding: 4px 10px; cursor: pointer; font: 600 12px Inter, Arial, sans-serif; }
 .radar-btn:hover { background: #F5B544; color: #1A1405; }
+
+.radar-btn.radar-err { border-color: #FF9C8F; color: #FF9C8F; }

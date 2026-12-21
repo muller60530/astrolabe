@@ -178,11 +178,19 @@
     state.server = server;
     loadSpaces(); loadUniverse();
   });
+  $('s-consent').addEventListener('change', () => api.storage.local.set({ consent: $('s-consent').checked }));
+  $('j-push').addEventListener('click', async () => {
+    $('j-status').className = 'small'; $('j-status').textContent = 'Envoi…';
+    const r = await api.runtime.sendMessage({ type: 'pushJournal' });
+    $('j-status').className = 'small ' + (r && r.ok ? 'good' : 'bad');
+    $('j-status').textContent = r && r.ok ? (r.sent ? r.sent + ' expédition(s) envoyée(s).' : 'Rien de nouveau à envoyer.') : (r && r.error) || 'Échec de l\'envoi.';
+  });
   $('s-space').addEventListener('change', () => { state.spaceId = $('s-space').value ? +$('s-space').value : null; api.storage.local.set({ spaceId: state.spaceId }); });
 
   // ------------------------------------------------------------ État partagé
   async function init() {
-    const s = await api.storage.local.get(['context', 'selectedReport', 'lastReports', 'spaceId', 'server', 'token', 'techs', 'panelTab']);
+    const s = await api.storage.local.get(['context', 'selectedReport', 'lastReports', 'spaceId', 'server', 'token', 'techs', 'panelTab', 'consent']);
+    $('s-consent').checked = !!s.consent;
     Object.assign(state, { context: s.context || null, selectedReport: s.selectedReport || null, lastReports: s.lastReports || [], spaceId: s.spaceId || null });
     if (s.server) $('s-server').value = s.server;
     if (s.token) $('s-token').value = s.token;

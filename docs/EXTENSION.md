@@ -1,8 +1,10 @@
 # Extension Radar Galactique Companion
 
-Panneau latéral à côté d'OGame : rapport d'espionnage détecté (butin, transporteurs, temps de vol), simulateur prérempli, cibles de l'espace alliance avec réservation, journal d'expéditions synchronisé, partage de rapports.
+Panneau latéral à côté d'OGame : rapport d'espionnage détecté (butin, transporteurs, temps de vol), simulateur prérempli, cibles de l'espace alliance avec réservation, journal d'expéditions, partage de rapports.
 
 **Lecture seule** : l'extension lit les pages affichées, n'envoie aucune requête aux serveurs du jeu et ne clique sur rien. Elle ajoute seulement un bandeau marqué « Radar Galactique » sous les rapports d'espionnage.
+
+**Envois vers Radar Galactique** : désactivés par défaut. Le joueur doit cocher « J'autorise ces envois » dans les réglages, puis cliquer à chaque fois (« Ajouter aux cibles », « Envoyer mon journal »). Aucun envoi automatique ni en arrière-plan (règle 8 des « Forbidden features » du forum ToolDev).
 
 ## Construire
 
@@ -23,6 +25,8 @@ Puis, dans le panneau › Réglages : adresse du site, jeton créé dans « Mon 
 
 ## Publier
 
+**Avant toute publication**, l'extension doit être tolérée par l'équipe ToolDev d'OGame (forum Origin, « Submissions & API Requests », gabarit du fil 332). Ne pas la publier dans un store avant, ne pas l'utiliser sur un compte réel avant la revue : tests sur l'univers Singularity (en_808). Le dossier prêt à poster est dans `docs/forum/soumission-extension.md`. Pendant la revue, ne plus modifier le code (toute mise à jour relance la revue).
+
 - Chrome Web Store : zipper le contenu de `dist/chrome` (frais d'inscription développeur unique de 5 $).
 - Modules Firefox (addons.mozilla.org) : zipper `dist/firefox` ; le code étant lisible, pas de sources à fournir en plus.
 - Edge Add-ons : même paquet que Chrome.
@@ -35,7 +39,6 @@ Dans la fiche du store, déclarer : lecture des pages `*.ogame.gameforge.com`, e
 | --- | --- |
 | `storage` | Réglages, derniers rapports, journal local |
 | `sidePanel` | Panneau latéral (Chrome/Edge) |
-| `alarms` | Synchronisation du journal toutes les 15 minutes |
 | `https://*.ogame.gameforge.com/*` | Lire les pages du jeu ouvertes par le joueur |
 | `https://radargalactique.com/*` | Appeler l'API du site |
 

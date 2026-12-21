@@ -57,7 +57,7 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
       <form method="post" action="/compte/surveillance/<?= (int) $w['id'] ?>" class="stack" style="margin-top:12px">
         <?= csrf_field() ?>
         <div class="unit-grid">
-          <?php foreach (EventWriter::LABELS as $k => $l): ?><label style="flex-direction:row;align-items:center"><input type="checkbox" name="types[]" value="<?= $k ?>" <?= in_array($k, $sel, true) ? 'checked' : '' ?>> <?= e($l) ?></label><?php endforeach; ?>
+          <?php foreach (EventWriter::LABELS as $k => $l): if (!in_array($k, EventWriter::alertable(), true)) continue; ?><label style="flex-direction:row;align-items:center"><input type="checkbox" name="types[]" value="<?= $k ?>" <?= in_array($k, $sel, true) ? 'checked' : '' ?>> <?= e($l) ?></label><?php endforeach; ?>
         </div>
         <div class="row">
           <a class="btn small" href="/u/<?= (int) $w['universe_id'] ?>/<?= $w['player_id'] ? 'joueur/' . (int) $w['player_id'] : 'alliance/' . (int) $w['alliance_id'] ?>">Ouvrir la fiche</a>

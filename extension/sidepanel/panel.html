@@ -57,7 +57,9 @@
     <h3>Expéditions, 7 derniers jours</h3>
     <div id="j-kpi" class="kpis"></div>
     <ul id="j-list" class="list"></ul>
-    <p class="muted small">Le journal se remplit quand tu ouvres tes messages d'expédition dans le jeu. Il est synchronisé avec ton compte si un jeton est configuré.</p>
+    <p class="muted small">Le journal se remplit quand tu ouvres tes messages d'expédition dans le jeu. Il reste dans ton navigateur ; rien n'est envoyé tant que tu ne cliques pas sur le bouton ci-dessous.</p>
+    <button id="j-push" type="button">Envoyer mon journal à Radar Galactique</button>
+    <div id="j-status" class="small"></div>
   </section>
 
   <section data-panel="settings" hidden>
@@ -67,6 +69,17 @@
     <button id="s-save" type="button" class="primary">Enregistrer et tester</button>
     <div id="s-status" class="small"></div>
     <label>Espace alliance pour les cibles<select id="s-space"><option value="">Aucun</option></select></label>
+    <fieldset class="consent">
+      <legend>Envoi vers Radar Galactique</legend>
+      <p class="small">Désactivé par défaut. Si tu l'actives, l'extension pourra envoyer, <strong>uniquement quand tu cliques</strong> :</p>
+      <ul class="small">
+        <li>« Ajouter aux cibles » : les coordonnées, le joueur, les ressources, la flotte, la défense et l'activité lus dans ce rapport d'espionnage, vers l'espace alliance choisi ;</li>
+        <li>« Partager » : les coordonnées, le joueur, les ressources et l'activité d'un rapport d'espionnage, pour créer un lien de partage ;</li>
+        <li>« Envoyer mon journal » : la date et le résultat de tes expéditions, vers ton compte.</li>
+      </ul>
+      <p class="small">Rien d'autre n'est lu ni envoyé : ni tes messages privés, ni ton identifiant de session, ni tes heures de connexion. Aucun envoi automatique ou en arrière-plan. Tu peux tout supprimer depuis « Mon compte » sur le site.</p>
+      <label class="row"><input id="s-consent" type="checkbox"> J'autorise ces envois</label>
+    </fieldset>
   </section>
 </main>
 <footer class="muted small">Lecture seule : aucune action n'est envoyée au jeu.</footer>

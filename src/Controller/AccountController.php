@@ -175,7 +175,7 @@ final class AccountController extends Base
             throw new NotFound();
         }
         Db::run('INSERT INTO watch (user_id, universe_id, player_id, alliance_id, event_types) VALUES (?, ?, ?, ?, CAST(? AS text[]))',
-            [(int) $user['id'], (int) $u['id'], $pid, $aid, '{' . implode(',', EventWriter::DEFAULT_WATCH) . '}']);
+            [(int) $user['id'], (int) $u['id'], $pid, $aid, '{' . implode(',', array_intersect(EventWriter::DEFAULT_WATCH, EventWriter::alertable())) . '}']);
         $hasChannel = Db::value('SELECT 1 FROM alert_channel WHERE user_id = ? AND verified', [(int) $user['id']]);
         Session::flash('ok', $hasChannel ? 'Ajouté à ta liste de surveillance.' : 'Ajouté. Ajoute un canal d\'alerte dans ton compte pour être prévenu.');
         return Response::redirect($back);
@@ -192,7 +192,7 @@ final class AccountController extends Base
             Db::run('DELETE FROM watch WHERE id = ? AND user_id = ?', [$id, (int) $user['id']]);
             Session::flash('ok', 'Surveillance supprimée.');
         } else {
-            $types = array_values(array_intersect(array_keys(EventWriter::LABELS), (array) ($req->post['types'] ?? [])));
+            $types = array_values(array_intersect(EventWriter::alertable(), (array) ($req->post['types'] ?? [])));
             Db::run('UPDATE watch SET event_types = CAST(? AS text[]) WHERE id = ? AND user_id = ?', ['{' . implode(',', $types) . '}', $id, (int) $user['id']]);
             Session::flash('ok', 'Événements suivis mis à jour.');
         }

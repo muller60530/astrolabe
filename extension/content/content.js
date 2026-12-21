@@ -8,7 +8,10 @@
   if (!P || window.__radarCompanion) return;
   window.__radarCompanion = true;
 
-  const send = (type, payload) => { try { chrome.runtime.sendMessage({ type, payload }); } catch (e) { /* extension rechargée */ } };
+  const send = (type, payload, done) => {
+    try { chrome.runtime.sendMessage({ type, payload }, (res) => { void chrome.runtime.lastError; if (done) done(res || { ok: false }); }); }
+    catch (e) { /* extension rechargée */ }
+  };
   const ctx = P.context();
   send('context', ctx);
 
@@ -26,7 +29,14 @@
       const btn = (text, action) => {
         const b = document.createElement('button');
         b.type = 'button'; b.textContent = text; b.className = 'radar-btn';
-        b.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); send(action, Object.assign({}, r, { el: undefined })); b.textContent = '✓ ' + text; });
+        b.addEventListener('click', (ev) => {
+          ev.preventDefault(); ev.stopPropagation();
+          send(action, Object.assign({}, r, { el: undefined }), (res) => {
+            b.textContent = res.ok ? '✓ ' + text : text;
+            b.title = res.ok ? '' : (res.error || '');
+            if (!res.ok && res.error) { b.classList.add('radar-err'); label.textContent = res.error; }
+          });
+        });
         return b;
       };
       bar.appendChild(btn('Simuler', 'simulate'));

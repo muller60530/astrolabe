@@ -30,6 +30,22 @@ final class Collector
         'highscore.xml' => 3600,
     ];
 
+    /**
+     * Délai minimal de rafraîchissement côté jeu (forum ToolDev, fil 310) : le fichier est régénéré
+     * à la première requête qui suit « timestamp + délai ». Avant, le jeu renvoie la même version.
+     */
+    public const GAME_REFRESH = [
+        'serverData.xml' => 86400,
+        'alliances.xml' => 86400,
+        'players.xml' => 86400,
+        'universe.xml' => 7 * 86400,
+        'highscore.xml' => 3600,
+    ];
+
+    /** Marge après l'heure prévue, et délai avant de réessayer si le fichier n'a pas encore changé. */
+    private const REFRESH_MARGIN = 120;
+    private const RETRY_AFTER = 900;
+
     private array $events = [];
     /** Serveur injoignable pendant ce passage : on n'essaie pas ses autres fichiers. */
     private bool $unreachable = false;
@@ -236,7 +252,13 @@ final class Collector
         if ($this->force || $state === null || $state['last_fetch'] === null) {
             return true;
         }
-        return strtotime($state['last_fetch'] . ' UTC') + (self::INTERVALS[$file] ?? 3600) <= time();
+        $last = strtotime($state['last_fetch'] . ' UTC');
+        $apiTs = $state['api_timestamp'] !== null ? (int) $state['api_timestamp'] : null;
+        // Version connue sans erreur : on attend l'heure où le jeu publiera la suivante, puis on réessaie toutes les 15 min.
+        if ($apiTs !== null && $state['last_error'] === null && isset(self::GAME_REFRESH[$file])) {
+            return time() >= $apiTs + self::GAME_REFRESH[$file] + self::REFRESH_MARGIN && time() - $last >= self::RETRY_AFTER;
+        }
+        return $last + (self::INTERVALS[$file] ?? 3600) <= time();
     }
 
     private function saveState(int $uid, string $key, array $r, ?int $apiTs, ?string $error = null): void

@@ -43,6 +43,20 @@ final class EventWriter
         'alliance_join', 'alliance_leave', 'planet_relocated', 'moon_new', 'moon_destroyed', 'fleet_loss', 'banned',
     ];
 
+    /**
+     * Changements d'activité d'un joueur. Visibles dans les actualités publiques, mais sans alerte
+     * (Discord, Telegram, e-mail, navigateur) tant que l'équipe ToolDev d'OGame ne l'a pas validé :
+     * ALERTS_ACTIVITY=1 dans .env les réactive.
+     */
+    public const ACTIVITY_TYPES = ['became_inactive', 'became_active', 'vacation_on', 'vacation_off'];
+
+    /** Types d'événements qui peuvent déclencher une alerte. */
+    public static function alertable(): array
+    {
+        $all = array_keys(self::LABELS);
+        return \Radar\Core\Config::bool('ALERTS_ACTIVITY') ? $all : array_values(array_diff($all, self::ACTIVITY_TYPES));
+    }
+
     /** @param array<int, array{type:string, refs:array, data:array}> $events */
     public function write(int $universeId, array $events): int
     {
@@ -67,7 +81,7 @@ final class EventWriter
      */
     private function fanOut(int $eventId, string $type, ?int $playerId, ?int $allianceId): void
     {
-        if ($playerId === null && $allianceId === null) {
+        if (($playerId === null && $allianceId === null) || !in_array($type, self::alertable(), true)) {
             return;
         }
         // Un joueur surveillé, ou un membre d'une alliance surveillée.
