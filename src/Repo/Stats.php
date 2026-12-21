@@ -34,6 +34,45 @@ final class Stats
         );
     }
 
+    /**
+     * Cartes de la page « Univers » : réglages, infos du lobby, répartition des joueurs, top 3 et activité.
+     * Calcul groupé pour tous les univers, gardé 5 minutes.
+     */
+    public static function universeCards(): array
+    {
+        return \Radar\Core\Cache::remember('universe_cards', 300, function (): array {
+            $rows = Db::all(
+                "SELECT u.id, u.community, u.number, u.host, u.name, u.speed, u.speed_fleet_war, u.speed_fleet_peaceful, u.galaxies,
+                        u.debris_factor, u.active, u.opened_at, u.players_online, u.lobby_players, u.category, u.recommended, u.signup_closed,
+                        u.created_at, COALESCE(p.registered, 0) AS players, COALESCE(p.active_n, 0) AS active_n,
+                        COALESCE(p.inactive_n, 0) AS inactive_n, COALESCE(p.vacation_n, 0) AS vacation_n,
+                        COALESCE(e.n, 0) AS events_24h, f.last_fetch
+                 FROM universe u
+                 LEFT JOIN (SELECT universe_id, count(*) AS registered,
+                                   count(*) FILTER (WHERE status !~ '[iIvb]') AS active_n,
+                                   count(*) FILTER (WHERE status ~ '[iI]' AND status !~ 'v') AS inactive_n,
+                                   count(*) FILTER (WHERE status ~ 'v') AS vacation_n
+                            FROM player WHERE deleted_at IS NULL GROUP BY universe_id) p ON p.universe_id = u.id
+                 LEFT JOIN (SELECT universe_id, count(*) AS n FROM event WHERE created_at > now() - interval '24 hours' GROUP BY universe_id) e ON e.universe_id = u.id
+                 LEFT JOIN (SELECT universe_id, max(last_fetch) AS last_fetch FROM fetch_state GROUP BY universe_id) f ON f.universe_id = u.id
+                 WHERE u.active OR p.registered > 0
+                 ORDER BY u.community, u.number"
+            );
+            $top = [];
+            foreach (Db::all(
+                "SELECT c.universe_id, c.r_total, c.total, p.name, a.tag
+                 FROM player_current c JOIN player p ON p.id = c.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
+                 WHERE c.r_total BETWEEN 1 AND 3 AND p.deleted_at IS NULL ORDER BY c.universe_id, c.r_total"
+            ) as $r) {
+                $top[(int) $r['universe_id']][] = $r;
+            }
+            foreach ($rows as &$r) {
+                $r['top'] = $top[(int) $r['id']] ?? [];
+            }
+            return $rows;
+        });
+    }
+
     public static function universe(int $id): ?array
     {
         return Db::one('SELECT * FROM universe WHERE id = ?', [$id]);

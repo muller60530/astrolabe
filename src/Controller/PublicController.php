@@ -44,10 +44,53 @@ final class PublicController extends Base
         return Db::one(sprintf($biggest, 'AND u.community = ?'), [$lang]) ?? Db::one(sprintf($biggest, ''));
     }
 
-    /** Liste de tous les univers, par communauté. */
+    /**
+     * Choix de l'univers : un pays à la fois (celui du visiteur par défaut, d'après son adresse IP),
+     * les autres dans la barre des pays. Filtres et tri se font dans le navigateur.
+     */
     public function universes(Request $req): Response
     {
-        return $this->page('home', ['universes' => Stats::universes(), 'title' => 'Statistiques et outils OGame']);
+        $cards = Stats::universeCards();
+        $byCountry = [];
+        foreach ($cards as $c) {
+            $byCountry[$c['community']][] = $c;
+        }
+        $codes = array_keys($byCountry);
+        $detected = \Radar\Service\Geo::community($req, $codes);
+        $asked = strtolower((string) $req->get('pays', ''));
+        $cookie = strtolower((string) ($req->cookies['rg_pays'] ?? ''));
+        $res = null;
+        if ($asked !== '' && ($asked === 'tous' || isset($byCountry[$asked]))) {
+            $selected = $asked;
+            $res = 'set';
+        } elseif ($cookie !== '' && ($cookie === 'tous' || isset($byCountry[$cookie]))) {
+            $selected = $cookie;
+        } else {
+            $selected = $detected ?? ($codes[0] ?? 'tous');
+        }
+        // Barre des pays : le pays du visiteur d'abord, puis par nombre d'univers.
+        $countries = [];
+        foreach ($byCountry as $code => $list) {
+            $countries[] = ['code' => $code, 'name' => \Radar\Ogame\Communities::name($code), 'hue' => \Radar\Ogame\Communities::hue($code),
+                'count' => count($list), 'online' => array_sum(array_map(fn ($u) => (int) $u['players_online'], $list))];
+        }
+        usort($countries, fn ($a, $b) => [$b['code'] === $detected, $b['count'], $a['name']] <=> [$a['code'] === $detected, $a['count'], $b['name']]);
+        $shown = $selected === 'tous' ? $cards : ($byCountry[$selected] ?? []);
+        if ($res === 'set' && PHP_SAPI !== 'cli' && !headers_sent()) {
+            setcookie('rg_pays', $selected, ['expires' => time() + 365 * 86400, 'path' => '/', 'samesite' => 'Lax',
+                'secure' => str_starts_with(\Radar\Core\Config::appUrl(), 'https://'), 'httponly' => true]);
+        }
+        return $this->page('universes', [
+            'cards' => $shown, 'countries' => $countries, 'selected' => $selected, 'detected' => $detected,
+            'totals' => [
+                'universes' => count($shown),
+                'players' => array_sum(array_map(fn ($u) => max((int) $u['players'], (int) $u['lobby_players']), $shown)),
+                'online' => array_sum(array_map(fn ($u) => (int) $u['players_online'], $shown)),
+                'events' => array_sum(array_map(fn ($u) => (int) $u['events_24h'], $shown)),
+                'countries' => count($countries),
+            ],
+            'title' => 'Choisis ton univers',
+        ]);
     }
 
     public function universe(Request $req): Response

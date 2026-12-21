@@ -59,7 +59,7 @@
       <div class="card-head"><h2>Top 10</h2><a class="small" href="<?= $b ?>/classement">Classement complet</a></div>
       <table class="t"><tbody>
       <?php foreach ($top as $r): ?>
-        <tr><td class="num muted"><?= (int) $r['rank'] ?></td><th scope="row"><a href="<?= $b ?>/joueur/<?= (int) $r['id'] ?>" translate="no"><?= e($r['name']) ?></a><?php if ($r['tag']): ?> <span class="muted small">[<?= e($r['tag']) ?>]</span><?php endif; ?></th><td class="num"><?= nf($r['score']) ?></td></tr>
+        <tr class="<?= (int) $r['rank'] <= 3 ? 'r' . (int) $r['rank'] : '' ?>"><td class="num muted"><?php if ((int) $r['rank'] <= 3): ?><span class="medal"><?= (int) $r['rank'] ?></span><?php else: ?><?= (int) $r['rank'] ?><?php endif; ?></td><th scope="row"><a href="<?= $b ?>/joueur/<?= (int) $r['id'] ?>" translate="no"><?= e($r['name']) ?></a><?php if ($r['tag']): ?> <span class="muted small">[<?= e($r['tag']) ?>]</span><?php endif; ?></th><td class="num"><?= nf($r['score']) ?></td></tr>
       <?php endforeach; ?>
       <?php if (!$top): ?><tr><td class="muted">Classement en cours d'import.</td></tr><?php endif; ?>
       </tbody></table>
@@ -68,7 +68,7 @@
       <div class="card-head"><h2>Alliances</h2><a class="small" href="<?= $b ?>/classement?type=alliances">Toutes</a></div>
       <table class="t"><tbody>
       <?php foreach ($topAlliances as $r): ?>
-        <tr><td class="num muted"><?= (int) $r['rank'] ?></td><th scope="row"><a href="<?= $b ?>/alliance/<?= (int) $r['id'] ?>" translate="no">[<?= e($r['tag']) ?>] <?= e($r['name']) ?></a></th><td class="num"><?= nf($r['score']) ?></td></tr>
+        <tr class="<?= (int) $r['rank'] <= 3 ? 'r' . (int) $r['rank'] : '' ?>"><td class="num muted"><?php if ((int) $r['rank'] <= 3): ?><span class="medal"><?= (int) $r['rank'] ?></span><?php else: ?><?= (int) $r['rank'] ?><?php endif; ?></td><th scope="row"><a href="<?= $b ?>/alliance/<?= (int) $r['id'] ?>" translate="no">[<?= e($r['tag']) ?>] <?= e($r['name']) ?></a></th><td class="num"><?= nf($r['score']) ?></td></tr>
       <?php endforeach; ?>
       </tbody></table>
     </section>

@@ -118,3 +118,19 @@ function status_label(?string $s): array
     }
     return ['Actif', 'good'];
 }
+
+/** Âge court d'une date passée : « 12 j », « 3 mois », « 2 ans ». */
+function age(?string $ts): string
+{
+    if (!$ts) {
+        return '';
+    }
+    $d = max(0, (int) floor((time() - strtotime($ts)) / 86400));
+    if ($d < 60) {
+        return $d . ' j';
+    }
+    if ($d < 730) {
+        return (int) floor($d / 30.4) . ' mois';
+    }
+    return (int) floor($d / 365.25) . ' ans';
+}

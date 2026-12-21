@@ -14,6 +14,7 @@
   <ul>
     <li>Données conservées : ton adresse e-mail ou ton identifiant Discord, ton nom d'affichage, tes listes de surveillance, tes canaux d'alerte, tes jetons d'extension (stockés sous forme chiffrée par hachage) et ton journal synchronisé.</li>
     <li>Aucun traceur publicitaire, aucune revente de données. Un cookie de session sert uniquement à te garder connecté.</li>
+    <li>Le pays proposé sur la page des univers est déduit de ton adresse IP grâce à une base locale (<a href="https://db-ip.com" rel="noopener">IP Geolocation by DB-IP</a>, licence CC BY 4.0). L'adresse n'est ni enregistrée ni transmise. Deux cookies retiennent ton dernier univers et ton pays choisi.</li>
     <li>Tu peux supprimer ton compte et toutes ces données à tout moment depuis la page « Mon compte ».</li>
   </ul>
 </section>

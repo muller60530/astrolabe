@@ -51,8 +51,24 @@ final class Lobby
                 'number' => $num,
                 'name' => (string) ($s['name'] ?? ''),
                 'closed' => !empty($s['serverClosed']) || !empty($s['endDate']),
+                // Champs facultatifs du lobby : absents ou mal formés = inconnus.
+                'online' => isset($s['playersOnline']) && is_numeric($s['playersOnline']) ? (int) $s['playersOnline'] : null,
+                'players' => isset($s['playerCount']) && is_numeric($s['playerCount']) ? (int) $s['playerCount'] : null,
+                'opened' => self::date($s['opened'] ?? $s['startDate'] ?? null),
+                'category' => is_string($s['settings']['serverCategory'] ?? null) ? strtolower($s['settings']['serverCategory']) : null,
+                'recommended' => !empty($s['prefered']),
+                'signup_closed' => !empty($s['signupClosed']),
             ];
         }
         return $out;
+    }
+
+    private static function date(mixed $v): ?string
+    {
+        if (!is_string($v) || $v === '') {
+            return null;
+        }
+        $t = strtotime($v);
+        return $t ? gmdate('c', $t) : null;
     }
 }

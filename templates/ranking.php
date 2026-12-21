@@ -32,7 +32,7 @@ $pages = max(1, (int) ceil($data['count'] / 100));
       <tbody>
       <?php foreach ($data['rows'] as $r): ?>
         <tr>
-          <td class="num"><?= nf($r['rank']) ?></td>
+          <td class="num<?= (int) $r['rank'] <= 3 ? ' r' . (int) $r['rank'] : '' ?>"><?php if ((int) $r['rank'] <= 3): ?><span class="medal"><?= (int) $r['rank'] ?></span><?php else: ?><?= nf($r['rank']) ?><?php endif; ?></td>
           <?php if ($kind === 'alliance'): ?>
             <th scope="row"><a href="<?= $b ?>/alliance/<?= (int) $r['id'] ?>" translate="no">[<?= e($r['tag']) ?>] <?= e($r['name']) ?></a></th>
             <td><?= (int) $r['member_count'] ?></td>

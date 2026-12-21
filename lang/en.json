@@ -240,6 +240,8 @@
 "Données conservées : ton adresse e-mail ou ton identifiant Discord, ton nom d'affichage, tes listes de surveillance, tes canaux d'alerte, tes jetons d'extension (stockés sous forme chiffrée par hachage) et ton journal synchronisé.": "Data kept: your e-mail address or Discord ID, display name, watch lists, alert channels, extension tokens (stored hashed) and synced log.",
 "Aucun traceur publicitaire, aucune revente de données. Un cookie de session sert uniquement à te garder connecté.": "No ad trackers, no data resale. A session cookie only keeps you signed in.",
 "Tu peux supprimer ton compte et toutes ces données à tout moment depuis la page « Mon compte ».": "You can delete your account and all this data at any time from the \"My account\" page.",
+"Le pays proposé sur la page des univers est déduit de ton adresse IP grâce à une base locale (": "The country suggested on the universes page comes from your IP address, using a local database (",
+", licence CC BY 4.0). L'adresse n'est ni enregistrée ni transmise. Deux cookies retiennent ton dernier univers et ton pays choisi.": ", CC BY 4.0 licence). The address is neither stored nor shared. Two cookies remember your last universe and chosen country.",
 "Contact": "Contact",
 "Code source sous licence AGPL-3.0.": "Source code under the AGPL-3.0 licence.",
 "Page introuvable": "Page not found",
@@ -358,6 +360,69 @@
 "membres": "members",
 "Éco / flotte": "Eco / fleet",
 "Événements 24 h": "Events 24 h",
+"Choisis ton univers": "Choose your universe",
+"Classements heure par heure, carte de la galaxie, radar de cibles et alertes, pour chaque univers OGame.": "Hourly rankings, galaxy map, target radar and alerts, for every OGame universe.",
+"ta région": "your region",
+"Ta région": "Your region",
+"Tous les pays": "All countries",
+"univers": "universes",
+"joueurs": "players",
+"en ligne": "online",
+"activité 24 h": "activity 24 h",
+"Pays": "Countries",
+"Filtrer par nom ou numéro": "Filter by name or number",
+"Nom ou numéro d'univers": "Universe name or number",
+"Vitesse d'économie": "Economy speed",
+"Type d'univers": "Universe type",
+"Autres filtres": "Other filters",
+"Récents (moins de 6 mois)": "Recent (under 6 months)",
+"Inscriptions ouvertes": "Open for sign-up",
+"Inscriptions fermées": "Sign-up closed",
+"Trier": "Sort",
+"Plus de joueurs": "Most players",
+"Plus de joueurs en ligne": "Most players online",
+"Plus récents": "Newest",
+"Plus anciens": "Oldest",
+"Plus rapides": "Fastest",
+"Numéro": "Number",
+"Tout afficher": "Show all",
+"Nouveau": "New",
+"Recommandé": "Recommended",
+"Équilibré": "Balanced",
+"Première collecte en cours": "First collection in progress",
+"Aucun univers ne correspond à ces filtres.": "No universe matches these filters.",
+"Les univers apparaissent ici après la première découverte (page Admin).": "Universes appear here after the first discovery (Admin page).",
+"Le pays proposé vient de ton adresse IP, recherchée sur ce serveur sans être enregistrée (": "The suggested country comes from your IP address, looked up on this server and never stored (",
+"). Tu peux en choisir un autre dans la barre : il est retenu pour tes prochaines visites.": "). You can pick another one in the bar: it is remembered for your next visits.",
+"Allemagne": "Germany",
+"Espagne": "Spain",
+"France": "France",
+"Italie": "Italy",
+"Pologne": "Poland",
+"International": "International",
+"Brésil": "Brazil",
+"Argentine": "Argentina",
+"Mexique": "Mexico",
+"États-Unis": "United States",
+"Pays-Bas": "Netherlands",
+"Portugal": "Portugal",
+"Tchéquie": "Czechia",
+"Slovaquie": "Slovakia",
+"Hongrie": "Hungary",
+"Roumanie": "Romania",
+"Grèce": "Greece",
+"Danemark": "Denmark",
+"Suède": "Sweden",
+"Croatie": "Croatia",
+"Slovénie": "Slovenia",
+"Turquie": "Turkey",
+"Japon": "Japan",
+"Taïwan": "Taiwan",
+"Russie": "Russia",
+"Serbie": "Serbia",
+"Balkans": "Balkans",
+"Finlande": "Finland",
+"Norvège": "Norway",
 "Administration": "Administration",
 "Univers suivis, collecte et chiffres du site.": "Tracked universes, collection and site figures.",
 "Chiffres": "Figures",
@@ -905,6 +970,58 @@
 [
 "^(\\d+) suivis$",
 "$1 tracked"
+],
+[
+"^Univers (\\d+) · ouvert il y a (.+)$",
+"Universe $1 · opened {{il y a $2}}"
+],
+[
+"^il y a (\\d+) mois$",
+"$1 months ago"
+],
+[
+"^il y a (\\d+) ans$",
+"$1 years ago"
+],
+[
+"^Univers (\\d+)$",
+"Universe $1"
+],
+[
+"^(\\d+) univers sur (\\d+)$",
+"$1 of $2 universes"
+],
+[
+"^(.+) actifs$",
+"$1 active"
+],
+[
+"^(.+) inactifs$",
+"$1 inactive"
+],
+[
+"^(.+) vacances$",
+"$1 on vacation"
+],
+[
+"^(.+) actifs, (.+) inactifs, (.+) en vacances$",
+"$1 active, $2 inactive, $3 on vacation"
+],
+[
+"^éco x(\\d+)$",
+"eco x$1"
+],
+[
+"^flotte x(\\d+)$",
+"fleet x$1"
+],
+[
+"^(\\d+) galaxies$",
+"$1 galaxies"
+],
+[
+"^débris (\\d+) %$",
+"debris $1 %"
 ],
 [
 "^OK \\((\\d+)\\)$",

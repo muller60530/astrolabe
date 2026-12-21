@@ -60,7 +60,7 @@ final class AdminController extends Base
         sort($codes);
         $countries = [];
         foreach ($codes as $c) {
-            $countries[] = ['code' => $c, 'name' => self::COUNTRY[$c] ?? strtoupper($c), 'open' => $counts[$c] ?? null, 'active' => $inDb[$c] ?? 0];
+            $countries[] = ['code' => $c, 'name' => \Radar\Ogame\Communities::name($c), 'open' => $counts[$c] ?? null, 'active' => $inDb[$c] ?? 0];
         }
         usort($countries, fn ($a, $b) => strcmp($a['name'], $b['name']));
         $fromEnv = Db::value("SELECT 1 FROM app_setting WHERE key = 'communities'") === null;
@@ -70,14 +70,6 @@ final class AdminController extends Base
         ]);
     }
 
-    /** Noms des communautés OGame (code du lobby Gameforge). */
-    private const COUNTRY = [
-        'ar' => 'Argentine', 'ba' => 'Balkans', 'br' => 'Brésil', 'cz' => 'Tchéquie', 'de' => 'Allemagne', 'dk' => 'Danemark',
-        'en' => 'International', 'es' => 'Espagne', 'fi' => 'Finlande', 'fr' => 'France', 'gr' => 'Grèce',
-        'hr' => 'Croatie', 'hu' => 'Hongrie', 'it' => 'Italie', 'jp' => 'Japon', 'mx' => 'Mexique', 'nl' => 'Pays-Bas',
-        'no' => 'Norvège', 'pl' => 'Pologne', 'pt' => 'Portugal', 'ro' => 'Roumanie', 'ru' => 'Russie', 'se' => 'Suède',
-        'si' => 'Slovénie', 'sk' => 'Slovaquie', 'tr' => 'Turquie', 'tw' => 'Taïwan', 'us' => 'États-Unis', 'yu' => 'Serbie',
-    ];
 
     /** Enregistre les pays suivis : arrête les univers des pays décochés, relance ceux des pays recochés, puis découverte. */
     public function communities(Request $req): Response

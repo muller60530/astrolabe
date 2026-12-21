@@ -101,3 +101,79 @@
   function sync() { boxes.forEach(function (b) { b.disabled = all.checked; if (all.checked) b.checked = true; }); }
   all.addEventListener('change', sync); sync();
 })();
+
+// Page « Univers » : filtres et tri sans rechargement, gardés dans l'adresse.
+(function () {
+  var grid = document.getElementById('uni-grid');
+  var tools = document.getElementById('uni-tools');
+  if (!grid || !tools) return;
+  tools.hidden = false;
+  var cards = Array.prototype.slice.call(grid.querySelectorAll('.ucard'));
+  var q = document.getElementById('uf-q');
+  var sort = document.getElementById('uf-sort');
+  var count = document.getElementById('uf-count');
+  var empty = document.getElementById('uf-empty');
+  var reset = document.getElementById('uf-reset');
+  var togs = Array.prototype.slice.call(tools.querySelectorAll('.tog'));
+  var T = window.T || function (s) { return s; };
+
+  function pressed(attr) {
+    return togs.filter(function (b) { return b.hasAttribute(attr) && b.getAttribute('aria-pressed') === 'true'; })
+      .map(function (b) { return b.getAttribute(attr); });
+  }
+  function apply(save) {
+    var text = (q.value || '').trim().toLowerCase();
+    var speeds = pressed('data-speed').map(function (r) { return r.split('-').map(Number); });
+    var cats = pressed('data-cat');
+    var flags = pressed('data-flag');
+    var shown = 0;
+    cards.forEach(function (c) {
+      var d = c.dataset, ok = true;
+      if (text && d.name.indexOf(text) === -1) ok = false;
+      if (ok && speeds.length) { var s = +d.speed; ok = speeds.some(function (r) { return s >= r[0] && s <= r[1]; }); }
+      if (ok && cats.length) ok = cats.indexOf(d.cat) !== -1;
+      if (ok && flags.indexOf('new') !== -1) ok = d.new === '1';
+      if (ok && flags.indexOf('open') !== -1) ok = d.open === '1';
+      c.hidden = !ok;
+      if (ok) shown++;
+    });
+    var key = sort.value;
+    var val = {
+      players: function (d) { return -d.players; }, online: function (d) { return -d.online; },
+      recent: function (d) { return -d.opened; }, old: function (d) { return +d.opened; },
+      speed: function (d) { return -d.speed; }, number: function (d) { return +d.number; }
+    }[key] || function (d) { return -d.players; };
+    cards.slice().sort(function (a, b) { return val(a.dataset) - val(b.dataset) || a.dataset.number - b.dataset.number; })
+      .forEach(function (c) { grid.appendChild(c); });
+    count.textContent = T(shown + ' univers sur ' + cards.length);
+    empty.hidden = shown > 0;
+    var filtered = text || speeds.length || cats.length || flags.length;
+    reset.hidden = !filtered;
+    if (save) {
+      var p = new URLSearchParams(location.search);
+      ['q', 'eco', 'type', 'f', 'tri'].forEach(function (k) { p.delete(k); });
+      if (text) p.set('q', text);
+      if (speeds.length) p.set('eco', pressed('data-speed').join(','));
+      if (cats.length) p.set('type', cats.join(','));
+      if (flags.length) p.set('f', flags.join(','));
+      if (key !== 'players') p.set('tri', key);
+      history.replaceState(null, '', location.pathname + (p.toString() ? '?' + p : ''));
+    }
+  }
+  // État initial depuis l'adresse.
+  var p = new URLSearchParams(location.search);
+  q.value = p.get('q') || '';
+  if (p.get('tri')) sort.value = p.get('tri');
+  var want = { 'data-speed': (p.get('eco') || '').split(','), 'data-cat': (p.get('type') || '').split(','), 'data-flag': (p.get('f') || '').split(',') };
+  togs.forEach(function (b) {
+    Object.keys(want).forEach(function (a) { if (b.hasAttribute(a) && want[a].indexOf(b.getAttribute(a)) !== -1) b.setAttribute('aria-pressed', 'true'); });
+    b.addEventListener('click', function () { b.setAttribute('aria-pressed', b.getAttribute('aria-pressed') === 'true' ? 'false' : 'true'); apply(true); });
+  });
+  q.addEventListener('input', function () { apply(true); });
+  sort.addEventListener('change', function () { apply(true); });
+  reset.addEventListener('click', function () { q.value = ''; togs.forEach(function (b) { b.setAttribute('aria-pressed', 'false'); }); apply(true); });
+  apply(false);
+  // Barre des pays : le pays choisi reste visible.
+  var on = document.querySelector('.country-bar .on');
+  if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
+})();

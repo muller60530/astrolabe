@@ -156,6 +156,16 @@ final class Collector
                 }
             }
         }
+        // Informations du lobby (joueurs en ligne, date d'ouverture, catégorie…), y compris pour les univers ajoutés à l'instant.
+        foreach ($servers as $s) {
+            if (isset($s['online']) || isset($s['opened'])) {
+                Db::run('UPDATE universe SET players_online = ?, lobby_players = ?, opened_at = COALESCE(CAST(? AS timestamptz), opened_at),
+                                    category = COALESCE(?, category), recommended = ?, signup_closed = ?, lobby_at = now()
+                             WHERE host = ?',
+                    [$s['online'], $s['players'] ?? null, $s['opened'] ?? null, $s['category'] ?? null,
+                     !empty($s['recommended']), !empty($s['signup_closed']), $s['host']]);
+            }
+        }
         // Univers des communautés suivies que le lobby ne liste plus (fermés, fusionnés ou mal saisis) : collecte arrêtée.
         if ($source === 'lobby' && $servers) {
             $listed = array_column($servers, 'host');

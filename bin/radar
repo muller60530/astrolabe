@@ -8,6 +8,7 @@ declare(strict_types=1);
  *   radar migrate                       applique les migrations SQL
  *   radar universe:add <hôte>           suit un univers (ex. s166-fr.ogame.gameforge.com)
  *   radar universe:discover <hôte>      ajoute tous les univers de la communauté de cet hôte
+ *   radar geo:update                    recharge la base des pays (DB-IP Lite) utilisée pour le pays par défaut
  *   radar universe:sync                 ajoute tous les univers des pays suivis (choix de /admin, sinon OGAME_COMMUNITIES)
  *   radar universe:list                 liste les univers suivis
  *   radar universe:disable <hôte>       arrête la collecte d'un univers
@@ -92,6 +93,10 @@ try {
             out(json_encode($stats, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
             break;
 
+        case 'geo:update':
+            out('Base des pays chargée : ' . \Radar\Service\Geo::update() . ' plages d\'adresses.');
+            break;
+
         case 'notify':
             out((new Notifier())->sendPending() . ' notification(s) envoyée(s).');
             break;
@@ -115,10 +120,10 @@ try {
             while (!$stop) {
                 try {
                     $communities = Collector::communities();
-                    // Liste des univers : au démarrage puis une fois par jour (nouveaux univers, univers fermés).
+                    // Liste des univers et infos du lobby (joueurs en ligne…) : au démarrage puis toutes les heures.
                     $asked = Db::value("SELECT value->>'at' FROM app_setting WHERE key = 'sync_requested'");
                     $askedTs = $asked ? strtotime((string) $asked) : 0;
-                    if ($communities && (time() - $lastSync >= 86400 || $askedTs > $lastSync)) {
+                    if ($communities && (time() - $lastSync >= 3600 || $askedTs > $lastSync)) {
                         $collector->syncUniverses($communities);
                         $lastSync = time();
                     }
@@ -129,6 +134,7 @@ try {
                     (new Notifier())->sendPending();
                     if (time() - $lastMaint >= 3600) {
                         (new Maintenance())->run();
+                        \Radar\Service\Geo::refreshIfStale();
                         $lastMaint = time();
                     }
                 } catch (Throwable $e) {

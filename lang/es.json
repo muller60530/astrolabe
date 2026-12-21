@@ -240,6 +240,8 @@
 "Données conservées : ton adresse e-mail ou ton identifiant Discord, ton nom d'affichage, tes listes de surveillance, tes canaux d'alerte, tes jetons d'extension (stockés sous forme chiffrée par hachage) et ton journal synchronisé.": "Datos conservados: tu correo o identificador de Discord, nombre visible, listas de vigilancia, canales de alerta, tokens de la extensión (guardados con hash) y diario sincronizado.",
 "Aucun traceur publicitaire, aucune revente de données. Un cookie de session sert uniquement à te garder connecté.": "Sin rastreadores publicitarios ni reventa de datos. Una cookie de sesión solo mantiene tu sesión iniciada.",
 "Tu peux supprimer ton compte et toutes ces données à tout moment depuis la page « Mon compte ».": "Puedes eliminar tu cuenta y todos estos datos en cualquier momento desde «Mi cuenta».",
+"Le pays proposé sur la page des univers est déduit de ton adresse IP grâce à une base locale (": "El país propuesto en la página de universos se deduce de tu dirección IP mediante una base local (",
+", licence CC BY 4.0). L'adresse n'est ni enregistrée ni transmise. Deux cookies retiennent ton dernier univers et ton pays choisi.": ", licencia CC BY 4.0). La dirección no se guarda ni se transmite. Dos cookies recuerdan tu último universo y el país elegido.",
 "Contact": "Contacto",
 "Code source sous licence AGPL-3.0.": "Código fuente bajo licencia AGPL-3.0.",
 "Page introuvable": "Página no encontrada",
@@ -358,6 +360,69 @@
 "membres": "miembros",
 "Éco / flotte": "Eco / flota",
 "Événements 24 h": "Eventos 24 h",
+"Choisis ton univers": "Elige tu universo",
+"Classements heure par heure, carte de la galaxie, radar de cibles et alertes, pour chaque univers OGame.": "Clasificaciones hora a hora, mapa de la galaxia, radar de objetivos y alertas, para cada universo de OGame.",
+"ta région": "tu región",
+"Ta région": "Tu región",
+"Tous les pays": "Todos los países",
+"univers": "universos",
+"joueurs": "jugadores",
+"en ligne": "en línea",
+"activité 24 h": "actividad 24 h",
+"Pays": "Países",
+"Filtrer par nom ou numéro": "Filtrar por nombre o número",
+"Nom ou numéro d'univers": "Nombre o número de universo",
+"Vitesse d'économie": "Velocidad de economía",
+"Type d'univers": "Tipo de universo",
+"Autres filtres": "Otros filtros",
+"Récents (moins de 6 mois)": "Recientes (menos de 6 meses)",
+"Inscriptions ouvertes": "Inscripciones abiertas",
+"Inscriptions fermées": "Inscripciones cerradas",
+"Trier": "Ordenar",
+"Plus de joueurs": "Más jugadores",
+"Plus de joueurs en ligne": "Más jugadores en línea",
+"Plus récents": "Más recientes",
+"Plus anciens": "Más antiguos",
+"Plus rapides": "Más rápidos",
+"Numéro": "Número",
+"Tout afficher": "Mostrar todo",
+"Nouveau": "Nuevo",
+"Recommandé": "Recomendado",
+"Équilibré": "Equilibrado",
+"Première collecte en cours": "Primera recogida en curso",
+"Aucun univers ne correspond à ces filtres.": "Ningún universo coincide con estos filtros.",
+"Les univers apparaissent ici après la première découverte (page Admin).": "Los universos aparecen aquí tras el primer descubrimiento (página Admin).",
+"Le pays proposé vient de ton adresse IP, recherchée sur ce serveur sans être enregistrée (": "El país propuesto viene de tu dirección IP, consultada en este servidor sin guardarse (",
+"). Tu peux en choisir un autre dans la barre : il est retenu pour tes prochaines visites.": "). Puedes elegir otro en la barra: se recordará en tus próximas visitas.",
+"Allemagne": "Alemania",
+"Espagne": "España",
+"France": "Francia",
+"Italie": "Italia",
+"Pologne": "Polonia",
+"International": "Internacional",
+"Brésil": "Brasil",
+"Argentine": "Argentina",
+"Mexique": "México",
+"États-Unis": "Estados Unidos",
+"Pays-Bas": "Países Bajos",
+"Portugal": "Portugal",
+"Tchéquie": "Chequia",
+"Slovaquie": "Eslovaquia",
+"Hongrie": "Hungría",
+"Roumanie": "Rumanía",
+"Grèce": "Grecia",
+"Danemark": "Dinamarca",
+"Suède": "Suecia",
+"Croatie": "Croacia",
+"Slovénie": "Eslovenia",
+"Turquie": "Turquía",
+"Japon": "Japón",
+"Taïwan": "Taiwán",
+"Russie": "Rusia",
+"Serbie": "Serbia",
+"Balkans": "Balcanes",
+"Finlande": "Finlandia",
+"Norvège": "Noruega",
 "Administration": "Administración",
 "Univers suivis, collecte et chiffres du site.": "Universos seguidos, recogida y cifras del sitio.",
 "Chiffres": "Cifras",
@@ -905,6 +970,58 @@
 [
 "^(\\d+) suivis$",
 "$1 seguidos"
+],
+[
+"^Univers (\\d+) · ouvert il y a (.+)$",
+"Universo $1 · abierto {{il y a $2}}"
+],
+[
+"^il y a (\\d+) mois$",
+"hace $1 meses"
+],
+[
+"^il y a (\\d+) ans$",
+"hace $1 años"
+],
+[
+"^Univers (\\d+)$",
+"Universo $1"
+],
+[
+"^(\\d+) univers sur (\\d+)$",
+"$1 de $2 universos"
+],
+[
+"^(.+) actifs$",
+"$1 activos"
+],
+[
+"^(.+) inactifs$",
+"$1 inactivos"
+],
+[
+"^(.+) vacances$",
+"$1 de vacaciones"
+],
+[
+"^(.+) actifs, (.+) inactifs, (.+) en vacances$",
+"$1 activos, $2 inactivos, $3 de vacaciones"
+],
+[
+"^éco x(\\d+)$",
+"eco x$1"
+],
+[
+"^flotte x(\\d+)$",
+"flota x$1"
+],
+[
+"^(\\d+) galaxies$",
+"$1 galaxias"
+],
+[
+"^débris (\\d+) %$",
+"escombros $1 %"
 ],
 [
 "^OK \\((\\d+)\\)$",
