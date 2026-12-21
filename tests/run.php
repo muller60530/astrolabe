@@ -65,6 +65,12 @@ if ($js !== null && $js !== false && trim($js) !== '') {
     check('JavaScript donne la même durée', trim($js) === '665', trim((string) $js));
 }
 
+echo "Lobby\n";
+$lj = json_encode([["language" => "fr", "number" => 166, "name" => "Jetstream", "serverClosed" => 0], ["language" => "fr", "number" => 101, "serverClosed" => 1], ["language" => "de", "number" => 1], ["language" => "../x", "number" => 2]]);
+$lf = \Radar\Ogame\Lobby::parse($lj, ['fr']);
+check('lobby : filtre par communauté', count($lf) === 2 && $lf[0]['host'] === 's166-fr.ogame.gameforge.com' && !$lf[0]['closed'] && $lf[1]['closed']);
+check('lobby : valeurs suspectes ignorées', count(\Radar\Ogame\Lobby::parse($lj, ['all'])) === 3);
+
 echo "Routeur et réponses\n";
 $r = new Router();
 $r->get('/u/{uid:\d+}/joueur/{id:\d+}', fn(Request $q) => new Response($q->params['uid'] . '-' . $q->params['id']));

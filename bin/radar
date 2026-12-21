@@ -8,6 +8,7 @@ declare(strict_types=1);
  *   radar migrate                       applique les migrations SQL
  *   radar universe:add <hôte>           suit un univers (ex. s166-fr.ogame.gameforge.com)
  *   radar universe:discover <hôte>      ajoute tous les univers de la communauté de cet hôte
+ *   radar universe:sync                 ajoute tous les univers des communautés OGAME_COMMUNITIES (lobby Gameforge)
  *   radar universe:list                 liste les univers suivis
  *   radar universe:disable <hôte>       arrête la collecte d'un univers
  *   radar collect [--force]             une passe de collecte
@@ -68,6 +69,12 @@ try {
             out(count($added) . ' univers suivis : ' . implode(', ', $added));
             break;
 
+        case 'universe:sync':
+            $r = (new Collector(source()))->syncUniverses(Config::list('OGAME_COMMUNITIES', 'fr'));
+            out(sprintf('Source : %s. Ajoutés : %d%s. Arrêtés (univers fermés) : %d.', $r['source'], count($r['added']),
+                $r['added'] ? ' (' . implode(', ', $r['added']) . ')' : '', count($r['closed'])));
+            break;
+
         case 'universe:list':
             foreach (Db::all('SELECT host, name, active, speed FROM universe ORDER BY community, number') as $u) {
                 out(sprintf('%-32s %-14s x%-3d %s', $u['host'], $u['name'], $u['speed'], $u['active'] ? 'actif' : 'arrêté'));
@@ -103,8 +110,15 @@ try {
             $collector = new Collector(source());
             $lastCollect = 0;
             $lastMaint = 0;
+            $lastSync = 0;
+            $communities = Config::list('OGAME_COMMUNITIES', 'fr');
             while (!$stop) {
                 try {
+                    // Liste des univers : au démarrage puis une fois par jour (nouveaux univers, univers fermés).
+                    if ($communities && time() - $lastSync >= 86400) {
+                        $collector->syncUniverses($communities);
+                        $lastSync = time();
+                    }
                     if (time() - $lastCollect >= Config::int('COLLECT_EVERY_SECONDS', 300)) {
                         $collector->runAll();
                         $lastCollect = time();

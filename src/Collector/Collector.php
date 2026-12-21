@@ -69,6 +69,67 @@ final class Collector
         return $added;
     }
 
+    /**
+     * Synchronise la liste des univers suivis avec le lobby de Gameforge :
+     * ajoute les nouveaux, réactive ceux qui rouvrent, arrête la collecte de ceux qui ferment (l'historique reste).
+     * En cas d'échec du lobby, repli sur universes.xml d'un univers déjà connu de chaque communauté.
+     * @param string[] $communities
+     * @return array{added:string[], closed:string[], source:string}
+     */
+    public function syncUniverses(array $communities): array
+    {
+        $added = [];
+        $closed = [];
+        try {
+            $servers = \Radar\Ogame\Lobby::servers($communities);
+            $source = 'lobby';
+        } catch (\Throwable $e) {
+            Log::warn('lobby OGame indisponible, repli sur universes.xml', ['err' => $e->getMessage()]);
+            $servers = [];
+            $source = 'universes.xml';
+            foreach ($communities as $cc) {
+                $seed = Db::value('SELECT host FROM universe WHERE community = ? ORDER BY active DESC, number DESC LIMIT 1', [$cc])
+                    ?? sprintf('s1-%s.ogame.gameforge.com', $cc);
+                try {
+                    $r = $this->source->fetch($seed, 'universes.xml');
+                    foreach ($r['body'] ? XmlParser::universes($r['body']) : [] as $u) {
+                        if (preg_match('/^s(\d+)-([a-z]{2,3})\./', $u['host'], $m)) {
+                            $servers[] = ['host' => $u['host'], 'community' => $m[2], 'number' => (int) $m[1], 'name' => '', 'closed' => false];
+                        }
+                    }
+                } catch (\Throwable $e2) {
+                    Log::warn('universes.xml indisponible', ['seed' => $seed, 'err' => $e2->getMessage()]);
+                }
+            }
+        }
+        $known = [];
+        foreach (Db::all('SELECT host, active FROM universe') as $row) {
+            $known[$row['host']] = (bool) $row['active'];
+        }
+        foreach ($servers as $s) {
+            if ($s['closed']) {
+                if (($known[$s['host']] ?? false) === true) {
+                    Db::run('UPDATE universe SET active = FALSE, updated_at = now() WHERE host = ?', [$s['host']]);
+                    $closed[] = $s['host'];
+                }
+                continue;
+            }
+            if (!isset($known[$s['host']])) {
+                try {
+                    $this->addUniverse($s['host']);
+                    if ($s['name'] !== '') {
+                        Db::run("UPDATE universe SET name = ? WHERE host = ? AND name = ''", [$s['name'], $s['host']]);
+                    }
+                    $added[] = $s['host'];
+                } catch (\Throwable $e) {
+                    Log::warn('univers non ajouté', ['host' => $s['host'], 'err' => $e->getMessage()]);
+                }
+            }
+        }
+        Log::info('liste des univers synchronisée', ['source' => $source, 'ajoutés' => count($added), 'fermés' => count($closed)]);
+        return ['added' => $added, 'closed' => $closed, 'source' => $source];
+    }
+
     /** Collecte tout ce qui est dû pour tous les univers actifs. */
     public function runAll(): array
     {
