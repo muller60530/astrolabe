@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use Radar\Controller\AccountController as Acc;
+use Radar\Controller\AdminController as Admin;
 use Radar\Controller\ApiController as Api;
 use Radar\Controller\AuthController as Auth;
 use Radar\Controller\PublicController as Pub;
@@ -65,6 +66,10 @@ $r->post("/espaces/$id/objectifs", [Space::class, 'addObjective']);
 $r->post("/espaces/$id/objectifs/{oid:\d+}/supprimer", [Space::class, 'deleteObjective']);
 $r->post("/espaces/$id/reglages", [Space::class, 'settings']);
 $r->post("/espaces/$id/quitter", [Space::class, 'leave']);
+
+// Administration
+$r->get('/admin', [Admin::class, 'index']);
+$r->post('/admin/univers', [Admin::class, 'universe']);
 
 // API v1
 $r->get('/api/v1/universes', [Api::class, 'universes']);

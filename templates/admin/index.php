@@ -1,0 +1,45 @@
+<div class="head"><div><h1>Administration</h1><p class="muted">Univers suivis, collecte et chiffres du site.</p></div></div>
+
+<section class="grid" aria-label="Chiffres">
+  <div class="kpi"><span class="label">Comptes</span><span class="value"><?= nf($stats['users']) ?></span><span class="sub"><span><?= nf($stats['users_7d']) ?> actifs sur 7 j</span></span></div>
+  <div class="kpi"><span class="label">Surveillances</span><span class="value"><?= nf($stats['watches']) ?></span><span class="sub"><span><?= nf($stats['spaces']) ?> espaces · <?= nf($stats['tokens']) ?> jetons</span></span></div>
+  <div class="kpi"><span class="label">Événements 24 h</span><span class="value"><?= nf($stats['events_24h']) ?></span></div>
+  <div class="kpi"><span class="label">Alertes en attente</span><span class="value"><?= nf($stats['pending']) ?></span><span class="sub"><span class="<?= $stats['failed_7d'] ? 'bad' : '' ?>"><?= nf($stats['failed_7d']) ?> échecs sur 7 j</span></span></div>
+  <div class="kpi"><span class="label">Base de données</span><span class="value"><?= e($stats['db_size']) ?></span></div>
+</section>
+
+<section class="card" style="margin-top:24px">
+  <div class="card-head">
+    <h2>Univers (<?= count($universes) ?>)</h2>
+    <div class="row">
+      <form method="post" action="/admin/univers" class="row"><?= csrf_field() ?><input type="hidden" name="action" value="add">
+        <label class="sr" for="host">Hôte</label><input id="host" type="text" name="host" placeholder="s166-fr.ogame.gameforge.com" required style="min-width:280px">
+        <button type="submit">Ajouter</button></form>
+      <form method="post" action="/admin/univers"><?= csrf_field() ?><input type="hidden" name="action" value="sync">
+        <button type="submit" class="primary">Découvrir les univers</button></form>
+    </div>
+  </div>
+  <?php if ($stats['sync_requested']): ?><p class="muted small">Dernière découverte demandée : <?= e(dt($stats['sync_requested'])) ?>.</p><?php endif; ?>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th scope="col">Univers</th><th scope="col" class="num">Éco / flotte</th><th scope="col" class="num">Joueurs</th><th scope="col">Dernière collecte</th><th scope="col">Erreurs</th><th scope="col">État</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    <?php foreach ($universes as $u): ?>
+      <tr>
+        <th scope="row"><a href="/u/<?= (int) $u['id'] ?>"><?= e($u['name'] ?: '—') ?></a> <span class="muted small"><?= e($u['host']) ?></span></th>
+        <td class="num">x<?= (int) $u['speed'] ?> / x<?= (int) $u['speed_fleet_war'] ?></td>
+        <td class="num"><?= nf($u['players']) ?></td>
+        <td class="muted"><?= e(ago($u['last_fetch'])) ?></td>
+        <td class="small <?= $u['errors'] ? 'bad' : 'muted' ?>"><?= $u['errors'] ? e(mb_substr((string) $u['error_text'], 0, 120)) : 'aucune' ?></td>
+        <td><span class="chip <?= $u['active'] ? 'good' : 'muted' ?>"><?= $u['active'] ? 'Collecte active' : 'Arrêté' ?></span></td>
+        <td class="num">
+          <form method="post" action="/admin/univers" class="inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $u['id'] ?>">
+            <?php if ($u['active']): ?><button class="small" name="action" value="refetch">Tout recollecter</button><?php endif; ?>
+            <button class="small <?= $u['active'] ? 'danger' : '' ?>" name="action" value="toggle"><?= $u['active'] ? 'Arrêter' : 'Activer' ?></button>
+          </form>
+        </td>
+      </tr>
+    <?php endforeach; ?>
+    <?php if (!$universes): ?><tr><td colspan="7" class="muted">Aucun univers : clique sur « Découvrir les univers ».</td></tr><?php endif; ?>
+    </tbody>
+  </table></div>
+</section>

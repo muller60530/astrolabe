@@ -16,6 +16,7 @@ declare(strict_types=1);
  *   radar notify                        envoie les notifications en attente
  *   radar maintenance                   purge et rétention
  *   radar demo [jours]                  crée l'univers de démonstration (données fictives)
+ *   radar user:link <email> [--admin]   lien de connexion à usage unique (sans e-mail), crée le compte si besoin
  *   radar user:admin <email>            donne les droits d'administration
  *   radar discord:register              enregistre les commandes du bot Discord
  *   radar vapid                         génère les clés du push web
@@ -115,7 +116,9 @@ try {
             while (!$stop) {
                 try {
                     // Liste des univers : au démarrage puis une fois par jour (nouveaux univers, univers fermés).
-                    if ($communities && time() - $lastSync >= 86400) {
+                    $asked = Db::value("SELECT value->>'at' FROM app_setting WHERE key = 'sync_requested'");
+                    $askedTs = $asked ? strtotime((string) $asked) : 0;
+                    if ($communities && (time() - $lastSync >= 86400 || $askedTs > $lastSync)) {
                         $collector->syncUniverses($communities);
                         $lastSync = time();
                     }
@@ -163,6 +166,20 @@ try {
             }
             Db::run('UPDATE universe SET active = FALSE WHERE id = ?', [$u['id']]);
             out(sprintf('Univers de démonstration prêt : %s (%d jours simulés, collecte automatique désactivée).', DemoGenerator::HOST, $days));
+            break;
+
+        case 'user:link':
+            $email = strtolower(trim($pos[0] ?? ''));
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                throw new InvalidArgumentException('Adresse e-mail attendue');
+            }
+            $repo = new \Radar\Repo\UserRepo();
+            $repo->findOrCreateByEmail($email);
+            if (in_array('--admin', $flags, true)) {
+                Db::run('UPDATE app_user SET is_admin = TRUE WHERE lower(email) = lower(?)', [$email]);
+            }
+            out('Lien valable 20 minutes, une seule fois :');
+            out(Config::appUrl() . '/connexion/lien?t=' . $repo->createLoginToken($email));
             break;
 
         case 'user:admin':

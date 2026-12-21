@@ -46,6 +46,7 @@ $universe = $universe ?? null;
       <a href="/outils<?= $universe ? '?u=' . (int) $universe['id'] : '' ?>">Outils</a>
       <?php if ($user): ?>
         <a href="/espaces">Espaces</a>
+        <?php if ($user['is_admin']): ?><a href="/admin">Admin</a><?php endif; ?>
         <a href="/compte" class="btn small">Mon compte</a>
       <?php else: ?>
         <a href="/connexion" class="btn small primary">Se connecter</a>
