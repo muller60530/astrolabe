@@ -460,7 +460,6 @@ EXACT = {
 'Nouveau': ('New', 'Neu', 'Nuevo'),
 'Recommandé': ('Recommended', 'Empfohlen', 'Recomendado'),
 'Équilibré': ('Balanced', 'Ausgewogen', 'Equilibrado'),
-'Combat': ('Combat', 'Kampf', 'Combate'),
 'Première collecte en cours': ('First collection in progress', 'Erste Erfassung läuft', 'Primera recogida en curso'),
 'Aucun univers ne correspond à ces filtres.': ('No universe matches these filters.', 'Kein Universum passt zu diesen Filtern.', 'Ningún universo coincide con estos filtros.'),
 'Les univers apparaissent ici après la première découverte (page Admin).': ('Universes appear here after the first discovery (Admin page).', 'Universen erscheinen hier nach der ersten Ermittlung (Admin-Seite).', 'Los universos aparecen aquí tras el primer descubrimiento (página Admin).'),
@@ -564,6 +563,13 @@ EXACT = {
 'comparer': ('compare', 'vergleichen', 'comparar'),
 'doublera': ('will overtake', 'überholt bald', 'adelantará a'),
 'dans moins d\'un jour': ('in under a day', 'in weniger als einem Tag', 'en menos de un día'),
+
+# --- Chiffres des graphiques
+'Début': ('Start', 'Beginn', 'Inicio'), 'Actuel': ('Now', 'Aktuell', 'Actual'), 'Variation': ('Change', 'Änderung', 'Variación'),
+'Par jour': ('Per day', 'Pro Tag', 'Por día'), 'Plus bas': ('Lowest', 'Tiefster', 'Mínimo'), 'Plus haut': ('Highest', 'Höchster', 'Máximo'),
+'Relevés': ('Snapshots', 'Erfassungen', 'Registros'), 'moyenne': ('average', 'Durchschnitt', 'media'), 'rythme sur 24 h': ('24 h pace', 'Tempo über 24 Std.', 'ritmo en 24 h'),
+'places': ('places', 'Plätze', 'puestos'), 'stable': ('steady', 'stabil', 'estable'), 'points sur la période': ('points over the period', 'Punkte im Zeitraum', 'puntos en el periodo'),
+'points': ('points', 'Punkte', 'puntos'), 'rang': ('rank', 'Rang', 'puesto'), 'Évolution de ': ('Change from ', 'Entwicklung von ', 'Evolución de '), ' à ': (' to ', ' auf ', ' a '),
 
 # --- Administration
 'Administration': ('Administration', 'Verwaltung', 'Administración'),

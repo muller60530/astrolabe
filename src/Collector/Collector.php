@@ -305,7 +305,13 @@ final class Collector
             return false;
         }
         $initial = $state === null || $state['api_timestamp'] === null;
-        Db::transaction(fn() => $import($r['body'], $initial, $ts));
+        try {
+            Db::transaction(fn() => $import($r['body'], $initial, $ts));
+        } catch (\RuntimeException $e) {
+            // Fichier refusé (contenu inattendu) : on garde l'ancienne version et on réessaiera.
+            $this->saveState($uid, $key, $r, null, $e->getMessage());
+            return false;
+        }
         $this->saveState($uid, $key, $r, $ts);
         Log::info('fichier importé', ['host' => $u['host'], 'file' => $key]);
         return true;
@@ -586,8 +592,14 @@ final class Collector
             foreach (XmlParser::SCORE_TYPES as $type => $col) {
                 $key = 'highscore.xml?' . $category . '/' . $type;
                 $got = null;
-                $ok = $this->step($u, 'highscore.xml', function (string $xml, bool $initial, ?int $ts) use (&$got): void {
-                    $got = ['data' => XmlParser::highscore($xml), 'ts' => $ts];
+                $ok = $this->step($u, 'highscore.xml', function (string $xml, bool $initial, ?int $ts) use (&$got, $category, $type, $u): void {
+                    $data = XmlParser::highscore($xml);
+                    // Le serveur renvoie parfois un autre classement que celui demandé (cache) : on l'écarte.
+                    if ($data['category'] !== $category || $data['type'] !== $type) {
+                        Log::warn('classement inattendu ignoré', ['host' => $u['host'], 'demandé' => "$category/$type", 'reçu' => $data['category'] . '/' . $data['type']]);
+                        throw new \RuntimeException('classement inattendu');
+                    }
+                    $got = ['data' => $data, 'ts' => $ts];
                 }, ['category' => $category, 'type' => $type], $key);
                 if ($ok && $got !== null) {
                     $files[$col] = $got;

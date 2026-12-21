@@ -8,6 +8,7 @@ declare(strict_types=1);
  *   radar migrate                       applique les migrations SQL
  *   radar universe:add <hôte>           suit un univers (ex. s166-fr.ogame.gameforge.com)
  *   radar universe:discover <hôte>      ajoute tous les univers de la communauté de cet hôte
+ *   radar scores:repair                 efface les points cumulés incohérents (fichiers de classement mal servis)
  *   radar geo:update                    recharge la base des pays (DB-IP Lite) utilisée pour le pays par défaut
  *   radar universe:sync                 ajoute tous les univers des pays suivis (choix de /admin, sinon OGAME_COMMUNITIES)
  *   radar universe:list                 liste les univers suivis
@@ -91,6 +92,19 @@ try {
         case 'collect':
             $stats = (new Collector(source(), in_array('--force', $flags, true)))->runAll();
             out(json_encode($stats, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+            break;
+
+        case 'scores:repair':
+            // Efface les valeurs impossibles déjà enregistrées : points cumulés plus bas que le maximum déjà atteint.
+            $n = 0;
+            foreach ([['score_hourly', 'player_id', 'ts'], ['score_daily', 'player_id', 'day'], ['alliance_score_hourly', 'alliance_id', 'ts'], ['alliance_score_daily', 'alliance_id', 'day']] as [$t, $fk, $tc]) {
+                foreach (['military_lost', 'military_built', 'military_destroyed'] as $c) {
+                    $n += Db::run("UPDATE {$t} h SET {$c} = NULL FROM (
+                        SELECT {$fk} AS k, {$tc} AS at, max({$c}) OVER (PARTITION BY {$fk} ORDER BY {$tc} ROWS BETWEEN UNBOUNDED PRECEDING AND 1 PRECEDING) AS m, {$c} AS v FROM {$t}
+                      ) x WHERE h.{$fk} = x.k AND h.{$tc} = x.at AND x.v < 0.9 * x.m")->rowCount();
+                }
+            }
+            out("Valeurs incohérentes effacées : {$n}.");
             break;
 
         case 'geo:update':

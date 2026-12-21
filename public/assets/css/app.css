@@ -468,3 +468,14 @@ details summary { cursor: pointer; color: var(--ink2); }
 .ot-bar span { display: block; height: 100%; background: linear-gradient(90deg, var(--cyan), var(--violet)); }
 .overtakes h2::before { content: "⇡ "; color: var(--cyan); }
 .small-chip { font-size: 11px; padding: 1px 7px; margin-left: auto; }
+
+/* Chiffres sous les graphiques */
+.chart .pt { fill: var(--amber); opacity: .55; }
+.chart .vlabel { font: 700 12px var(--font); fill: var(--ink); paint-order: stroke; stroke: var(--card); stroke-width: 4px; }
+.chart .vlabel.max { fill: var(--good); } .chart .vlabel.min { fill: var(--bad); } .chart .vlabel.last { fill: var(--amber2); }
+.chart-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin-top: 12px; }
+.chart-stats > div { padding: 8px 10px; border-radius: 10px; background: var(--bg2); border: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; }
+.chart-stats .l { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.chart-stats .v { font: 700 17px var(--display); font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; }
+.chart-stats .s { font-size: 12px; color: var(--ink2); }
+.chart-stats .good { color: var(--good); } .chart-stats .bad { color: var(--bad); }

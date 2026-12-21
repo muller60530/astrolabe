@@ -13,6 +13,7 @@ use Radar\Ogame\XmlParser;
  */
 final class ScoreWriter
 {
+    private const CUMULATIVE = ['military_lost', 'military_built', 'military_destroyed'];
     private const COLS = ['total', 'economy', 'research', 'military', 'military_lost', 'military_built', 'military_destroyed', 'honor'];
 
     /**
@@ -65,6 +66,10 @@ final class ScoreWriter
                         $state[$id]['r_' . $c] = isset($cur[$id]) ? $cur[$id]['r_' . $c] : null;
                     }
                     $state[$id]['ships'] = $cur[$id]['ships'] ?? null;
+                }
+                // Points cumulés (construit, détruit, perdu) : ne peuvent pas baisser. Une forte baisse = fichier incohérent.
+                if (in_array($col, self::CUMULATIVE, true) && isset($cur[$id]) && $cur[$id][$col] !== null && $row['score'] < 0.9 * (int) $cur[$id][$col]) {
+                    continue;
                 }
                 $state[$id][$col] = $row['score'];
                 $state[$id]['r_' . $col] = $row['position'];
