@@ -85,9 +85,10 @@
       }
       series.forEach((s) => {
         const pts = s.points.map((p) => [X(time(p[0])), Y(p[1])]);
-        const area = 'M' + pts.map((p) => p.join(',')).join('L') + `L${pts[pts.length - 1][0]},${Y(y0)}L${pts[0][0]},${Y(y0)}Z`;
+        const line = window.RGSmooth ? window.RGSmooth(pts) : 'M' + pts.map((p) => p.join(',')).join('L');
+        const area = line + `L${pts[pts.length - 1][0]},${Y(y0)}L${pts[0][0]},${Y(y0)}Z`;
         if (series.length === 1) el('path', { d: area, fill: s.color, opacity: 0.12 }, svg);
-        el('path', { d: 'M' + pts.map((p) => p.join(',')).join('L'), fill: 'none', stroke: s.color, 'stroke-width': 2.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
+        el('path', { d: line, fill: 'none', stroke: s.color, 'stroke-width': 2.4, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }, svg);
         const last = pts[pts.length - 1]; el('circle', { cx: last[0], cy: last[1], r: 3.5, fill: s.color }, svg);
       });
       // Survol : ligne verticale et valeurs au point le plus proche.

@@ -17,6 +17,7 @@ $universe = $universe ?? null;
 <?php $dictFile = RADAR_ROOT . '/lang/' . ($lang ?? 'fr') . '.json'; ?>
 <script src="/i18n.js?lang=<?= e($lang ?? 'fr') ?>&amp;v=<?= is_file($dictFile) ? substr(md5((string) filemtime($dictFile)), 0, 8) : '0' ?>" defer></script>
 <script src="<?= asset('js/i18n.js') ?>" defer></script>
+<script src="<?= asset('js/smooth.js') ?>" defer></script>
 <script src="<?= asset('js/app.js') ?>" defer></script>
 </head>
 <body>

@@ -14,7 +14,8 @@ use Radar\Ogame\XmlParser;
 final class ScoreWriter
 {
     private const CUMULATIVE = ['military_lost', 'military_built', 'military_destroyed'];
-    private const COLS = ['total', 'economy', 'research', 'military', 'military_lost', 'military_built', 'military_destroyed', 'honor'];
+    private const COLS = ['total', 'economy', 'research', 'military', 'military_lost', 'military_built', 'military_destroyed', 'honor',
+        'lifeform', 'lifeform_economy', 'lifeform_technology', 'lifeform_discoveries'];
 
     /**
      * @param 'player'|'alliance' $kind

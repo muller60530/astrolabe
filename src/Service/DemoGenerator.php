@@ -193,8 +193,10 @@ final class DemoGenerator
                 4 => intdiv($p['lost'], 1000), 5 => intdiv($p['military'] + $p['lost'], 1000), 6 => intdiv($p['destroyed'], 1000), 7 => $p['honor'],
             ];
             $values[$id][0] = $values[$id][1] + $values[$id][2] + $values[$id][3];
+            $lf = intdiv($p['eco'], 10000);
+            $values[$id] += [8 => $lf, 9 => intdiv($lf, 2), 10 => intdiv($lf * 3, 10), 11 => intdiv($lf, 5)];
         }
-        for ($type = 0; $type <= 7; $type++) {
+        for ($type = 0; $type <= 11; $type++) {
             uasort($values, fn($a, $b) => $b[$type] <=> $a[$type]);
             $rows = '';
             $pos = 1;

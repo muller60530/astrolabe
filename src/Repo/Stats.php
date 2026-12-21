@@ -21,6 +21,10 @@ final class Stats
         'military_destroyed' => 'Militaire détruit',
         'military_lost' => 'Militaire perdu',
         'honor' => 'Honneur',
+        'lifeform' => 'Formes de vie',
+        'lifeform_economy' => 'FdV économie',
+        'lifeform_technology' => 'FdV technologie',
+        'lifeform_discoveries' => 'FdV découvertes',
     ];
 
     // ------------------------------------------------------------ Univers
@@ -488,6 +492,69 @@ final class Stats
         );
     }
 
+    /**
+     * Relevés de référence d'un joueur ou d'une alliance pour comparer : début de journée (heure de Paris),
+     * il y a 24 h, 7 jours, 30 jours. Sinon le plus ancien relevé connu (suivi plus récent que la période).
+     * @return array<string, ?array> période => ligne (scores et rangs) + 'at'
+     */
+    public static function refs(string $kind, int $id): array
+    {
+        $fk = $kind === 'alliance' ? 'alliance_id' : 'player_id';
+        $hourly = $kind === 'alliance' ? 'alliance_score_hourly' : 'score_hourly';
+        $daily = $kind === 'alliance' ? 'alliance_score_daily' : 'score_daily';
+        $first = fn (string $t, string $c) => Db::one("SELECT *, {$c}::text AS at FROM {$t} WHERE {$fk} = ? ORDER BY {$c} ASC LIMIT 1", [$id]);
+        $before = fn (string $t, string $c, string $limit) => Db::one("SELECT *, {$c}::text AS at FROM {$t} WHERE {$fk} = ? AND {$c} <= {$limit} ORDER BY {$c} DESC LIMIT 1", [$id]);
+        return [
+            'jour' => $before($hourly, 'ts', "(date_trunc('day', now() AT TIME ZONE 'Europe/Paris') AT TIME ZONE 'Europe/Paris')") ?? $first($hourly, 'ts'),
+            '24h' => $before($hourly, 'ts', "now() - interval '24 hours'") ?? $first($hourly, 'ts'),
+            '7j' => $before($daily, 'day', 'current_date - 7') ?? $first($daily, 'day'),
+            '30j' => $before($daily, 'day', 'current_date - 30') ?? $first($daily, 'day'),
+        ];
+    }
+
+    /** Jours actifs sur les 7 derniers jours : économie ou recherche en hausse au moins une fois dans la journée. */
+    public static function activeDays(int $playerId, int $days = 7): array
+    {
+        $rows = Db::all(
+            "SELECT (ts AT TIME ZONE 'Europe/Paris')::date::text AS d,
+                    bool_or(economy > pe OR research > pr OR lifeform > pl) AS up
+             FROM (SELECT ts, economy, research, lifeform,
+                          lag(economy) OVER w AS pe, lag(research) OVER w AS pr, lag(lifeform) OVER w AS pl
+                   FROM score_hourly WHERE player_id = ? AND ts > now() - make_interval(days => ? + 1)
+                   WINDOW w AS (ORDER BY ts)) x
+             GROUP BY 1",
+            [$playerId, $days]
+        );
+        $map = array_column($rows, 'up', 'd');
+        $out = [];
+        for ($i = $days - 1; $i >= 0; $i--) {
+            $d = (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->modify("-{$i} days")->format('Y-m-d');
+            $out[$d] = array_key_exists($d, $map) ? ($map[$d] ? 'up' : 'flat') : 'none';
+        }
+        return $out;
+    }
+
+    /** Rang sur l'ensemble des univers suivis, en points. */
+    public static function worldRank(int $total): array
+    {
+        return \Radar\Core\Cache::remember('world_' . $total, 900, fn () => [
+            'rank' => (int) Db::value('SELECT count(*) + 1 FROM player_current WHERE total > ?', [$total]),
+            'of' => (int) Db::value('SELECT count(*) FROM player_current WHERE total IS NOT NULL'),
+        ]);
+    }
+
+    /** Relevés jour par jour (30 derniers) et heure par heure (24 dernières heures). */
+    public static function history(string $kind, int $id): array
+    {
+        $fk = $kind === 'alliance' ? 'alliance_id' : 'player_id';
+        $hourly = $kind === 'alliance' ? 'alliance_score_hourly' : 'score_hourly';
+        $daily = $kind === 'alliance' ? 'alliance_score_daily' : 'score_daily';
+        return [
+            'daily' => Db::all("SELECT day::text AS at, * FROM {$daily} WHERE {$fk} = ? ORDER BY day DESC LIMIT 31", [$id]),
+            'hourly' => Db::all("SELECT ts::text AS at, * FROM {$hourly} WHERE {$fk} = ? AND ts > now() - interval '25 hours' ORDER BY ts DESC", [$id]),
+        ];
+    }
+
     public static function playerCount(int $uid): int
     {
         return (int) Db::value('SELECT count(*) FROM player_current WHERE universe_id = ?', [$uid]);
@@ -497,6 +564,36 @@ final class Stats
      * Série pour les graphiques.
      * @param string $range 24h | 7j | 30j | tout
      */
+    /** Toutes les catégories d'un coup, pour la grille de petits graphiques : catégorie => [[t, v], …]. */
+    public static function seriesAll(string $kind, int $id, string $range): array
+    {
+        $fk = $kind === 'alliance' ? 'alliance_id' : 'player_id';
+        $cols = implode(', ', array_merge(array_keys(self::CATEGORIES), ['ships']));
+        if ($range === 'tout' || $range === '30j' || $range === '7j') {
+            $daily = $kind === 'alliance' ? 'alliance_score_daily' : 'score_daily';
+            $hourly = $kind === 'alliance' ? 'alliance_score_hourly' : 'score_hourly';
+            // 7 et 30 jours : relevés horaires (plus fins) ; tout : un point par jour.
+            $rows = $range === 'tout'
+                ? Db::all("SELECT day::text AS t, {$cols} FROM {$daily} WHERE {$fk} = ? ORDER BY day", [$id])
+                : Db::all("SELECT to_char(ts AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS t, {$cols} FROM {$hourly}
+                           WHERE {$fk} = ? AND ts > now() - CAST(? AS interval) ORDER BY ts", [$id, $range === '7j' ? '7 days' : '30 days']);
+        } else {
+            $hourly = $kind === 'alliance' ? 'alliance_score_hourly' : 'score_hourly';
+            $rows = Db::all("SELECT to_char(ts AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"') AS t, {$cols} FROM {$hourly}
+                             WHERE {$fk} = ? AND ts > now() - interval '24 hours' ORDER BY ts", [$id]);
+        }
+        $out = [];
+        foreach (array_merge(array_keys(self::CATEGORIES), ['ships']) as $c) {
+            $out[$c] = [];
+            foreach ($rows as $r) {
+                if ($r[$c] !== null) {
+                    $out[$c][] = [$r['t'], (int) $r[$c]];
+                }
+            }
+        }
+        return $out;
+    }
+
     public static function series(string $kind, int $id, string $cat, string $range): array
     {
         $cat = isset(self::CATEGORIES[$cat]) ? $cat : 'total';

@@ -29,12 +29,7 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
   </div>
 </section>
 
-<section class="grid">
-  <?php foreach (['total', 'economy', 'research', 'military'] as $k): $d = $a['d_' . $k]; ?>
-    <div class="kpi"><span class="label"><?= e(Stats::CATEGORIES[$k]) ?></span><span class="value"><?= nf($a[$k]) ?></span>
-      <span class="sub"><span class="<?= $d > 0 ? 'good' : ($d < 0 ? 'bad' : '') ?>"><?= nfs($d) ?> / 24 h</span><span>rang <?= nf($a['r_' . $k]) ?></span></span></div>
-  <?php endforeach; ?>
-</section>
+<?= \Radar\Core\View::partial('partials/scoreboard', ['cur' => $a, 'refs' => $refs, 'id' => 'al']) ?>
 
 <div class="cols" style="margin-top:24px">
   <div class="main">
@@ -49,6 +44,8 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
       </div>
       <div data-chart-box><p class="muted">Chargement…</p></div>
     </section>
+    <?= \Radar\Core\View::partial('partials/minis', ['src' => '/api/v1/u/' . (int) $u['id'] . '/alliances/' . (int) $a['id'] . '/series']) ?>
+    <?= \Radar\Core\View::partial('partials/history', ['h' => $history]) ?>
     <section class="card">
       <h2>Membres</h2>
       <div class="table-wrap"><table class="t">

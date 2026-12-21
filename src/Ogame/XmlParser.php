@@ -19,6 +19,10 @@ final class XmlParser
         5 => 'military_built',
         6 => 'military_destroyed',
         7 => 'honor',
+        8 => 'lifeform',
+        9 => 'lifeform_economy',
+        10 => 'lifeform_technology',
+        11 => 'lifeform_discoveries',
     ];
 
     private static function load(string $xml): \SimpleXMLElement

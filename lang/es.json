@@ -563,6 +563,35 @@
 "en attente": "pendiente",
 "Serveur du jeu indisponible": "Servidor del juego no disponible",
 "recollecte demandée": "nueva recogida solicitada",
+"Fiche": "Ficha",
+"Activité 7 jours": "Actividad 7 días",
+"Classement mondial": "Clasificación mundial",
+"Ancien pseudo": "Nombre anterior",
+"Vaisseaux": "Naves",
+"Déplacements": "Traslados",
+"aucun": "ninguno",
+"1er relevé": "Primer registro",
+"ID OGame": "ID de OGame",
+"Jours avec progression de l'économie ou de la recherche": "Días con progreso de economía o investigación",
+"Aujourd'hui": "Hoy",
+"Période de comparaison": "Periodo de comparación",
+"Pas encore de relevé de comparaison.": "Aún no hay registro de comparación.",
+"nombre": "número",
+"Formes de vie": "Formas de vida",
+"FdV économie": "FdV economía",
+"FdV technologie": "FdV tecnología",
+"FdV découvertes": "FdV descubrimientos",
+"Toutes les catégories": "Todas las categorías",
+"Clique sur une catégorie pour l'ouvrir en grand.": "Haz clic en una categoría para abrirla en grande.",
+"Principaux": "Principales",
+"Militaire et honneur": "Militar y honor",
+"Historique": "Historial",
+"Jour par jour": "Día a día",
+"Points en direct": "Puntos en directo",
+"Chaque relevé publié par le jeu (toutes les heures) quand le score a changé.": "Cada registro publicado por el juego (cada hora) cuando cambió la puntuación.",
+"Pas encore de relevé.": "Aún no hay registros.",
+"Heure": "Hora",
+"Jour": "Día",
 "Administration": "Administración",
 "Univers suivis, collecte et chiffres du site.": "Universos seguidos, recogida y cifras del sitio.",
 "Chiffres": "Cifras",
@@ -1298,6 +1327,18 @@
 [
 "^ · dernier succès $",
 " · último éxito "
+],
+[
+"^sur (.+) joueurs suivis$",
+"de $1 jugadores seguidos"
+],
+[
+"^dont (\\d+) avec lune$",
+"$1 con luna"
+],
+[
+"^Comparé au relevé du (.+)$",
+"Comparado con el registro del $1"
 ],
 [
 "^OK \\((\\d+)\\)$",

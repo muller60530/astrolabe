@@ -95,6 +95,9 @@ final class ApiController extends Base
             throw new NotFound();
         }
         $range = in_array($req->get('range'), ['24h', '7j', '30j', 'tout'], true) ? $req->get('range') : '30j';
+        if ($req->get('cat') === 'all') {
+            return Response::json(['range' => $range, 'all' => Stats::seriesAll($kind, $id, $range)], 200, ['Cache-Control' => 'public, max-age=300']);
+        }
         return Response::json(['series' => Stats::series($kind, $id, (string) $req->get('cat', 'total'), $range)], 200, ['Cache-Control' => 'public, max-age=300']);
     }
 

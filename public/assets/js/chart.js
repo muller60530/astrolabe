@@ -81,8 +81,11 @@
       if (seen.has(txt)) continue; seen.add(txt);
       const t = el('text', { x: X(x), y: H - 10, 'text-anchor': i === 0 ? 'start' : i === n ? 'end' : 'middle' }, svg); t.textContent = txt;
     }
-    let d = '';
-    pts.forEach((p, i) => { d += (i ? 'L' : 'M') + X(xs[i]).toFixed(1) + ' ' + Y(p.v).toFixed(1); });
+    const xy = pts.map((p, i) => [X(xs[i]), Y(p.v)]);
+    const d = window.RGSmooth ? window.RGSmooth(xy) : 'M' + xy.map((q) => q.join(',')).join('L');
+    const gr = el('linearGradient', { id: 'rg-area', x1: 0, y1: 0, x2: 0, y2: 1 }, el('defs', {}, svg));
+    el('stop', { offset: '0%', 'stop-color': '#F5B544', 'stop-opacity': 0.32 }, gr);
+    el('stop', { offset: '100%', 'stop-color': '#F5B544', 'stop-opacity': 0 }, gr);
     el('path', { d: d + ` L${X(x1)} ${H - B} L${X(x0)} ${H - B} Z`, class: 'area' }, svg);
     el('path', { d, class: 'line' }, svg);
     if (pts.length <= 80) pts.forEach((p, i) => el('circle', { cx: X(xs[i]), cy: Y(p.v), r: 2.6, class: 'pt' }, svg));
@@ -93,7 +96,7 @@
       if (k !== 'last' && vs[i] === vs[iLast]) return; // même valeur que le dernier point : déjà étiquetée
       const x = X(xs[i]), y = Y(vs[i]);
       const t = el('text', { x: Math.min(Math.max(x, L + 30), W - R - 30), y: k === 'min' && i !== iLast ? y + 18 : y - 10, 'text-anchor': 'middle', class: 'vlabel ' + k }, svg);
-      t.textContent = fmt(vs[i]);
+      t.textContent = Math.abs(vs[i]) >= 1e7 ? fmt(vs[i]) : full(vs[i]);
     });
     el('circle', { cx: X(x1), cy: Y(vs[iLast]), r: 5, class: 'dot' }, svg);
     const hover = el('line', { y1: Tp, y2: H - B, class: 'hover-line', visibility: 'hidden' }, svg);

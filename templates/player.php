@@ -41,15 +41,25 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
   </div>
 </section>
 
-<section class="grid" aria-label="Points par catégorie">
-  <?php foreach ($kpis as $k): $d = $p['d_' . $k]; ?>
-    <div class="kpi">
-      <span class="label"><?= e(Stats::CATEGORIES[$k]) ?></span>
-      <span class="value"><?= nf($p[$k]) ?></span>
-      <span class="sub"><span class="<?= $d > 0 ? 'good' : ($d < 0 ? 'bad' : '') ?>"><?= nfs($d) ?> / 24 h</span><span>rang <?= nf($p['r_' . $k]) ?></span></span>
-    </div>
-  <?php endforeach; ?>
-</section>
+<div class="pl-top">
+  <section class="card pl-card" aria-label="Fiche">
+    <h2>Fiche</h2>
+    <dl class="pl-fields">
+      <dt>Statut</dt><dd><span class="chip <?= $sc ?>"><?= $sl ?></span></dd>
+      <dt>Activité 7 jours</dt><dd><span class="act-row" aria-label="Jours avec progression de l'économie ou de la recherche">
+        <?php foreach ($activeDays as $d => $st): ?><span class="act-day <?= $st ?>" title="<?= e(dt($d . ' 12:00', 'd/m')) ?> : <?= $st === 'up' ? 'progression' : ($st === 'flat' ? 'aucune progression' : 'pas de relevé') ?>"><?= (int) substr($d, 8, 2) ?></span><?php endforeach; ?></span></dd>
+      <?php if ($world): ?><dt>Classement mondial</dt><dd><strong>#<?= nf($world['rank']) ?></strong> <span class="muted small">sur <?= nf($world['of']) ?> joueurs suivis</span></dd><?php endif; ?>
+      <?php if ($names): ?><dt>Ancien pseudo</dt><dd translate="no"><?= e($names[0]['old_name']) ?></dd><?php endif; ?>
+      <dt>Alliance</dt><dd><?php if ($p['alliance_id']): ?><a href="<?= $b ?>/alliance/<?= (int) $p['alliance_id'] ?>" translate="no">[<?= e($p['alliance_tag']) ?>]</a><?php else: ?><span class="muted">aucune</span><?php endif; ?></dd>
+      <dt>Planètes</dt><dd><?= count($planets) ?> <span class="muted small">dont <?= count(array_filter($planets, fn ($x) => $x['moon_size'])) ?> avec lune</span></dd>
+      <dt>Vaisseaux</dt><dd><?= $p['ships'] !== null ? nf($p['ships']) : '—' ?></dd>
+      <dt>Déplacements</dt><dd><?= $relocations ?: '<span class="muted">aucun</span>' ?></dd>
+      <dt>1er relevé</dt><dd><?= e(dt($p['first_seen'], 'd/m/Y')) ?></dd>
+      <dt>ID OGame</dt><dd><?= (int) $p['game_id'] ?></dd>
+    </dl>
+  </section>
+  <?= View::partial('partials/scoreboard', ['cur' => $p, 'refs' => $refs, 'id' => 'pl']) ?>
+</div>
 
 <div class="cols" style="margin-top:24px">
   <div class="main">
@@ -85,6 +95,9 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
       </div>
       <div class="legend">Rare <span class="c heat-l0" style="background:rgba(245,181,68,.06)"></span><span class="c" style="background:rgba(245,181,68,.3)"></span><span class="c" style="background:rgba(245,181,68,.6)"></span><span class="c" style="background:rgba(245,181,68,.95)"></span> Fréquent</div>
     </section>
+
+    <?= View::partial('partials/minis', ['src' => '/api/v1/u/' . (int) $u['id'] . '/players/' . (int) $p['id'] . '/series']) ?>
+    <?= View::partial('partials/history', ['h' => $history]) ?>
 
     <section class="card">
       <div class="card-head"><h2>Planètes et lunes</h2><?php if ($home): ?><a class="small" href="<?= e(ub($u, '/galaxie/' . (int) $home['galaxy'] . '/' . (int) $home['system']) . '?repere=' . rawurlencode($p['name']) . '#p=' . (int) $home['system'] . '-' . (int) $home['position']) ?>">Voir dans la galaxie</a><?php endif; ?></div>

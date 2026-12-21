@@ -563,6 +563,35 @@
 "en attente": "pending",
 "Serveur du jeu indisponible": "Game server unavailable",
 "recollecte demandée": "recollection requested",
+"Fiche": "Profile",
+"Activité 7 jours": "Activity 7 days",
+"Classement mondial": "World ranking",
+"Ancien pseudo": "Former name",
+"Vaisseaux": "Ships",
+"Déplacements": "Relocations",
+"aucun": "none",
+"1er relevé": "First snapshot",
+"ID OGame": "OGame ID",
+"Jours avec progression de l'économie ou de la recherche": "Days with economy or research progress",
+"Aujourd'hui": "Today",
+"Période de comparaison": "Comparison period",
+"Pas encore de relevé de comparaison.": "No comparison snapshot yet.",
+"nombre": "count",
+"Formes de vie": "Lifeforms",
+"FdV économie": "LF economy",
+"FdV technologie": "LF technology",
+"FdV découvertes": "LF discoveries",
+"Toutes les catégories": "All categories",
+"Clique sur une catégorie pour l'ouvrir en grand.": "Click a category to open it full size.",
+"Principaux": "Main",
+"Militaire et honneur": "Military and honour",
+"Historique": "History",
+"Jour par jour": "Day by day",
+"Points en direct": "Live points",
+"Chaque relevé publié par le jeu (toutes les heures) quand le score a changé.": "Every snapshot published by the game (hourly) when the score changed.",
+"Pas encore de relevé.": "No snapshot yet.",
+"Heure": "Time",
+"Jour": "Day",
 "Administration": "Administration",
 "Univers suivis, collecte et chiffres du site.": "Tracked universes, collection and site figures.",
 "Chiffres": "Figures",
@@ -1298,6 +1327,18 @@
 [
 "^ · dernier succès $",
 " · last success "
+],
+[
+"^sur (.+) joueurs suivis$",
+"of $1 tracked players"
+],
+[
+"^dont (\\d+) avec lune$",
+"$1 with a moon"
+],
+[
+"^Comparé au relevé du (.+)$",
+"Compared with the snapshot of $1"
 ],
 [
 "^OK \\((\\d+)\\)$",

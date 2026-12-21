@@ -563,6 +563,35 @@
 "en attente": "ausstehend",
 "Serveur du jeu indisponible": "Spielserver nicht erreichbar",
 "recollecte demandée": "Neuerfassung angefordert",
+"Fiche": "Profil",
+"Activité 7 jours": "Aktivität 7 Tage",
+"Classement mondial": "Weltrangliste",
+"Ancien pseudo": "Früherer Name",
+"Vaisseaux": "Schiffe",
+"Déplacements": "Umsiedlungen",
+"aucun": "keine",
+"1er relevé": "Erste Erfassung",
+"ID OGame": "OGame-ID",
+"Jours avec progression de l'économie ou de la recherche": "Tage mit Wirtschafts- oder Forschungsfortschritt",
+"Aujourd'hui": "Heute",
+"Période de comparaison": "Vergleichszeitraum",
+"Pas encore de relevé de comparaison.": "Noch keine Vergleichserfassung.",
+"nombre": "Anzahl",
+"Formes de vie": "Lebensformen",
+"FdV économie": "LF-Wirtschaft",
+"FdV technologie": "LF-Technologie",
+"FdV découvertes": "LF-Entdeckungen",
+"Toutes les catégories": "Alle Kategorien",
+"Clique sur une catégorie pour l'ouvrir en grand.": "Klicke auf eine Kategorie, um sie groß zu öffnen.",
+"Principaux": "Haupt",
+"Militaire et honneur": "Militär und Ehre",
+"Historique": "Verlauf",
+"Jour par jour": "Tag für Tag",
+"Points en direct": "Live-Punkte",
+"Chaque relevé publié par le jeu (toutes les heures) quand le score a changé.": "Jede stündliche Erfassung des Spiels, wenn sich die Punkte geändert haben.",
+"Pas encore de relevé.": "Noch keine Erfassung.",
+"Heure": "Uhrzeit",
+"Jour": "Tag",
 "Administration": "Verwaltung",
 "Univers suivis, collecte et chiffres du site.": "Erfasste Universen, Erfassung und Kennzahlen.",
 "Chiffres": "Kennzahlen",
@@ -1298,6 +1327,18 @@
 [
 "^ · dernier succès $",
 " · letzter Erfolg "
+],
+[
+"^sur (.+) joueurs suivis$",
+"von $1 erfassten Spielern"
+],
+[
+"^dont (\\d+) avec lune$",
+"davon $1 mit Mond"
+],
+[
+"^Comparé au relevé du (.+)$",
+"Verglichen mit der Erfassung vom $1"
 ],
 [
 "^OK \\((\\d+)\\)$",

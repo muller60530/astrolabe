@@ -612,6 +612,22 @@ EXACT = {
 'Serveur du jeu indisponible': ('Game server unavailable', 'Spielserver nicht erreichbar', 'Servidor del juego no disponible'),
 'recollecte demandée': ('recollection requested', 'Neuerfassung angefordert', 'nueva recogida solicitada'),
 
+# --- Fiche, classements, petits graphiques, historique
+'Fiche': ('Profile', 'Profil', 'Ficha'), 'Activité 7 jours': ('Activity 7 days', 'Aktivität 7 Tage', 'Actividad 7 días'),
+'Classement mondial': ('World ranking', 'Weltrangliste', 'Clasificación mundial'), 'Ancien pseudo': ('Former name', 'Früherer Name', 'Nombre anterior'),
+'Vaisseaux': ('Ships', 'Schiffe', 'Naves'), 'Déplacements': ('Relocations', 'Umsiedlungen', 'Traslados'),
+'aucun': ('none', 'keine', 'ninguno'), '1er relevé': ('First snapshot', 'Erste Erfassung', 'Primer registro'), 'ID OGame': ('OGame ID', 'OGame-ID', 'ID de OGame'),
+'Jours avec progression de l\'économie ou de la recherche': ('Days with economy or research progress', 'Tage mit Wirtschafts- oder Forschungsfortschritt', 'Días con progreso de economía o investigación'),
+'Aujourd\'hui': ('Today', 'Heute', 'Hoy'), 'Période de comparaison': ('Comparison period', 'Vergleichszeitraum', 'Periodo de comparación'),
+'Pas encore de relevé de comparaison.': ('No comparison snapshot yet.', 'Noch keine Vergleichserfassung.', 'Aún no hay registro de comparación.'),
+'nombre': ('count', 'Anzahl', 'número'), 'Formes de vie': ('Lifeforms', 'Lebensformen', 'Formas de vida'),
+'FdV économie': ('LF economy', 'LF-Wirtschaft', 'FdV economía'), 'FdV technologie': ('LF technology', 'LF-Technologie', 'FdV tecnología'), 'FdV découvertes': ('LF discoveries', 'LF-Entdeckungen', 'FdV descubrimientos'),
+'Toutes les catégories': ('All categories', 'Alle Kategorien', 'Todas las categorías'), 'Clique sur une catégorie pour l\'ouvrir en grand.': ('Click a category to open it full size.', 'Klicke auf eine Kategorie, um sie groß zu öffnen.', 'Haz clic en una categoría para abrirla en grande.'),
+'Principaux': ('Main', 'Haupt', 'Principales'), 'Militaire et honneur': ('Military and honour', 'Militär und Ehre', 'Militar y honor'),
+'Historique': ('History', 'Verlauf', 'Historial'), 'Jour par jour': ('Day by day', 'Tag für Tag', 'Día a día'), 'Points en direct': ('Live points', 'Live-Punkte', 'Puntos en directo'),
+'Chaque relevé publié par le jeu (toutes les heures) quand le score a changé.': ('Every snapshot published by the game (hourly) when the score changed.', 'Jede stündliche Erfassung des Spiels, wenn sich die Punkte geändert haben.', 'Cada registro publicado por el juego (cada hora) cuando cambió la puntuación.'),
+'Pas encore de relevé.': ('No snapshot yet.', 'Noch keine Erfassung.', 'Aún no hay registros.'), 'Heure': ('Time', 'Uhrzeit', 'Hora'), 'Jour': ('Day', 'Tag', 'Día'),
+
 # --- Administration
 'Administration': ('Administration', 'Verwaltung', 'Administración'),
 'Univers suivis, collecte et chiffres du site.': ('Tracked universes, collection and site figures.', 'Erfasste Universen, Erfassung und Kennzahlen.', 'Universos seguidos, recogida y cifras del sitio.'),
@@ -1008,6 +1024,9 @@ PATTERNS = [
  (r'^prochaine : (.+) ·$', ('next: {{$1}} ·', 'nächste: {{$1}} ·', 'próxima: {{$1}} ·')),
  (r'^nouvel essai dans (\d+) min( · dernier succès )?(.*)$', ('retry in $1 min{{$2}}{{$3}}', 'neuer Versuch in $1 Min.{{$2}}{{$3}}', 'nuevo intento en $1 min{{$2}}{{$3}}')),
  (r'^ · dernier succès $', (' · last success ', ' · letzter Erfolg ', ' · último éxito ')),
+ (r'^sur (.+) joueurs suivis$', ('of $1 tracked players', 'von $1 erfassten Spielern', 'de $1 jugadores seguidos')),
+ (r'^dont (\d+) avec lune$', ('$1 with a moon', 'davon $1 mit Mond', '$1 con luna')),
+ (r'^Comparé au relevé du (.+)$', ('Compared with the snapshot of $1', 'Verglichen mit der Erfassung vom $1', 'Comparado con el registro del $1')),
  (r'^OK \((\d+)\)$', ('OK ($1)',) * 3),
 ]
 
