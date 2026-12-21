@@ -529,6 +529,28 @@
 "Alliance ou joueur à mettre en évidence": "Alliance or player to highlight",
 "statut du jeu": "game status",
 "rang général": "overall rank",
+"Les joueurs inactifs autour de ta planète, classés par rentabilité : ce qu'ils ont produit, rapporté au temps de vol. Le jeu ne publie pas leurs ressources : espionne toujours avant d'attaquer.": "Inactive players around your planet, ranked by profitability: what they produced, relative to flight time. The game does not publish their resources: always spy before attacking.",
+"Ta planète (G:SSS:P)": "Your planet (G:SSS:P)",
+"Lancer le radar": "Run the radar",
+"Tes dernières planètes :": "Your recent planets:",
+"Vitesse de base, sans technologie. Avec tes propulsions, mets la vitesse réelle (écran Flotte du jeu) dans l'adresse avec": "Base speed, without technology. With your drives, put the real speed (game Fleet screen) in the address with",
+"Résumé": "Summary",
+"Sans défense": "Undefended",
+"0 point militaire": "0 military points",
+"Plus proche": "Closest",
+"aller simple": "one way",
+"Avec lune": "With moon",
+"champ de débris possible": "possible debris field",
+"Carte radar des cibles": "Target radar map",
+"A des points militaires": "Has military points",
+"Taille = rentabilité · distance au centre = temps de vol": "Size = profitability · distance from centre = flight time",
+"Aucun inactif dans cette zone. Élargis la portée.": "No inactive player in this area. Widen the range.",
+"Copier les coordonnées": "Copy coordinates",
+"Rentabilité relative": "Relative profitability",
+"Points d'économie du joueur répartis sur ses planètes": "Player economy points spread over their planets",
+"✓ sans défense": "✓ undefended",
+"même système": "same system",
+"voir dans la galaxie": "view in galaxy",
 "Administration": "Administration",
 "Univers suivis, collecte et chiffres du site.": "Tracked universes, collection and site figures.",
 "Chiffres": "Figures",
@@ -1204,6 +1226,46 @@
 [
 "^Galaxie (\\d+) : (\\d+) planètes occupées, (\\d+) d'inactifs\\. Dans ces (\\d+) systèmes : (\\d+) affichées, dont (\\d+) d'inactifs\\.$",
 "Galaxy $1: $2 planets taken, $3 inactive. In these $4 systems: $5 shown, $6 inactive."
+],
+[
+"^Autour de (.+)$",
+"Around $1"
+],
+[
+"^dans ±(\\d+) systèmes$",
+"within ±$1 systems"
+],
+[
+"^(\\d+) cibles?, de la plus rentable à la moins rentable$",
+"$1 targets, most profitable first"
+],
+[
+"^pts éco / planète$",
+"eco pts / planet"
+],
+[
+"^⚠ (.+) pts militaires$",
+"⚠ $1 military pts"
+],
+[
+"^depuis (\\d+ (?:j|mois|ans))$",
+"for {{$1}}"
+],
+[
+"^(\\d+) mois$",
+"$1 months"
+],
+[
+"^(\\d+) ans$",
+"$1 years"
+],
+[
+"^(\\d+) syst\\.$",
+"$1 sys."
+],
+[
+"^([+−]) (\\d+) syst\\.$",
+"$1 $2 sys."
 ],
 [
 "^OK \\((\\d+)\\)$",

@@ -529,6 +529,28 @@
 "Alliance ou joueur à mettre en évidence": "Allianz oder Spieler hervorheben",
 "statut du jeu": "Spielstatus",
 "rang général": "Gesamtrang",
+"Les joueurs inactifs autour de ta planète, classés par rentabilité : ce qu'ils ont produit, rapporté au temps de vol. Le jeu ne publie pas leurs ressources : espionne toujours avant d'attaquer.": "Inaktive Spieler um deinen Planeten, sortiert nach Rentabilität: Produktion im Verhältnis zur Flugzeit. Das Spiel veröffentlicht ihre Rohstoffe nicht: Vor dem Angriff immer spionieren.",
+"Ta planète (G:SSS:P)": "Dein Planet (G:SSS:P)",
+"Lancer le radar": "Radar starten",
+"Tes dernières planètes :": "Deine letzten Planeten:",
+"Vitesse de base, sans technologie. Avec tes propulsions, mets la vitesse réelle (écran Flotte du jeu) dans l'adresse avec": "Grundgeschwindigkeit ohne Technik. Mit deinen Antrieben die echte Geschwindigkeit (Flottenbildschirm) in die Adresse eintragen mit",
+"Résumé": "Übersicht",
+"Sans défense": "Unverteidigt",
+"0 point militaire": "0 Militärpunkte",
+"Plus proche": "Am nächsten",
+"aller simple": "einfache Strecke",
+"Avec lune": "Mit Mond",
+"champ de débris possible": "mögliches Trümmerfeld",
+"Carte radar des cibles": "Radarkarte der Ziele",
+"A des points militaires": "Hat Militärpunkte",
+"Taille = rentabilité · distance au centre = temps de vol": "Größe = Rentabilität · Abstand zur Mitte = Flugzeit",
+"Aucun inactif dans cette zone. Élargis la portée.": "Keine Inaktiven in diesem Bereich. Reichweite vergrößern.",
+"Copier les coordonnées": "Koordinaten kopieren",
+"Rentabilité relative": "Relative Rentabilität",
+"Points d'économie du joueur répartis sur ses planètes": "Wirtschaftspunkte des Spielers verteilt auf seine Planeten",
+"✓ sans défense": "✓ unverteidigt",
+"même système": "gleiches System",
+"voir dans la galaxie": "in der Galaxie ansehen",
 "Administration": "Verwaltung",
 "Univers suivis, collecte et chiffres du site.": "Erfasste Universen, Erfassung und Kennzahlen.",
 "Chiffres": "Kennzahlen",
@@ -1204,6 +1226,46 @@
 [
 "^Galaxie (\\d+) : (\\d+) planètes occupées, (\\d+) d'inactifs\\. Dans ces (\\d+) systèmes : (\\d+) affichées, dont (\\d+) d'inactifs\\.$",
 "Galaxie $1: $2 Planeten belegt, $3 inaktiv. In diesen $4 Systemen: $5 angezeigt, davon $6 inaktiv."
+],
+[
+"^Autour de (.+)$",
+"Um $1"
+],
+[
+"^dans ±(\\d+) systèmes$",
+"in ±$1 Systemen"
+],
+[
+"^(\\d+) cibles?, de la plus rentable à la moins rentable$",
+"$1 Ziele, die rentabelsten zuerst"
+],
+[
+"^pts éco / planète$",
+"Wirtsch.-Pkt. / Planet"
+],
+[
+"^⚠ (.+) pts militaires$",
+"⚠ $1 Militärpkt."
+],
+[
+"^depuis (\\d+ (?:j|mois|ans))$",
+"seit {{$1}}"
+],
+[
+"^(\\d+) mois$",
+"$1 Monate"
+],
+[
+"^(\\d+) ans$",
+"$1 Jahre"
+],
+[
+"^(\\d+) syst\\.$",
+"$1 Sys."
+],
+[
+"^([+−]) (\\d+) syst\\.$",
+"$1 $2 Sys."
 ],
 [
 "^OK \\((\\d+)\\)$",

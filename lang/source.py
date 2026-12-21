@@ -579,6 +579,26 @@ EXACT = {
 'Alliance ou joueur à mettre en évidence': ('Alliance or player to highlight', 'Allianz oder Spieler hervorheben', 'Alianza o jugador a resaltar'),
 'statut du jeu': ('game status', 'Spielstatus', 'estado del juego'), 'rang général': ('overall rank', 'Gesamtrang', 'puesto general'),
 
+# --- Radar refait
+'Les joueurs inactifs autour de ta planète, classés par rentabilité : ce qu\'ils ont produit, rapporté au temps de vol. Le jeu ne publie pas leurs ressources : espionne toujours avant d\'attaquer.': ('Inactive players around your planet, ranked by profitability: what they produced, relative to flight time. The game does not publish their resources: always spy before attacking.', 'Inaktive Spieler um deinen Planeten, sortiert nach Rentabilität: Produktion im Verhältnis zur Flugzeit. Das Spiel veröffentlicht ihre Rohstoffe nicht: Vor dem Angriff immer spionieren.', 'Jugadores inactivos alrededor de tu planeta, ordenados por rentabilidad: lo que produjeron, en relación con el tiempo de vuelo. El juego no publica sus recursos: espía siempre antes de atacar.'),
+'Ta planète (G:SSS:P)': ('Your planet (G:SSS:P)', 'Dein Planet (G:SSS:P)', 'Tu planeta (G:SSS:P)'),
+'Lancer le radar': ('Run the radar', 'Radar starten', 'Lanzar el radar'),
+'Tes dernières planètes :': ('Your recent planets:', 'Deine letzten Planeten:', 'Tus últimos planetas:'),
+'Vitesse de base, sans technologie. Avec tes propulsions, mets la vitesse réelle (écran Flotte du jeu) dans l\'adresse avec': ('Base speed, without technology. With your drives, put the real speed (game Fleet screen) in the address with', 'Grundgeschwindigkeit ohne Technik. Mit deinen Antrieben die echte Geschwindigkeit (Flottenbildschirm) in die Adresse eintragen mit', 'Velocidad base, sin tecnología. Con tus propulsores, pon la velocidad real (pantalla Flota del juego) en la dirección con'),
+'Résumé': ('Summary', 'Übersicht', 'Resumen'),
+'Sans défense': ('Undefended', 'Unverteidigt', 'Sin defensa'), '0 point militaire': ('0 military points', '0 Militärpunkte', '0 puntos militares'),
+'Plus proche': ('Closest', 'Am nächsten', 'Más cercano'), 'aller simple': ('one way', 'einfache Strecke', 'solo ida'),
+'Avec lune': ('With moon', 'Mit Mond', 'Con luna'), 'champ de débris possible': ('possible debris field', 'mögliches Trümmerfeld', 'posible campo de escombros'),
+'Carte radar des cibles': ('Target radar map', 'Radarkarte der Ziele', 'Mapa radar de objetivos'),
+'A des points militaires': ('Has military points', 'Hat Militärpunkte', 'Tiene puntos militares'),
+'Taille = rentabilité · distance au centre = temps de vol': ('Size = profitability · distance from centre = flight time', 'Größe = Rentabilität · Abstand zur Mitte = Flugzeit', 'Tamaño = rentabilidad · distancia al centro = tiempo de vuelo'),
+'Aucun inactif dans cette zone. Élargis la portée.': ('No inactive player in this area. Widen the range.', 'Keine Inaktiven in diesem Bereich. Reichweite vergrößern.', 'Ningún inactivo en esta zona. Amplía el alcance.'),
+'Copier les coordonnées': ('Copy coordinates', 'Koordinaten kopieren', 'Copiar coordenadas'),
+'Rentabilité relative': ('Relative profitability', 'Relative Rentabilität', 'Rentabilidad relativa'),
+'Points d\'économie du joueur répartis sur ses planètes': ('Player economy points spread over their planets', 'Wirtschaftspunkte des Spielers verteilt auf seine Planeten', 'Puntos de economía del jugador repartidos entre sus planetas'),
+'✓ sans défense': ('✓ undefended', '✓ unverteidigt', '✓ sin defensa'), 'même système': ('same system', 'gleiches System', 'mismo sistema'),
+'voir dans la galaxie': ('view in galaxy', 'in der Galaxie ansehen', 'ver en la galaxia'),
+
 # --- Administration
 'Administration': ('Administration', 'Verwaltung', 'Administración'),
 'Univers suivis, collecte et chiffres du site.': ('Tracked universes, collection and site figures.', 'Erfasste Universen, Erfassung und Kennzahlen.', 'Universos seguidos, recogida y cifras del sitio.'),
@@ -961,6 +981,15 @@ PATTERNS = [
  (r'^Qui tient quelle zone de l\'univers : chaque case regroupe (\d+) systèmes, colorée par l\'alliance qui y a le plus de planètes\. Plus la case est vive, plus la zone est peuplée\.$', ('Who holds which area of the universe: each cell groups $1 systems, coloured by the alliance with the most planets there. The brighter the cell, the more populated the area.', 'Wer welche Zone hält: Jedes Feld fasst $1 Systeme zusammen, gefärbt nach der Allianz mit den meisten Planeten. Je heller, desto dichter besiedelt.', 'Quién domina cada zona: cada casilla agrupa $1 sistemas, coloreada por la alianza con más planetas. Cuanto más viva, más poblada.')),
  (r'^(\d+) planètes · (\d+) inactifs$', ('$1 planets · $2 inactive', '$1 Planeten · $2 inaktiv', '$1 planetas · $2 inactivos')),
  (r'^Galaxie (\d+) : (\d+) planètes occupées, (\d+) d\'inactifs\. Dans ces (\d+) systèmes : (\d+) affichées, dont (\d+) d\'inactifs\.$', ('Galaxy $1: $2 planets taken, $3 inactive. In these $4 systems: $5 shown, $6 inactive.', 'Galaxie $1: $2 Planeten belegt, $3 inaktiv. In diesen $4 Systemen: $5 angezeigt, davon $6 inaktiv.', 'Galaxia $1: $2 planetas ocupados, $3 inactivos. En estos $4 sistemas: $5 mostrados, $6 inactivos.')),
+ (r'^Autour de (.+)$', ('Around $1', 'Um $1', 'Alrededor de $1')),
+ (r'^dans ±(\d+) systèmes$', ('within ±$1 systems', 'in ±$1 Systemen', 'en ±$1 sistemas')),
+ (r'^(\d+) cibles?, de la plus rentable à la moins rentable$', ('$1 targets, most profitable first', '$1 Ziele, die rentabelsten zuerst', '$1 objetivos, del más rentable al menos')),
+ (r'^pts éco / planète$', ('eco pts / planet', 'Wirtsch.-Pkt. / Planet', 'pts eco / planeta')),
+ (r'^⚠ (.+) pts militaires$', ('⚠ $1 military pts', '⚠ $1 Militärpkt.', '⚠ $1 pts militares')),
+ (r'^depuis (\d+ (?:j|mois|ans))$', ('for {{$1}}', 'seit {{$1}}', 'desde hace {{$1}}')),
+ (r'^(\d+) mois$', ('$1 months', '$1 Monate', '$1 meses')), (r'^(\d+) ans$', ('$1 years', '$1 Jahre', '$1 años')),
+ (r'^(\d+) syst\.$', ('$1 sys.', '$1 Sys.', '$1 sist.')),
+ (r'^([+−]) (\d+) syst\.$', ('$1 $2 sys.', '$1 $2 Sys.', '$1 $2 sist.')),
  (r'^OK \((\d+)\)$', ('OK ($1)',) * 3),
 ]
 

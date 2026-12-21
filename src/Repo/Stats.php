@@ -649,9 +649,11 @@ final class Stats
         $status = $includeLong ? '[iI]' : 'i';
         $rows = Db::all(
             "SELECT pl.galaxy, pl.system, pl.position, pl.name, pl.moon_size IS NOT NULL AS moon, p.id AS pid, p.name AS player, p.status,
-                    c.economy, c.military, c.r_total, c.d_economy,
-                    (SELECT count(*) FROM planet x WHERE x.player_id = p.id AND x.deleted_at IS NULL) AS planet_count
+                    c.economy, c.military, c.r_total, c.d_economy, a.tag,
+                    (SELECT count(*) FROM planet x WHERE x.player_id = p.id AND x.deleted_at IS NULL) AS planet_count,
+                    (SELECT max(e.created_at) FROM event e WHERE e.player_id = p.id AND e.type = 'became_inactive') AS inactive_since
              FROM planet pl JOIN player p ON p.id = pl.player_id LEFT JOIN player_current c ON c.player_id = p.id
+             LEFT JOIN alliance a ON a.id = p.alliance_id
              WHERE pl.universe_id = :u AND pl.deleted_at IS NULL AND p.deleted_at IS NULL
                AND p.status ~ :st AND p.status !~ '[vb]'
                AND pl.galaxy = :g AND least(abs(pl.system - :s), :sys - abs(pl.system - :s)) <= :r",
@@ -660,6 +662,11 @@ final class Stats
         foreach ($rows as &$r) {
             $d = Calc::distance($from, [(int) $r['galaxy'], (int) $r['system'], (int) $r['position']], (int) $u['galaxies'], (int) $u['systems'], (bool) $u['donut_galaxy'], (bool) $u['donut_system']);
             $r['distance'] = $d;
+            $dsys = (int) $r['system'] - $from[1];
+            if ($u['donut_system'] && abs($dsys) > (int) $u['systems'] / 2) {
+                $dsys -= $dsys > 0 ? (int) $u['systems'] : -(int) $u['systems'];
+            }
+            $r['dsys'] = $dsys;
             $r['duration'] = Calc::duration($d, $shipSpeed, $pct, (int) $u['speed_fleet_war']);
             // Potentiel : économie du joueur répartie sur ses planètes, divisée par l'aller-retour en heures.
             $perPlanet = (int) ($r['economy'] ?? 0) / max(1, (int) $r['planet_count']);

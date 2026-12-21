@@ -307,6 +307,11 @@ final class PublicController extends Base
                 return $r;
             }
             $rows = Stats::radar($u, $from, $range, $speed, $pct, $long);
+            $best = max(1e-9, max(array_column($rows, 'score') ?: [0]));
+            foreach ($rows as &$r) {
+                $r['rel'] = (int) round(100 * $r['score'] / $best);
+            }
+            unset($r);
         }
         return $this->page('radar', ['u' => $u, 'from' => $from, 'range' => $range, 'speed' => $speed, 'pct' => $pct, 'long' => $long, 'rows' => $rows, 'title' => 'Radar de cibles']);
     }
