@@ -18,16 +18,9 @@ $u = '/u/{uid:\d+}';
 // Site public
 $r->get('/', [Pub::class, 'home']);
 $r->get('/univers', [Pub::class, 'universes']);
-$r->get($u, [Pub::class, 'universe']);
-$r->get("$u/recherche", [Pub::class, 'search']);
-$r->get("$u/classement", [Pub::class, 'ranking']);
-$r->get("$u/joueur/$id", [Pub::class, 'player']);
-$r->get("$u/alliance/$id", [Pub::class, 'alliance']);
-$r->get("$u/galaxie", [Pub::class, 'galaxy']);
-$r->get("$u/radar", [Pub::class, 'radar']);
-$r->get("$u/actualites", [Pub::class, 'events']);
-$r->get("$u/comparer", [Pub::class, 'compare']);
-$r->get("$u/territoires", [Pub::class, 'territories']);
+// Anciennes adresses /u/123/… : redirigées vers les adresses lisibles (/fr/dawn/…).
+$r->get('/u/{uid:\d+}', [Pub::class, 'legacy']);
+$r->get('/u/{uid:\d+}/{rest:.+}', [Pub::class, 'legacy']);
 $r->post("$u/surveiller", [Acc::class, 'toggleWatch']);
 $r->get('/serveurs', [Pub::class, 'servers']);
 $r->get('/rapports', [Pub::class, 'reports']);
@@ -102,6 +95,24 @@ $r->get("/api/v1/spaces/$id/targets", [Api::class, 'spaceTargets']);
 $r->post("/api/v1/spaces/$id/targets", [Api::class, 'spaceTargetPush']);
 $r->post("/api/v1/spaces/$id/targets/{tid:\d+}", [Api::class, 'spaceTargetAction']);
 $r->post('/api/v1/reports', [Api::class, 'shareReport']);
+
+// Pages d'un univers, adresses lisibles : /fr/dawn, /fr/dawn/radar/6:50:8, /fr/dawn/galaxie/6/50…
+// En dernier : la communauté fait 2 ou 3 lettres, sans conflit avec les autres adresses.
+$U = '/{cc:[a-z][a-z][a-z]?}/{us:[a-z0-9][a-z0-9-]*}';
+$r->get($U, [Pub::class, 'universe']);
+$r->get("$U/recherche", [Pub::class, 'search']);
+$r->get("$U/classement", [Pub::class, 'ranking']);
+$r->get("$U/joueur/$id", [Pub::class, 'player']);
+$r->get("$U/alliance/$id", [Pub::class, 'alliance']);
+$r->get("$U/galaxie", [Pub::class, 'galaxy']);
+$r->get("$U/galaxie/{g:\d+}", [Pub::class, 'galaxy']);
+$r->get("$U/galaxie/{g:\d+}/{s:\d+}", [Pub::class, 'galaxy']);
+$r->get("$U/radar", [Pub::class, 'radar']);
+$r->get("$U/radar/{from:\d+:\d+:\d+}", [Pub::class, 'radar']);
+$r->get("$U/actualites", [Pub::class, 'events']);
+$r->get("$U/comparer", [Pub::class, 'compare']);
+$r->get("$U/territoires", [Pub::class, 'territories']);
+$r->post("$U/surveiller", [Acc::class, 'toggleWatch']);
 
 // Webhooks
 $r->post('/discord/interactions', [Hook::class, 'discord']);

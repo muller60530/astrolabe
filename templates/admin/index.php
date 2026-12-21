@@ -47,7 +47,7 @@
     <tbody>
     <?php foreach ($universes as $u): ?>
       <tr>
-        <th scope="row"><a href="/u/<?= (int) $u['id'] ?>"><?= e($u['name'] ?: '—') ?></a> <span class="muted small"><?= e($u['host']) ?></span></th>
+        <th scope="row"><a href="<?= e(ub($u)) ?>"><?= e($u['name'] ?: '—') ?></a> <span class="muted small"><?= e($u['host']) ?></span></th>
         <td class="num">x<?= (int) $u['speed'] ?> / x<?= (int) $u['speed_fleet_war'] ?></td>
         <td class="num"><?= nf($u['players']) ?></td>
         <td class="muted"><?= e(ago($u['last_fetch'])) ?></td>

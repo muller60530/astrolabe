@@ -1,6 +1,6 @@
 <?php
 use Radar\Repo\Stats;
-$b = '/u/' . (int) $u['id'];
+$b = ub($u);
 $isA = $kind === 'alliance';
 $qs = fn (array $over) => $b . '/comparer?' . http_build_query(array_filter(array_merge(['qui' => $isA ? 'alliances' : null, 'ids' => implode(',', $ids), 'cat' => $cat, 'periode' => $period], $over), fn ($v) => $v !== null && $v !== ''));
 $without = fn (int $id) => $qs(['ids' => implode(',', array_diff($ids, [$id]))]);

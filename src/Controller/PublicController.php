@@ -149,6 +149,39 @@ final class PublicController extends Base
         ]);
     }
 
+    /** /u/123/… → /fr/dawn/… (301), en gardant la suite de l'adresse et les paramètres. */
+    public function legacy(Request $req): Response
+    {
+        $u = Stats::universe((int) $req->params['uid']) ?? throw new NotFound();
+        $rest = isset($req->params['rest']) ? '/' . $req->params['rest'] : '';
+        $q = $req->query;
+        // Anciennes formes : /galaxie?g=6&s=50 et /radar?depuis=6:50:8
+        if ($rest === '/galaxie' && isset($q['g'])) {
+            $rest .= '/' . (int) $q['g'] . (isset($q['s']) ? '/' . (int) $q['s'] : '');
+            unset($q['g'], $q['s']);
+        }
+        if ($rest === '/radar' && isset($q['depuis'])) {
+            return $this->radarRedirect($u, $q);
+        }
+        return Response::redirect(ub($u, $rest) . ($q ? '?' . http_build_query($q) : ''), 301);
+    }
+
+    /** Réglages du radar par défaut : absents de l'adresse. */
+    private const RADAR_DEFAULTS = ['portee' => '30', 'vitesse' => '12000', 'pct' => '100', 'longue' => '1'];
+
+    private function radarRedirect(array $u, array $q): Response
+    {
+        $from = Calc::coords((string) ($q['depuis'] ?? ''));
+        unset($q['depuis']);
+        foreach (self::RADAR_DEFAULTS as $k => $v) {
+            if (isset($q[$k]) && (string) $q[$k] === $v) {
+                unset($q[$k]);
+            }
+        }
+        $path = ub($u, '/radar' . ($from ? '/' . implode(':', $from) : ''));
+        return Response::redirect($path . ($q ? '?' . http_build_query($q) : ''), 301);
+    }
+
     public function search(Request $req): Response
     {
         $u = $this->universeOr404($req) ?? throw new NotFound();
@@ -159,7 +192,7 @@ final class PublicController extends Base
         $res = Stats::search((int) $u['id'], $q);
         // Un seul résultat exact : on va directement à la fiche.
         if (count($res['players']) === 1 && !$res['alliances'] && !$res['planets'] && !$req->isHtmx()) {
-            return Response::redirect('/u/' . $u['id'] . '/joueur/' . $res['players'][0]['id'], 302);
+            return Response::redirect(ub($u, '/joueur/' . $res['players'][0]['id']), 302);
         }
         return $this->page('search', ['u' => $u, 'q' => $q, 'res' => $res, 'title' => 'Recherche']);
     }
@@ -220,7 +253,7 @@ final class PublicController extends Base
                         $q[$k] = (string) $req->get($k);
                     }
                 }
-                return Response::redirect('/u/' . $uid . '/comparer?' . http_build_query($q), 303);
+                return Response::redirect(ub($uid, '/comparer?' . http_build_query($q)), 303);
             }
             $notFound = $add;
         }
@@ -289,14 +322,25 @@ final class PublicController extends Base
     public function galaxy(Request $req): Response
     {
         $u = $this->universeOr404($req) ?? throw new NotFound();
-        $g = max(1, min((int) $u['galaxies'], $req->int('g', 1)));
-        return $this->page('galaxy', ['u' => $u, 'g' => $g, 'title' => 'Galaxie ' . $g]);
+        if ($req->get('g') !== null) {
+            $q = $req->query;
+            $path = '/galaxie/' . (int) $q['g'] . (isset($q['s']) ? '/' . (int) $q['s'] : '');
+            unset($q['g'], $q['s']);
+            return Response::redirect(ub($u, $path) . ($q ? '?' . http_build_query($q) : ''), 301);
+        }
+        $g = max(1, min((int) $u['galaxies'], (int) ($req->params['g'] ?? 1)));
+        $s = max(1, min((int) $u['systems'], (int) ($req->params['s'] ?? 1)));
+        return $this->page('galaxy', ['u' => $u, 'g' => $g, 's' => $s, 'title' => 'Galaxie ' . $g]);
     }
 
     public function radar(Request $req): Response
     {
         $u = $this->universeOr404($req) ?? throw new NotFound();
-        $from = Calc::coords($req->str('depuis', '', 12));
+        // Formulaire envoyé sans JavaScript (?depuis=…) : on passe à l'adresse lisible.
+        if ($req->get('depuis') !== null) {
+            return $this->radarRedirect($u, $req->query);
+        }
+        $from = Calc::coords((string) ($req->params['from'] ?? ''));
         $range = max(1, min(200, $req->int('portee', 30)));
         $speed = max(100, min(1_000_000, $req->int('vitesse', 12000)));
         $pct = max(10, min(100, $req->int('pct', 100)));
@@ -350,7 +394,7 @@ final class PublicController extends Base
      */
     private static function briefing(int $uid, array $battles, array $rising, array $c24, array $c7): array
     {
-        $b = '/u/' . $uid;
+        $b = ub($uid);
         $out = [];
         $pm = Stats::movers($uid, 'player', 'total', '24h', 5);
         if ($t = $pm['top'][0] ?? null) {
@@ -406,7 +450,7 @@ final class PublicController extends Base
         if ($type === '') {
             $q = $req->query;
             unset($q['type']);
-            return Response::redirect('/u/' . (int) $u['id'] . ($q ? '?' . http_build_query($q) : '') . '#mouvements', 301);
+            return Response::redirect(ub($u) . ($q ? '?' . http_build_query($q) : '') . '#mouvements', 301);
         }
         $events = Stats::events(['universe_id' => (int) $u['id'], 'types' => [$type]], 300);
         return $this->page('events_list', ['u' => $u, 'events' => $events, 'type' => $type, 'title' => 'Actualités']);

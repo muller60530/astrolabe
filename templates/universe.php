@@ -1,4 +1,4 @@
-<?php use Radar\Repo\Stats; $b = '/u/' . (int) $u['id']; ?>
+<?php use Radar\Repo\Stats; $b = ub($u); ?>
 <?php if (!empty($isHome)): ?>
 <div class="crumbs"><?= e(strtoupper($u['community'])) ?> · <?= e($u['name']) ?> · <a href="/univers">Changer d'univers</a></div>
 <?php else: ?>

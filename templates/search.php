@@ -1,4 +1,4 @@
-<?php $b = '/u/' . (int) $u['id']; ?>
+<?php $b = ub($u); ?>
 <div class="crumbs"><a href="<?= $b ?>"><?= e($u['name']) ?></a> › Recherche</div>
 <h1>Résultats pour « <?= e($q) ?> »</h1>
 <?php if (!$res['players'] && !$res['alliances'] && !$res['planets']): ?>

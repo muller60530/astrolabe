@@ -94,7 +94,7 @@ foreach ($cards as $u) {
     $isNew = $openedTs && $openedTs > time() - 183 * 86400;
     $collecting = (int) $u['players'] === 0 && $u['active'];
 ?>
-  <a class="ucard <?= $speedClass((int) $u['speed']) ?>" href="/u/<?= (int) $u['id'] ?>"
+  <a class="ucard <?= $speedClass((int) $u['speed']) ?>" href="<?= e(ub($u)) ?>"
      data-name="<?= e(mb_strtolower($u['name'] . ' ' . $u['number'])) ?>" data-number="<?= (int) $u['number'] ?>"
      data-players="<?= $players ?>" data-online="<?= (int) $u['players_online'] ?>" data-opened="<?= $openedTs ?: (int) $u['number'] ?>"
      data-speed="<?= (int) $u['speed'] ?>" data-cat="<?= e((string) $u['category']) ?>" data-new="<?= $isNew ? 1 : 0 ?>" data-open="<?= $u['signup_closed'] ? 0 : 1 ?>">

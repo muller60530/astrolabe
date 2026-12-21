@@ -21,7 +21,9 @@ abstract class Base
 
     protected function universeOr404(Request $req): ?array
     {
-        $u = Stats::universe((int) ($req->params['uid'] ?? 0));
+        $id = isset($req->params['uid']) ? (int) $req->params['uid']
+            : (\Radar\Repo\Universes::idFor((string) ($req->params['cc'] ?? ''), (string) ($req->params['us'] ?? '')) ?? 0);
+        $u = $id ? Stats::universe($id) : null;
         if ($u) {
             View::share('universe', $u);
             // Mémorise le dernier univers consulté : il devient la page d'accueil du visiteur.

@@ -153,9 +153,9 @@ final class AccountController extends Base
         $pid = $req->int('player_id') ?: null;
         $aid = $req->int('alliance_id') ?: null;
         if (($pid === null) === ($aid === null)) {
-            return Response::redirect('/u/' . $u['id']);
+            return Response::redirect(ub($u));
         }
-        $back = $pid ? '/u/' . $u['id'] . '/joueur/' . $pid : '/u/' . $u['id'] . '/alliance/' . $aid;
+        $back = $pid ? ub($u, '/joueur/' . $pid) : ub($u, '/alliance/' . $aid);
         $exists = $pid
             ? Db::value('SELECT id FROM watch WHERE user_id = ? AND player_id = ?', [(int) $user['id'], $pid])
             : Db::value('SELECT id FROM watch WHERE user_id = ? AND alliance_id = ?', [(int) $user['id'], $aid]);

@@ -2,7 +2,7 @@
 use Radar\Core\Csrf;
 use Radar\Core\View;
 use Radar\Repo\Stats;
-$b = '/u/' . (int) $u['id'];
+$b = ub($u);
 [$sl, $sc] = status_label($p['status']);
 $home = $planets[0] ?? null;
 $kpis = ['total', 'economy', 'research', 'military', 'honor'];
@@ -37,7 +37,7 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
       </button>
     </form>
     <a class="btn" href="<?= $b ?>/comparer?ids=<?= (int) $p['id'] ?>">Comparer</a>
-    <?php if ($home): ?><a class="btn" href="<?= $b ?>/radar?depuis=<?= (int) $home['galaxy'] ?>:<?= (int) $home['system'] ?>:<?= (int) $home['position'] ?>">Inactifs autour</a><?php endif; ?>
+    <?php if ($home): ?><a class="btn" href="<?= $b ?>/radar/<?= (int) $home['galaxy'] ?>:<?= (int) $home['system'] ?>:<?= (int) $home['position'] ?>">Inactifs autour</a><?php endif; ?>
   </div>
 </section>
 
@@ -53,7 +53,7 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
 
 <div class="cols" style="margin-top:24px">
   <div class="main">
-    <section class="card" data-chart data-src="/api/v1<?= $b ?>/players/<?= (int) $p['id'] ?>/series">
+    <section class="card" data-chart data-src="/api/v1/u/<?= (int) $u['id'] ?>/players/<?= (int) $p['id'] ?>/series">
       <div class="card-head">
         <div><h2>Progression des points</h2><div class="chart-tip" aria-live="polite"></div></div>
         <div class="row">
@@ -87,7 +87,7 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
     </section>
 
     <section class="card">
-      <div class="card-head"><h2>Planètes et lunes</h2><?php if ($home): ?><a class="small" href="<?= $b ?>/galaxie?g=<?= (int) $home['galaxy'] ?>">Voir dans la galaxie</a><?php endif; ?></div>
+      <div class="card-head"><h2>Planètes et lunes</h2><?php if ($home): ?><a class="small" href="<?= $b ?>/galaxie/<?= (int) $home['galaxy'] ?>/<?= max(1, (int) $home['system'] - 1) ?>">Voir dans la galaxie</a><?php endif; ?></div>
       <div class="table-wrap"><table class="t">
         <thead><tr><th scope="col">Coordonnées</th><th scope="col">Nom</th><th scope="col">Lune</th><th scope="col">Vue depuis</th><th scope="col">Événement récent</th></tr></thead>
         <tbody>

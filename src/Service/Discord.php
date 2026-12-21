@@ -140,7 +140,7 @@ final class Discord
         [$status] = status_label($p['status']);
         return [
             'title' => $p['name'] . ($p['tag'] ? ' [' . $p['tag'] . ']' : '') . ' — ' . $u['name'],
-            'url' => Config::appUrl() . '/u/' . $u['id'] . '/joueur/' . $p['id'],
+            'url' => Config::appUrl() . ub($u, '/joueur/' . $p['id']),
             'fields' => [
                 ['name' => 'Rang', 'value' => (string) ($p['r_total'] ?? '—'), 'inline' => true],
                 ['name' => 'Points', 'value' => nf($p['total']) . ' (' . nfs($p['d_total']) . ' / 24 h)', 'inline' => true],
@@ -163,7 +163,7 @@ final class Discord
         }
         return [
             'title' => '[' . $a['tag'] . '] ' . $a['name'] . ' — ' . $u['name'],
-            'url' => Config::appUrl() . '/u/' . $u['id'] . '/alliance/' . $a['id'],
+            'url' => Config::appUrl() . ub($u, '/alliance/' . $a['id']),
             'fields' => [
                 ['name' => 'Rang', 'value' => (string) ($a['r_total'] ?? '—'), 'inline' => true],
                 ['name' => 'Points', 'value' => nf($a['total']) . ' (' . nfs($a['d_total']) . ' / 24 h)', 'inline' => true],

@@ -29,7 +29,7 @@ $universe = $universe ?? null;
     </a>
     <?php if ($universe): ?>
       <a class="uni-chip" href="/univers" title="Changer d'univers"><?= e(strtoupper($universe['community'])) ?> · <?= e($universe['name']) ?></a>
-      <form class="search" action="/u/<?= (int) $universe['id'] ?>/recherche" method="get" role="search">
+      <form class="search" action="<?= e(ub($universe, '/recherche')) ?>" method="get" role="search">
         <label class="sr" for="q">Rechercher</label>
         <input id="q" type="search" name="q" placeholder="Joueur, alliance, coordonnées…" value="<?= e($q ?? '') ?>" autocomplete="off" data-suggest="/api/v1/u/<?= (int) $universe['id'] ?>/search">
         <div class="suggest" hidden></div>
@@ -38,7 +38,7 @@ $universe = $universe ?? null;
       <span class="grow"></span>
     <?php endif; ?>
     <nav aria-label="Navigation principale" class="nav">
-      <?php if ($universe): $b = '/u/' . (int) $universe['id']; ?>
+      <?php if ($universe): $b = ub($universe); ?>
         <a href="<?= $b ?>/classement">Classements</a>
         <a href="<?= $b ?>/galaxie">Galaxie</a>
         <a href="<?= $b ?>/territoires">Territoires</a>

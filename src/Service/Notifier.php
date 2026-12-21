@@ -62,7 +62,7 @@ final class Notifier
         $who = $r['player_name'] ?? ($r['alliance_tag'] ? '[' . $r['alliance_tag'] . ']' : '');
         $detail = \Radar\Core\I18n::t(self::detail($r['type'], $data), $lang);
         $uni = strtoupper((string) $r['community']) . ' · ' . $r['universe_name'];
-        $url = Config::appUrl() . ($r['player_id'] ? '/u/' . $r['universe_id'] . '/joueur/' . $r['player_id'] : ($r['alliance_id'] ? '/u/' . $r['universe_id'] . '/alliance/' . $r['alliance_id'] : '/'));
+        $url = Config::appUrl() . ($r['player_id'] ? ub((int) $r['universe_id'], '/joueur/' . $r['player_id']) : ($r['alliance_id'] ? ub((int) $r['universe_id'], '/alliance/' . $r['alliance_id']) : '/'));
         return [
             'title' => "[$uni] $who : $label",
             'text' => trim("$who — $label" . ($detail ? " ($detail)" : '')),

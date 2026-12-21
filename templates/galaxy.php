@@ -1,13 +1,13 @@
-<?php $b = '/u/' . (int) $u['id']; ?>
+<?php $b = ub($u); ?>
 <div class="crumbs"><a href="<?= $b ?>"><?= e($u['name']) ?></a> › Galaxie</div>
 <div class="head">
   <div><h1>Galaxie <?= (int) $g ?></h1><p class="muted">Plusieurs systèmes côte à côte, comme dans le jeu. La barre montre toute la galaxie : clique sur une zone pour t'y rendre. Flèches du clavier pour avancer.</p></div>
   <nav class="tabs" aria-label="Galaxie">
-    <?php for ($i = 1; $i <= (int) $u['galaxies']; $i++): ?><a href="<?= $b ?>/galaxie?g=<?= $i ?>" class="<?= $i === $g ? 'on' : '' ?>"><?= $i ?></a><?php endfor; ?>
+    <?php for ($i = 1; $i <= (int) $u['galaxies']; $i++): ?><a href="<?= $b ?>/galaxie/<?= $i ?>/<?= (int) $s ?>" data-gal="<?= $i ?>" class="<?= $i === $g ? 'on' : '' ?>"><?= $i ?></a><?php endfor; ?>
   </nav>
 </div>
 
-<section class="card stack" id="gx" data-src="/api/v1<?= $b ?>/galaxy/<?= (int) $g ?>" data-base="<?= $b ?>" data-g="<?= (int) $g ?>" data-systems="<?= (int) $u['systems'] ?>">
+<section class="card stack" id="gx" data-src="/api/v1/u/<?= (int) $u['id'] ?>/galaxy/<?= (int) $g ?>" data-base="<?= $b ?>" data-g="<?= (int) $g ?>" data-systems="<?= (int) $u['systems'] ?>" data-s="<?= (int) $s ?>">
   <div>
     <div class="gx-overview" role="group" aria-label="Vue d'ensemble de la galaxie par tranches de 10 systèmes"></div>
     <div class="gx-axis muted small"><span>1</span><span><?= (int) round($u['systems'] / 2) ?></span><span><?= (int) $u['systems'] ?></span></div>

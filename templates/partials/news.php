@@ -2,9 +2,14 @@
 use Radar\Collector\EventWriter;
 use Radar\Controller\PublicController as PC;
 use Radar\Core\View;
-$b = '/u/' . (int) $u['id'];
+$b = ub($u);
 $sum = fn (array $types, array $c) => array_sum(array_map(fn ($t) => $c[$t] ?? 0, $types));
-$actus = fn (string $p) => $b . '?' . http_build_query(['qui' => $kind === 'alliance' ? 'alliances' : 'joueurs', 'periode' => $period, 'cat' => $cat, 'n' => $n, 'actus' => $p]) . '#mouvements';
+$actus = function (string $p) use ($b, $kind, $period, $cat, $n) {
+    $all = ['qui' => $kind === 'alliance' ? 'alliances' : 'joueurs', 'periode' => $period, 'cat' => $cat, 'n' => $n, 'actus' => $p];
+    $def = ['qui' => 'joueurs', 'periode' => '24h', 'cat' => 'total', 'n' => 10, 'actus' => '24h'];
+    $all = array_filter($all, fn ($v, $k) => (string) $v !== (string) $def[$k], ARRAY_FILTER_USE_BOTH);
+    return $b . ($all ? '?' . http_build_query($all) : '') . '#mouvements';
+};
 
 /** Bloc à onglets : $groups = [clé => [titre, types]] */
 $uid = (int) $u['id'];

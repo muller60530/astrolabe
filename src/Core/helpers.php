@@ -134,3 +134,9 @@ function age(?string $ts): string
     }
     return (int) floor($d / 365.25) . ' ans';
 }
+
+/** Adresse lisible d'un univers (« /fr/dawn »), suivie de $path. */
+function ub(array|int $u, string $path = ''): string
+{
+    return \Radar\Repo\Universes::base($u) . $path;
+}

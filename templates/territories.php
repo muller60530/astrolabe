@@ -1,5 +1,5 @@
 <?php
-$b = '/u/' . (int) $u['id'];
+$b = ub($u);
 $G = (int) $u['galaxies'];
 $width = 5;
 $nb = (int) ceil((int) $u['systems'] / $width);
@@ -59,7 +59,7 @@ foreach ($cells as $g => $row) {
             }
             $tip = 'G' . $g . ' · systèmes ' . $s1 . '–' . $s2 . ' : ' . implode(', ', array_map(fn ($aid, $n) => $tagOf((int) $aid) . ' ' . $n, array_keys(array_slice($c, 0, 4, true)), array_slice($c, 0, 4, true)));
         ?>
-          <a href="<?= $b ?>/galaxie?g=<?= $g ?>&amp;s=<?= $s1 ?>"><rect x="<?= round($x, 1) ?>" y="<?= $y ?>" width="<?= round($cw - 1, 1) ?>" height="<?= $ch ?>" fill="<?= e($fill) ?>" fill-opacity="<?= round($op, 2) ?>" rx="2"><title translate="no"><?= e($tip) ?></title></rect></a>
+          <a href="<?= $b ?>/galaxie/<?= $g ?>/<?= $s1 ?>"><rect x="<?= round($x, 1) ?>" y="<?= $y ?>" width="<?= round($cw - 1, 1) ?>" height="<?= $ch ?>" fill="<?= e($fill) ?>" fill-opacity="<?= round($op, 2) ?>" rx="2"><title translate="no"><?= e($tip) ?></title></rect></a>
         <?php endfor; ?>
       <?php endfor; ?>
       <?php foreach ([1, 100, 200, 300, 400, 499] as $s): if ($s > (int) $u['systems']) continue; ?>

@@ -1,4 +1,4 @@
-<?php use Radar\Collector\EventWriter; use Radar\Core\View; $b = '/u/' . (int) $u['id']; ?>
+<?php use Radar\Collector\EventWriter; use Radar\Core\View; $b = ub($u); ?>
 <div class="crumbs"><a href="<?= $b ?>"><?= e($u['name']) ?></a> › <a href="<?= $b ?>/actualites">Actualités</a> › <span><?= e(EventWriter::LABELS[$type] ?? $type) ?></span></div>
 <div class="head"><h1><?= e(EventWriter::LABELS[$type] ?? 'Actualités de l\'univers') ?></h1></div>
 <div class="cols">

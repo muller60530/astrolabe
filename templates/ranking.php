@@ -1,6 +1,6 @@
 <?php
 use Radar\Repo\Stats;
-$b = '/u/' . (int) $u['id'];
+$b = ub($u);
 $type = $kind === 'alliance' ? 'alliances' : 'joueurs';
 $link = fn(array $q) => $b . '/classement?' . http_build_query(array_merge(['type' => $type, 'cat' => $data['cat'], 'statut' => $status], $q));
 $pages = max(1, (int) ceil($data['count'] / 100));

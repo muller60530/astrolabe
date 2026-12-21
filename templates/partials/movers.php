@@ -1,7 +1,13 @@
 <?php
 use Radar\Repo\Stats;
-$b = '/u/' . (int) $u['id'];
-$q = fn (array $over) => $b . '?' . http_build_query(array_merge(['qui' => $kind === 'alliance' ? 'alliances' : 'joueurs', 'periode' => $period, 'cat' => $cat, 'n' => $n], $over)) . '#classement';
+$b = ub($u);
+// Valeurs par défaut absentes de l'adresse : /fr/dawn?periode=7j plutôt que ?qui=joueurs&periode=7j&cat=total&n=10.
+$q = function (array $over) use ($b, $kind, $period, $cat, $n) {
+    $all = array_merge(['qui' => $kind === 'alliance' ? 'alliances' : 'joueurs', 'periode' => $period, 'cat' => $cat, 'n' => $n], $over);
+    $def = ['qui' => 'joueurs', 'periode' => '24h', 'cat' => 'total', 'n' => 10];
+    $all = array_filter($all, fn ($v, $k) => (string) $v !== (string) $def[$k], ARRAY_FILTER_USE_BOTH);
+    return $b . ($all ? '?' . http_build_query($all) : '') . '#classement';
+};
 $link = $kind === 'alliance' ? 'alliance' : 'joueur';
 $table = function (array $rows, bool $up) use ($b, $link, $kind) { ?>
   <?php if (!$rows): ?>

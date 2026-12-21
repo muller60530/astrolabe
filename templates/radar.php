@@ -1,6 +1,6 @@
 <?php
 use Radar\Ogame\Calc;
-$b = '/u/' . (int) $u['id'];
+$b = ub($u);
 $durs = array_map(fn ($r) => (int) $r['duration'], $rows);
 $maxDur = $durs ? max($durs) : 1;
 $undefended = count(array_filter($rows, fn ($r) => (int) $r['military'] === 0));
@@ -18,7 +18,7 @@ $pt = function (array $r) use ($C, $Rmax, $range, $maxDur) {
   <p class="muted">Les joueurs inactifs autour de ta planète, classés par rentabilité : ce qu'ils ont produit, rapporté au temps de vol. Le jeu ne publie pas leurs ressources : espionne toujours avant d'attaquer.</p></div></div>
 
 <section class="card radar-form">
-  <form method="get" class="fields">
+  <form method="get" class="fields" id="rd-form" data-base="<?= e($b) ?>/radar">
     <label class="field big">Ta planète (G:SSS:P)<input type="text" name="depuis" value="<?= e($from ? implode(':', $from) : '') ?>" placeholder="3:200:9" required pattern="\d{1,2}:\d{1,3}:\d{1,2}" id="rd-from" autocomplete="off"></label>
     <label class="field">Portée (systèmes)<input type="number" name="portee" value="<?= (int) $range ?>" min="1" max="200"></label>
     <label class="field">Vaisseau le plus lent
@@ -97,7 +97,7 @@ $pt = function (array $r) use ($C, $Rmax, $range, $maxDur) {
               <span title="Points d'économie du joueur répartis sur ses planètes">⛏ <strong><?= nf($r['potential']) ?></strong> pts éco / planète</span>
               <span class="<?= (int) $r['military'] > 0 ? 'warn' : 'good' ?>"><?= (int) $r['military'] > 0 ? '⚠ ' . nf($r['military']) . ' pts militaires' : '✓ sans défense' ?></span>
               <span>⏱ <strong><?= e(Calc::formatDuration((int) $r['duration'])) ?></strong> <span class="muted"><?= $r['dsys'] === 0 ? 'même système' : (abs($r['dsys']) . ' syst.') ?></span></span>
-              <a class="small" href="<?= $b ?>/galaxie?g=<?= (int) $r['galaxy'] ?>&amp;s=<?= max(1, (int) $r['system'] - 1) ?>">voir dans la galaxie</a>
+              <a class="small" href="<?= $b ?>/galaxie/<?= (int) $r['galaxy'] ?>/<?= max(1, (int) $r['system'] - 1) ?>">voir dans la galaxie</a>
             </div>
           </div>
           <span class="rd-rel"><?= (int) $r['rel'] ?></span>

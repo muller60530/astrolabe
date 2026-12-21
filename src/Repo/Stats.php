@@ -627,17 +627,18 @@ final class Stats
     // ------------------------------------------------------------ Galaxie
     public static function galaxy(int $uid, int $g): array
     {
-        return Db::all(
-            "SELECT pl.system AS s, pl.position AS p, pl.name, pl.moon_size IS NOT NULL AS moon, pl.player_id AS pid,
+        // Gardé 10 minutes : la carte ne change qu'une fois par semaine.
+        return \Radar\Core\Cache::remember("galaxy_{$uid}_{$g}", 600, fn () => Db::all(
+            "WITH f AS (SELECT min(first_seen) + interval '1 hour' AS t FROM planet WHERE universe_id = :u)
+             SELECT pl.system AS s, pl.position AS p, pl.name, pl.moon_size IS NOT NULL AS moon, pl.player_id AS pid,
                     p.name AS player, p.status, p.alliance_id AS aid, a.tag, c.r_total AS rank,
-                    (pl.first_seen > greatest(now() - interval '7 days',
-                        (SELECT min(x.first_seen) FROM planet x WHERE x.universe_id = pl.universe_id) + interval '1 hour')) AS recent
-             FROM planet pl JOIN player p ON p.id = pl.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
+                    (pl.first_seen > greatest(now() - interval '7 days', f.t)) AS recent
+             FROM planet pl CROSS JOIN f JOIN player p ON p.id = pl.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
              LEFT JOIN player_current c ON c.player_id = p.id
-             WHERE pl.universe_id = ? AND pl.galaxy = ? AND pl.deleted_at IS NULL AND p.deleted_at IS NULL
+             WHERE pl.universe_id = :u AND pl.galaxy = :g AND pl.deleted_at IS NULL AND p.deleted_at IS NULL
              ORDER BY pl.system, pl.position",
-            [$uid, $g]
-        );
+            ['u' => $uid, 'g' => $g]
+        ));
     }
 
     // ------------------------------------------------------------ Radar

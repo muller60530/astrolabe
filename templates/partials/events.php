@@ -20,7 +20,7 @@ $dots = ['fleet_loss' => 'bad', 'banned' => 'bad', 'moon_destroyed' => 'bad', 'p
     <div>
       <div>
         <?php if (!empty($showWho)): ?>
-          <?php if ($ev['player_name']): ?><a href="/u/<?= (int) $u ?>/joueur/<?= (int) $ev['player_id'] ?>" translate="no"><?= e($ev['player_name']) ?></a> <span aria-hidden="true">·</span> <?php elseif ($ev['alliance_tag']): ?><a href="/u/<?= (int) $u ?>/alliance/<?= (int) $ev['alliance_id'] ?>" translate="no">[<?= e($ev['alliance_tag']) ?>]</a> <span aria-hidden="true">·</span> <?php endif; ?>
+          <?php if ($ev['player_name']): ?><a href="<?= e(ub((int) $u, '/joueur/' . (int) $ev['player_id'])) ?>" translate="no"><?= e($ev['player_name']) ?></a> <span aria-hidden="true">·</span> <?php elseif ($ev['alliance_tag']): ?><a href="<?= e(ub((int) $u, '/alliance/' . (int) $ev['alliance_id'])) ?>" translate="no">[<?= e($ev['alliance_tag']) ?>]</a> <span aria-hidden="true">·</span> <?php endif; ?>
         <?php endif; ?>
         <span><?= e(EventWriter::LABELS[$ev['type']] ?? $ev['type']) ?></span><?php if ($detail !== ''): ?> <span class="muted">(<span><?= e($detail) ?></span>)</span><?php endif; ?>
       </div>

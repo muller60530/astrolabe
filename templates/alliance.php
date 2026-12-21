@@ -2,7 +2,7 @@
 use Radar\Core\Csrf;
 use Radar\Core\View;
 use Radar\Repo\Stats;
-$b = '/u/' . (int) $u['id'];
+$b = ub($u);
 $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
 ?>
 <div class="crumbs"><a href="<?= $b ?>"><?= e($u['name']) ?></a> › <a href="<?= $b ?>/classement?type=alliances">Alliances</a> › [<?= e($a['tag']) ?>]</div>
@@ -38,7 +38,7 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
 
 <div class="cols" style="margin-top:24px">
   <div class="main">
-    <section class="card" data-chart data-src="/api/v1<?= $b ?>/alliances/<?= (int) $a['id'] ?>/series">
+    <section class="card" data-chart data-src="/api/v1/u/<?= (int) $u['id'] ?>/alliances/<?= (int) $a['id'] ?>/series">
       <div class="card-head">
         <div><h2>Progression de l'alliance</h2><div class="chart-tip" aria-live="polite"></div></div>
         <div class="row">

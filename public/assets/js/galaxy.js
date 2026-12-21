@@ -4,7 +4,8 @@
   const LOC = document.documentElement.lang || 'fr';
   const root = document.getElementById('gx');
   if (!root) return;
-  const SYS = +root.dataset.systems || 499, BASE = root.dataset.base, G = root.dataset.g;
+  const SYS = +root.dataset.systems || 499, BASE = root.dataset.base;
+  let G = root.dataset.g;
   let WINDOW = 4;
   const fit = () => Math.max(1, Math.min(6, Math.floor((root.querySelector('.table-wrap').clientWidth + 14) / 344)));
   const overview = root.querySelector('.gx-overview'), grid = root.querySelector('.gx-grid');
@@ -33,7 +34,7 @@
   function setStart(s, push) {
     start = clampStart(s);
     sysInput.value = start;
-    if (push !== false) history.replaceState(null, '', '?g=' + G + '&s=' + start);
+    if (push !== false) history.replaceState(null, '', BASE + '/galaxie/' + G + '/' + start);
     renderOverview();
     renderGrid();
   }
@@ -145,10 +146,28 @@
     if (e.key === 'ArrowRight') setStart(start + (e.shiftKey ? WINDOW : 1));
   });
 
-  const initial = +(new URLSearchParams(location.search).get('s')) || 1;
-  fetch(root.dataset.src, { headers: { Accept: 'application/json' } }).then((r) => r.json()).then((d) => {
-    planets = d.planets || [];
-    planets.forEach((p) => cells.set(p.s + ':' + p.p, p));
-    setStart(initial, false);
-  }).catch(() => { grid.textContent = 'Galaxie indisponible.'; });
+  // Données d'une galaxie, gardées en mémoire : revenir sur une galaxie déjà vue est instantané.
+  const memo = {};
+  function load(g, s) {
+    const api = root.dataset.src.replace(/\/\d+$/, '/' + g);
+    grid.classList.add('loading');
+    (memo[g] ? Promise.resolve(memo[g]) : fetch(api, { headers: { Accept: 'application/json' } }).then((r) => r.json()).then((d) => (memo[g] = d)))
+      .then((d) => {
+        G = String(g);
+        planets = d.planets || [];
+        cells.clear();
+        planets.forEach((p) => cells.set(p.s + ':' + p.p, p));
+        const h1 = document.querySelector('.head h1'); if (h1) h1.textContent = T('Galaxie ' + G);
+        document.querySelectorAll('[data-gal]').forEach((a) => a.classList.toggle('on', a.dataset.gal === G));
+        setStart(s, true);
+      })
+      .catch(() => { grid.textContent = T('Galaxie indisponible.'); })
+      .finally(() => grid.classList.remove('loading'));
+  }
+  document.querySelectorAll('[data-gal]').forEach((a) => a.addEventListener('click', (e) => {
+    if (e.ctrlKey || e.metaKey) return;
+    e.preventDefault();
+    load(+a.dataset.gal, start);
+  }));
+  load(+G, +root.dataset.s || 1);
 })();
