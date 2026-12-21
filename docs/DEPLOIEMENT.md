@@ -125,3 +125,16 @@ Les migrations SQL s'appliquent au redémarrage du worker.
 - [ ] Vérifier les rythmes de publication des fichiers de l'API sur un univers réel (page Statut).
 - [ ] Remplacer `LICENSE` par le texte intégral de l'AGPL-3.0 si le dépôt devient public.
 - [ ] Renseigner l'adresse de contact des mentions (`CONTACT_EMAIL`).
+
+## Mise à jour automatique
+
+Le serveur vérifie GitHub toutes les 5 minutes. S'il y a un nouveau commit sur `main`, il le récupère et reconstruit les conteneurs ; sinon il ne fait rien.
+Au redémarrage, le worker applique les migrations puis nettoie les valeurs de score aberrantes.
+
+Installation, une seule fois :
+
+    chmod +x ~/radargalactique/bin/autodeploy.sh
+    (crontab -l 2>/dev/null | grep -v autodeploy; echo "*/5 * * * * $HOME/radargalactique/bin/autodeploy.sh >> $HOME/radargalactique-deploy.log 2>&1") | crontab -
+
+Suivre les mises à jour : `tail -f ~/radargalactique-deploy.log`
+Couper la mise à jour automatique : `crontab -l | grep -v autodeploy | crontab -`

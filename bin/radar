@@ -121,6 +121,13 @@ try {
                 pcntl_signal(SIGTERM, function () use (&$stop) { $stop = true; });
                 pcntl_signal(SIGINT, function () use (&$stop) { $stop = true; });
             }
+            // Après chaque mise à jour : un passage complet sur tout l'historique des scores.
+            try {
+                $n = (new \Radar\Service\ScoreRepair())->run();
+                Log::info('valeurs aberrantes effacées au démarrage', ['n' => $n]);
+            } catch (\Throwable $e) {
+                Log::error('score repair', ['err' => $e->getMessage()]);
+            }
             $collector = new Collector(source());
             $lastCollect = 0;
             $lastMaint = 0;
