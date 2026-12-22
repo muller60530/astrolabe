@@ -9,7 +9,7 @@
  */
 (function () {
   'use strict';
-  if (window.__radarCosts || !/[?&]component=(supplies|facilities|research|shipyard|defenses|lfbuildings|lfresearch)/i.test(location.search)) return;
+  if (window.__radarCosts || !/[?&]component=(supplies|facilities|research|shipyard|defenses|lfbuildings|lfresearch|orion)/i.test(location.search)) return;
   window.__radarCosts = true;
   const api = globalThis.browser || chrome;
   const host = location.host;
