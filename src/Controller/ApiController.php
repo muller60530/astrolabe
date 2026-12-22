@@ -416,4 +416,31 @@ final class ApiController extends Base
         Db::run('DELETE FROM report WHERE id = ?', [(int) $row['id']]);
         return Response::json(['ok' => true]);
     }
+
+    /**
+     * Planètes connues du joueur qui possède une planète à ces coordonnées (carte publique du jeu, hebdomadaire).
+     * ?host=s285-fr.ogame.gameforge.com&c=2:490:8 → { player, planets[], map_at, universe }
+     */
+    public function playerPlanetsAt(Request $req): Response
+    {
+        if ($r = $this->guard($req, 60)) {
+            return $r;
+        }
+        $u = Db::one('SELECT id, galaxies, systems, donut_galaxy, donut_system FROM universe WHERE host = ?', [$req->str('host', '', 80)]);
+        if (!$u || !preg_match('/^(\d{1,2}):(\d{1,3}):(\d{1,2})$/', $req->str('c', '', 12), $m)) {
+            return Response::json(['error' => 'not_tracked'], 404);
+        }
+        $pl = Db::one('SELECT player_id FROM planet WHERE universe_id = ? AND galaxy = ? AND system = ? AND position = ? AND deleted_at IS NULL',
+            [(int) $u['id'], (int) $m[1], (int) $m[2], (int) $m[3]]);
+        $mapAt = Db::value("SELECT COALESCE(to_char(to_timestamp(api_timestamp) AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'), to_char(last_ok AT TIME ZONE 'UTC', 'YYYY-MM-DD\"T\"HH24:MI:SS\"Z\"'))
+            FROM fetch_state WHERE universe_id = ? AND file = 'universe.xml'", [(int) $u['id']]);
+        if (!$pl) {
+            return Response::json(['player' => null, 'planets' => [], 'map_at' => $mapAt, 'universe' => self::pub(Db::one('SELECT * FROM universe WHERE id = ?', [(int) $u['id']]))]);
+        }
+        $p = Db::one('SELECT id, game_id, name, status FROM player WHERE id = ?', [(int) $pl['player_id']]);
+        $planets = array_map(fn($x) => ['coords' => $x['galaxy'] . ':' . $x['system'] . ':' . $x['position'], 'name' => $x['name'], 'moon' => $x['moon_size'] !== null, 'first_seen' => $x['first_seen']],
+            Stats::planets((int) $p['id']));
+        return Response::json(['player' => ['id' => (int) $p['id'], 'name' => $p['name'], 'status' => $p['status']], 'planets' => $planets, 'map_at' => $mapAt,
+            'universe' => self::pub(Db::one('SELECT * FROM universe WHERE id = ?', [(int) $u['id']]))], 200, ['Cache-Control' => 'public, max-age=600']);
+    }
 }

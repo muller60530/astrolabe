@@ -81,3 +81,11 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - **Expéditions** (tiroir) : bilan sur 24 h, 7 ou 30 jours à partir du journal local (résultats, ressources, antimatière).
 - **Rappels de flotte** (onglet Alertes) : notification au retour (option : à l'aller), N minutes avant, programmée par le navigateur (`alarms`) à partir de la liste des événements affichée.
 - Toujours en lecture seule : aucune requête au jeu, aucun clic, rien d'envoyé.
+
+
+## Version 1.7 — planètes manquantes et rapports déjà reçus
+
+- **Astrophysique** lue dans le rapport d'espionnage détaillé → nombre maximum de planètes = ⌈astro / 2⌉ + 1 (plus avec la classe Explorateur).
+- **Vérifier les planètes du joueur** (au clic) : `GET /api/v1/planetes-joueur?host=…&c=…` sur Radar Galactique (carte publique hebdomadaire du jeu), plus les planètes de ce joueur vues lors des passages en galaxie → nombre de planètes manquantes.
+- **Recherche rapide en galaxie** : liste des systèmes voisins des planètes connues (±6), non revus depuis la carte publique, du plus proche au plus loin. Bandeau en bas de la galaxie : système n / N, planètes trouvées, lien « Système suivant » (le joueur clique ; aucune page n'est chargée par l'extension).
+- **Rapports déjà reçus** : import d'un bloc de texte copié depuis la messagerie (un rapport par titre) ; le tableau affiche désormais tous les âges par défaut.

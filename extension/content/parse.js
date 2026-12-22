@@ -99,6 +99,17 @@
     return r;
   }
 
+  /** Plusieurs rapports dans un même texte (page de messagerie copiée d'un bloc) : un rapport par titre. */
+  function spyReportsFromBulkText(text) {
+    const t = String(text || '');
+    const rx = new RegExp(SPY_TITLE.source, 'gi');
+    const starts = [];
+    let m;
+    while ((m = rx.exec(t))) starts.push(m.index);
+    return starts.map((st, i) => spyReportFromText(t.slice(st, starts[i + 1] || t.length))).filter((r) => r && r.coords)
+      .map((r) => Object.assign(r, { msgId: 'colle:' + r.coords + ':' + r.at }));
+  }
+
   /** Rapports visibles dans la page des messages (éléments de message portant un identifiant). */
   function spyReportsInPage() {
     const out = [];
@@ -149,5 +160,5 @@
     return out;
   }
 
-  root.RadarParse = { num, meta, context, spyReportFromText, spyReportsInPage, expeditionFromText, expeditionsInPage };
+  root.RadarParse = { num, meta, context, spyReportFromText, spyReportsFromBulkText, spyReportsInPage, expeditionFromText, expeditionsInPage };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

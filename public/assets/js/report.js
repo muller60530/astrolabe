@@ -611,7 +611,8 @@
     armor: /(protection\s+des\s+vaisseaux(?:\s+spatiaux)?|technologie\s+protection|armou?r\s+technology|raumschiffpanzerung|tecnolog[ií]a\s+de\s+blindaje)\D{0,12}(\d{1,2})\b/i,
     combustion: /(r[ée]acteur\s+[àa]\s+combustion|combustion\s+drive|verbrennungstriebwerk|motor\s+de\s+combusti[óo]n)\D{0,12}(\d{1,2})\b/i,
     impulse: /(r[ée]acteur\s+[àa]\s+impulsion|impulse\s+drive|impulstriebwerk|motor\s+de\s+impulso)\D{0,12}(\d{1,2})\b/i,
-    hyperspace: /(propulsion\s+hyperespace|hyperspace\s+drive|hyperraumantrieb|propulsor\s+hiperespacial)\D{0,12}(\d{1,2})\b/i
+    hyperspace: /(propulsion\s+hyperespace|hyperspace\s+drive|hyperraumantrieb|propulsor\s+hiperespacial)\D{0,12}(\d{1,2})\b/i,
+    astrophysics: /(astrophysique|astrophysics|astrophysik|astrof[ií]sica|astrofisica)\D{0,12}(\d{1,2})\b/i
   };
   /**
    * Rapport d'espionnage → { name, coords, resources, units, tech, found }.

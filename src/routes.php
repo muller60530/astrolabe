@@ -78,6 +78,7 @@ $r->post('/admin/pays', [Admin::class, 'communities']);
 // API v1
 $r->get('/api/v1/universes', [Api::class, 'universes']);
 $r->get('/api/v1/universe', [Api::class, 'universeByHost']);
+$r->get('/api/v1/planetes-joueur', [Api::class, 'playerPlanetsAt']);
 $r->get("/api/v1$u/search", [Api::class, 'search']);
 $r->get("/api/v1$u/players/$id", [Api::class, 'player']);
 $r->get("/api/v1$u/players/$id/series", [Api::class, 'series']);

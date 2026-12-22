@@ -87,6 +87,71 @@
       });
       if (changed) { act[host] = log; api.storage.local.set({ activityLog: act }); }
     });
+    recordSystem(g, s);
+  }
+
+  /** Système parcouru : qui occupe quelle position (pour retrouver les planètes absentes de la carte publique). */
+  function recordSystem(g, s) {
+    const occupants = {};
+    document.querySelectorAll('.galaxyRow, #galaxytable tr.row, #galaxyContent .row').forEach((row) => {
+      const posEl = row.querySelector('.cellPosition, .position');
+      const pos = posEl ? num(posEl.textContent) : 0;
+      const nameEl = row.querySelector('.cellPlayerName .playerName, .cellPlayerName > span:first-child, .cellPlayerName, .playername');
+      if (!pos || !nameEl) return;
+      const name = (nameEl.childNodes[0] && nameEl.childNodes[0].nodeType === 3 ? nameEl.childNodes[0].textContent : nameEl.textContent || '')
+        .replace(/\s+/g, ' ').replace(/\(.*$/, '').trim();
+      if (name) occupants[pos] = name.slice(0, 40);
+    });
+    api.storage.local.get(['galaxySeen', 'hunt'], (st) => {
+      const all = (st && st.galaxySeen) || {};
+      const seen = all[host] = all[host] || {};
+      seen[g + ':' + s] = { t: Date.now(), p: occupants };
+      const keys = Object.keys(seen);
+      if (keys.length > 4000) keys.sort((a, b) => seen[a].t - seen[b].t).slice(0, keys.length - 4000).forEach((k) => delete seen[k]);
+      api.storage.local.set({ galaxySeen: all });
+      huntStep(st && st.hunt, g, s, occupants);
+    });
+  }
+
+  /** Recherche guidée : bandeau « système n sur N », planète trouvée, lien vers le système suivant (c'est toi qui cliques). */
+  function huntStep(hunt, g, s, occupants) {
+    let bar = document.getElementById('radar-hunt');
+    if (!hunt || hunt.host !== host || hunt.done) { if (bar) bar.remove(); return; }
+    const key = g + ':' + s;
+    const idx = hunt.list.indexOf(key);
+    if (idx >= 0) hunt.idx = Math.max(hunt.idx || 0, idx + 1);
+    const target = hunt.player.toLowerCase();
+    for (const pos in occupants) {
+      const c = key + ':' + pos;
+      if (occupants[pos].toLowerCase() === target && !hunt.known.includes(c) && !hunt.found.includes(c)) hunt.found.push(c);
+    }
+    api.storage.local.set({ hunt });
+    if (!bar) {
+      bar = document.createElement('div');
+      bar.id = 'radar-hunt';
+      document.body.appendChild(bar);
+    }
+    bar.textContent = '';
+    const next = hunt.list[hunt.idx || 0];
+    const missing = Math.max(0, hunt.max - hunt.known.length - hunt.found.length);
+    const strong = document.createElement('strong');
+    strong.textContent = 'Recherche des planètes de ' + hunt.player;
+    const info = document.createElement('span');
+    info.textContent = ' · système ' + Math.min(hunt.idx || 0, hunt.list.length) + ' / ' + hunt.list.length
+      + (hunt.found.length ? ' · trouvée' + (hunt.found.length > 1 ? 's' : '') + ' : ' + hunt.found.map((c) => '[' + c + ']').join(' ') : '')
+      + (missing ? ' · encore ' + missing + ' à trouver' : ' · toutes trouvées 🎯');
+    bar.append(strong, info);
+    if (next && missing) {
+      const a = document.createElement('a');
+      const [ng, ns] = next.split(':');
+      a.href = location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + ng + '&system=' + ns;
+      a.textContent = 'Système suivant [' + next + '] →';
+      bar.appendChild(a);
+    }
+    const stop = document.createElement('button');
+    stop.type = 'button'; stop.textContent = 'Arrêter';
+    stop.addEventListener('click', () => { api.storage.local.remove('hunt'); bar.remove(); });
+    bar.appendChild(stop);
   }
 
   // ------------------------------------------------------------ Retours de flotte : rappels

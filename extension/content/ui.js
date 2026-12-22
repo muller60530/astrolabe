@@ -13,6 +13,8 @@
   const C = window.RadarCalc, R = window.RadarReport;
   const host = location.host;
   const send = (type, payload) => { try { api.runtime.sendMessage({ type, payload }, () => void api.runtime.lastError); } catch (e) {} };
+  const ask = (msg) => new Promise((res) => { try { api.runtime.sendMessage(msg, (r) => { void api.runtime.lastError; res(r || { ok: false }); }); } catch (e) { res({ ok: false }); } });
+  const planetInfo = {};   // coords → résultat de la vérification des planètes
   const fmt = (n) => Math.round(n || 0).toLocaleString('fr-FR');
   const short = (n) => (R ? R.short(n, 'fr') : fmt(n));
   const h = (tag, attrs, ...kids) => {
@@ -23,7 +25,7 @@
   };
   const meta = (n) => { const el = document.querySelector('meta[name="' + n + '"]'); return el ? el.getAttribute('content') : null; };
 
-  let state = { spyTable: {}, filters: { age: 24, sort: 'loot', clean: false, hide: true, min: 0, minText: '' }, alertSettings: { alerts: true, sound: true, spy: false }, theme: 'nuit', ui: { launcher: true, inline: true }, empire: {}, journal: [], reminders: { on: true, before: 1, returnsOnly: true } };
+  let state = { spyTable: {}, filters: { age: 0, sort: 'loot', clean: false, hide: true, min: 0, minText: '' }, alertSettings: { alerts: true, sound: true, spy: false }, theme: 'nuit', ui: { launcher: true, inline: true }, empire: {}, journal: [], reminders: { on: true, before: 1, returnsOnly: true } };
 
   // ------------------------------------------------------------ Style (isolé)
   const CSS = `
@@ -119,7 +121,7 @@
   function table(limit) {
     const { list, total } = rows();
     const body = h('tbody');
-    if (!list.length) body.appendChild(h('tr', {}, h('td', { colspan: '5', class: 'muted' }, total ? 'Aucun rapport ne passe les filtres.' : 'Ouvre tes rapports d\'espionnage dans la messagerie : ils s\'ajoutent ici.')));
+    if (!list.length) body.appendChild(h('tr', {}, h('td', { colspan: '5', class: 'muted' }, total ? h('span', {}, 'Aucun rapport ne passe les filtres. ', h('button', { onclick: () => setFilters({ age: 0, clean: false, min: 0, minText: '' }) }, 'Tout afficher')) : 'Ouvre tes rapports d\'espionnage dans la messagerie : ils s\'ajoutent ici.')));
     for (const { r, loot } of list.slice(0, limit || 100)) {
       const clean = r.fleet === 0 && r.defense === 0;
       const risky = (r.fleetValue || 0) > 0 || (r.defValue || 0) > 0 || hasShips(r) || (r.defs && Object.keys(r.defs).length);
@@ -150,6 +152,7 @@
       line('Flotte', r.ships), line('Défense', r.defs),
       r.tech && Object.keys(r.tech).length ? h('div', { class: 'small muted' }, 'Armes ' + (r.tech.weapons ?? '?') + ' · bouclier ' + (r.tech.shield ?? '?') + ' · protection ' + (r.tech.armor ?? '?')) : null,
       !hasShips(r) && r.fleet !== 0 ? h('div', { class: 'small muted' }, 'Ouvre le rapport détaillé pour lire la flotte, la défense et les technologies.') : null,
+      planetsBox(r),
       h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' },
         window.RadarRaid ? h('button', { class: 'primary', onclick: () => attack(r) }, window.RadarRaid.label(r)) : null,
         h('button', { onclick: () => send('simulate', r) }, '⚔ Simuler'), h('button', { onclick: () => send('addTarget', r) }, 'Ajouter aux cibles d\'alliance')));
@@ -196,6 +199,90 @@
       h('p', { class: 'small muted' }, 'Raccourci : Alt + R ouvre ou ferme ce tiroir. Les autres outils (temps de vol, cibles d\'alliance, journal) sont dans le panneau de l\'extension.'));
   }
 
+
+
+  // ------------------------------------------------------------ Planètes manquantes (astrophysique)
+  const maxPlanets = (astro) => astro == null ? null : Math.ceil(astro / 2) + 1;
+  function planetsBox(r) {
+    const astro = r.tech && r.tech.astrophysics != null ? r.tech.astrophysics : null;
+    const info = planetInfo[r.coords];
+    const box = h('div', { class: 'small', style: 'border-top:1px solid var(--line);padding-top:6px;display:grid;gap:4px' });
+    const max = maxPlanets(astro);
+    box.appendChild(h('div', {}, h('strong', {}, 'Planètes : '),
+      astro == null ? 'astrophysique inconnue (ouvre le rapport détaillé : elle est dans la recherche)' : 'astrophysique ' + astro + ' → jusqu\'à ' + max + ' planètes (plus avec la classe Explorateur)'));
+    if (!info) {
+      box.appendChild(h('div', {}, h('button', { onclick: (e) => { e.stopPropagation(); checkPlanets(r); } }, 'Vérifier les planètes du joueur'),
+        h('span', { class: 'muted' }, ' compare avec la carte publique du jeu')));
+      return box;
+    }
+    if (info.loading) { box.appendChild(h('div', { class: 'muted' }, 'Recherche…')); return box; }
+    if (info.error) { box.appendChild(h('div', { class: 'muted' }, info.error)); return box; }
+    const seenElsewhere = info.seen.filter((c) => !info.planets.some((p) => p.coords === c));
+    const known = info.planets.length + seenElsewhere.length;
+    const missing = max != null ? Math.max(0, max - known) : null;
+    box.appendChild(h('div', {}, info.planets.length + ' sur la carte publique' + (info.map_at ? ' du ' + new Date(info.map_at).toLocaleDateString('fr-FR') : '')
+      + (seenElsewhere.length ? ' + ' + seenElsewhere.length + ' vue' + (seenElsewhere.length > 1 ? 's' : '') + ' en galaxie par toi' : '')
+      + (missing != null ? ' → ' : ''), missing != null ? h('strong', { style: 'color:' + (missing ? 'var(--bad)' : 'var(--good)') }, missing ? missing + ' manquante' + (missing > 1 ? 's' : '') : 'aucune manquante') : ''));
+    box.appendChild(h('div', { class: 'muted' }, info.planets.map((p) => p.coords + (p.moon ? ' L' : '')).concat(seenElsewhere.map((c) => c + ' (vue)')).join(' · ')));
+    if (missing) box.appendChild(h('div', {}, h('button', { class: 'primary', onclick: (e) => { e.stopPropagation(); startHunt(r, info, max); } }, 'Recherche rapide en galaxie'),
+      h('span', { class: 'muted' }, ' ouvre un par un les systèmes autour de ses planètes')));
+    return box;
+  }
+  async function checkPlanets(r) {
+    planetInfo[r.coords] = { loading: true }; renderAll();
+    const res = await ask({ type: 'api', path: '/api/v1/planetes-joueur?host=' + encodeURIComponent(host) + '&c=' + encodeURIComponent(r.coords) });
+    if (!res.ok || !res.data || !res.data.player) { planetInfo[r.coords] = { error: res.ok ? 'Joueur introuvable sur la carte publique (planète trop récente ?).' : 'Univers non suivi par Radar Galactique, ou site injoignable.' }; renderAll(); return; }
+    const d = res.data;
+    // Planètes de ce joueur vues dans tes passages en galaxie
+    const { galaxySeen = {} } = await api.storage.local.get('galaxySeen');
+    const seen = [];
+    const name = (r.player || d.player.name).toLowerCase();
+    for (const k in galaxySeen[host] || {}) { const sys = galaxySeen[host][k]; for (const pos in sys.p) if (sys.p[pos].toLowerCase() === name) seen.push(k + ':' + pos); }
+    planetInfo[r.coords] = Object.assign({}, d, { seen, name: d.player.name });
+    renderAll();
+  }
+  async function startHunt(r, info, max) {
+    const { galaxySeen = {} } = await api.storage.local.get('galaxySeen');
+    const seenHere = galaxySeen[host] || {};
+    const mapAt = info.map_at ? new Date(info.map_at).getTime() : 0;
+    const u = info.universe || {};
+    const systems = u.systems || 499, donut = u.donut_system !== false;
+    const known = info.planets.map((p) => p.coords).concat(info.seen);
+    // Systèmes à voir : autour de chaque planète connue (les colonies sont souvent proches), les plus proches d'abord.
+    const cand = new Map();
+    for (const c of known) {
+      const [g, s0] = c.split(':').map(Number);
+      for (let d = 0; d <= 6; d++) for (const sgn of d ? [-1, 1] : [1]) {
+        let s1 = s0 + sgn * d;
+        if (s1 < 1 || s1 > systems) { if (!donut) continue; s1 = ((s1 - 1 + systems) % systems) + 1; }
+        const k = g + ':' + s1;
+        const v = seenHere[k];
+        if (v && v.t > mapAt) continue;          // déjà vu depuis la carte publique
+        if (!cand.has(k) || cand.get(k) > d) cand.set(k, d);
+      }
+    }
+    const list = [...cand.entries()].sort((a, b) => a[1] - b[1]).map(([k]) => k).slice(0, 60);
+    if (!list.length) { planetInfo[r.coords] = Object.assign({}, info, { error: 'Tous les systèmes voisins ont déjà été vus depuis la carte publique.' }); renderAll(); return; }
+    await api.storage.local.set({ hunt: { host, player: info.name, known, found: [], list, idx: 0, max, at: Date.now() } });
+    const [g, s1] = list[0].split(':');
+    location.href = location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + g + '&system=' + s1;
+  }
+
+  // ------------------------------------------------------------ Import des rapports déjà présents
+  function importBox() {
+    const ta = h('textarea', { rows: '4', placeholder: 'Dans la messagerie, onglet Espionnage : sélectionne tout (Ctrl+A), copie (Ctrl+C) et colle ici. Recommence page par page.', style: 'width:100%;min-height:80px' });
+    const out = h('span', { class: 'small muted' });
+    return h('details', {}, h('summary', { class: 'small', style: 'cursor:pointer' }, 'Importer des rapports déjà reçus'),
+      h('div', { style: 'display:grid;gap:6px;margin-top:6px' }, ta,
+        h('div', {}, h('button', { onclick: () => {
+          const list = window.RadarParse ? window.RadarParse.spyReportsFromBulkText(ta.value) : [];
+          if (!list.length) { out.textContent = 'Aucun rapport d\'espionnage reconnu dans ce texte.'; return; }
+          send('reports', list);
+          out.textContent = list.length + ' rapport' + (list.length > 1 ? 's' : '') + ' ajouté' + (list.length > 1 ? 's' : '') + '.';
+          ta.value = '';
+        } }, 'Importer'), ' ', out),
+        h('p', { class: 'small muted' }, 'Les rapports que tu ouvres ou fais défiler dans la messagerie s\'ajoutent tout seuls ; cet import sert pour les anciens, d\'un coup.')));
+  }
 
   // ------------------------------------------------------------ Empire
   function empireTab() {
@@ -280,7 +367,7 @@
     drawer.append(
       h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique')), h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
       h('div', { class: 'tabs' }, tabBtn('spy', 'Espionnage'), tabBtn('empire', 'Empire'), tabBtn('expe', 'Expéditions'), tabBtn('alerts', 'Alertes'), tabBtn('ui', 'Réglages')),
-      h('div', { class: 'db' }, tab === 'spy' ? [filtersBar(), table(150)] : tab === 'empire' ? empireTab() : tab === 'expe' ? expeTab() : tab === 'alerts' ? alertsTab() : uiTab()));
+      h('div', { class: 'db' }, tab === 'spy' ? [filtersBar(), table(150), importBox()] : tab === 'empire' ? empireTab() : tab === 'expe' ? expeTab() : tab === 'alerts' ? alertsTab() : uiTab()));
   }
 
   // ------------------------------------------------------------ Tableau dans la messagerie

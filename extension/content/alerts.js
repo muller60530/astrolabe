@@ -174,6 +174,9 @@
       // Autres zones où le jeu pourrait signaler une flotte hostile (anomalies, mouvements de flotte)
       hostileElsewhere: [...document.querySelectorAll('.hostile, [class*="hostile"], [class*="enemy"], [class*="attack"]')].filter((el) => !el.closest('tr.eventFleet')).slice(0, 15)
         .map((el) => ({ tag: el.tagName.toLowerCase(), id: el.id, cls: String(el.className).slice(0, 80), t: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80) })),
+      messages: [...document.querySelectorAll('[data-msg-id]')].slice(0, 4).map((el) => ({ id: el.getAttribute('data-msg-id'), cls: String(el.className).slice(0, 80),
+        head: (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 220), lu: !!(window.RadarParse && window.RadarParse.spyReportFromText(el.innerText || el.textContent || '')) })),
+      messageCount: document.querySelectorAll('[data-msg-id]').length,
       anomalyBlocks: [...document.querySelectorAll('[class*="anomal"], [id*="anomal"], [class*="orion"], [id*="orion"]')].slice(0, 10)
         .map((el) => ({ tag: el.tagName.toLowerCase(), id: el.id, cls: String(el.className).slice(0, 80), t: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120) }))
     };
