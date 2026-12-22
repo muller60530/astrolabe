@@ -43,6 +43,25 @@ if (api.sidePanel && api.sidePanel.setPanelBehavior) {
 // Ancienne synchronisation automatique (versions < 1.1) : supprimée.
 if (api.alarms) api.alarms.clear('journal-sync').catch(() => {});
 
+// Rappels de flotte : l'alarme du navigateur déclenche la notification.
+if (api.alarms) {
+  api.alarms.onAlarm.addListener(async (alarm) => {
+    if (!alarm.name.startsWith('fleet|')) return;
+    const { fleetTimers = {}, fleetReminders = { before: 1 } } = await api.storage.local.get(['fleetTimers', 'fleetReminders']);
+    const f = fleetTimers[alarm.name];
+    if (!f || !api.notifications) return;
+    const mins = Math.max(0, Math.round((f.arrival - Date.now()) / 60000));
+    api.notifications.create('rg-' + alarm.name, {
+      type: 'basic', iconUrl: 'icons/icon.png', priority: 1,
+      title: (f.returning ? '🛬 Retour de flotte' : '🚀 Arrivée de flotte') + (mins ? ' dans ' + mins + ' min' : ''),
+      message: [f.title, f.returning ? (f.origin ? 'vers [' + f.origin + ']' : '') : (f.dest ? 'sur [' + f.dest + ']' : ''), new Date(f.arrival).toLocaleTimeString('fr-FR')].filter(Boolean).join(' · ')
+    });
+    tabsForAlert.set('rg-' + alarm.name, f.tabId);
+    delete fleetTimers[alarm.name];
+    await api.storage.local.set({ fleetTimers });
+  });
+}
+
 // Clic sur la notification : on ramène l'onglet du jeu au premier plan.
 const tabsForAlert = new Map();
 if (api.notifications && api.notifications.onClicked) {
@@ -80,6 +99,25 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         const { spyTable = {} } = await api.storage.local.get('spyTable');
         const r = (spyTable[host] || []).find((x) => (msg.payload.msgId && x.msgId === msg.payload.msgId) || (x.coords === msg.payload.coords && x.at === msg.payload.at));
         if (r) { r.attacked = true; r.attackedAt = Date.now(); await api.storage.local.set({ spyTable }); }
+        break;
+      }
+      case 'fleetTimers': {
+        // Rappels locaux à l'arrivée des flottes (comme OG-E) : planifiés dans le navigateur, rien n'est envoyé.
+        const { fleetReminders = { on: true, before: 1, returnsOnly: true } } = await api.storage.local.get('fleetReminders');
+        if (!fleetReminders.on || !api.alarms) break;
+        const { fleetTimers = {} } = await api.storage.local.get('fleetTimers');
+        for (const f of msg.payload.fleets) {
+          if (fleetReminders.returnsOnly && !f.returning) continue;
+          const id = 'fleet|' + msg.payload.host + '|' + f.id;
+          const when = f.arrival - (+fleetReminders.before || 0) * 60000;
+          if (when < Date.now() + 5000) continue;
+          if (!fleetTimers[id] || fleetTimers[id].arrival !== f.arrival) {
+            fleetTimers[id] = Object.assign({}, f, { host: msg.payload.host, tabId: sender.tab ? sender.tab.id : null });
+            api.alarms.create(id, { when });
+          }
+        }
+        for (const k in fleetTimers) if (fleetTimers[k].arrival < Date.now() - 3600e3) delete fleetTimers[k];
+        await api.storage.local.set({ fleetTimers });
         break;
       }
       case 'showReport':

@@ -23,7 +23,7 @@
   };
   const meta = (n) => { const el = document.querySelector('meta[name="' + n + '"]'); return el ? el.getAttribute('content') : null; };
 
-  let state = { spyTable: {}, filters: { age: 24, sort: 'loot', clean: false, hide: true, min: 0, minText: '' }, alertSettings: { alerts: true, sound: true, spy: false }, theme: 'nuit', ui: { launcher: true, inline: true } };
+  let state = { spyTable: {}, filters: { age: 24, sort: 'loot', clean: false, hide: true, min: 0, minText: '' }, alertSettings: { alerts: true, sound: true, spy: false }, theme: 'nuit', ui: { launcher: true, inline: true }, empire: {}, journal: [], reminders: { on: true, before: 1, returnsOnly: true } };
 
   // ------------------------------------------------------------ Style (isolé)
   const CSS = `
@@ -166,7 +166,8 @@
     return h('div', { style: 'display:grid;gap:8px' },
       chk('Me prévenir d\'une attaque', 'alerts'), chk('Avec un son', 'sound'), chk('Aussi pour les espionnages', 'spy'),
       h('p', { class: 'small muted' }, 'L\'alerte lit l\'indicateur d\'attaque et la liste des événements affichés par le jeu. Rien n\'est envoyé, aucune flotte ne bouge.'),
-      h('div', {}, h('button', { onclick: () => window.postMessage({ radar: 'testAlert' }, location.origin) }, 'Tester l\'alerte')));
+      h('div', {}, h('button', { onclick: () => window.postMessage({ radar: 'testAlert' }, location.origin) }, 'Tester l\'alerte')),
+      remindersBox());
   }
   function raidSettings() {
     const RS = (window.RadarRaid && window.RadarRaid.settings) || { ship: 203, margin: 10, hyper: 0 };
@@ -195,6 +196,65 @@
       h('p', { class: 'small muted' }, 'Raccourci : Alt + R ouvre ou ferme ce tiroir. Les autres outils (temps de vol, cibles d\'alliance, journal) sont dans le panneau de l\'extension.'));
   }
 
+
+  // ------------------------------------------------------------ Empire
+  function empireTab() {
+    const e = state.empire[host];
+    if (!e || !e.planets.length) return h('p', { class: 'muted' }, 'Ouvre une page du jeu : la liste de tes planètes est lue dans la colonne de droite du jeu.');
+    const tot = { metal: 0, crystal: 0, deuterium: 0 };
+    const body = h('tbody');
+    const row = (label, coords, d, moon) => {
+      if (d) { tot.metal += d.metal || 0; tot.crystal += d.crystal || 0; tot.deuterium += d.deuterium || 0; }
+      return h('tr', {},
+        h('td', {}, h('span', { class: 'coords' }, coords + (moon ? ' L' : '')), h('div', { class: 'muted small' }, label)),
+        h('td', { class: 'num' }, d ? short(d.metal) : '—'), h('td', { class: 'num' }, d ? short(d.crystal) : '—'), h('td', { class: 'num' }, d ? short(d.deuterium) : '—'),
+        h('td', { class: 'num small muted' }, d ? ago(d.at) : 'jamais vue'));
+    };
+    for (const p of e.planets) {
+      body.appendChild(row(p.name, p.coords, e.seen[p.coords], false));
+      if (p.moon) body.appendChild(row('Lune', p.coords, e.seen[p.coords + 'L'], true));
+    }
+    return h('div', { style: 'display:grid;gap:8px' },
+      h('div', { class: 'small' }, h('strong', {}, short(tot.metal + tot.crystal + tot.deuterium)), ' de ressources à quai · métal ' + short(tot.metal) + ' · cristal ' + short(tot.crystal) + ' · deutérium ' + short(tot.deuterium)),
+      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', {}, 'Métal'), h('th', {}, 'Cristal'), h('th', {}, 'Deut.'), h('th', {}, 'Vu'))), body),
+      h('p', { class: 'small muted' }, 'Les ressources d\'une planète sont relevées quand tu ouvres une page du jeu sur elle. « Vu » indique depuis quand.'));
+  }
+
+  // ------------------------------------------------------------ Expéditions
+  function expeTab() {
+    const days = state.expeDays || 7;
+    const since = Date.now() - days * 86400e3;
+    const list = state.journal.filter((x) => x.host === host && x.at * 1000 >= since);
+    const by = {}; const res = { metal: 0, crystal: 0, deuterium: 0, darkmatter: 0 };
+    list.forEach((x) => { by[x.data.result] = (by[x.data.result] || 0) + 1; for (const k in res) res[k] += x.data[k] || 0; });
+    const L = { resources: 'Ressources', darkmatter: 'Antimatière', ships: 'Vaisseaux', combat: 'Combat', delay: 'Retard', lost: 'Flotte perdue', nothing: 'Rien' };
+    const sel = h('select', {}, [[1, '24 h'], [7, '7 jours'], [30, '30 jours']].map(([v, l]) => { const o = h('option', { value: v }, l); if (v === days) o.selected = true; return o; }));
+    sel.addEventListener('change', () => { state.expeDays = +sel.value; renderAll(); });
+    const max = Math.max(1, ...Object.values(by));
+    return h('div', { style: 'display:grid;gap:8px' },
+      h('div', { class: 'filters' }, sel, h('span', { class: 'small muted' }, list.length + ' expédition' + (list.length > 1 ? 's' : '') + ' lue' + (list.length > 1 ? 's' : ''))),
+      list.length ? h('div', { class: 'small' }, h('strong', {}, short(res.metal + res.crystal + res.deuterium)), ' rapportés · métal ' + short(res.metal) + ' · cristal ' + short(res.crystal) + ' · deutérium ' + short(res.deuterium) + (res.darkmatter ? ' · antimatière ' + short(res.darkmatter) : '')) : null,
+      h('div', { style: 'display:grid;gap:4px' }, Object.keys(L).filter((k) => by[k]).map((k) => h('div', { style: 'display:grid;grid-template-columns:110px 1fr 70px;gap:8px;align-items:center' },
+        h('span', { class: 'small' }, L[k]), h('span', { style: 'height:10px;border-radius:5px;background:var(--amber);width:' + Math.round(100 * by[k] / max) + '%' }),
+        h('span', { class: 'small num' }, by[k] + ' · ' + Math.round(100 * by[k] / list.length) + ' %')))),
+      h('p', { class: 'small muted' }, 'Le journal se remplit quand tu ouvres tes messages d\'expédition. Il reste dans ton navigateur.'));
+  }
+
+  // ------------------------------------------------------------ Rappels de flotte
+  function remindersBox() {
+    const R0 = state.reminders;
+    const save = (k, v) => api.storage.local.set({ fleetReminders: Object.assign({}, R0, { [k]: v }) });
+    const on = h('input', { type: 'checkbox' }); on.checked = R0.on !== false; on.addEventListener('change', () => save('on', on.checked));
+    const all = h('input', { type: 'checkbox' }); all.checked = R0.returnsOnly === false; all.addEventListener('change', () => save('returnsOnly', !all.checked));
+    const before = h('input', { type: 'number', min: '0', max: '30', value: R0.before ?? 1, style: 'width:60px' }); before.addEventListener('change', () => save('before', +before.value || 0));
+    return h('div', { style: 'display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px' },
+      h('strong', {}, 'Rappels de flotte'),
+      h('label', { class: 'row' }, on, 'Me prévenir du retour de mes flottes'),
+      h('label', { class: 'row' }, all, 'Aussi à l\'arrivée des flottes à l\'aller'),
+      h('label', { class: 'row small' }, 'Prévenir', before, 'minute(s) avant'),
+      h('p', { class: 'small muted' }, 'Les rappels sont pris dans la liste des événements quand elle est affichée, puis déclenchés par ton navigateur, même si l\'onglet du jeu est fermé.'));
+  }
+
   // ------------------------------------------------------------ Bouton et tiroir
   const hostEl = h('div', { id: 'radar-galactique-ui' });
   const root = hostEl.attachShadow({ mode: 'open' });
@@ -219,8 +279,8 @@
     const tabBtn = (k, l) => h('button', { 'aria-selected': String(tab === k), onclick: () => { tab = k; renderAll(); } }, l);
     drawer.append(
       h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique')), h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
-      h('div', { class: 'tabs' }, tabBtn('spy', 'Espionnage'), tabBtn('alerts', 'Alertes'), tabBtn('ui', 'Affichage')),
-      h('div', { class: 'db' }, tab === 'spy' ? [filtersBar(), table(150)] : tab === 'alerts' ? alertsTab() : uiTab()));
+      h('div', { class: 'tabs' }, tabBtn('spy', 'Espionnage'), tabBtn('empire', 'Empire'), tabBtn('expe', 'Expéditions'), tabBtn('alerts', 'Alertes'), tabBtn('ui', 'Réglages')),
+      h('div', { class: 'db' }, tab === 'spy' ? [filtersBar(), table(150)] : tab === 'empire' ? empireTab() : tab === 'expe' ? expeTab() : tab === 'alerts' ? alertsTab() : uiTab()));
   }
 
   // ------------------------------------------------------------ Tableau dans la messagerie
@@ -250,9 +310,12 @@
   let t = null;
   function renderAll() { wrap.dataset.theme = state.theme; renderDrawer(); renderInline(); }
   const later = () => { clearTimeout(t); t = setTimeout(renderAll, 250); };
-  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI'], (s) => {
+  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders'], (s) => {
     s = s || {};
-    state.spyTable = s.spyTable || {};
+    // Fusion : une donnée arrivée entre-temps par onChanged ne doit pas être écrasée par une lecture plus ancienne.
+    state.empire = Object.assign({}, s.empire || {}, state.empire); state.journal = s.journal || state.journal;
+    if (s.fleetReminders) state.reminders = Object.assign(state.reminders, s.fleetReminders);
+    state.spyTable = Object.assign({}, s.spyTable || {}, state.spyTable);
     if (s.spyFilters) state.filters = Object.assign(state.filters, s.spyFilters);
     if (s.alertSettings) state.alertSettings = Object.assign(state.alertSettings, s.alertSettings);
     state.theme = s.panelTheme || 'nuit';
@@ -266,6 +329,10 @@
     if (ch.panelTheme) state.theme = ch.panelTheme.newValue || 'nuit';
     if (ch.inPageUI) state.ui = Object.assign(state.ui, ch.inPageUI.newValue || {});
     if (ch.raidSettings) setTimeout(later, 50);
+    if (ch.empire) state.empire = ch.empire.newValue || {};
+    if (ch.journal) state.journal = ch.journal.newValue || [];
+    if (ch.fleetReminders) state.reminders = Object.assign(state.reminders, ch.fleetReminders.newValue || {});
+    if (!open && !ch.spyTable && !ch.spyFilters) return;
     later();
   });
   // La messagerie se charge par morceaux : on replace le tableau quand des rapports apparaissent.

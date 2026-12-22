@@ -72,3 +72,12 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Nombre de transporteurs = butin du rapport (selon son %) + marge réglable, selon le vaisseau choisi (GT, PT, éclaireur) et l'hyperespace.
 - Le joueur vérifie, choisit la vitesse et clique lui-même sur « Envoyer » : un clic du joueur = une action, rien n'est envoyé par l'extension.
 - La cible est marquée « attaquée » dans le tableau (local) au clic sur le bouton.
+
+
+## Version 1.6 — galaxie, empire, expéditions, rappels de flotte
+
+- **Galaxie** : les planètes présentes dans le tableau d'espionnage portent une pastille (butin ; vert sans flotte ni défense, rouge sinon, gris si déjà attaquée) et un lien 🚀 de raid prérempli. L'activité affichée par le jeu est notée localement (50 relevés max par coordonnées, un toutes les 10 min).
+- **Empire** (tiroir) : planètes et lunes lues dans la liste du jeu ; ressources relevées sur chaque page ouverte, total « à quai ».
+- **Expéditions** (tiroir) : bilan sur 24 h, 7 ou 30 jours à partir du journal local (résultats, ressources, antimatière).
+- **Rappels de flotte** (onglet Alertes) : notification au retour (option : à l'aller), N minutes avant, programmée par le navigateur (`alarms`) à partir de la liste des événements affichée.
+- Toujours en lecture seule : aucune requête au jeu, aucun clic, rien d'envoyé.
