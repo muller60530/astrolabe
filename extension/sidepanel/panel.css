@@ -4,11 +4,13 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 14px/1.45 Inte
 header { display: flex; justify-content: space-between; align-items: center; padding: 14px 16px 2px; }
 .brand { display: flex; gap: 8px; align-items: center; font-weight: 700; font-size: 16px; }
 #planet { padding: 2px 16px 0; }
-nav { display: flex; border-bottom: 1px solid var(--line); padding: 6px 8px 0; }
+nav { display: flex; border-bottom: 1px solid var(--line); padding: 6px 8px 0; overflow-x: auto; scrollbar-width: none; }
+nav button { flex: 0 0 auto; white-space: nowrap; }
 nav button { flex: 1; background: none; border: none; border-bottom: 2px solid transparent; color: var(--muted); font: 500 13px inherit; padding: 10px 2px; cursor: pointer; min-height: 40px; }
 nav button[aria-selected=true] { color: var(--amber); border-bottom-color: var(--amber); }
 main { flex: 1; padding: 14px 16px; overflow: auto; }
 section { display: flex; flex-direction: column; gap: 12px; }
+[hidden] { display: none !important; }
 footer { padding: 10px 16px; border-top: 1px solid var(--line); }
 .muted { color: var(--muted); } .small { font-size: 12px; } .good { color: var(--good); } .bad { color: var(--bad); } .warn { color: var(--warn); }
 .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -43,3 +45,5 @@ details summary { cursor: pointer; color: var(--muted); }
 .consent legend { font-weight: 700; padding: 0 4px; }
 .consent ul { padding-left: 18px; margin: 6px 0; }
 .consent .row { display: flex; gap: 8px; align-items: center; font-weight: 600; }
+input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--amber); }
+label.row { flex-direction: row; align-items: center; gap: 10px; color: var(--ink); font-size: 14px; }

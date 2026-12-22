@@ -50,6 +50,8 @@
     deuterium: /(deut[ée]rium)\s*:?\s*([\d.,]+\s*(?:k|mn?|md|bn?)?)/i
   };
 
+  const SPY_TITLE = /rapport d['’]espionnage|espionage report|spionagebericht|informe de espionaje|rapporto di spionaggio|relat[óo]rio de espionagem/i;
+
   /**
    * Rapport d'espionnage à partir de son texte visible (copié depuis le jeu ou lu dans la page).
    * @return {null|{coords,moon,player,metal,crystal,deuterium,fleet,defense,activity}}
@@ -57,7 +59,9 @@
   function spyReportFromText(text) {
     if (!text) return null;
     const t = String(text).replace(/\u00a0/g, ' ');
-    if (!/espionnage|espionage/i.test(t) && !(RES.metal.test(t) && RES.crystal.test(t))) return null;
+    // Seuls les rapports d'espionnage : leur titre le dit. Un transport, un recyclage ou une « action d'espionnage »
+    // (quelqu'un t'espionne) parlent aussi de métal ou d'espionnage, mais ne sont pas des rapports.
+    if (!SPY_TITLE.test(t) || /action d['’]espionnage|espionage action|spionageaktion|acci[óo]n de espionaje/i.test(t.slice(0, 160))) return null;
     const c = /\[?(\d{1,2}):(\d{1,3}):(\d{1,2})\]?/.exec(t);
     const r = { coords: c ? c[1] + ':' + c[2] + ':' + c[3] : null, moon: /\blune\b|\bmoon\b/i.test(t.slice(0, 200)) };
     for (const k in RES) { const m = RES[k].exec(t); r[k] = m ? num(m[2]) : 0; }
