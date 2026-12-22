@@ -200,3 +200,4 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Testé sur les pages enregistrées par le joueur, avec le code du jeu et une réponse de vérification de cible simulée.
 - Cibles : la croix masque la cible pour de bon (elle ne revient plus tant que le rapport reste dans la messagerie) ; « Retirer toutes les cibles » fait de même.
 - Galaxie : le bloc des planètes d'un joueur se range sous le menu de gauche, à sa largeur, comme AntiGame.
+- 1.24.1 : page Orion, pas de bouton Rappeler quand la flotte de la mission est déjà sur le retour (liste des événements : seulement un trajet de retour vers cette anomalie, ou flèche de retour sur la carte).

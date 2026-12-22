@@ -42,6 +42,16 @@
     return ids.length === 1 ? ids[0] : '';
   }
 
+  /** État d'une flotte d'anomalie d'après la liste des événements : 'out' (aller en cours), 'return' (seulement le retour), '' (inconnu). */
+  function fleetStateTo(dest, home) {
+    const rows = [...document.querySelectorAll('tr.eventFleet')].filter(isAnomalyRow);
+    if (!rows.length || !dest) return '';
+    const out = rows.some((tr) => tr.getAttribute('data-return-flight') !== 'true' && coordsIn(tr.querySelector('td.destCoords')) === dest);
+    if (out) return 'out';
+    const back = rows.some((tr) => tr.getAttribute('data-return-flight') === 'true' && ([coordsIn(tr.querySelector('td.coordsOrigin, td.originCoords')), coordsIn(tr.querySelector('td.destCoords'))].includes(dest)));
+    return back ? 'return' : '';
+  }
+
   // ------------------------------------------------------------ Page Orion, onglet Missions
   // Chaque mission en cours est repérée par ses coordonnées [g:s:p] et son compte à rebours ; le bouton se place à la fin du bloc.
   const isOrion = () => /[?&]component=orion/i.test(location.search);
@@ -70,6 +80,11 @@
       // Coordonnées : la première est le départ (lune ou planète), la suivante l'anomalie, destination de la flotte
       const all = [...new Set((card.textContent || '').match(COORD_RX) || [])];
       const dest = all[1] || all[0] || null;
+      // Flotte déjà sur le retour : plus rien à rappeler, pas de bouton. On le sait par la liste des événements du jeu
+      // (aucun aller vers cette anomalie, mais un trajet de retour) ou par la carte elle-même (flèche de retour).
+      const st = fleetStateTo(dest, all[0]);
+      const backInCard = !!card.querySelector('[class*="return"], [class*="Return"], [class*="retour"]');
+      if (st === 'return' || (st !== 'out' && backInCard)) return;
       const btn = button(id || fleetIdTo(dest), dest, 'orion');
       btn.__card = card;
       // À côté du bouton du jeu « Renforcer la mission », sinon à la fin du bloc
