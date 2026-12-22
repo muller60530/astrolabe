@@ -21,77 +21,102 @@
   const h = (tag, attrs, ...kids) => {
     const n = document.createElement(tag);
     for (const a in (attrs || {})) { if (a.startsWith('on')) n.addEventListener(a.slice(2), attrs[a]); else if (attrs[a] != null) n.setAttribute(a, attrs[a]); }
-    kids.flat().forEach((c) => c != null && n.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c));
+    kids.flat(Infinity).forEach((c) => c != null && c !== '' && n.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c));
     return n;
   };
   const meta = (n) => { const el = document.querySelector('meta[name="' + n + '"]'); return el ? el.getAttribute('content') : null; };
 
-  let state = { spyTable: {}, filters: { age: 0, sort: 'loot', clean: false, hide: true, min: 0, minText: '' }, alertSettings: { alerts: true, sound: true, spy: false }, theme: 'nuit', ui: { launcher: true, inline: true }, empire: {}, journal: [], reminders: { on: true, before: 1, returnsOnly: true } };
+  let state = { spyTable: {}, filters: { age: 0, sort: 'loot', clean: false, hide: true, min: 0, minText: '' }, alertSettings: { alerts: true, sound: true, spy: false }, theme: 'jeu', ui: { launcher: true, inline: true }, empire: {}, journal: [], reminders: { on: true, before: 1, returnsOnly: true } };
 
   // ------------------------------------------------------------ Style (isolé)
   const CSS = `
   :host { all: initial; }
-  * { box-sizing: border-box; font-family: Inter, "Segoe UI", system-ui, sans-serif; }
-  .t { --bg:#0B1020; --card:#121A30; --line:#1F2947; --ink:#E8ECF6; --muted:#9AA4BD; --amber:#F5B544; --good:#34d399; --bad:#f87171; color: var(--ink); font-size: 13px; line-height: 1.4; }
-  .t[data-theme="neon"] { --bg:#07000f; --card:#140726; --line:#2a1146; --ink:#f6f0ff; --muted:#a596d0; --amber:#00f0ff; --good:#39ff88; --bad:#ff4d9d; }
-  .t[data-theme="classique"] { --bg:#0c1117; --card:#17212b; --line:#24323f; --ink:#d8e3ec; --muted:#7f97a9; --amber:#ff9b00; --good:#8fd14f; --bad:#e8664f; }
-  .t[data-theme="empire"] { --bg:#120604; --card:#24100c; --line:#3a1c15; --ink:#fbeee0; --muted:#b4937c; --amber:#e8b04a; --good:#a3e35f; --bad:#ff6a4a; }
-  .t[data-theme="clair"] { --bg:#f4f6fb; --card:#ffffff; --line:#e2e6ef; --ink:#111827; --muted:#5b6475; --amber:#b45309; --good:#047857; --bad:#b91c1c; }
-  button, select, input { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; }
-  button { cursor: pointer; } button:hover { border-color: var(--amber); }
-  button.primary { background: var(--amber); color: #1a1405; border-color: var(--amber); font-weight: 700; }
-  input[type=checkbox] { width: 15px; height: 15px; padding: 0; accent-color: var(--amber); vertical-align: -2px; }
-  .muted { color: var(--muted); } .small { font-size: 12px; }
-  .coords { color: var(--amber); font-weight: 700; cursor: pointer; }
-  /* Bouton flottant */
-  .launch { position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; display: flex; align-items: center; gap: 6px; padding: 9px 14px; border-radius: 999px;
-    background: var(--bg); border: 1px solid var(--amber); color: var(--ink); font-weight: 700; box-shadow: 0 6px 24px rgba(0,0,0,.45); }
-  .launch .dot { min-width: 20px; height: 20px; border-radius: 10px; background: var(--amber); color: #1a1405; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; }
-  /* Tiroir */
-  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(440px, 96vw); z-index: 2147483001; background: var(--bg); border-left: 1px solid var(--line);
-    box-shadow: -10px 0 40px rgba(0,0,0,.5); display: flex; flex-direction: column; transform: translateX(105%); transition: transform .18s ease; }
-  .drawer.open { transform: none; }
-  .dh { display: flex; align-items: center; justify-content: space-between; padding: 12px 14px; border-bottom: 1px solid var(--line); }
-  .dh strong { font-size: 15px; } .dh strong span { color: var(--amber); }
-  .tabs { display: flex; gap: 4px; padding: 8px 10px 0; border-bottom: 1px solid var(--line); }
-  .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 6px 10px; color: var(--muted); }
-  .tabs button[aria-selected=true] { color: var(--amber); border-bottom-color: var(--amber); }
-  .db { overflow: auto; padding: 12px 14px; display: grid; gap: 10px; align-content: start; flex: 1; }
-  /* Tableau */
-  .filters { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
-  .filters select { flex: 1 1 120px; } .filters input[type=text] { width: 90px; }
-  table { width: 100%; border-collapse: collapse; }
-  th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 4px; border-bottom: 1px solid var(--line); font-weight: 600; }
-  td { padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; }
-  td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  tr.clean td:first-child { box-shadow: inset 3px 0 0 var(--good); } tr.risky td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
-  tr.attacked { opacity: .45; }
-  td.acts { white-space: nowrap; text-align: right; } td.acts button { width: 28px; height: 28px; padding: 0; margin-left: 2px; }
-  td.acts button.go { background: var(--amber); border-color: var(--amber); }
-  .inline { margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); overflow: hidden; }
-  .inline summary { list-style: none; cursor: pointer; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-  .inline summary::-webkit-details-marker { display: none; }
-  .inline summary strong span { color: var(--amber); }
-  .inline .ib { padding: 0 14px 12px; display: grid; gap: 8px; }
-  .detail { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--card); display: grid; gap: 4px; }
-  label.row { display: flex; gap: 8px; align-items: center; }
-  /* Fiche joueur */
-  .card-back { position: fixed; inset: 0; z-index: 2147483002; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
-  .pcard { width: min(720px, 100%); max-height: 88vh; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-top: 3px solid var(--amber); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
-  .pc-head { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); }
-  .pc-head h2 { margin: 0; font-size: 18px; } .pc-head .tag { color: var(--amber); font-weight: 700; margin-right: 6px; }
-  .pc-body { padding: 12px 16px 16px; display: grid; gap: 12px; }
-  .pc-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
-  .pc-kpis div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; }
-  .pc-kpis b { font-size: 16px; } .pc-kpis span { font-size: 11px; color: var(--muted); }
+  * { box-sizing: border-box; font-family: Verdana, Arial, "Segoe UI", sans-serif; }
+  /* Thème « Jeu » par défaut : les couleurs de l'interface d'OGame, pour se fondre dans la page */
+  .t { --bg:#0d1218; --card:#141c26; --line:#243142; --ink:#cfd8e2; --muted:#7f8fa1; --amber:#ff9600; --blue:#6f9fc8; --good:#99cc00; --bad:#e2453c;
+    color: var(--ink); font-size: 11px; line-height: 1.35; }
+  .t[data-theme="nuit"] { --bg:#0B1020; --card:#121A30; --line:#1F2947; --ink:#E8ECF6; --muted:#9AA4BD; --amber:#F5B544; --blue:#7fb2ff; --good:#34d399; --bad:#f87171; }
+  .t[data-theme="neon"] { --bg:#07000f; --card:#140726; --line:#2a1146; --ink:#f6f0ff; --muted:#a596d0; --amber:#00f0ff; --blue:#ff2bd6; --good:#39ff88; --bad:#ff4d9d; }
+  .t[data-theme="classique"] { --bg:#0c1117; --card:#17212b; --line:#24323f; --ink:#d8e3ec; --muted:#7f97a9; --amber:#ff9b00; --blue:#6fb4e6; --good:#8fd14f; --bad:#e8664f; }
+  .t[data-theme="empire"] { --bg:#120604; --card:#24100c; --line:#3a1c15; --ink:#fbeee0; --muted:#b4937c; --amber:#e8b04a; --blue:#7fc8ff; --good:#a3e35f; --bad:#ff6a4a; }
+  .t[data-theme="clair"] { --bg:#f4f6fb; --card:#ffffff; --line:#dfe4ee; --ink:#111827; --muted:#5b6475; --amber:#b45309; --blue:#1d4ed8; --good:#047857; --bad:#b91c1c; }
+  button, select, input { font: inherit; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; height: 22px; }
+  button { cursor: pointer; transition: border-color .12s, background .12s; } button:hover { border-color: var(--amber); }
+  button.primary { background: var(--amber); color: #16100a; border-color: var(--amber); font-weight: 700; }
+  button.ghost { background: transparent; border-color: transparent; color: var(--muted); } button.ghost:hover { color: var(--ink); border-color: var(--line); }
+  input[type=checkbox] { width: 13px; height: 13px; padding: 0; accent-color: var(--amber); vertical-align: -2px; }
+  .muted { color: var(--muted); } .small { font-size: 10px; } strong { font-weight: 700; }
+  .coords { color: var(--amber); font-weight: 700; cursor: pointer; text-decoration: none; }
   .up { color: var(--good); } .down { color: var(--bad); }
-  .act { display: inline-block; min-width: 46px; text-align: center; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; }
-  .act.hot { background: rgba(248,113,113,.18); color: var(--bad); } .act.warm { background: rgba(245,181,68,.18); color: var(--amber); } .act.cold { background: rgba(154,164,189,.12); color: var(--muted); }
-  .pc-ev { display: grid; gap: 4px; font-size: 12px; }
-  a.btnlike { display: inline-block; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; }
-  a.btnlike.primary { background: var(--amber); color: #1a1405; border-color: var(--amber); font-weight: 700; }
+  /* Interrupteur (case à cocher en glissière) */
+  .sw { position: relative; appearance: none; -webkit-appearance: none; width: 26px !important; height: 14px !important; border-radius: 7px; background: var(--line); border: 0; cursor: pointer; flex: none; transition: background .15s; }
+  .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
+  .sw:checked { background: var(--amber); } .sw:checked::after { transform: translateX(12px); background: #16100a; }
+  /* Bouton d'accès : une petite pastille ronde, le libellé apparaît au survol */
+  .launch { position: fixed; right: 12px; bottom: 12px; z-index: 2147483000; height: 30px; min-width: 30px; padding: 0 9px; border-radius: 15px; display: flex; align-items: center; gap: 6px;
+    background: rgba(13,18,24,.85); border: 1px solid var(--line); color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,.45); opacity: .7; transition: opacity .15s, border-color .15s; }
+  .launch:hover { opacity: 1; border-color: var(--amber); } .launch .lbl { display: none; font-weight: 700; } .launch:hover .lbl { display: inline; }
+  .launch svg { width: 14px; height: 14px; }
+  /* Tiroir de réglages */
+  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(360px, 96vw); z-index: 2147483001; background: var(--bg); border-left: 1px solid var(--line);
+    box-shadow: -10px 0 30px rgba(0,0,0,.5); display: flex; flex-direction: column; transform: translateX(105%); transition: transform .16s ease; }
+  .drawer.open { transform: none; }
+  .dh { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  .dh strong { font-size: 12px; } .dh strong span { color: var(--amber); }
+  .tabs { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--line); }
+  .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 3px 7px; height: 24px; color: var(--muted); }
+  .tabs button[aria-selected=true] { color: var(--amber); border-bottom-color: var(--amber); }
+  .db { overflow: auto; padding: 8px 10px; display: grid; gap: 8px; align-content: start; flex: 1; }
+  .sec { display: grid; gap: 5px; padding-bottom: 8px; border-bottom: 1px solid var(--line); } .sec:last-child { border-bottom: 0; }
+  .sec > b { color: var(--blue); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
+  label.row { display: flex; gap: 7px; align-items: center; cursor: pointer; }
+  /* Filtres en pastilles */
+  .filters { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+  .chip { height: 20px; padding: 0 7px; border-radius: 10px; background: transparent; border: 1px solid var(--line); color: var(--muted); }
+  .chip[aria-pressed=true] { color: var(--ink); border-color: var(--amber); background: rgba(255,150,0,.12); }
+  .filters input[type=text] { width: 74px; height: 20px; border-radius: 10px; }
+  .sep { width: 1px; height: 14px; background: var(--line); margin: 0 2px; }
+  /* Tableaux denses, une ligne par cible */
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 9px; text-transform: uppercase; letter-spacing: .05em; color: var(--blue); padding: 3px 4px; border-bottom: 1px solid var(--line); font-weight: 700; position: sticky; top: 0; background: var(--bg); }
+  td { padding: 3px 4px; border-bottom: 1px solid rgba(127,143,161,.12); vertical-align: middle; white-space: nowrap; }
+  tbody tr:hover td { background: rgba(255,150,0,.06); }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.clean td:first-child { box-shadow: inset 2px 0 0 var(--good); } tr.risky td:first-child { box-shadow: inset 2px 0 0 var(--bad); }
+  tr.attacked { opacity: .4; }
+  td.acts { text-align: right; } td.acts button { width: 20px; height: 20px; padding: 0; margin-left: 2px; border-color: transparent; background: transparent; }
+  td.acts button:hover { border-color: var(--line); background: var(--card); }
+  td.acts button.go { background: var(--amber); border-color: var(--amber); }
+  .scroll { max-height: 300px; overflow: auto; }
+  /* Encadrés dans les pages du jeu : une ligne fine, déroulée au clic */
+  .inline { margin: 4px 0 6px; border: 1px solid var(--line); border-radius: 4px; background: linear-gradient(180deg, var(--card), var(--bg)); }
+  .inline summary { list-style: none; cursor: pointer; height: 24px; padding: 0 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px; user-select: none; }
+  .inline summary::-webkit-details-marker { display: none; }
+  .inline summary::before { content: "▸"; color: var(--amber); margin-right: -4px; transition: transform .12s; }
+  .inline[open] summary::before { transform: rotate(90deg); }
+  .inline summary strong { color: var(--blue); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; margin-right: auto; }
+  .inline summary .kpi { color: var(--ink); } .inline summary .kpi b { color: var(--amber); }
+  .inline .ib { padding: 4px 8px 8px; display: grid; gap: 6px; border-top: 1px solid var(--line); }
+  .detail { border: 1px solid var(--line); border-radius: 4px; padding: 6px; background: var(--card); display: grid; gap: 3px; white-space: normal; }
+  .hint { color: var(--muted); font-size: 10px; }
+  /* Fiche joueur */
+  .card-back { position: fixed; inset: 0; z-index: 2147483002; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .pcard { width: min(640px, 100%); max-height: 86vh; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-top: 2px solid var(--amber); border-radius: 6px; box-shadow: 0 16px 50px rgba(0,0,0,.6); }
+  .pc-head { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 1; }
+  .pc-head h2 { margin: 0; font-size: 14px; } .pc-head .tag { color: var(--amber); font-weight: 700; margin-right: 6px; }
+  .pc-body { padding: 8px 12px 12px; display: grid; gap: 8px; }
+  .pc-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  .pc-kpis div { background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 5px 7px; display: grid; }
+  .pc-kpis b { font-size: 13px; } .pc-kpis span { font-size: 9px; color: var(--muted); }
+  .act { display: inline-block; min-width: 38px; text-align: center; padding: 0 4px; border-radius: 3px; font-size: 10px; font-weight: 700; }
+  .act.hot { background: rgba(226,69,60,.2); color: var(--bad); } .act.warm { background: rgba(255,150,0,.18); color: var(--amber); } .act.cold { background: rgba(127,143,161,.14); color: var(--muted); }
+  .pc-ev { display: grid; gap: 3px; font-size: 10px; }
+  a.btnlike { display: inline-flex; align-items: center; height: 22px; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 0 7px; }
+  a.btnlike:hover { border-color: var(--amber); }
+  a.btnlike.primary { background: var(--amber); color: #16100a; border-color: var(--amber); font-weight: 700; }
   @media (max-width: 600px) { .pc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   `;
+
 
   // ------------------------------------------------------------ Données
   const key = (r) => r.msgId || r.coords + '|' + r.at;
@@ -126,41 +151,43 @@
   let selected = null;
   function filtersBar() {
     const F = state.filters;
-    const sel = (opts, val, on) => { const s = h('select', {}, opts.map(([v, l]) => { const o = h('option', { value: v }, l); if (String(v) === String(val)) o.selected = true; return o; })); s.addEventListener('change', () => on(s.value)); return s; };
-    const chk = (label, val, on) => { const i = h('input', { type: 'checkbox' }); i.checked = !!val; i.addEventListener('change', () => on(i.checked)); return h('label', { class: 'row small' }, i, label); };
+    const chip = (label, on, click, title) => h('button', { class: 'chip', 'aria-pressed': String(!!on), title: title || '', onclick: click }, label);
     const min = h('input', { type: 'text', inputmode: 'numeric', placeholder: 'butin min', value: F.minText || '' });
     min.addEventListener('change', () => setFilters({ minText: min.value, min: R ? R.toNum(min.value || '0') : +min.value || 0 }));
     return h('div', { class: 'filters' },
-      sel([[1, '< 1 h'], [6, '< 6 h'], [24, '< 24 h'], [0, 'Tous']], F.age, (v) => setFilters({ age: +v })),
-      sel([['loot', 'Butin'], ['age', 'Récents'], ['activity', 'Activité'], ['dist', 'Distance']], F.sort, (v) => setFilters({ sort: v })),
-      min, chk('Sans flotte ni défense', F.clean, (v) => setFilters({ clean: v })), chk('Masquer les attaqués', F.hide, (v) => setFilters({ hide: v })));
+      [[1, '1 h'], [6, '6 h'], [24, '24 h'], [0, 'tout']].map(([v, l]) => chip(l, +F.age === v, () => setFilters({ age: v }), 'Rapports de moins de ' + l)),
+      h('span', { class: 'sep' }),
+      [['loot', '€ butin'], ['age', '⏱ récents'], ['activity', '● activité'], ['dist', '↔ distance']].map(([v, l]) => chip(l, F.sort === v, () => setFilters({ sort: v }), 'Trier')),
+      h('span', { class: 'sep' }),
+      chip('à nu', F.clean, () => setFilters({ clean: !F.clean }), 'Seulement les cibles sans flotte ni défense'),
+      chip('masquer attaqués', F.hide, () => setFilters({ hide: !F.hide })),
+      min);
   }
   function table(limit) {
     const { list, total } = rows();
     const body = h('tbody');
-    if (!list.length) body.appendChild(h('tr', {}, h('td', { colspan: '5', class: 'muted' }, total ? h('span', {}, 'Aucun rapport ne passe les filtres. ', h('button', { onclick: () => setFilters({ age: 0, clean: false, min: 0, minText: '' }) }, 'Tout afficher')) : 'Ouvre tes rapports d\'espionnage dans la messagerie : ils s\'ajoutent ici.')));
+    if (!list.length) body.appendChild(h('tr', {}, h('td', { colspan: '7', class: 'muted', style: 'white-space:normal' }, total ? h('span', {}, 'Aucun rapport ne passe les filtres. ', h('button', { class: 'ghost', onclick: () => setFilters({ age: 0, clean: false, min: 0, minText: '' }) }, 'Tout afficher')) : 'Ouvre tes rapports d\'espionnage : ils s\'ajoutent ici tout seuls.')));
     for (const { r, loot } of list.slice(0, limit || 100)) {
       const clean = r.fleet === 0 && r.defense === 0;
       const risky = (r.fleetValue || 0) > 0 || (r.defValue || 0) > 0 || hasShips(r) || (r.defs && Object.keys(r.defs).length);
-      const tr = h('tr', { class: (clean ? 'clean' : risky ? 'risky' : '') + (r.attacked ? ' attacked' : '') },
-        h('td', {}, h('span', { class: 'coords', title: 'Copier les coordonnées', onclick: (e) => { e.stopPropagation(); navigator.clipboard && navigator.clipboard.writeText(r.coords); } }, r.coords + (r.moon ? ' L' : '')),
-          h('div', { class: 'muted small' }, h('a', { href: '#', title: 'Fiche du joueur', style: 'color:inherit', onclick: (e) => { e.preventDefault(); e.stopPropagation(); openCard(r.coords); } }, (r.player || '?')), (r.inactive ? ' (i)' : '') + (r.activity != null ? ' · ' + r.activity + ' min' : ''))),
-        h('td', { class: 'num' }, short(loot), h('div', { class: 'muted small' }, fmt(C.transportersNeeded(loot, 203, 0)) + ' GT · ' + fmt(C.transportersNeeded(loot, 202, 0)) + ' PT')),
-        h('td', { class: 'num small' }, ago(r.at || Date.now())),
-        h('td', { class: 'num small' }, fd(r)),
+      const tr = h('tr', { class: (clean ? 'clean' : risky ? 'risky' : '') + (r.attacked ? ' attacked' : ''), title: 'Clic : détail du rapport' },
+        h('td', {}, h('span', { class: 'coords', title: 'Copier les coordonnées', onclick: (e) => { e.stopPropagation(); navigator.clipboard && navigator.clipboard.writeText(r.coords); } }, r.coords + (r.moon ? ' L' : ''))),
+        h('td', { style: 'max-width:110px;overflow:hidden;text-overflow:ellipsis' }, h('a', { href: '#', class: 'muted', title: 'Fiche du joueur', style: 'color:inherit;text-decoration:none', onclick: (e) => { e.preventDefault(); e.stopPropagation(); openCard(r.coords); } }, (r.player || '?') + (r.inactive ? ' (i)' : ''))),
+        h('td', { class: 'num' }, h('b', {}, short(loot))),
+        h('td', { class: 'num muted', title: fmt(C.transportersNeeded(loot, 202, 0)) + ' petits transporteurs' }, fmt(C.transportersNeeded(loot, 203, 0)) + ' GT'),
+        h('td', { class: 'num muted', title: r.activity != null ? 'Activité il y a ' + r.activity + ' min' : '' }, ago(r.at || Date.now())),
+        h('td', { class: 'num ' + (clean ? 'up' : risky ? 'down' : 'muted'), title: 'Flotte / défense' }, clean ? 'à nu' : fd(r)),
         h('td', { class: 'acts' },
-          window.RadarRaid ? h('button', { class: 'go', title: window.RadarRaid.label(r) + ' (page d\'envoi du jeu préremplie ; tu cliques sur « Envoyer »)', onclick: (e) => { e.stopPropagation(); attack(r); } }, '🚀') : null,
-          h('button', { title: 'Simuler ce combat (ouvre le simulateur prérempli)', onclick: (e) => { e.stopPropagation(); send('simulate', r); } }, '⚔'),
+          window.RadarRaid ? h('button', { class: 'go', title: window.RadarRaid.label(r) + ' : page d\'envoi du jeu préremplie, tu cliques sur « Envoyer »', onclick: (e) => { e.stopPropagation(); attack(r); } }, '🚀') : null,
+          h('button', { title: 'Simuler', onclick: (e) => { e.stopPropagation(); send('simulate', r); } }, '⚔'),
           h('button', { title: r.attacked ? 'Remettre dans la liste' : 'Marquer comme attaquée', onclick: (e) => { e.stopPropagation(); patch(r, { attacked: !r.attacked }); } }, r.attacked ? '↺' : '✓'),
-          h('button', { title: 'Retirer du tableau', onclick: (e) => { e.stopPropagation(); patch(r, null); } }, '✕')));
+          h('button', { title: 'Retirer', onclick: (e) => { e.stopPropagation(); patch(r, null); } }, '✕')));
       tr.addEventListener('click', () => { selected = key(r) === selected ? null : key(r); renderAll(); });
       body.appendChild(tr);
-      if (selected === key(r)) body.appendChild(h('tr', {}, h('td', { colspan: '5' }, detail(r))));
+      if (selected === key(r)) body.appendChild(h('tr', {}, h('td', { colspan: '7' }, detail(r))));
     }
-    const sum = list.reduce((x, y) => x + y.loot, 0);
-    return h('div', {},
-      h('div', { class: 'muted small' }, list.length + ' / ' + total + ' rapports · butin total ' + short(sum)),
-      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Cible'), h('th', {}, 'Butin'), h('th', {}, 'Âge'), h('th', {}, 'F / D'), h('th', {}))), body));
+    return h('div', { class: 'scroll' },
+      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Cible'), h('th', {}, 'Joueur'), h('th', { class: 'num' }, 'Butin'), h('th', { class: 'num' }, 'Pillage'), h('th', { class: 'num' }, 'Âge'), h('th', { class: 'num' }, 'F / D'), h('th', {}))), body));
   }
   function detail(r) {
     const line = (label, o) => o && Object.keys(o).length ? h('div', { class: 'small' }, h('strong', {}, label + ' : '), Object.keys(o).map((id) => C.name(id) + ' ' + fmt(o[id])).join(' · ')) : null;
@@ -182,7 +209,7 @@
   }
   function alertsTab() {
     const S = state.alertSettings;
-    const chk = (label, k) => { const i = h('input', { type: 'checkbox' }); i.checked = !!S[k]; i.addEventListener('change', () => { state.alertSettings = Object.assign({}, S, { [k]: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); }); return h('label', { class: 'row' }, i, label); };
+    const chk = (label, k) => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = !!S[k]; i.addEventListener('change', () => { state.alertSettings = Object.assign({}, S, { [k]: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); }); return h('label', { class: 'row' }, i, label); };
     return h('div', { style: 'display:grid;gap:8px' },
       chk('Me prévenir d\'une attaque', 'alerts'), chk('Avec un son', 'sound'), chk('Aussi pour les espionnages', 'spy'),
       h('p', { class: 'small muted' }, 'L\'alerte lit l\'indicateur d\'attaque et la liste des événements affichés par le jeu. Rien n\'est envoyé, aucune flotte ne bouge.'),
@@ -199,10 +226,9 @@
     const hyper = h('input', { type: 'number', min: '0', max: '40', value: RS.hyper, style: 'width:70px' });
     hyper.addEventListener('change', () => save('hyper', +hyper.value || 0));
     return h('div', { style: 'display:grid;gap:6px' },
-      h('div', { class: 'small muted' }, 'Raid prérempli (bouton 🚀)'),
       h('label', { class: 'row small' }, 'Vaisseau de pillage', ship),
       h('label', { class: 'row small' }, 'Marge en plus (%)', margin, 'Hyperespace', hyper),
-      h('p', { class: 'small muted' }, 'Le bouton ouvre la page d\'envoi de flotte du jeu avec la cible, la mission « Attaquer » et les transporteurs. Tu vérifies, tu choisis la vitesse et c\'est toi qui cliques sur « Envoyer ».'));
+      h('span', { class: 'hint' }, 'Le bouton 🚀 ouvre la page d\'envoi du jeu préremplie ; c\'est toi qui cliques sur « Envoyer ».'));
   }
   function accountBox() {
     const me = (state.account || {})[host] || { tech: {} };
@@ -243,25 +269,22 @@
   ];
   const viewOn = (k) => state.ui[k] !== false;
   function uiTab() {
-    const chk = (label, k) => { const i = h('input', { type: 'checkbox' }); i.checked = viewOn(k); i.addEventListener('change', () => { state.ui = Object.assign({}, state.ui, { [k]: i.checked }); api.storage.local.set({ inPageUI: state.ui }); }); return h('label', { class: 'row' }, i, label); };
-    const cmp = h('input', { type: 'checkbox' }); cmp.checked = !!state.mapCompare;
+    const chk = (label, k) => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = viewOn(k); i.addEventListener('change', () => { state.ui = Object.assign({}, state.ui, { [k]: i.checked }); api.storage.local.set({ inPageUI: state.ui }); }); return h('label', { class: 'row' }, i, label); };
+    const cmp = h('input', { type: 'checkbox', class: 'sw' }); cmp.checked = !!state.mapCompare;
     cmp.addEventListener('change', () => api.storage.local.set({ mapCompare: cmp.checked }));
-    return h('div', { style: 'display:grid;gap:10px' },
-      h('strong', {}, 'Dans les pages du jeu'),
-      h('div', { style: 'display:grid;gap:6px' }, VIEWS.map(([k, l]) => chk(l, k))),
-      h('label', { class: 'row' }, cmp, 'Comparer la galaxie avec la carte publique (une demande au site par galaxie et par 6 h)'),
-      h('div', { style: 'border-top:1px solid var(--line);padding-top:10px' }, raidSettings()),
-      h('div', { style: 'border-top:1px solid var(--line);padding-top:10px' }, chk('Bouton « Radar » en bas à droite (sinon Alt + R)', 'launcher')),
-      h('p', { class: 'small muted' }, 'Ce tiroir ne contient que les réglages. Les outils apparaissent dans les pages du jeu : messagerie, vue d\'ensemble, galaxie, liste des événements.'));
+    return h('div', { style: 'display:grid;gap:8px' },
+      h('div', { class: 'sec' }, h('b', {}, 'Dans les pages du jeu'), VIEWS.map(([k, l]) => chk(l, k))),
+      h('div', { class: 'sec' }, h('b', {}, 'Galaxie'), h('label', { class: 'row' }, cmp, 'Comparer avec la carte publique'), h('span', { class: 'hint' }, 'Une demande au site par galaxie et par 6 h.')),
+      h('div', { class: 'sec' }, h('b', {}, 'Raid prérempli'), raidSettings()),
+      h('div', { class: 'sec' }, h('b', {}, 'Accès'), chk('Pastille Radar en bas à droite (sinon Alt + R)', 'launcher')));
   }
   function designTab() {
-    const themes = [['nuit', 'Nuit'], ['classique', 'Classique'], ['neon', 'Néon'], ['empire', 'Empire'], ['clair', 'Clair']];
-    return h('div', { style: 'display:grid;gap:10px' },
-      h('div', { class: 'small muted' }, 'Couleurs des encadrés Radar dans le jeu, du tiroir et de la fiche joueur'),
-      h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' },
-        themes.map(([k, l]) => h('button', { class: state.theme === k ? 'primary' : '', onclick: () => api.storage.local.set({ panelTheme: k }) }, l))),
-      h('label', { class: 'row' }, (() => { const i = h('input', { type: 'checkbox' }); i.checked = state.ui.compact === true; i.addEventListener('change', () => { state.ui = Object.assign({}, state.ui, { compact: i.checked }); api.storage.local.set({ inPageUI: state.ui }); }); return i; })(), 'Encadrés repliés par défaut dans les pages du jeu'));
+    const themes = [['jeu', 'Jeu (fondu dans OGame)'], ['nuit', 'Nuit'], ['classique', 'Classique'], ['neon', 'Néon'], ['empire', 'Empire'], ['clair', 'Clair']];
+    return h('div', { class: 'sec' }, h('b', {}, 'Couleurs'),
+      h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px' }, themes.map(([k, l]) => h('button', { class: 'chip', 'aria-pressed': String(state.theme === k), onclick: () => api.storage.local.set({ panelTheme: k }) }, l))),
+      h('span', { class: 'hint' }, 'Les encadrés Radar dans le jeu restent fermés sur une ligne ; ils se souviennent de ton choix d\'ouverture.'));
   }
+
 
   // ------------------------------------------------------------ Planètes manquantes (astrophysique)
   const maxPlanets = (astro) => astro == null ? null : Math.ceil(astro / 2) + 1;
@@ -430,8 +453,8 @@
   function remindersBox() {
     const R0 = state.reminders;
     const save = (k, v) => api.storage.local.set({ fleetReminders: Object.assign({}, R0, { [k]: v }) });
-    const on = h('input', { type: 'checkbox' }); on.checked = R0.on !== false; on.addEventListener('change', () => save('on', on.checked));
-    const all = h('input', { type: 'checkbox' }); all.checked = R0.returnsOnly === false; all.addEventListener('change', () => save('returnsOnly', !all.checked));
+    const on = h('input', { type: 'checkbox', class: 'sw' }); on.checked = R0.on !== false; on.addEventListener('change', () => save('on', on.checked));
+    const all = h('input', { type: 'checkbox', class: 'sw' }); all.checked = R0.returnsOnly === false; all.addEventListener('change', () => save('returnsOnly', !all.checked));
     const before = h('input', { type: 'number', min: '0', max: '30', value: R0.before ?? 1, style: 'width:60px' }); before.addEventListener('change', () => save('before', +before.value || 0));
     return h('div', { style: 'display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px' },
       h('strong', {}, 'Rappels de flotte'),
@@ -555,7 +578,8 @@
   document.addEventListener('keydown', (e) => { if (e.altKey && (e.key === 'r' || e.key === 'R')) { open = !open; renderAll(); e.preventDefault(); } if (e.key === 'Escape' && open) { open = false; renderAll(); } });
 
   function renderDrawer() {
-    launch.textContent = '⚙ Radar';
+    launch.textContent = '';
+    launch.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.5-6.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span class="lbl">Réglages Radar · Alt+R</span>';
     launch.style.display = state.ui.launcher === false && !open ? 'none' : '';
     drawer.classList.toggle('open', open);
     if (!open) return;
@@ -575,7 +599,7 @@
   function box(id, anchor, mode, title, right, body) {
     let b = boxes[id];
     if (!anchor) { if (b && b.host) { b.host.remove(); b.host = null; } return; }
-    if (!b) b = boxes[id] = { host: null, open: state.ui.compact !== true };
+    if (!b) b = boxes[id] = { host: null, open: (state.ui.openBoxes || {})[id] === true };
     const placed = b.host && b.host.isConnected && (mode === 'prepend' ? b.host.parentElement === anchor : mode === 'after' ? b.host.previousElementSibling === anchor : b.host.nextElementSibling === anchor);
     if (!placed) {
       if (b.host) b.host.remove();
@@ -585,28 +609,40 @@
     }
     const det = h('details', { class: 'inline' });
     det.open = b.open;
-    det.addEventListener('toggle', () => { b.open = det.open; });
-    det.append(h('summary', {}, h('strong', {}, 'Radar ', h('span', {}, '· ' + title)), h('span', { class: 'muted small' }, right || '')), h('div', { class: 'ib' }, body()));
+    det.addEventListener('toggle', () => { b.open = det.open; const o = Object.assign({}, state.ui.openBoxes || {}, { [id]: det.open }); state.ui = Object.assign({}, state.ui, { openBoxes: o }); api.storage.local.set({ inPageUI: state.ui }); });
+    // Le contenu n'est construit qu'une fois l'encadré ouvert : fermé, ce n'est qu'une ligne.
+    const ib = h('div', { class: 'ib' });
+    if (det.open) ib.append(...[].concat(body()).filter(Boolean));
+    det.addEventListener('toggle', () => { if (det.open && !ib.childNodes.length) ib.append(...[].concat(body()).filter(Boolean)); });
+    det.append(h('summary', {}, h('strong', {}, title), typeof right === 'string' ? h('span', { class: 'kpi' }, right) : right || ''), ib);
     b.host.shadowRoot.replaceChildren(h('style', {}, CSS), h('div', { class: 't', 'data-theme': state.theme }, det));
   }
+  /** « 12 cibles · 45 M à piller » : les chiffres en gras dans la ligne de titre d'un encadré. */
+  const kpi = (...parts) => h('span', { class: 'kpi' }, parts.filter((x) => x != null && x !== '').map((x, i) => [i ? ' · ' : '', Array.isArray(x) ? [h('b', {}, String(x[0])), ' ' + x[1]] : x]).flat());
   function renderViews() {
     // Messagerie, onglet Espionnage : tableau des cibles
     const sp = viewOn('inline') && window.RadarParse ? window.RadarParse.spyReportsInPage() : [];
     const msg = sp.length && sp[0].el && sp[0].el.closest('[data-msg-id]');
     const { list: l } = rows();
-    box('inline', msg && msg.parentElement, 'before', 'tableau d\'espionnage', l.length + ' cible' + (l.length > 1 ? 's' : '') + ' · butin ' + short(l.reduce((x, y) => x + y.loot, 0)),
-      () => [filtersBar(), table(30), importBox()]);
+    const nude = l.filter(({ r }) => r.fleet === 0 && r.defense === 0).length;
+    box('inline', msg && msg.parentElement, 'before', 'Cibles', kpi([l.length, 'cible' + (l.length > 1 ? 's' : '')], [short(l.reduce((x, y) => x + y.loot, 0)), 'à piller'], nude ? [nude, 'à nu'] : null),
+      () => [filtersBar(), table(60), importBox()]);
     // Messagerie, expéditions : bilan
     const P = window.RadarParse;
     const ex = viewOn('expe') && P && [...document.querySelectorAll('[data-msg-id]')].find((el) => P.expeditionFromText(el.innerText || el.textContent || ''));
-    box('expe', ex && ex.parentElement, 'before', 'bilan des expéditions', '', () => expeTab());
+    let expeKpi = '';
+    if (ex) { const since = Date.now() - 7 * 86400e3; const j = state.journal.filter((x) => x.host === host && x.at * 1000 >= since); const tot = j.reduce((a, x) => a + (x.data.metal || 0) + (x.data.crystal || 0) + (x.data.deuterium || 0), 0); expeKpi = kpi([j.length, 'en 7 j'], [short(tot), 'rapportés']); }
+    box('expe', ex && ex.parentElement, 'before', 'Expéditions', expeKpi, () => expeTab());
     // Vue d'ensemble : empire
     const ov = viewOn('empire') && comp() === 'overview' && document.querySelector('#overviewcomponent, #inhalt, #middle .content, #middle');
-    box('empire', ov, 'prepend', 'mes planètes', '', () => empireTab());
+    let empKpi = '';
+    const e = state.empire[host];
+    if (ov && e) { let t = 0; for (const k in e.seen || {}) { const d = e.seen[k]; t += (d.metal || 0) + (d.crystal || 0) + (d.deuterium || 0); } empKpi = kpi([e.planets.length, 'planètes'], [short(t), 'à quai']); }
+    box('empire', ov, 'prepend', 'Empire', empKpi, () => empireTab());
     // Galaxie : changements et balayage
     const gx = viewOn('galaxy') && comp() === 'galaxy' && document.querySelector('#galaxyContent, #galaxytable, .galaxyTable');
     const nd = ((state.mapDiffs || {})[host] || []).length;
-    box('galaxy', gx, 'after', 'changements dans la galaxie', state.mapCompare ? nd + ' changement' + (nd > 1 ? 's' : '') + ' repéré' + (nd > 1 ? 's' : '') : 'comparaison désactivée', () => diffTab());
+    box('galaxy', gx, 'after', 'Changements', state.mapCompare ? kpi([nd, 'depuis la carte publique']) : kpi('comparaison coupée'), () => diffTab());
   }
 
   let t = null;
@@ -622,7 +658,7 @@
     state.spyTable = Object.assign({}, s.spyTable || {}, state.spyTable);
     if (s.spyFilters) state.filters = Object.assign(state.filters, s.spyFilters);
     if (s.alertSettings) state.alertSettings = Object.assign(state.alertSettings, s.alertSettings);
-    state.theme = s.panelTheme || 'nuit';
+    state.theme = s.panelTheme || 'jeu';
     if (s.inPageUI) state.ui = Object.assign(state.ui, s.inPageUI);
     renderAll();
   });
@@ -630,7 +666,7 @@
     if (ch.spyTable) state.spyTable = ch.spyTable.newValue || {};
     if (ch.spyFilters) state.filters = Object.assign(state.filters, ch.spyFilters.newValue || {});
     if (ch.alertSettings) state.alertSettings = Object.assign(state.alertSettings, ch.alertSettings.newValue || {});
-    if (ch.panelTheme) state.theme = ch.panelTheme.newValue || 'nuit';
+    if (ch.panelTheme) state.theme = ch.panelTheme.newValue || 'jeu';
     if (ch.inPageUI) state.ui = Object.assign(state.ui, ch.inPageUI.newValue || {});
     if (ch.raidSettings) setTimeout(later, 50);
     if (ch.empire) state.empire = ch.empire.newValue || {};

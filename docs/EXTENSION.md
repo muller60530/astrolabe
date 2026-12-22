@@ -117,3 +117,12 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - **Bonus de formes de vie** lus sur la page « Bonus de forme de vie » (component=lfbonuses), vaisseau par vaisseau (structure, bouclier, attaque, vitesse, fret) ; envoyés au simulateur (`tbs=id:armes/bouclier/coque/fret;…`) et appliqués à chaque type de vaisseau par le moteur de combat (`bonus.perShip`).
 - Onglet « Mon compte » du tiroir : affichage seulement, plus de saisie ; liens vers les deux pages à ouvrir.
 - **↩ Rappeler** aussi sur la page Orion, onglet Missions (missions repérées par coordonnées et temps restant). Si aucune mission n'est repérée, un bouton copie un relevé de la structure de la page pour adapter la lecture.
+
+## Version 1.13 — design intégré au jeu
+
+- Thème « Jeu » par défaut : police et couleurs de l'interface d'OGame (Verdana 11 px, bleu des intitulés, orange des actions), pour que Radar se fonde dans les pages.
+- Bandeaux sous les rapports : une ligne de pastilles (butin, transporteurs, flotte/défense ou « à nu » ; victoire/défaite, pertes, butin, débris, lune), détails en infobulle, actions à droite.
+- Encadrés dans les pages : une ligne fine avec les chiffres clés, déroulée au clic ; l'état ouvert/fermé est mémorisé ; contenu construit seulement à l'ouverture.
+- Tableau des cibles : une ligne par cible, filtres en pastilles, en-tête fixe, défilement limité.
+- Accès aux réglages : petite pastille ronde (icône radar), libellé au survol ; réglages en interrupteurs et sections.
+- Raccourcis au survol d'un rapport d'espionnage : A = attaquer (page d'envoi préremplie), S = simuler.

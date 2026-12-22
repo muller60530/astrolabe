@@ -76,7 +76,7 @@
     const host = document.createElement('span');
     host.className = 'radar-recall-host' + (extra ? ' ' + extra : '');
     const sr = host.attachShadow({ mode: 'open' });
-    sr.innerHTML = '<style>:host{all:initial;display:inline-block;margin:4px;vertical-align:middle}button{font:700 11px/18px Verdana,Arial,sans-serif;color:#1A1405;background:#F5B544;border:0;border-radius:4px;padding:1px 8px;cursor:pointer;white-space:nowrap}button:hover{filter:brightness(1.1)}</style><button type="button" title="Rappeler cette flotte (fenêtre des mouvements de flotte du jeu, sans quitter la page)">↩ Rappeler</button>';
+    sr.innerHTML = '<style>:host{all:initial;display:inline-block;margin:4px;vertical-align:middle}button{font:700 10px/16px Verdana,Arial,sans-serif;color:#16100a;background:#ff9600;border:1px solid #ff9600;border-radius:9px;padding:0 8px;height:18px;cursor:pointer;white-space:nowrap}button:hover{filter:brightness(1.1)}</style><button type="button" title="Rappeler cette flotte (fenêtre des mouvements de flotte du jeu, sans quitter la page)">↩ Rappeler</button>';
     sr.querySelector('button').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openRecall(id, dest); });
     return host;
   }

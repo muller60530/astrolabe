@@ -44,28 +44,56 @@
     if (!VIEW.combat) document.querySelectorAll('.radar-bar.radar-combat').forEach((b) => b.remove());
     decorate(); } });
 
+  // Pastilles du bandeau : texte court, détail dans l'infobulle (seul <b> est gardé)
+  function chip(html, cls, title) {
+    const c = document.createElement('span');
+    c.className = 'radar-chip' + (cls ? ' ' + cls : '');
+    String(html).split(/(<b>.*?<\/b>)/).forEach((part) => {
+      const m = /^<b>(.*)<\/b>$/.exec(part);
+      if (m) c.appendChild(document.createElement('b')).textContent = m[1]; else if (part) c.appendChild(document.createTextNode(part));
+    });
+    if (title) c.title = title;
+    return c;
+  }
+  function tag() { const t = document.createElement('span'); t.className = 'radar-tag'; t.textContent = 'R'; t.title = 'Radar Galactique · au survol du rapport : A = attaquer, S = simuler'; return t; }
+  const fmt = (n) => { n = Math.round(n || 0); return n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace('.', ',') + ' G' : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e8 ? 0 : 1).replace('.', ',') + ' M' : n >= 1e4 ? Math.round(n / 1e3) + ' k' : n.toLocaleString('fr-FR'); };
+
+  let hovered = null;
+  document.addEventListener('keydown', (e) => {
+    if (!hovered || !hovered.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target; if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
+    const k = e.key.toLowerCase();
+    if (k === 'a') { e.preventDefault(); hovered.__radar.go.dispatchEvent(new MouseEvent('mousedown')); location.href = hovered.__radar.go.href; }
+    else if (k === 's') { e.preventDefault(); hovered.__radar.sim.click(); }
+  });
+
   function decorate() {
     const reports = P.spyReportsInPage();
     reports.forEach((r) => {
       if (!VIEW.spybar || r.el.querySelector('.radar-bar')) return;
       const bar = document.createElement('div');
       bar.className = 'radar-bar';
-      const label = document.createElement('span');
-      label.className = 'radar-label';
       const pct = r.lootPct || 50;
       const loot = RadarCalc.plunder({ metal: r.metal, crystal: r.crystal, deuterium: r.deuterium }, Infinity, pct / 100).available;
-      label.textContent = 'Radar · butin ' + pct + ' % : ' + loot.toLocaleString('fr-FR') + ' · ' + RadarCalc.transportersNeeded(loot, 203, 0) + ' GT · ' + RadarCalc.transportersNeeded(loot, 202, 0) + ' PT'
-        + (r.fleet === 0 && r.defense === 0 ? ' · sans flotte ni défense' : '')
-        + (r.fleet == null || r.defense == null ? ' · flotte ou défense non vue' : (r.fleetValue || r.defValue ? ' · flotte ' + (r.fleetValue || 0).toLocaleString('fr-FR') + ' / déf. ' + (r.defValue || 0).toLocaleString('fr-FR') : ''));
+      const nude = r.fleet === 0 && r.defense === 0;
+      const hidden = r.fleet == null || r.defense == null;
+      bar.append(tag(),
+        chip('<b>' + fmt(loot) + '</b> à piller', '', 'Butin à ' + pct + ' % : ' + loot.toLocaleString('fr-FR')),
+        chip(RadarCalc.transportersNeeded(loot, 203, 0).toLocaleString('fr-FR') + ' GT · ' + RadarCalc.transportersNeeded(loot, 202, 0).toLocaleString('fr-FR') + ' PT', '', 'Transporteurs nécessaires, sans bonus de fret'),
+        nude ? chip('à nu', 'good', 'Ni flotte ni défense') : hidden ? chip('flotte ou défense non vue', 'amber', 'Pas assez de sondes pour tout voir') : chip('flotte ' + fmt(r.fleetValue || 0) + ' · déf. ' + fmt(r.defValue || 0), 'bad', 'Valeur de la flotte et de la défense'));
+      const label = document.createElement('span');
+      label.className = 'radar-label';
       bar.appendChild(label);
+      const sp = document.createElement('span'); sp.className = 'radar-spacer'; bar.appendChild(sp);
       const btn = (text, action) => {
         const b = document.createElement('button');
         b.type = 'button'; b.textContent = text; b.className = 'radar-btn';
         b.addEventListener('click', (ev) => {
           ev.preventDefault(); ev.stopPropagation();
           send(action, Object.assign({}, r, { el: undefined }), (res) => {
-            b.textContent = res.ok ? '✓ ' + text : text;
-            b.title = res.ok ? '' : (res.error || '');
+            b.textContent = res.ok ? '✓' : text;
+            b.classList.toggle('done', !!res.ok);
+            b.title = res.ok ? 'Fait' : (res.error || '');
             if (!res.ok && res.error) { b.classList.add('radar-err'); label.textContent = res.error; }
           });
         });
@@ -78,9 +106,13 @@
       go.title = 'Ouvre la page d\'envoi de flotte du jeu, préremplie. Tu choisis la vitesse et tu cliques sur « Envoyer ».';
       go.addEventListener('mousedown', () => { go.href = window.RadarRaid.url(r) || '#'; send('markAttacked', { msgId: r.msgId, coords: r.coords, at: r.at }); });
       bar.appendChild(go);
-      bar.appendChild(btn('⚔ Simuler', 'simulate'));
-      bar.appendChild(btn('Ajouter aux cibles', 'addTarget'));
+      const sim = btn('⚔ Simuler', 'simulate'); sim.title = 'Simulateur prérempli avec ton compte'; bar.appendChild(sim);
+      const add = btn('＋', 'addTarget'); add.title = 'Ajouter aux cibles de l\'alliance'; bar.appendChild(add);
       // Sous l'en-tête du message (liste ou « Plus de détails »), comme les autres modules ; sinon à la fin.
+      // Raccourcis au survol du rapport : A = attaquer (page d'envoi préremplie), S = simuler
+      bar.__radar = { go, sim };
+      r.el.addEventListener('mouseenter', () => { hovered = bar; });
+      r.el.addEventListener('mouseleave', () => { if (hovered === bar) hovered = null; });
       const head = r.el.querySelector('.msgHead, .detail_msg_head, .msg_head');
       if (head && head.parentElement) head.after(bar); else r.el.appendChild(bar);
     });
@@ -95,7 +127,6 @@
   // Le bloc caché du rapport (data-raw-fleets / data-raw-result) donne camps, vaisseaux engagés, vainqueur, butin, débris, valeur des pertes.
   const meta = (n) => { const el = document.querySelector('meta[name="' + n + '"]'); return el ? el.getAttribute('content') : ''; };
   const jsonAttr = (el, a) => { try { return JSON.parse(el.getAttribute(a) || 'null'); } catch (e) { return null; } };
-  const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e8 ? 0 : 1).replace('.', ',') + ' M' : Math.round(n).toLocaleString('fr-FR');
   const b64url = (str) => btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   function combats() {
     if (!VIEW.combat) return;
@@ -113,24 +144,21 @@
       const win = res.winner === 'attacker' || res.winner === 'defender' ? res.winner : null;
       const sum = (list, k) => (Array.isArray(list) ? list : []).reduce((t, x) => t + (+(x && x[k]) || 0), 0);
       const loot = res.loot ? sum(res.loot.resources, 'amount') : 0, debris = res.debris ? sum(res.debris.resources, 'total') : 0;
-      let title, cls;
+      const bar = document.createElement('div');
+      bar.className = 'radar-bar radar-combat';
+      bar.append(tag());
       if (mine) {
         const other = mine === 'attacker' ? 'defender' : 'attacker';
-        title = win === mine ? 'Victoire' : win === other ? 'Défaite' : 'Match nul';
-        cls = win === mine ? 'win' : win === other ? 'loss' : 'draw';
-        title += ' contre ' + names(other) + ' · tes pertes ' + (lost(mine) ? fmt(lost(mine)) : 'aucune') + ' · les siennes ' + (lost(other) ? fmt(lost(other)) : 'aucune');
+        const cls = win === mine ? 'win' : win === other ? 'loss' : 'draw';
+        bar.append(chip(cls === 'win' ? '✔ Victoire' : cls === 'loss' ? '✖ Défaite' : '＝ Nul', cls, 'Contre ' + names(other)),
+          chip('pertes <b>' + (lost(mine) ? fmt(lost(mine)) : '0') + '</b> / ' + (lost(other) ? fmt(lost(other)) : '0'), lost(mine) > lost(other) ? 'bad' : 'good', 'Tes pertes / celles de ' + names(other)));
       } else {
-        title = (win ? 'Victoire des ' + (win === 'attacker' ? 'attaquants' : 'défenseurs') : 'Match nul') + ' · ' + names('attacker') + ' contre ' + names('defender');
-        cls = 'draw';
+        bar.append(chip(win ? 'Victoire des ' + (win === 'attacker' ? 'attaquants' : 'défenseurs') : 'Nul', 'draw', names('attacker') + ' contre ' + names('defender')));
       }
-      const extra = [loot && win === 'attacker' ? 'butin ' + fmt(loot) : '', debris ? 'débris ' + fmt(debris) + ' (' + Math.ceil(debris / 20000).toLocaleString('fr-FR') + ' recycleurs)' : '',
-        res.moonCreation && +res.moonCreation.chance ? 'lune ' + res.moonCreation.chance + ' %' : ''].filter(Boolean).join(' · ');
-      const bar = document.createElement('div');
-      bar.className = 'radar-bar radar-combat radar-' + cls;
-      const label = document.createElement('span');
-      label.className = 'radar-label';
-      label.textContent = 'Radar · ' + title + (extra ? ' · ' + extra : '');
-      bar.appendChild(label);
+      if (loot && win === 'attacker') bar.append(chip('butin <b>' + fmt(loot) + '</b>', 'amber', 'Ressources pillées'));
+      if (debris) bar.append(chip('débris <b>' + fmt(debris) + '</b> · ' + Math.ceil(debris / 20000).toLocaleString('fr-FR') + ' rec.', '', 'Champ de débris et recycleurs nécessaires (sans bonus de fret)'));
+      if (res.moonCreation && +res.moonCreation.chance) bar.append(chip('🌙 ' + res.moonCreation.chance + ' %', '', 'Chance de lune'));
+      const sp = document.createElement('span'); sp.className = 'radar-spacer'; bar.appendChild(sp);
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'radar-btn'; b.textContent = '📋 Convertir';
       b.title = 'Ouvre le convertisseur de Radar Galactique avec ce combat (image, Discord, forum). Les données passent dans l\'adresse de la page, rien n\'est enregistré tant que tu ne cliques pas sur « Enregistrer ».';
