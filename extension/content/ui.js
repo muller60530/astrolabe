@@ -111,6 +111,8 @@
   .act { display: inline-block; min-width: 38px; text-align: center; padding: 0 4px; border-radius: 3px; font-size: 10px; font-weight: 700; }
   .act.hot { background: rgba(226,69,60,.2); color: var(--bad); } .act.warm { background: rgba(255,150,0,.18); color: var(--amber); } .act.cold { background: rgba(127,143,161,.14); color: var(--muted); }
   .pc-ev { display: grid; gap: 3px; font-size: 10px; }
+  .pcard { overflow-x: hidden; } .pcard td, .pcard th { white-space: normal; } .pcard td.num, .pcard td.acts { white-space: nowrap; }
+  .pcard table { table-layout: auto; } .pc-alert { overflow-wrap: anywhere; }
   a.btnlike { display: inline-flex; align-items: center; height: 22px; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 0 7px; }
   a.btnlike:hover { border-color: var(--amber); }
   a.btnlike.primary { background: var(--amber); color: #16100a; border-color: var(--amber); font-weight: 700; }
@@ -483,6 +485,21 @@
     const ago = last.m ? last.m * 60000 : 0;       // « * » = actif dans les 15 dernières minutes
     return { at: last.t - ago, seen: last.t, star: !last.m };
   }
+
+  // Pseudos lus en galaxie : statut « (i) », rang, pseudo coupé « … » par le jeu, voire texte d'infobulle (anciennes données)
+  function cleanName(t) {
+    t = String(t || '').split(/\s(?:Place|Rang|Rank|Platz|Puesto|Classement)\b/i)[0];
+    const w = t.trim().split(/\s+/);
+    if (w.length % 2 === 0 && w.length >= 2 && w.slice(0, w.length / 2).join(' ') === w.slice(w.length / 2).join(' ')) t = w.slice(0, w.length / 2).join(' ');
+    return t.replace(/[\u00a0\u200b\u2009\u202f]/g, ' ').replace(/\s+/g, ' ').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+\d+\s*$/, '').replace(/\.{3}$/, '…').trim();
+  }
+  function sameName(a, b) {
+    a = cleanName(a); b = cleanName(b);
+    const k = (x) => x.toLowerCase().replace(/\s+/g, '');
+    const A = k(a).replace(/…$/, ''), B = k(b).replace(/…$/, '');
+    if (!A || !B) return false;
+    return A === B || (/…$/.test(a) && B.startsWith(A)) || (/…$/.test(b) && A.startsWith(B));
+  }
   let cardEl = null;
   async function openCard(coords) {
     if (cardEl) cardEl.remove();
@@ -503,7 +520,7 @@
     const lastSpy = (c) => spies.filter((x) => x.coords === c).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
     // Planètes vues en galaxie mais absentes de la carte publique
     const extra = [];
-    for (const k in ((st.galaxySeen || {})[host] || {})) { const sys = st.galaxySeen[host][k]; for (const pos in sys.p) if (sys.p[pos].toLowerCase() === P.name.toLowerCase() && !d.planets.some((x) => x.coords === k + ':' + pos)) extra.push({ coords: k + ':' + pos, name: '(vue en galaxie)', moon: false }); }
+    for (const k in ((st.galaxySeen || {})[host] || {})) { const sys = st.galaxySeen[host][k]; for (const pos in sys.p) if (sameName(sys.p[pos], P.name) && !d.planets.some((x) => x.coords === k + ':' + pos)) extra.push({ coords: k + ':' + pos, name: '(vue en galaxie)', moon: false }); }
     // Planètes de la carte publique que tu as revues après sa date : toujours là, ou partie (sans doute déménagée)
     const mapAt = d.map_at ? new Date(d.map_at).getTime() : 0;
     const seenSys = ((st.galaxySeen || {})[host]) || {};
@@ -512,8 +529,8 @@
       const v = seenSys[g + ':' + sy];
       if (!v || v.t < mapAt) return null;
       const who = v.p[pos];
-      if (who && who.toLowerCase() === P.name.toLowerCase()) return { ok: true, t: v.t };
-      return { gone: true, t: v.t, other: who || null };
+      if (who && sameName(who, P.name)) return { ok: true, t: v.t };
+      return { gone: true, t: v.t, other: who ? cleanName(who) : null };
     };
     d.planets.forEach((p) => { p.fate = fate(p.coords); });
     const moved = (d.events || []).filter((e) => e.type === 'planet_relocated' || e.type === 'planet_destroyed');
@@ -534,7 +551,7 @@
       const [g, sy] = p.coords.split(':');
       const gone = p.fate && p.fate.gone;
       body.appendChild(h('tr', { class: gone ? 'attacked' : '' },
-        h('td', {}, gone ? h('div', { class: 'small down' }, '⚠ partie : ' + (p.fate.other ? 'occupée par ' + p.fate.other : 'position vide') + ' (vue ' + rel(p.fate.t) + ')') : null,
+        h('td', {}, gone ? h('div', { class: 'small down', title: 'Revue en galaxie ' + rel(p.fate.t) + (p.fate.other ? ' : occupée par ' + p.fate.other : ' : position vide') }, '⚠ partie' + (p.fate.other ? ' · ' + p.fate.other : ' · vide')) : null,
           h('a', { class: 'coords', href: location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + g + '&system=' + sy, title: 'Ouvrir ce système' }, p.coords), h('div', { class: 'muted small' }, p.name + (p.moon ? ' · lune' + (p.moon_size ? ' ' + fmt(p.moon_size) + ' km' : '') : ''))),
         h('td', {}, actCell(p.coords), p.moon ? h('div', { class: 'small muted' }, 'lune : ', actCell(p.coords + 'L')) : null),
         h('td', { class: 'num' }, sp ? [short(loot), h('div', { class: 'muted small' }, rel(sp.at) + (sp.fleet === 0 && sp.defense === 0 ? ' · à nu' : ''))] : h('span', { class: 'muted small' }, 'pas de rapport')),
@@ -554,7 +571,7 @@
         (() => {
           const goneList = d.planets.filter((p) => p.fate && p.fate.gone);
           if (!goneList.length && !moved.length) return null;
-          return h('div', { class: 'small', style: 'border:1px solid var(--bad);border-radius:10px;padding:8px 10px;background:rgba(248,113,113,.08)' },
+          return h('div', { class: 'small pc-alert', style: 'border:1px solid var(--bad);border-radius:4px;padding:6px 8px;background:rgba(226,69,60,.08)' },
             goneList.length ? h('div', {}, h('strong', { class: 'down' }, goneList.length + ' planète' + (goneList.length > 1 ? 's' : '') + ' disparue' + (goneList.length > 1 ? 's' : '') + ' depuis la carte publique'),
               ' : ' + goneList.map((p) => '[' + p.coords + ']').join(' '), h('div', { class: 'muted' }, 'Sans doute déménagée' + (goneList.length > 1 ? 's' : '') + ' (ou détruite' + (goneList.length > 1 ? 's' : '') + '). La nouvelle position apparaîtra à la prochaine carte, ou dans tes passages en galaxie.')) : null,
             moved.length ? h('div', {}, h('strong', {}, 'Déménagements connus : '), moved.map((e) => (e.type === 'planet_destroyed' ? 'disparue ' : '') + (e.data && e.data.from ? '[' + e.data.from + '] → ' : '') + (e.data && (e.data.to || e.data.coords) ? '[' + (e.data.to || e.data.coords) + ']' : '') + ' le ' + new Date(e.at).toLocaleDateString('fr-FR')).join(' · ')) : null);

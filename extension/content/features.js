@@ -109,6 +109,9 @@
 
   /** « LeGitan (i) 416 » → « LeGitan » ; garde « … » si le jeu a coupé le pseudo. */
   function cleanName(t) {
+    t = String(t || '').split(/\s(?:Place|Rang|Rank|Platz|Puesto|Classement)\b/i)[0];
+    const w = t.trim().split(/\s+/);
+    if (w.length % 2 === 0 && w.length >= 2 && w.slice(0, w.length / 2).join(' ') === w.slice(w.length / 2).join(' ')) t = w.slice(0, w.length / 2).join(' ');
     return String(t || '').replace(/[\u00a0\u200b\u2009\u202f]/g, ' ').replace(/\s+/g, ' ').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+\d+\s*$/, '').replace(/\.{3}$/, '…').trim();
   }
   /** Même joueur ? Insensible à la casse et aux espaces ; un nom coupé (« … ») vaut s'il est le début de l'autre. */
@@ -134,9 +137,7 @@
       // Nom affiché : le jeu y colle le statut « (i) », le rang, et coupe les pseudos longs (« ONIV EST U... »).
       // Le pseudo complet est souvent dans l'infobulle : on la préfère quand elle commence comme le nom affiché.
       const shown = cleanName(nameEl.childNodes[0] && nameEl.childNodes[0].nodeType === 3 && nameEl.childNodes[0].textContent.trim() ? nameEl.childNodes[0].textContent : nameEl.textContent || '');
-      const tipEl = row.querySelector('.cellPlayerName [data-tooltip-title], .cellPlayerName [title]');
-      const tip = tipEl ? cleanName(String(tipEl.getAttribute('data-tooltip-title') || tipEl.getAttribute('title') || '').replace(/<[^>]*>/g, ' ').split(/\n|  +/)[0]) : '';
-      const name = tip && shown && sameName(tip, shown) ? tip : shown;
+      const name = shown;
       if (name) occupants[pos] = name.slice(0, 40);
     });
     api.storage.local.get(['galaxySeen', 'hunt'], (st) => {
@@ -179,7 +180,7 @@
     const before = m.sys[s] || {};
     const diffs = [];
     for (let pos = 1; pos <= 15; pos++) {
-      const was = before[pos], now = occupants[pos];
+      const was = before[pos], now = occupants[pos] && cleanName(occupants[pos]);
       if (was && !now) diffs.push({ pos, kind: 'gone', before: was });
       else if (!was && now) diffs.push({ pos, kind: 'new', after: now });
       else if (was && now && !sameName(was, now)) diffs.push({ pos, kind: 'changed', before: was, after: now });
