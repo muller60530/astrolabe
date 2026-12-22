@@ -38,37 +38,36 @@
   // Chaque mission en cours est repérée par ses coordonnées [g:s:p] et son compte à rebours ; le bouton se place à la fin du bloc.
   const isOrion = () => /[?&]component=orion/i.test(location.search);
   const CARD_RX = /mission|item|card|entry|row|fleet|orion|anomal|expedition|slot|box/i;
+  // Une mission de la page Orion (relevé 22/12/2026, onglet « Aperçu des missions ») : un bloc qui porte deux coordonnées
+  // sans crochets (« Lune 5:378:8 » puis l'anomalie « 5:407:13 »), les temps (« 4h 18m ») et le bouton « Renforcer la mission ».
+  const COORD_RX = /(?<![\d:])\d{1,2}:\d{1,3}:\d{1,2}(?![\d:])/g;
+  const CARD_HINT = /renforcer|reinforce|verstärk|reforzar|vague|wave|welle|oleada|\d+\s*h\s*\d+\s*m|\d+\s*m\s*\d+\s*s/i;
   function orionCards() {
-    const root = document.querySelector('#orioncomponent, #orion, [id*="orion"], #middle, #contentWrapper') || document.body;
-    const cards = new Set();
-    // 1) Blocs qui portent un identifiant de flotte
-    root.querySelectorAll('[data-fleet-id], [data-fleetid], [data-fleet], [id^="fleet"]').forEach((el) => cards.add(el));
-    // 2) Blocs contenant des coordonnées et un temps restant
-    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
-    let n;
-    while ((n = walker.nextNode())) {
-      if (!/\d{1,2}:\d{1,3}:\d{1,2}/.test(n.nodeValue) || n.parentElement.closest('#radar-recall, .radar-recall-host, script, style, #menuTable, #planetList, #eventboxContent, #eventContent, header, #bar')) continue;
-      let el = n.parentElement;
-      for (let i = 0; i < 7 && el && el !== root; i++, el = el.parentElement) {
-        if (el.tagName === 'LI' || el.tagName === 'TR' || CARD_RX.test(el.className || '') || CARD_RX.test(el.id || '')) {
-          const txt = el.textContent || '';
-          if (/\d+\s*[hms]\b|\d{1,2}:\d{2}:\d{2}|retour|return|arriv/i.test(txt.replace(/\d{1,2}:\d{1,3}:\d{1,2}/g, ''))) { cards.add(el); break; }
-        }
-      }
-    }
-    // Garder les blocs les plus petits (pas un bloc qui en contient un autre)
-    return [...cards].filter((c) => ![...cards].some((d) => d !== c && c.contains(d)));
+    const skip = '#planetList, #rechts, #menuTable, #left, #links, #toolbarcomponent, #eventboxContent, #eventContent, #radar-recall, .radar-recall-host, #radar-galactique-ui';
+    const cands = [...document.querySelectorAll('#middle div, #middle li, #middle section, #middle article, #middle tr, #contentWrapper div, body div')]
+      .filter((el) => !el.closest(skip))
+      .filter((el) => { const t = el.textContent || ''; const m = t.match(COORD_RX); return m && new Set(m).size >= 2 && CARD_HINT.test(t) && t.length < 1500; });
+    // Les plus petits blocs : ceux qui n'en contiennent pas un autre
+    const uniq = [...new Set(cands)];
+    return uniq.filter((c) => !uniq.some((d) => d !== c && c.contains(d)));
   }
   function decorateOrion() {
     if (!isOrion()) return;
     const cards = on ? orionCards() : [];
-    document.querySelectorAll('.radar-recall-host.orion').forEach((x) => { if (!cards.includes(x.parentElement)) x.remove(); });
+    document.querySelectorAll('.radar-recall-host.orion').forEach((x) => { if (!cards.includes(x.__card) || !x.__card.isConnected) x.remove(); });
     cards.forEach((card) => {
-      if (card.querySelector(':scope > .radar-recall-host')) return;
+      if (card.querySelector('.radar-recall-host') || (card.parentElement && card.parentElement.querySelector(':scope > * .radar-recall-host.orion, :scope > .radar-recall-host.orion') && [...card.parentElement.querySelectorAll('.radar-recall-host.orion')].some((x) => x.__card === card))) return;
       const idEl = card.matches('[data-fleet-id], [data-fleetid], [data-fleet]') ? card : card.querySelector('[data-fleet-id], [data-fleetid], [data-fleet]');
       const id = idEl ? (idEl.getAttribute('data-fleet-id') || idEl.getAttribute('data-fleetid') || idEl.getAttribute('data-fleet') || '') : ((/fleet(\d+)/.exec(card.id || '') || [])[1] || '');
-      const dest = coordsIn(card);
-      card.appendChild(button(id, dest, 'orion'));
+      // Coordonnées : la première est le départ (lune ou planète), la suivante l'anomalie, destination de la flotte
+      const all = [...new Set((card.textContent || '').match(COORD_RX) || [])];
+      const dest = all[1] || all[0] || null;
+      const btn = button(id, dest, 'orion');
+      btn.__card = card;
+      // À côté du bouton du jeu « Renforcer la mission », sinon à la fin du bloc
+      const findIn = (el) => el && [...el.querySelectorAll('a, button, [class*="btn"]')].find((x) => /renforcer|reinforce|verstärk|reforzar/i.test(x.textContent || '') && !x.querySelector('a, button'));
+      const reinforce = findIn(card) || findIn(card.parentElement) || findIn(card.parentElement && card.parentElement.parentElement);
+      if (reinforce && reinforce.parentElement) reinforce.parentElement.insertBefore(btn, reinforce); else card.appendChild(btn);
     });
     diagButton(cards.length === 0);
   }
