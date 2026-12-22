@@ -146,3 +146,8 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
   - Vol : arrivée et retour à l'heure du serveur, consommation ; « arriver à » : vitesse la plus rapide qui n'arrive pas avant l'heure voulue, bouton qui sélectionne la case de vitesse du jeu.
 - **Réglages** en sections dépliables (Espionnage, Combats, Galaxie et joueurs, Envoi de flotte, Anomalies, Empire et expéditions, Alertes, Mon compte, Apparence, Données et sauvegarde), un interrupteur par élément ; sous-options grisées quand la fonction principale est coupée.
 - **Sauvegarde** : export de toutes les données Radar du navigateur en fichier JSON, restauration, réglages par défaut.
+
+## Version 1.17 — InfoCompte, liste des planètes
+
+- **InfoCompte** (encadré dans la vue d'ensemble, sous Empire) : points recalculés d'après la page Empire du jeu (1 point = 1 000 ressources dépensées) : mines, énergie, bâtiments, recherche, flotte à quai, défense, lunes ; part de chaque catégorie (camembert), points indestructibles, détail par planète et par lune, écart avec le classement officiel, progression depuis un relevé gardé de plus de 20 h, copie BBCode pour le forum. Formes de vie : pas encore chiffrées (l'écart avec l'officiel les contient).
+- **Liste des planètes** : position des lunes (comme le jeu, à gauche, sous la planète, plus grandes, masquées) ; stocks de chaque planète sous son nom (dernier relevé, estompé après 6 h). Réglages → Liste des planètes.

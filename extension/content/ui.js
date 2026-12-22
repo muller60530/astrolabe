@@ -293,9 +293,10 @@
     ['fleet', 'Envoi de flotte', [
       ['dispatch', 'Barre Radar sur la page d\'envoi'], ['dispatch.target', 'Ligne Cible (rapport, butin, activité, Simuler avec cette flotte)', 'dispatch'],
       ['dispatch.cargo', 'Ligne Fret (capacité, GT / PT / ÉCL en un clic, deutérium gardé)', 'dispatch'], ['dispatch.flight', 'Ligne Vol (arrivée, retour, vitesse pour une heure)', 'dispatch']]],
+    ['planets', 'Liste des planètes', [['pl.res', 'Ressources de chaque planète sous son nom']]],
     ['anomaly', 'Anomalies', [['recall', 'Bouton Rappeler dans la liste des événements'], ['recall.orion', 'Bouton Rappeler la flotte sur la page Orion']]],
     ['empire', 'Empire et expéditions', [
-      ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
+      ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
   ];
   const viewOn = (k) => state.ui[k] !== false;
   const setUI = (k, v) => { state.ui = Object.assign({}, state.ui, { [k]: v }); api.storage.local.set({ inPageUI: state.ui }); };
@@ -316,7 +317,7 @@
   function settingsView() {
     const secs = SECTIONS.map(([id, title, items]) => {
       const n = items.filter(([k]) => viewOn(k)).length;
-      const extra = id === 'combat' ? debrisBox() : id === 'fleet' ? raidSettings() : id === 'galaxy' ? mapBox() : null;
+      const extra = id === 'combat' ? debrisBox() : id === 'fleet' ? raidSettings() : id === 'galaxy' ? mapBox() : id === 'planets' ? moonsBox() : null;
       return section(id, title, [items.map(([k, l, p]) => sw(k, l, p)), extra], n + ' / ' + items.length);
     });
     return [
@@ -326,6 +327,12 @@
       section('design', 'Apparence', [designTab(), sw('launcher', 'Pastille Radar en bas à droite (sinon Alt + R)')]),
       section('data', 'Données et sauvegarde', dataBox())
     ];
+  }
+  function moonsBox() {
+    const sel = h('select', {}, [['jeu', 'comme le jeu'], ['left', 'à gauche de la planète'], ['under', 'sous la planète'], ['big', 'plus grandes'], ['hidden', 'masquées']].map(([v, l]) => h('option', { value: v }, l)));
+    sel.value = state.ui['pl.moons'] || 'jeu';
+    sel.addEventListener('change', () => setUI('pl.moons', sel.value));
+    return h('label', { class: 'row small' }, 'Lunes', sel);
   }
   function debrisBox() {
     const RS = (window.RadarRaid && window.RadarRaid.settings) || {};
@@ -716,6 +723,118 @@
       h('div', { class: 'db' }, settingsView()));
   }
 
+
+  // ------------------------------------------------------------ InfoCompte : points du compte par catégorie, planète et lune
+  // Coûts du jeu : [métal, cristal, deutérium, facteur] du niveau 1 ; coût cumulé jusqu'au niveau n = base × (fⁿ − 1) / (f − 1).
+  const BCOST = { 1: [60, 15, 0, 1.5], 2: [48, 24, 0, 1.6], 3: [225, 75, 0, 1.5], 4: [75, 30, 0, 1.5], 12: [900, 360, 180, 1.8], 14: [400, 120, 200, 2], 15: [1e6, 5e5, 1e5, 2],
+    21: [400, 200, 100, 2], 22: [1000, 0, 0, 2], 23: [1000, 500, 0, 2], 24: [1000, 1000, 0, 2], 31: [200, 400, 200, 2], 33: [0, 50000, 100000, 2], 34: [20000, 40000, 0, 2],
+    36: [200, 0, 50, 5], 41: [20000, 40000, 20000, 2], 42: [20000, 40000, 20000, 2], 43: [2e6, 4e6, 2e6, 2], 44: [20000, 20000, 1000, 2] };
+  const RCOST = { 106: [200, 1000, 200, 2], 108: [0, 400, 600, 2], 109: [800, 200, 0, 2], 110: [200, 600, 0, 2], 111: [1000, 0, 0, 2], 113: [0, 800, 400, 2], 114: [0, 4000, 2000, 2],
+    115: [400, 0, 600, 2], 117: [2000, 4000, 600, 2], 118: [10000, 20000, 6000, 2], 120: [200, 100, 0, 2], 121: [1000, 300, 100, 2], 122: [2000, 4000, 1000, 2],
+    123: [240000, 400000, 160000, 2], 124: [4000, 8000, 4000, 1.75] };
+  const MISSILES = { 502: [8000, 0, 2000], 503: [12500, 2500, 10000] };
+  const cumul = (c, n) => { n = +n || 0; if (n <= 0 || !c) return 0; const f = c[3]; return (c[0] + c[1] + c[2]) * (f === 1 ? n : (Math.pow(f, n) - 1) / (f - 1)); };
+  const unitCost = (id) => { const u = C.UNITS[id]; return u ? u[1] + u[2] + u[3] : MISSILES[id] ? MISSILES[id][0] + MISSILES[id][1] + MISSILES[id][2] : 0; };
+  const CATS = [['mines', 'Mines', '#ff9600'], ['energy', 'Énergie', '#e8d14a'], ['buildings', 'Bâtiments', '#6f9fc8'], ['research', 'Recherche', '#a78bfa'],
+    ['fleet', 'Flotte à quai', '#e2453c'], ['defense', 'Défense', '#99cc00'], ['moons', 'Lunes', '#9aa4bd']];
+  function infoCompte() {
+    const e = state.empire[host];
+    if (!e || !e.levels) return null;
+    const tot = { mines: 0, energy: 0, buildings: 0, research: 0, fleet: 0, defense: 0, moons: 0 };
+    const rows = [];
+    let research = null, lf = 0;
+    for (const key in e.levels) {
+      const lv = e.levels[key], moon = /L$/.test(key);
+      const r = { key, coords: key.replace(/L$/, ''), moon, name: '', mines: 0, energy: 0, buildings: 0, fleet: 0, defense: 0 };
+      const p = e.planets.find((x) => x.coords === r.coords); r.name = moon ? 'lune' : (p && p.name) || '';
+      for (const id in lv) {
+        const n = +lv[id], i = +id;
+        if (BCOST[i]) { const v = cumul(BCOST[i], n); if (moon) r.buildings += v; else if (i <= 3) r.mines += v; else if (i === 4 || i === 12) r.energy += v; else r.buildings += v; }
+        else if (i >= 202 && i <= 219) r.fleet += n * unitCost(i);
+        else if ((i >= 401 && i <= 408) || i === 502 || i === 503) r.defense += n * unitCost(i);
+        else if (i >= 11000 && n > 0) lf += n;
+        if (RCOST[i] && !research) research = lv;
+      }
+      if (moon) tot.moons += r.buildings; else { tot.mines += r.mines; tot.energy += r.energy; tot.buildings += r.buildings; }
+      tot.fleet += r.fleet; tot.defense += r.defense;
+      rows.push(r);
+    }
+    if (research) for (const id in RCOST) tot.research += cumul(RCOST[id], research[id]);
+    for (const k in tot) tot[k] /= 1000;   // points = ressources dépensées / 1000
+    rows.forEach((r) => { ['mines', 'energy', 'buildings', 'fleet', 'defense'].forEach((k) => { r[k] /= 1000; }); r.total = r.mines + r.energy + r.buildings + r.fleet + r.defense; });
+    rows.sort((a, b) => a.coords.localeCompare(b.coords, 'fr', { numeric: true }) || (a.moon - b.moon));
+    const total = Object.values(tot).reduce((a, b) => a + b, 0);
+    return { tot, total, rows, lfLevels: lf, at: e.imperiumAt, indestructible: tot.mines + tot.energy + tot.buildings + tot.research + tot.moons };
+  }
+  function donut(parts, size) {
+    const sum = parts.reduce((a, p) => a + p[1], 0) || 1, r = size / 2 - 6, c = 2 * Math.PI * r;
+    let off = 0;
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', size); svg.setAttribute('height', size); svg.setAttribute('viewBox', '0 0 ' + size + ' ' + size);
+    for (const [, v, col, label] of parts) {
+      if (!v) continue;
+      const ci = document.createElementNS(NS, 'circle');
+      ci.setAttribute('cx', size / 2); ci.setAttribute('cy', size / 2); ci.setAttribute('r', r); ci.setAttribute('fill', 'none'); ci.setAttribute('stroke', col); ci.setAttribute('stroke-width', '10');
+      ci.setAttribute('stroke-dasharray', (v / sum * c) + ' ' + c); ci.setAttribute('stroke-dashoffset', -off); ci.setAttribute('transform', 'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')');
+      const t = document.createElementNS(NS, 'title'); t.textContent = label + ' : ' + Math.round(v / sum * 100) + ' %'; ci.appendChild(t);
+      svg.appendChild(ci); off += v / sum * c;
+    }
+    return svg;
+  }
+  let officialScores = null;
+  function loadOfficial() {
+    if (officialScores) return;
+    officialScores = { loading: true };
+    const c = meta('ogame-planet-coordinates');
+    if (!c) return;
+    try {
+      api.runtime.sendMessage({ type: 'api', path: '/api/v1/planetes-joueur?host=' + encodeURIComponent(host) + '&c=' + encodeURIComponent(c) }, (r) => {
+        void api.runtime.lastError;
+        officialScores = r && r.ok && r.data && r.data.player ? r.data.player.scores || {} : {};
+        renderAll();
+      });
+    } catch (e) { officialScores = {}; }
+  }
+  function infoCompteTab() {
+    const I = infoCompte();
+    const open = h('a', { class: 'btnlike', href: location.origin + '/game/index.php?page=standalone&component=empire', target: '_blank' }, I ? 'Relire la page Empire' : 'Ouvrir la page Empire');
+    if (!I) return h('div', { style: 'display:grid;gap:6px' }, h('span', { class: 'hint' }, 'Ouvre la page Empire du jeu : tous les niveaux, vaisseaux et défenses de tes planètes et lunes sont lus d\'un coup, et tes points sont recalculés catégorie par catégorie.'), h('div', {}, open));
+    loadOfficial();
+    const pts = (n) => short(Math.round(n));
+    const pct = (n) => (I.total ? Math.round(n / I.total * 1000) / 10 : 0).toString().replace('.', ',') + ' %';
+    // Progression : dernier relevé de plus de 20 h
+    const hist = (state.icHist || {})[host] || [];
+    const prev = hist.slice().reverse().find((x) => Date.now() - x.t > 20 * 3600e3) || null;
+    const delta = (k) => { if (!prev) return null; const d = (k === 'total' ? I.total : I.tot[k]) - (k === 'total' ? prev.total : prev.tot[k] || 0); return Math.abs(d) < 1 ? null : h('span', { class: d > 0 ? 'up' : 'down' }, (d > 0 ? '+' : '−') + short(Math.abs(Math.round(d)))); };
+    const off = officialScores && !officialScores.loading && officialScores.total ? officialScores.total.points : null;
+    const cats = h('tbody', {}, CATS.map(([k, l, col]) => h('tr', {},
+      h('td', {}, h('span', { style: 'display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:' + col }), l),
+      h('td', { class: 'num' }, h('b', {}, pts(I.tot[k]))), h('td', { class: 'num muted' }, pct(I.tot[k])), h('td', { class: 'num small' }, delta(k)))),
+      h('tr', {}, h('td', {}, h('b', {}, 'Total calculé')), h('td', { class: 'num' }, h('b', {}, pts(I.total))), h('td', {}), h('td', { class: 'num small' }, delta('total'))),
+      h('tr', {}, h('td', { class: 'muted' }, 'Indestructibles'), h('td', { class: 'num muted' }, pts(I.indestructible)), h('td', { class: 'num muted' }, pct(I.indestructible)), h('td', {})),
+      off != null ? h('tr', {}, h('td', { class: 'muted', title: 'Classement public du jeu (Radar Galactique). L\'écart vient surtout des formes de vie, des flottes en vol et des constructions en cours.' }, 'Officiel · écart'), h('td', { class: 'num muted' }, pts(off)), h('td', { class: 'num small muted', colspan: '2' }, (off - I.total >= 0 ? '+' : '−') + short(Math.abs(Math.round(off - I.total))) + (I.lfLevels ? ' (formes de vie…)' : ''))) : null);
+    const per = h('tbody', {}, I.rows.map((r) => h('tr', {},
+      h('td', {}, h('span', { class: 'coords' }, r.coords + (r.moon ? ' L' : '')), ' ', h('span', { class: 'muted small' }, r.name)),
+      h('td', { class: 'num' }, r.moon ? '' : pts(r.mines)), h('td', { class: 'num' }, pts(r.buildings + r.energy)), h('td', { class: 'num' }, pts(r.defense)), h('td', { class: 'num' }, pts(r.fleet)), h('td', { class: 'num' }, h('b', {}, pts(r.total))))));
+    const bb = () => {
+      const lines = ['[b]InfoCompte · ' + (meta('ogame-player-name') || '') + '[/b] (' + new Date().toLocaleDateString('fr-FR') + ')'];
+      CATS.forEach(([k, l, col]) => lines.push('[color=' + col + ']' + l + '[/color] : [b]' + Math.round(I.tot[k]).toLocaleString('fr-FR') + '[/b] (' + pct(I.tot[k]) + ')'));
+      lines.push('[b]Total : ' + Math.round(I.total).toLocaleString('fr-FR') + '[/b] · indestructibles ' + Math.round(I.indestructible).toLocaleString('fr-FR'), '[size=9]Radar Galactique · radargalactique.com[/size]');
+      return lines.join('\n');
+    };
+    const copied = h('span', { class: 'small muted' });
+    return h('div', { style: 'display:grid;gap:8px' },
+      h('div', { style: 'display:flex;gap:14px;align-items:center;flex-wrap:wrap' },
+        donut(CATS.map(([k, l, col]) => [k, I.tot[k], col, l]), 96),
+        h('table', { style: 'width:auto;min-width:280px;flex:1' }, cats)),
+      h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', { class: 'num' }, 'Mines'), h('th', { class: 'num' }, 'Bâtiments'), h('th', { class: 'num' }, 'Défense'), h('th', { class: 'num' }, 'Flotte'), h('th', { class: 'num' }, 'Total'))), per)),
+      h('div', { class: 'filters' },
+        h('button', { onclick: () => { navigator.clipboard.writeText(bb()).then(() => { copied.textContent = '✓ copié pour le forum'; }); } }, 'Copier pour le forum'),
+        h('button', { onclick: () => { const H = Object.assign({}, state.icHist); const l = (H[host] || []).filter((x) => Date.now() - x.t > 3600e3); l.push({ t: Date.now(), tot: I.tot, total: I.total }); H[host] = l.slice(-60); api.storage.local.set({ infoCompteHist: H }); copied.textContent = '✓ relevé gardé pour la progression'; } }, 'Garder ce relevé'),
+        open, copied),
+      h('span', { class: 'hint' }, 'Points recalculés d\'après la page Empire (relevée ' + (I.at ? rel(I.at) : '—') + ') : 1 point = 1 000 ressources dépensées. Flotte : vaisseaux à quai seulement. Formes de vie : pas encore chiffrées.' + (prev ? ' Progression depuis le ' + new Date(prev.t).toLocaleDateString('fr-FR') + '.' : ' La progression s\'affichera à partir d\'un relevé gardé de plus de 20 h.')));
+  }
+
   // ------------------------------------------------------------ Encadrés dans les pages du jeu
   const boxes = {};          // id → { host, open }
   const comp = () => { const m = /[?&]component=([a-z]+)/i.exec(location.search) || /[?&]page=([a-z]+)/i.exec(location.search); return m ? m[1].toLowerCase() : ''; };
@@ -763,6 +882,9 @@
     const e = state.empire[host];
     if (ov && e) { let t = 0, pr = 0; for (const k in e.seen || {}) { const d = e.seen[k]; t += (d.metal || 0) + (d.crystal || 0) + (d.deuterium || 0); if (d.prod) pr += (d.prod.metal + d.prod.crystal + d.prod.deuterium) * 24; } empKpi = kpi([e.planets.length, 'planètes'], [short(t), 'à quai'], pr ? ['+' + short(pr), 'par jour'] : null); }
     box('empire', ov, 'prepend', 'Empire', empKpi, () => empireTab());
+    const ic = viewOn('infocompte') && ov ? infoCompte() : null;
+    const ovAnchor = ov && boxes.empire && boxes.empire.host;
+    box('infocompte', viewOn('infocompte') && ovAnchor ? ovAnchor : null, 'after', 'InfoCompte', ic ? kpi([short(Math.round(ic.total)), 'points calculés'], [short(Math.round(ic.indestructible)), 'indestructibles']) : kpi('ouvre la page Empire du jeu'), () => infoCompteTab());
     // Galaxie : changements et balayage
     const gx = viewOn('galaxy') && comp() === 'galaxy' && document.querySelector('#galaxyContent, #galaxytable, .galaxyTable');
     const nd = ((state.mapDiffs || {})[host] || []).length;
@@ -772,8 +894,9 @@
   let t = null;
   function renderAll() { wrap.dataset.theme = state.theme; renderDrawer(); renderViews(); }
   const later = () => { clearTimeout(t); t = setTimeout(renderAll, 250); };
-  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs'], (s) => {
+  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist'], (s) => {
     s = s || {};
+    state.icHist = s.infoCompteHist || {};
     state.mapCompare = !!s.mapCompare; state.mapDiffs = s.mapDiffs || {};
     state.account = s.myAccount || {};
     // Fusion : une donnée arrivée entre-temps par onChanged ne doit pas être écrasée par une lecture plus ancienne.
@@ -797,6 +920,7 @@
     if (ch.myAccount) state.account = ch.myAccount.newValue || {};
     if (ch.mapCompare) state.mapCompare = !!ch.mapCompare.newValue;
     if (ch.mapDiffs) state.mapDiffs = ch.mapDiffs.newValue || {};
+    if (ch.infoCompteHist) state.icHist = ch.infoCompteHist.newValue || {};
     if (ch.journal) state.journal = ch.journal.newValue || [];
     if (ch.fleetReminders) state.reminders = Object.assign(state.reminders, ch.fleetReminders.newValue || {});
     later();
