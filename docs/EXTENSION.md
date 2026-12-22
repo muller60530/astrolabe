@@ -55,3 +55,11 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - **Ce qu'elle ne fait pas :** aucune requête au jeu, aucun rechargement de page, aucun clic, aucune flotte lancée, rien envoyé à Radar Galactique. Sans onglet du jeu ouvert, pas d'alerte.
 - **Réglages :** onglet « Alertes » du panneau (attaque activée, son, espionnages en option) et bouton de test.
 - **À vérifier sur un vrai compte, après accord des ToolDev :** les sélecteurs et le titre exact des missions d'anomalie dans la langue du joueur.
+
+
+## Interface dans le jeu (version 1.4)
+
+- **Bouton « Radar »** en bas à droite de toutes les pages du jeu (raccourci Alt + R) : tiroir avec le tableau d'espionnage, les réglages d'alerte et l'affichage (design, options). Pastille = nombre de cibles sans flotte ni défense.
+- **Messagerie** : tableau d'espionnage en haut de la liste des messages dès que des rapports d'espionnage y sont affichés ; bandeau sous chaque rapport (butin selon le % du rapport, GT, PT, « Simuler », « Ajouter aux cibles »).
+- Tout est rendu dans un Shadow DOM : aucun style du jeu n'est modifié. Aucun clic n'est fait dans le jeu.
+- Le panneau latéral reste disponible pour le temps de vol, les cibles d'alliance et le journal.

@@ -150,6 +150,9 @@
   // Le jeu met à jour sa liste d'événements et son indicateur lui-même : on observe, avec un délai pour grouper.
   let timer = null;
   new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(scan, 300); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  window.addEventListener('message', (e) => {
+    if (e.source === window && e.data && e.data.radar === 'testAlert') alertOnce('test-' + Date.now(), { kind: 'attack', target: 'anomaly', dest: '2:45:16', destName: 'Anomalie (test)', origin: '3:120:8', arrival: Date.now() + 12 * 60000 });
+  });
   // Réglages et missions d'anomalie déjà connues, puis première lecture de la page.
   api.storage.local.get(['alertSettings', 'anomalies'], (s) => {
     Object.assign(S, (s && s.alertSettings) || {});

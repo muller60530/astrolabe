@@ -23,8 +23,10 @@
       bar.className = 'radar-bar';
       const label = document.createElement('span');
       label.className = 'radar-label';
-      const loot = Math.floor((r.metal + r.crystal + r.deuterium) / 2);
-      label.textContent = 'Radar Galactique · butin 50 % : ' + loot.toLocaleString('fr-FR') + ' · ' + RadarCalc.transportersNeeded(loot, 203, 0) + ' GT';
+      const pct = r.lootPct || 50;
+      const loot = RadarCalc.plunder({ metal: r.metal, crystal: r.crystal, deuterium: r.deuterium }, Infinity, pct / 100).available;
+      label.textContent = 'Radar · butin ' + pct + ' % : ' + loot.toLocaleString('fr-FR') + ' · ' + RadarCalc.transportersNeeded(loot, 203, 0) + ' GT · ' + RadarCalc.transportersNeeded(loot, 202, 0) + ' PT'
+        + (r.fleet === 0 && r.defense === 0 ? ' · sans flotte ni défense' : '');
       bar.appendChild(label);
       const btn = (text, action) => {
         const b = document.createElement('button');
@@ -39,9 +41,8 @@
         });
         return b;
       };
-      bar.appendChild(btn('Simuler', 'simulate'));
+      bar.appendChild(btn('⚔ Simuler', 'simulate'));
       bar.appendChild(btn('Ajouter aux cibles', 'addTarget'));
-      bar.appendChild(btn('Ouvrir dans le panneau', 'showReport'));
       r.el.appendChild(bar);
     });
     if (reports.length) send('reports', reports.map((r) => Object.assign({}, r, { el: undefined })));
