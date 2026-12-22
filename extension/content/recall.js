@@ -10,7 +10,7 @@
   window.__radarRecall = true;
   const api = globalThis.browser || chrome;
   const ANOMALY_RX = /anomal|orion|voyage|journey|reise|viaje|viaggio/i;
-  let on = true;
+  let on = true, onOrion = true;
   const coordsIn = (el) => { const m = el && /(\d{1,2}):(\d{1,3}):(\d{1,2})/.exec(el.textContent || ''); return m ? m[1] + ':' + m[2] + ':' + m[3] : null; };
   const movementUrl = () => location.origin + '/game/index.php?page=ingame&component=movement';
 
@@ -53,7 +53,7 @@
   }
   function decorateOrion() {
     if (!isOrion()) return;
-    const cards = on ? orionCards() : [];
+    const cards = onOrion ? orionCards() : [];
     document.querySelectorAll('.radar-recall-host.orion').forEach((x) => { if (!cards.includes(x.__card) || !x.__card.isConnected) x.remove(); });
     cards.forEach((card) => {
       if (card.querySelector('.radar-recall-host') || (card.parentElement && card.parentElement.querySelector(':scope > * .radar-recall-host.orion, :scope > .radar-recall-host.orion') && [...card.parentElement.querySelectorAll('.radar-recall-host.orion')].some((x) => x.__card === card))) return;
@@ -198,8 +198,8 @@
   }
 
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && overlay) close(); });
-  api.storage.local.get('inPageUI', (s) => { on = !(s && s.inPageUI && s.inPageUI.recall === false); decorate(); });
-  api.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { on = (ch.inPageUI.newValue || {}).recall !== false; decorate(); } });
+  api.storage.local.get('inPageUI', (s) => { const u = (s && s.inPageUI) || {}; on = u.recall !== false; onOrion = u['recall.orion'] !== false; decorate(); });
+  api.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { const u = ch.inPageUI.newValue || {}; on = u.recall !== false; onOrion = u['recall.orion'] !== false; decorate(); } });
   let t = null;
   new MutationObserver((muts) => {
     if (muts.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n.nodeType === 1 && (n.classList.contains('radar-recall-host') || /^radar-/.test(n.id || ''))))) return;

@@ -38,6 +38,8 @@
 
   // Intégrations coupables dans les réglages (tiroir Radar → Général)
   const VIEW = { spybar: true, combat: true };
+  let U = {};
+  const opt = (k) => U[k] !== false;
   let ACC = {};
   // Le compte arrive après le premier passage : on refait alors les bandeaux de combat (fret des faucheurs et recycleurs)
   const redoCombats = window.__radarRedo = () => { document.querySelectorAll('.radar-bar.radar-combat').forEach((b) => b.remove()); if (typeof decorate === 'function') decorate(); };
@@ -47,8 +49,8 @@
     const t = ACC.techV === 2 ? (ACC.tech || {}) : {}, lf = ACC.lfShips || {};
     return { hyperTech: t.hyperTech || 0, cargoRec: (lf[209] && lf[209].cargo) || 0, cargoReap: (lf[218] && lf[218].cargo) || 0 };
   };
-  chrome.storage.local.get('inPageUI', (s) => { const u = (s && s.inPageUI) || {}; VIEW.spybar = u.spybar !== false; VIEW.combat = u.combat !== false; decorate(); });
-  chrome.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { const u = ch.inPageUI.newValue || {}; VIEW.spybar = u.spybar !== false; VIEW.combat = u.combat !== false;
+  chrome.storage.local.get('inPageUI', (s) => { const u = U = (s && s.inPageUI) || {}; VIEW.spybar = u.spybar !== false; VIEW.combat = u.combat !== false; decorate(); });
+  chrome.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { const u = U = ch.inPageUI.newValue || {}; document.querySelectorAll('.radar-bar').forEach((b) => b.remove()); VIEW.spybar = u.spybar !== false; VIEW.combat = u.combat !== false;
     if (!VIEW.spybar) document.querySelectorAll('.radar-bar:not(.radar-combat)').forEach((b) => b.remove());
     if (!VIEW.combat) document.querySelectorAll('.radar-bar.radar-combat').forEach((b) => b.remove());
     decorate(); } });
@@ -69,7 +71,7 @@
 
   let hovered = null;
   document.addEventListener('keydown', (e) => {
-    if (!hovered || !hovered.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (!opt('keys.spy') || !hovered || !hovered.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
     const t = e.target; if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
     const k = e.key.toLowerCase();
     if (k === 'a') { e.preventDefault(); hovered.__radar.go.dispatchEvent(new MouseEvent('mousedown')); location.href = hovered.__radar.go.href; }
@@ -88,8 +90,8 @@
       const hidden = r.fleet == null || r.defense == null;
       bar.append(tag(),
         chip('<b>' + fmt(loot) + '</b> à piller', '', 'Butin à ' + pct + ' % : ' + loot.toLocaleString('fr-FR')),
-        chip(RadarCalc.transportersNeeded(loot, 203, 0).toLocaleString('fr-FR') + ' GT · ' + RadarCalc.transportersNeeded(loot, 202, 0).toLocaleString('fr-FR') + ' PT', '', 'Transporteurs nécessaires, sans bonus de fret'),
-        nude ? chip('à nu', 'good', 'Ni flotte ni défense') : hidden ? chip('flotte ou défense non vue', 'amber', 'Pas assez de sondes pour tout voir') : chip('flotte ' + fmt(r.fleetValue || 0) + ' · déf. ' + fmt(r.defValue || 0), 'bad', 'Valeur de la flotte et de la défense'));
+        opt('spybar.cargo') ? chip(RadarCalc.transportersNeeded(loot, 203, 0).toLocaleString('fr-FR') + ' GT · ' + RadarCalc.transportersNeeded(loot, 202, 0).toLocaleString('fr-FR') + ' PT', '', 'Transporteurs nécessaires, sans bonus de fret') : '',
+        !opt('spybar.fd') ? '' : nude ? chip('à nu', 'good', 'Ni flotte ni défense') : hidden ? chip('flotte ou défense non vue', 'amber', 'Pas assez de sondes pour tout voir') : chip('flotte ' + fmt(r.fleetValue || 0) + ' · déf. ' + fmt(r.defValue || 0), 'bad', 'Valeur de la flotte et de la défense'));
       const label = document.createElement('span');
       label.className = 'radar-label';
       bar.appendChild(label);
@@ -114,9 +116,9 @@
       go.textContent = window.RadarRaid.label(r);
       go.title = 'Ouvre la page d\'envoi de flotte du jeu, préremplie. Tu choisis la vitesse et tu cliques sur « Envoyer ».';
       go.addEventListener('mousedown', () => { go.href = window.RadarRaid.url(r) || '#'; send('markAttacked', { msgId: r.msgId, coords: r.coords, at: r.at }); });
-      bar.appendChild(go);
-      const sim = btn('⚔ Simuler', 'simulate'); sim.title = 'Simulateur prérempli avec ton compte'; bar.appendChild(sim);
-      const add = btn('＋', 'addTarget'); add.title = 'Ajouter aux cibles de l\'alliance'; bar.appendChild(add);
+      if (opt('spybar.attack')) bar.appendChild(go);
+      const sim = btn('⚔ Simuler', 'simulate'); sim.title = 'Simulateur prérempli avec ton compte'; if (opt('spybar.sim')) bar.appendChild(sim);
+      const add = btn('＋', 'addTarget'); add.title = 'Ajouter aux cibles de l\'alliance'; if (opt('spybar.target')) bar.appendChild(add);
       // Sous l'en-tête du message (liste ou « Plus de détails »), comme les autres modules ; sinon à la fin.
       // Raccourcis au survol du rapport : A = attaquer (page d'envoi préremplie), S = simuler
       bar.__radar = { go, sim };
@@ -167,9 +169,9 @@
       const pct = res.loot && res.loot.percentage ? +res.loot.percentage : 50;
       if (loot && win === 'attacker') bar.append(chip('butin <b>' + fmt(loot) + '</b> (' + pct + ' %)', 'amber',
         'Butin selon la cible : normale 50 % ' + fmt(loot * 50 / pct) + ' · honorable 75 % ' + fmt(loot * 75 / pct) + ' · bandit 100 % ' + fmt(loot * 100 / pct)));
-      if (loot && win === 'attacker' && pct < 75) bar.append(chip('honorable <b>' + fmt(loot * 75 / pct) + '</b> · bandit <b>' + fmt(loot * 100 / pct) + '</b>', '', 'Ce que ce combat aurait rapporté contre une cible honorable (75 %) ou un bandit (100 %)'));
-      let recNeeded = Math.ceil(debris / 20000);
-      if (debris) {
+      if (loot && win === 'attacker' && pct < 75 && opt('combat.lootIf')) bar.append(chip('honorable <b>' + fmt(loot * 75 / pct) + '</b> · bandit <b>' + fmt(loot * 100 / pct) + '</b>', '', 'Ce que ce combat aurait rapporté contre une cible honorable (75 %) ou un bandit (100 %)'));
+      let recNeeded = opt('combat.recycle') ? Math.ceil(debris / 20000) : 0;
+      if (debris && opt('combat.debris')) {
         const A = accCargo();
         const cap = (id, base) => base * (1 + 0.05 * A.hyperTech + ((id === 218 ? A.cargoReap : A.cargoRec) || 0) / 100);
         // Faucheurs survivants de mon camp : ils récoltent jusqu'à 30 % du champ, dans la limite de leur fret
@@ -183,9 +185,9 @@
         bar.append(chip('débris <b>' + fmt(debris) + '</b>', '', 'Champ de débris'));
         // Petit champ : pas de détail (faucheurs, recycleurs, bouton Recycler), seulement le montant
         const small = debris < (+RAID.debrisMin || 0);
-        if (small) recNeeded = 0;
+        if (small || !opt('combat.recycle')) recNeeded = 0;
         if (reaped && !small) bar.append(chip('faucheurs ≈ <b>' + fmt(reaped) + '</b>', 'good', nReap.toLocaleString('fr-FR') + ' faucheurs : jusqu\'à 30 % du champ, dans la limite de leur fret (' + fmt(nReap * cap(218, 10000)) + ')'));
-        if (!small) recNeeded = Math.max(1, Math.ceil(left / cap(209, 20000)));
+        if (!small && opt('combat.recycle')) recNeeded = Math.max(1, Math.ceil(left / cap(209, 20000)));
         if (!small) bar.append(chip('<b>' + recNeeded.toLocaleString('fr-FR') + '</b> recycleurs', '', (reaped ? 'Pour le reste du champ (' + fmt(left) + ')' : 'Pour tout le champ') + ' · ' + fmt(cap(209, 20000)) + ' par recycleur (technologie hyperespace et bonus de fret compris)'));
       }
       if (res.moonCreation && +res.moonCreation.chance) bar.append(chip('🌙 ' + res.moonCreation.chance + ' %', '', 'Chance de lune'));
@@ -199,7 +201,7 @@
           date: (msg.querySelector('.msgDate, .msg_date, .fright.txt_link') || {}).textContent || null };
         send('convertCombat', { hash: b64url(JSON.stringify(d)) });
       });
-      bar.appendChild(b);
+      if (opt('combat.convert')) bar.appendChild(b);
       if (debris && coords && recNeeded) {
         const c = coords.split(':');
         const rec = document.createElement('a');

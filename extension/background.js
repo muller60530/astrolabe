@@ -136,6 +136,8 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         const t = r.tech || {};
         const q = new URLSearchParams({ d: enc(Object.assign({}, r.ships || {}, r.defs || {})), r: [r.metal, r.crystal, r.deuterium].join(','),
           td: [t.weapons || 0, t.shield || 0, t.armor || 0].join(','), to: r.coords || '', dn: r.player || '', lp: r.lootPct || '' });
+        // Vaisseaux choisis sur la page d'envoi de flotte : ils deviennent la flotte de l'attaquant
+        if (r.attackerUnits && Object.keys(r.attackerUnits).length) q.set('a', enc(r.attackerUnits));
         // Mon compte (lu dans le jeu) : technologies, classe, réacteurs, bonus de formes de vie saisis dans le tiroir, planète de départ
         const host = r.host || (sender.tab && new URL(sender.tab.url).host);
         const { myAccount = {}, context = {} } = await api.storage.local.get(['myAccount', 'context']);

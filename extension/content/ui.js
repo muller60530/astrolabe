@@ -68,6 +68,14 @@
   .tabs button[aria-selected=true] { color: var(--amber); border-bottom-color: var(--amber); }
   .db { overflow: auto; padding: 8px 10px; display: grid; gap: 8px; align-content: start; flex: 1; }
   .sec { display: grid; gap: 5px; padding-bottom: 8px; border-bottom: 1px solid var(--line); } .sec:last-child { border-bottom: 0; }
+  details.acc { border: 1px solid var(--line); border-radius: 4px; background: var(--card); }
+  details.acc > summary { list-style: none; cursor: pointer; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; font-weight: 700; color: var(--blue); }
+  details.acc > summary::-webkit-details-marker { display: none; }
+  details.acc > summary::before { content: "▸"; color: var(--amber); margin-right: 6px; } details.acc[open] > summary::before { content: "▾"; }
+  details.acc > summary > span:first-child { flex: 1; }
+  details.acc .cnt { color: var(--muted); font-weight: 400; font-size: 10px; }
+  .accb { display: grid; gap: 5px; padding: 4px 8px 8px; border-top: 1px solid var(--line); }
+  label.row.sub { padding-left: 18px; } label.row.off { opacity: .45; }
   .sec > b { color: var(--blue); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
   label.row { display: flex; gap: 7px; align-items: center; cursor: pointer; }
   /* Filtres en pastilles */
@@ -268,30 +276,106 @@
       h('p', { class: 'small muted' }, 'Tout ceci part avec chaque ⚔ Simuler. Les valeurs se mettent à jour à chaque passage sur ces pages.'));
   }
 
-  // Intégrations dans les pages du jeu (chacune peut être coupée)
-  const VIEWS = [
-    ['inline', 'Messagerie · tableau d\'espionnage au-dessus des rapports'],
-    ['expe', 'Messagerie · bilan des expéditions au-dessus des messages d\'expédition'],
-    ['empire', 'Vue d\'ensemble · ressources de toutes tes planètes'],
-    ['galaxy', 'Galaxie · changements depuis la carte publique et balayage guidé'],
-    ['recall', 'Liste des événements · bouton « Rappeler » sur tes missions d\'anomalie'],
-    ['combat', 'Rapports de combat · verdict, Convertir, Recycler'],
-    ['spybar', 'Rapports d\'espionnage · butin, Attaquer, Simuler']
+  // ------------------------------------------------------------ Réglages fins : une clé par élément (inPageUI), activé sauf si false
+  // [clé, libellé, clé parente] — une sous-option est grisée quand sa fonction principale est coupée.
+  const SECTIONS = [
+    ['spy', 'Espionnage', [
+      ['spybar', 'Bandeau sous chaque rapport d\'espionnage'], ['spybar.cargo', 'Transporteurs nécessaires (GT / PT)', 'spybar'], ['spybar.fd', 'Flotte et défense, « à nu »', 'spybar'],
+      ['spybar.attack', 'Bouton 🚀 Attaquer', 'spybar'], ['spybar.sim', 'Bouton ⚔ Simuler', 'spybar'], ['spybar.target', 'Bouton ＋ Ajouter aux cibles', 'spybar'],
+      ['keys.spy', 'Raccourcis A (attaquer) et S (simuler) au survol d\'un rapport'], ['inline', 'Tableau « Cibles » au-dessus des rapports']]],
+    ['combat', 'Combats', [
+      ['combat', 'Bandeau sous chaque rapport de combat'], ['combat.lootIf', 'Butin contre une cible honorable (75 %) ou un bandit (100 %)', 'combat'],
+      ['combat.debris', 'Débris, faucheurs, recycleurs', 'combat'], ['combat.convert', 'Bouton 📋 Convertir', 'combat'], ['combat.recycle', 'Bouton ♻ Recycler', 'combat']]],
+    ['galaxy', 'Galaxie et joueurs', [
+      ['gx.chip', 'Pastille de butin à côté des planètes espionnées'], ['gx.who', 'Rond pour ouvrir la fiche du joueur'], ['gx.marks', 'Marques ✕ + ⇄ des changements depuis la carte publique'],
+      ['galaxy', 'Encadré « Changements » et balayage guidé sous le système'],
+      ['card.spy', 'Fiche joueur : boutons 👁 espionner planète et lune'], ['card.activity', 'Fiche joueur : « Relever l\'activité »'], ['card.missing', 'Fiche joueur : recherche des planètes manquantes']]],
+    ['fleet', 'Envoi de flotte', [
+      ['dispatch', 'Barre Radar sur la page d\'envoi'], ['dispatch.target', 'Ligne Cible (rapport, butin, activité, Simuler avec cette flotte)', 'dispatch'],
+      ['dispatch.cargo', 'Ligne Fret (capacité, GT / PT / ÉCL en un clic, deutérium gardé)', 'dispatch'], ['dispatch.flight', 'Ligne Vol (arrivée, retour, vitesse pour une heure)', 'dispatch']]],
+    ['anomaly', 'Anomalies', [['recall', 'Bouton Rappeler dans la liste des événements'], ['recall.orion', 'Bouton Rappeler la flotte sur la page Orion']]],
+    ['empire', 'Empire et expéditions', [
+      ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
   ];
   const viewOn = (k) => state.ui[k] !== false;
-  function uiTab() {
-    const chk = (label, k) => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = viewOn(k); i.addEventListener('change', () => { state.ui = Object.assign({}, state.ui, { [k]: i.checked }); api.storage.local.set({ inPageUI: state.ui }); }); return h('label', { class: 'row' }, i, label); };
+  const setUI = (k, v) => { state.ui = Object.assign({}, state.ui, { [k]: v }); api.storage.local.set({ inPageUI: state.ui }); };
+  const sw = (k, label, parent) => {
+    const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = viewOn(k);
+    if (parent && !viewOn(parent)) i.disabled = true;
+    i.addEventListener('change', () => setUI(k, i.checked));
+    return h('label', { class: 'row' + (parent ? ' sub' : '') + (i.disabled ? ' off' : '') }, i, label);
+  };
+  let openSec = 'spy';
+  function section(id, title, body, count) {
+    const d = h('details', { class: 'acc' });
+    d.open = openSec === id;
+    d.addEventListener('toggle', () => { if (d.open) { openSec = id; drawer.querySelectorAll('details.acc').forEach((x) => { if (x !== d) x.open = false; }); } });
+    d.append(h('summary', {}, h('span', {}, title), count ? h('span', { class: 'cnt' }, count) : ''), h('div', { class: 'accb' }, body));
+    return d;
+  }
+  function settingsView() {
+    const secs = SECTIONS.map(([id, title, items]) => {
+      const n = items.filter(([k]) => viewOn(k)).length;
+      const extra = id === 'combat' ? debrisBox() : id === 'fleet' ? raidSettings() : id === 'galaxy' ? mapBox() : null;
+      return section(id, title, [items.map(([k, l, p]) => sw(k, l, p)), extra], n + ' / ' + items.length);
+    });
+    return [
+      secs,
+      section('alerts', 'Alertes', alertsTab()),
+      section('account', 'Mon compte', accountBox()),
+      section('design', 'Apparence', [designTab(), sw('launcher', 'Pastille Radar en bas à droite (sinon Alt + R)')]),
+      section('data', 'Données et sauvegarde', dataBox())
+    ];
+  }
+  function debrisBox() {
+    const RS = (window.RadarRaid && window.RadarRaid.settings) || {};
+    const i = h('input', { type: 'number', min: '0', step: '10', value: Math.round((RS.debrisMin == null ? 100000 : RS.debrisMin) / 1000), style: 'width:70px' });
+    i.addEventListener('change', () => api.storage.local.set({ raidSettings: Object.assign({}, RS, { debrisMin: Math.max(0, +i.value || 0) * 1000 }) }));
+    return h('label', { class: 'row small' }, 'Détailler les débris à partir de', i, 'k');
+  }
+  function mapBox() {
     const cmp = h('input', { type: 'checkbox', class: 'sw' }); cmp.checked = !!state.mapCompare;
     cmp.addEventListener('change', () => api.storage.local.set({ mapCompare: cmp.checked }));
-    return h('div', { style: 'display:grid;gap:8px' },
-      h('div', { class: 'sec' }, h('b', {}, 'Dans les pages du jeu'), VIEWS.map(([k, l]) => chk(l, k))),
-      h('div', { class: 'sec' }, h('b', {}, 'Galaxie'), h('label', { class: 'row' }, cmp, 'Comparer avec la carte publique'), h('span', { class: 'hint' }, 'Une demande au site par galaxie et par 6 h.')),
-      h('div', { class: 'sec' }, h('b', {}, 'Raid prérempli'), raidSettings()),
-      h('div', { class: 'sec' }, h('b', {}, 'Accès'), chk('Pastille Radar en bas à droite (sinon Alt + R)', 'launcher')));
+    return [h('label', { class: 'row' }, cmp, 'Comparer avec la carte publique'), h('span', { class: 'hint' }, 'Une demande au site par galaxie et par 6 h ; rien d\'autre n\'est envoyé.')];
   }
+  // Sauvegarde : tout ce que l'extension garde dans le navigateur, dans un fichier ; restauration ; remise à zéro des réglages
+  const SETTING_KEYS = ['inPageUI', 'raidSettings', 'alertSettings', 'fleetReminders', 'panelTheme', 'mapCompare', 'spyFilters'];
+  function dataBox() {
+    const out = h('span', { class: 'hint' });
+    const file = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none' });
+    file.addEventListener('change', async () => {
+      const f = file.files && file.files[0]; if (!f) return;
+      try {
+        const d = JSON.parse(await f.text());
+        if (!d || d.app !== 'radar-galactique' || typeof d.data !== 'object') throw new Error('fichier inconnu');
+        if (!confirm('Remplacer les réglages et données Radar de ce navigateur par ceux du fichier (' + Object.keys(d.data).length + ' éléments, sauvegardé le ' + new Date(d.at).toLocaleString('fr-FR') + ') ?')) return;
+        await api.storage.local.set(d.data);
+        out.textContent = '✓ Sauvegarde restaurée.';
+      } catch (e) { out.textContent = 'Fichier illisible : ' + e.message; }
+      file.value = '';
+    });
+    return h('div', { style: 'display:grid;gap:6px' },
+      h('span', { class: 'hint' }, 'Tout reste dans ce navigateur. Pour passer à un autre navigateur ou un autre ordinateur, enregistre une sauvegarde et restaure-la là-bas.'),
+      h('div', { class: 'filters' },
+        h('button', { onclick: async () => {
+          const all = await api.storage.local.get(null);
+          delete all.token;
+          const blob = new Blob([JSON.stringify({ app: 'radar-galactique', v: 1, at: Date.now(), data: all })], { type: 'application/json' });
+          const a = h('a', { href: URL.createObjectURL(blob), download: 'radar-galactique-sauvegarde-' + new Date().toISOString().slice(0, 10) + '.json' });
+          document.body.appendChild(a); a.click(); a.remove();
+          out.textContent = '✓ Sauvegarde enregistrée (rapports, empire, compte, réglages).';
+        } }, 'Enregistrer une sauvegarde'),
+        h('button', { onclick: () => file.click() }, 'Restaurer'),
+        h('button', { class: 'ghost', onclick: async () => {
+          if (!confirm('Remettre tous les réglages Radar par défaut ? Les rapports, l\'empire et ton compte sont gardés.')) return;
+          await api.storage.local.remove(SETTING_KEYS); out.textContent = '✓ Réglages remis par défaut.';
+        } }, 'Réglages par défaut')),
+      file, out);
+  }
+  function uiTab() { return settingsView(); }
   function designTab() {
     const themes = [['jeu', 'Jeu (fondu dans OGame)'], ['nuit', 'Nuit'], ['classique', 'Classique'], ['neon', 'Néon'], ['empire', 'Empire'], ['clair', 'Clair']];
-    return h('div', { class: 'sec' }, h('b', {}, 'Couleurs'),
+    return h('div', { style: 'display:grid;gap:6px' }, h('span', { class: 'hint' }, 'Couleurs'),
       h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px' }, themes.map(([k, l]) => h('button', { class: 'chip', 'aria-pressed': String(state.theme === k), onclick: () => api.storage.local.set({ panelTheme: k }) }, l))),
       h('span', { class: 'hint' }, 'Les encadrés Radar dans le jeu restent fermés sur une ligne ; ils se souviennent de ton choix d\'ouverture.'));
   }
@@ -566,8 +650,8 @@
         h('td', {}, actCell(p.coords), p.moon ? h('div', { class: 'small muted' }, 'lune : ', actCell(p.coords + 'L')) : null),
         h('td', { class: 'num' }, sp ? [short(loot), h('div', { class: 'muted small' }, rel(sp.at) + (sp.fleet === 0 && sp.defense === 0 ? ' · à nu' : ''))] : h('span', { class: 'muted small' }, 'pas de rapport')),
         h('td', { class: 'acts' },
-          h('a', { class: 'spy', href: spyUrl(p.coords, false), title: 'Espionner la planète (page d\'envoi du jeu préremplie : ' + probes() + ' sonde(s), tu cliques sur « Envoyer »)' }, '👁'),
-          p.moon ? h('a', { class: 'spy', href: spyUrl(p.coords, true), title: 'Espionner la lune' }, '👁L') : null,
+          viewOn('card.spy') === false ? null : h('a', { class: 'spy', href: spyUrl(p.coords, false), title: 'Espionner la planète (page d\'envoi du jeu préremplie : ' + probes() + ' sonde(s), tu cliques sur « Envoyer »)' }, '👁'),
+          p.moon && viewOn('card.spy') ? h('a', { class: 'spy', href: spyUrl(p.coords, true), title: 'Espionner la lune' }, '👁L') : null,
           sp && window.RadarRaid ? h('button', { class: 'go', title: window.RadarRaid.label(sp), onclick: () => attack(sp) }, '🚀') : null, sp ? h('button', { title: 'Simuler', onclick: () => send('simulate', sp) }, '⚔') : null)));
     }
     const spyAstro = spies.filter((x) => x.player && x.player.toLowerCase() === P.name.toLowerCase() && x.tech && x.tech.astrophysics != null).sort((a, b) => b.at - a.at)[0];
@@ -594,13 +678,13 @@
         (() => {
           const sys = [...new Set(planets.filter((p) => !(p.fate && p.fate.gone)).map((p) => p.coords.split(':').slice(0, 2).join(':')))];
           const stale = planets.filter((p) => !(p.fate && p.fate.gone) && !activityOf(logs[p.coords])).length;
-          if (!sys.length) return null;
+          if (!sys.length || !viewOn('card.activity')) return null;
           return h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' },
             h('button', { class: 'primary', onclick: () => { api.storage.local.set({ hunt: { host, mode: 'scan', player: P.name, known: [], found: [], list: sys, idx: 0, max: 0, at: Date.now(), back: coords } }).then(() => { location.href = location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + sys[0].split(':')[0] + '&system=' + sys[0].split(':')[1]; }); } },
               'Relever l\'activité (' + sys.length + ' système' + (sys.length > 1 ? 's' : '') + ')'),
             h('span', { class: 'small muted' }, (stale ? stale + ' planète' + (stale > 1 ? 's' : '') + ' sans activité relevée · ' : '') + 'touche N pour passer au système suivant, la fiche se met à jour à chaque passage'));
         })(),
-        missing ? h('div', {}, h('button', { class: 'primary', onclick: () => startHunt({ coords }, Object.assign({}, d, { seen: extra.map((x) => x.coords), name: P.name }), max) }, 'Rechercher les planètes manquantes')) : null,
+        missing && viewOn('card.missing') ? h('div', {}, h('button', { class: 'primary', onclick: () => startHunt({ coords }, Object.assign({}, d, { seen: extra.map((x) => x.coords), name: P.name }), max) }, 'Rechercher les planètes manquantes')) : null,
         h('p', { class: 'small muted' }, 'L\'activité est celle que tu as vue en parcourant la galaxie (« * » = actif dans les 15 minutes) : le jeu ne la donne qu\'à l\'affichage d\'un système, et l\'extension ne charge aucune page à ta place.'),
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('a', { class: 'btnlike primary', href: P.url, target: '_blank', rel: 'noopener' }, 'Fiche complète sur Radar Galactique'))));
   }
@@ -627,12 +711,9 @@
     drawer.classList.toggle('open', open);
     if (!open) return;
     drawer.textContent = '';
-    if (!['ui', 'alerts', 'account', 'design'].includes(tab)) tab = 'ui';
-    const tabBtn = (k, l) => h('button', { 'aria-selected': String(tab === k), onclick: () => { tab = k; renderAll(); } }, l);
     drawer.append(
       h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique'), h('span', { class: 'muted small', style: 'color:var(--muted);font-weight:400' }, ' · réglages')), h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
-      h('div', { class: 'tabs' }, tabBtn('ui', 'Général'), tabBtn('alerts', 'Alertes'), tabBtn('account', 'Mon compte'), tabBtn('design', 'Design')),
-      h('div', { class: 'db' }, tab === 'alerts' ? alertsTab() : tab === 'account' ? accountBox() : tab === 'design' ? designTab() : uiTab()));
+      h('div', { class: 'db' }, settingsView()));
   }
 
   // ------------------------------------------------------------ Encadrés dans les pages du jeu

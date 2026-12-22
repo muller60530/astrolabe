@@ -137,3 +137,12 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - **Convertisseur (site)** : aperçu en grand (image par défaut), récapitulatif à droite (pertes, butin pris, butin selon la cible 50 / 75 / 100 %, champ de débris, récolte des faucheurs, recycleurs pour le reste, lune, bilan), design et partage dans la colonne ; correction des données dans un volet repliable. Technologie hyperespace et bonus de fret (recycleurs, faucheurs) pris en compte, remplis par l'extension ; pseudo du joueur connecté repris si le rapport ne le donne pas.
 - **Bandeau des rapports de combat** : butin pris et ce qu'il aurait été contre une cible honorable (75 %) ou un bandit (100 %) ; débris ; récolte estimée des faucheurs survivants (30 % du champ au plus, dans la limite de leur fret) ; recycleurs pour le reste ; le lien Recycler préremplit ce nombre.
 - **Fiche joueur** : « Derniers événements » retiré ; boutons 👁 / 👁L pour espionner planète et lune (page d'envoi du jeu préremplie, nombre de sondes dans les réglages) ; « Relever l'activité » parcourt les systèmes du joueur un par un (touche N) — le jeu ne donne l'activité qu'à l'affichage d'un système, l'extension ne charge rien toute seule.
+
+## Version 1.16 — page d'envoi de flotte, réglages fins
+
+- **Page d'envoi de flotte** : barre Radar au-dessus des vaisseaux.
+  - Cible : dernier rapport (âge), butin selon le statut (50 / 75 / 100 %, détail en infobulle), flotte/défense ou « à nu », activité vue, « déjà attaquée », bouton « Simuler avec cette flotte » (vaisseaux choisis envoyés comme flotte d'attaque).
+  - Fret : capacité des vaisseaux choisis (hyperespace, classe Collecteur, bonus de fret par vaisseau), manque éventuel ; GT / PT / ÉCL pour ce butin (marge réglable) et pour tout transporter ; deutérium gardé. Les boutons remplissent les cases du jeu.
+  - Vol : arrivée et retour à l'heure du serveur, consommation ; « arriver à » : vitesse la plus rapide qui n'arrive pas avant l'heure voulue, bouton qui sélectionne la case de vitesse du jeu.
+- **Réglages** en sections dépliables (Espionnage, Combats, Galaxie et joueurs, Envoi de flotte, Anomalies, Empire et expéditions, Alertes, Mon compte, Apparence, Données et sauvegarde), un interrupteur par élément ; sous-options grisées quand la fonction principale est coupée.
+- **Sauvegarde** : export de toutes les données Radar du navigateur en fichier JSON, restauration, réglages par défaut.

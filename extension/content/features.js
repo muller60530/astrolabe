@@ -38,6 +38,12 @@
     });
   }
 
+  // Réglages fins (tiroir Radar) : une clé par élément, activé sauf si false
+  let UI = {};
+  api.storage.local.get('inPageUI', (st) => { UI = (st && st.inPageUI) || {}; });
+  api.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; lastGx = { key: '', sig: '' }; if (document.querySelector('#galaxy_input')) decorateGalaxy(); } });
+  const on = (k) => UI[k] !== false;
+
   // ------------------------------------------------------------ Galaxie : cibles signalées, activité notée
   const CHIP_CSS = `
     :host { all: initial; display: inline-flex; align-items: center; gap: 4px; margin-left: 5px; vertical-align: middle; }
@@ -95,7 +101,10 @@
           nameCell.appendChild(hostEl);
         }
         hostEl.dataset.coords = coords;
+        hostEl.shadowRoot.querySelector('.who').hidden = !on('gx.who');
+        hostEl.style.display = !on('gx.who') && !on('gx.chip') ? 'none' : '';
         const chip = hostEl.shadowRoot.querySelector('.chip');
+        if (!on('gx.chip')) { chip.hidden = true; return; }
         const r = byCoords[coords];
         if (!r) { chip.hidden = true; return; }
         const loot = RadarCalc.plunder({ metal: r.metal || 0, crystal: r.crystal || 0, deuterium: r.deuterium || 0 }, Infinity, (r.lootPct || 50) / 100).available;
@@ -193,6 +202,7 @@
     }
     // Marques dans la galaxie
     document.querySelectorAll('.galaxyRow, #galaxytable tr.row, #galaxyContent .row').forEach((row) => {
+      if (!on('gx.marks')) { const m0 = row.querySelector('.radar-diff'); if (m0) m0.remove(); return; }
       const posEl = row.querySelector('.cellPosition, .position');
       const pos = posEl ? num(posEl.textContent) : 0;
       const d = diffs.find((x) => x.pos === pos);
@@ -447,7 +457,7 @@
         set.myAccount = acc;
       }
       api.storage.local.set(set);
-      toast('Radar · empire relevé : ' + planets.length + ' planète' + (planets.length > 1 ? 's' : '') + ', ' + planets.filter((x) => x.moon).length + ' lune(s)' + (research ? ', recherches à jour' : ''));
+      if (on('empire.toast')) toast('Radar · empire relevé : ' + planets.length + ' planète' + (planets.length > 1 ? 's' : '') + ', ' + planets.filter((x) => x.moon).length + ' lune(s)' + (research ? ', recherches à jour' : ''));
     });
   }
   function toast(text) {
