@@ -80,8 +80,8 @@
     const st = await new Promise((res) => api.storage.local.get(['activityLog', 'raidSettings'], (x) => res(x || {})));
     if (current !== coords) return;
     const logs = ((st.activityLog || {})[host]) || {};
-    const probes = Math.max(1, +((st.raidSettings || {}).probes) || 1);
-    const spyUrl = (c0, moon) => { const [g, sy, pos] = c0.split(':'); return location.origin + '/game/index.php?' + new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: g, system: sy, position: pos, type: moon ? 3 : 1, mission: 6, am210: probes }).toString(); };
+    const probes = Math.max(0, +((st.raidSettings || {}).probes) || 0) || gameProbes() || 0;
+    const spyUrl = (c0, moon) => { const [g, sy, pos] = c0.split(':'); return location.origin + '/game/index.php?' + new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: g, system: sy, position: pos, type: moon ? 3 : 1, mission: 6, am210: probes || 1 }).toString(); };
     const list = el('div', { class: 'l' }, planets.map((p) => {
       const [g, s] = p.coords.split(':').map(Number);
       const here = g === c.g && s === c.s;
@@ -91,8 +91,8 @@
       return el('div', { class: 'r' + (here ? ' here' : '') },
         el('a', { class: 'go', href: sysUrl(g, s), title: (p.name || '') + ' [' + p.coords + ']' + (here ? ' · système affiché' : ' · ouvrir ce système') }, el('span', { class: 'c' }, p.coords), el('span', { class: 'n' }, p.name || '')),
         t,
-        spyBtn('sp p', p.coords, false, probes, 'Espionner la planète (' + probes + ' sonde' + (probes > 1 ? 's' : '') + ')', '👁', spyUrl),
-        p.moon ? spyBtn('sp m', p.coords, true, probes, 'Espionner la lune' + (p.moon_size ? ' (' + p.moon_size.toLocaleString('fr-FR') + ' km)' : '') + ' (' + probes + ' sonde' + (probes > 1 ? 's' : '') + ')', '', spyUrl) : el('span', { class: 'nm' }));
+        spyBtn('sp p', p.coords, false, probes, 'Espionner la planète (' + probeLabel(probes) + ')', '👁', spyUrl),
+        p.moon ? spyBtn('sp m', p.coords, true, probes, 'Espionner la lune' + (p.moon_size ? ' (' + p.moon_size.toLocaleString('fr-FR') + ' km)' : '') + ' (' + probeLabel(probes) + ')', '', spyUrl) : el('span', { class: 'nm' }));
     }));
     timers(list);
     const moons = planets.filter((p) => p.moon).length;
@@ -104,12 +104,21 @@
    * si la page n'a pas cette fonction, on ouvre la page d'envoi préremplie.
    */
   let spySeq = 0;
+  /** Sondes réglées dans les options du jeu (variable spionageAmount de la page Galaxie), lue dans ses scripts. */
+  function gameProbes() {
+    for (const sc of document.scripts) { const m = /spionageAmount\s*=\s*(\d+)/.exec(sc.textContent || ''); if (m) return +m[1]; }
+    return 0;
+  }
+  const probeLabel = (n) => n ? n + ' sonde' + (n > 1 ? 's' : '') : 'sondes du réglage du jeu';
+  /** Nombre au moment du clic : réglage Radar s'il est rempli, sinon celui du jeu (0 = laisser le jeu décider). */
+  const probesNow = () => new Promise((res) => api.storage.local.get('raidSettings', (x) => res(Math.max(0, +(((x || {}).raidSettings || {}).probes) || 0) || gameProbes() || 0)));
   function spyBtn(cls, coords, moon, probes, title, label, spyUrl) {
     const a = el('a', { class: cls, href: spyUrl(coords, moon), title: title + (on('gx.spyDirect') ? ' — envoi direct' : ' — page d\'envoi préremplie') }, label);
     a.addEventListener('click', (e) => {
       if (!on('gx.spyDirect')) return;
       e.preventDefault();
       const [g, s, p] = coords.split(':').map(Number), id = ++spySeq;
+      probesNow().then((count) => {
       const done = (ev) => {
         let r = {}; try { r = JSON.parse(ev.detail); } catch (x) { /* */ }
         if (r.id !== id) return;
@@ -118,7 +127,8 @@
         a.style.outline = '1px solid #99cc00'; setTimeout(() => { a.style.outline = ''; }, 1500);
       };
       document.addEventListener('radar:spy:done', done);
-      document.dispatchEvent(new CustomEvent('radar:spy', { detail: { g, s, p, type: moon ? 3 : 1, count: probes, id } }));
+      document.dispatchEvent(new CustomEvent('radar:spy', { detail: { g, s, p, type: moon ? 3 : 1, count, id } }));
+      });
     });
     return a;
   }

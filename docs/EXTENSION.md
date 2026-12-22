@@ -213,3 +213,4 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Firefox : version minimale 128 (scripts dans le monde de la page).
 - Demande de tolérance (`docs/forum/soumission-extension.md`) mise à jour pour le dire.
 - 1.25.1 : alertes corrigées — l'hostilité est lue sur le span du compteur (td.countDown span.hostile) et sur le titre « Flotte ennemie | … » (data-tooltip-title), format réel du jeu ; auparavant aucune ligne n'était reconnue hostile (ni espionnage ni attaque). Le résumé du haut de page (« X hostiles », type du prochain événement), rafraîchi par le jeu sans rechargement, déclenche aussi l'alerte ; relecture toutes les 15 s.
+- 1.25.2 : espionnage direct — nombre de sondes relu au moment du clic ; réglage Radar vide = nombre des options du jeu (spionageAmount de la page Galaxie, comme l'icône d'espionnage du jeu).

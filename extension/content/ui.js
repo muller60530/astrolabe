@@ -235,8 +235,8 @@
     ship.addEventListener('change', () => save('ship', +ship.value));
     const margin = h('input', { type: 'number', min: '0', max: '100', value: RS.margin, style: 'width:70px' });
     margin.addEventListener('change', () => save('margin', +margin.value || 0));
-    const probesI = h('input', { type: 'number', min: '1', max: '999', value: RS.probes || 1, style: 'width:70px' });
-    probesI.addEventListener('change', () => save('probes', Math.max(1, +probesI.value || 1)));
+    const probesI = h('input', { type: 'number', min: '0', max: '9999', value: RS.probes || '', placeholder: 'jeu', style: 'width:70px', title: 'Vide ou 0 : le nombre réglé dans les options du jeu' });
+    probesI.addEventListener('change', () => save('probes', Math.max(0, +probesI.value || 0)));
     const debrisI = h('input', { type: 'number', min: '0', step: '10', value: Math.round((RS.debrisMin == null ? 100000 : RS.debrisMin) / 1000), style: 'width:70px' });
     debrisI.addEventListener('change', () => save('debrisMin', Math.max(0, +debrisI.value || 0) * 1000));
     const hyper = h('input', { type: 'number', min: '0', max: '40', value: RS.hyper, style: 'width:70px' });
@@ -244,7 +244,7 @@
     return h('div', { style: 'display:grid;gap:6px' },
       h('label', { class: 'row small' }, 'Vaisseau de pillage', ship),
       h('label', { class: 'row small' }, 'Marge en plus (%)', margin, 'Hyperespace', hyper),
-      h('label', { class: 'row small' }, 'Sondes par espionnage (bouton 👁)', probesI),
+      h('label', { class: 'row small' }, 'Sondes par espionnage (vide = réglage du jeu)', probesI),
       h('label', { class: 'row small' }, 'Détailler les débris (faucheurs, recycleurs) à partir de', debrisI, 'k'),
       h('span', { class: 'hint' }, 'Le bouton 🚀 ouvre la page d\'envoi du jeu préremplie ; c\'est toi qui cliques sur « Envoyer ».'));
   }
@@ -655,7 +655,7 @@
     if (!A || !B) return false;
     return A === B || (/…$/.test(a) && B.startsWith(A)) || (/…$/.test(b) && A.startsWith(B));
   }
-  const probes = () => Math.max(1, +((window.RadarRaid && window.RadarRaid.settings.probes) || 1));
+  const probes = () => Math.max(1, +((window.RadarRaid && window.RadarRaid.settings.probes) || 0) || 1);
   const spyUrl = (c, moon) => { const [g, sy, pos] = c.split(':'); return location.origin + '/game/index.php?' + new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: g, system: sy, position: pos, type: moon ? 3 : 1, mission: 6, am210: probes() }).toString(); };
   let cardEl = null;
   async function openCard(coords) {

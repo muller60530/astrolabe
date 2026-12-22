@@ -17,7 +17,7 @@
 
   // Raid prérempli : lien vers la page d'envoi de flotte du jeu, avec la cible, la mission « Attaquer »
   // et les transporteurs. Le jeu remplit lui-même son formulaire ; c'est le joueur qui choisit la vitesse et clique sur « Envoyer ».
-  const RAID = { ship: 203, margin: 10, hyper: 0, probes: 1, debrisMin: 100000 };
+  const RAID = { ship: 203, margin: 10, hyper: 0, probes: 0, debrisMin: 100000 };
   chrome.storage.local.get('raidSettings', (s) => { Object.assign(RAID, (s && s.raidSettings) || {}); if (window.__radarRedo) window.__radarRedo(); });
   chrome.storage.onChanged.addListener((ch) => { if (ch.raidSettings) { Object.assign(RAID, ch.raidSettings.newValue || {}); if (window.__radarRedo) window.__radarRedo(); } });
   window.RadarRaid = {
