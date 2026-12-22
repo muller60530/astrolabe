@@ -174,3 +174,4 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - **Reste** : ce qui reste sur la planète après chargement et consommation ; GT manquants pour tout prendre.
 - La ligne Cible est masquée quand la destination est une de tes planètes.
 - Toujours sans clic sur « Envoyer la flotte » : c'est le joueur qui envoie.
+- 1.20.1 : à l'étape 2, une seule ligne posée au-dessus des vitesses (hors du flux du jeu, ne recouvre plus le briefing) : menu « ★ Mes planètes », Charger D›C›M / C›D›M / M›C›D / ✕, deutérium à garder (accepte 500k, 2M), reste sur la planète (fret manquant en infobulle), butin si rapport.

@@ -109,6 +109,26 @@
     input[type=time] { width: 84px; }
     .sp { flex: 1; }
     .pl { display: inline-flex; gap: 1px; } .dest { font-weight: 400; } .dest.sel { border-color: #ff9600; color: #ffc266; } button[disabled] { opacity: .4; cursor: default; }`;
+  const CSS2 = `
+    :host { all: initial; display: block; }
+    * { box-sizing: border-box; font-family: Verdana, Arial, sans-serif; }
+    .line { position: relative; display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; font-size: 11px; color: #c5cfda;
+      background: rgba(10,14,20,.92); border: 1px solid #2b3a4a; border-radius: 3px; white-space: nowrap; }
+    .lbl { color: #6f9fc8; font-size: 10px; font-weight: 700; }
+    .mu { color: #7f8fa1; } .sp { flex: 1; } .sep { width: 1px; height: 14px; background: #34475a; margin: 0 3px; }
+    button { height: 18px; padding: 0 6px; border-radius: 3px; border: 1px solid #7a3d00; cursor: pointer; color: #fff; font: 700 10px/16px Verdana, Arial, sans-serif;
+      background: linear-gradient(180deg, #ffb54a, #d96a00); text-shadow: 0 1px 1px rgba(0,0,0,.5); }
+    button:hover { filter: brightness(1.12); }
+    button.g { background: #1a2430; border-color: #34475a; color: #c5cfda; font-weight: 400; text-shadow: none; }
+    button.g:hover { border-color: #ff9600; color: #fff; } button.g.sel { border-color: #ff9600; color: #ffc266; }
+    button[disabled] { opacity: .35; cursor: default; }
+    input { height: 18px; width: 48px; padding: 0 4px; border-radius: 3px; border: 1px solid #34475a; background: #0b1016; color: #fff; font: 11px Verdana, Arial, sans-serif; text-align: right; }
+    .rest b { color: #fff; } .rest.warn b { color: #ffc266; } .rest .neg { color: #ff6a5f; }
+    .wrap { position: relative; }
+    .menu { display: none; position: absolute; bottom: 24px; left: -7px; padding: 6px; gap: 3px 6px; grid-template-columns: repeat(3, auto);
+      background: #0b1016; border: 1px solid #34475a; border-top: 2px solid #ff9600; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.6); }
+    .menu.open { display: grid; }
+    .pl { display: inline-flex; gap: 2px; } .pl button:first-child { min-width: 128px; text-align: left; } .c { color: #ff9600; } .nol { width: 20px; }`;
   let hostEl = null, sr = null, lastKey = '';
   const visible = (e) => !!(e && (e.offsetParent || e.getClientRects().length));
   /** Étape 2 du jeu (destination, mission, chargement) : la liste des vaisseaux est masquée, les cases de ressources sont visibles. */
@@ -119,21 +139,29 @@
   }
   function mount() {
     let anchor, mode;
-    if (step2()) {
-      const sp = document.getElementById('speedPercentage');
-      anchor = sp ? (sp.closest('#fleet2 > *, .content, .fleetStatus') || sp.parentElement) : document.querySelector('#fleet2');
-      mode = sp ? 'before' : 'prepend';
-    } else {
+    if (step2()) { anchor = document.body; mode = 'abs'; }
+    else {
       anchor = document.querySelector('#fleetdispatchcomponent #technologies, #technologies, #fleet1, #fleetdispatchcomponent');
       mode = anchor && anchor.id === 'fleetdispatchcomponent' ? 'prepend' : 'after';
     }
     if (!anchor) return false;
     if (!hostEl) { hostEl = document.createElement('div'); hostEl.id = 'radar-dispatch'; sr = hostEl.attachShadow({ mode: 'open' }); }
-    const at = mode + '|' + (anchor.id || anchor.className);
+    const at = mode + '|' + (anchor.id || anchor.className || anchor.tagName);
     if (hostEl.isConnected && hostEl.dataset.at === at) return true;
-    if (mode === 'before') anchor.before(hostEl); else if (mode === 'prepend') anchor.prepend(hostEl); else anchor.after(hostEl);
+    hostEl.removeAttribute('style');
+    if (mode === 'abs') { document.body.appendChild(hostEl); hostEl.style.cssText = 'position:absolute;z-index:50;margin:0'; }
+    else if (mode === 'prepend') anchor.prepend(hostEl); else anchor.after(hostEl);
     hostEl.dataset.at = at; lastKey = '';
     return true;
+  }
+  /** Étape 2 : la ligne se pose dans l'espace libre juste au-dessus de la barre des vitesses. */
+  function placeAbs() {
+    const sp = document.getElementById('speedPercentage');
+    if (!sp || !hostEl) return;
+    const r = sp.getBoundingClientRect();
+    hostEl.style.left = (r.left + scrollX) + 'px';
+    hostEl.style.width = r.width + 'px';
+    hostEl.style.top = (r.top + scrollY - (hostEl.offsetHeight || 24) - 8) + 'px';
   }
   // ------------------------------------------------------------ Étape 2 : destination et chargement
   function setField(inp, v) { if (!inp) return; inp.value = String(v); ['input', 'keyup', 'change'].forEach((ev) => inp.dispatchEvent(new Event(ev, { bubbles: true }))); }
@@ -170,11 +198,13 @@
     const spy = tg && !tg.debris ? lastSpy(tg.coords, tg.moon) : null;
     const pct = spy ? (spy.lootPct || (spy.honorable ? 75 : 50)) : 50;
     const rv = ['metal', 'crystal', 'deuterium'].map((k) => (resInput(k) || {}).value);
-    const key = JSON.stringify([step2(), sh.chosen, tg, spy && spy.at, f.seconds, f.speed, st.raid, st.templates, !!st.empire, rv, Math.floor(now() / 1000)]);
+    const key = JSON.stringify([step2(), destOpen, sh.chosen, tg, spy && spy.at, f.seconds, f.speed, st.raid, st.templates, !!st.empire, rv, step2() ? 0 : Math.floor(now() / 1000)]);
     if (key === lastKey) return;
     lastKey = key;
     const rows = [];
     const two = step2();
+    const on0 = (k) => st.ui[k] !== false;
+    if (two) { renderStep2(sh, tg, f, spy, pct, on0); return; }
 
     // Cible
     const on = (k) => st.ui[k] !== false;
@@ -220,45 +250,6 @@
       add('GT', 203, all, 'Grands transporteurs pour tout emporter'), add('PT', 202, all, 'Petits transporteurs pour tout emporter'),
       el('span', { class: 'muted' }, 'garder'), keepI, el('span', { class: 'muted' }, 'deut.'));
     if (on('dispatch.cargo') && !two) rows.push(fr);
-
-    // Étape 2 : destinations en un clic (tes planètes et lunes)
-    if (two && on('dispatch.dest') && st.empire && st.empire.planets && st.empire.planets.length) {
-      const here = meta('ogame-planet-coordinates'), hereMoon = meta('ogame-planet-type') === 'moon';
-      const dr = el('div', { class: 'row' }, el('span', { class: 'lbl' }, 'Vers'));
-      st.empire.planets.forEach((p) => {
-        const isTg = (moon) => tg && tg.coords === p.coords && !!tg.moon === moon && !tg.debris;
-        const btn = (moon, label) => {
-          const self = p.coords === here && hereMoon === moon;
-          return el('button', { class: 'ghost dest' + (isTg(moon) ? ' sel' : ''), disabled: self ? '' : null, title: self ? 'Planète de départ' : (moon ? 'Lune de ' : '') + (p.name || '') + ' [' + p.coords + ']', onclick: () => setDest(p.coords, moon) }, label);
-        };
-        dr.append(el('span', { class: 'pl' }, btn(false, p.coords + (p.name ? ' ' + p.name.slice(0, 10) : '')), p.moon ? btn(true, 'L') : null));
-      });
-      rows.push(dr);
-    }
-    // Étape 2 : chargement des ressources
-    if (two && on('dispatch.load')) {
-      const capS = freeCargo(cap);
-      const got = { metal: num((resInput('metal') || {}).value), crystal: num((resInput('crystal') || {}).value), deuterium: num((resInput('deuterium') || {}).value) };
-      const loaded = got.metal + got.crystal + got.deuterium;
-      const keepD = +st.raid.keepDeut || 0;
-      const avail = resOnPlanet('metal') + resOnPlanet('crystal') + Math.max(0, resOnPlanet('deuterium') - keepD - (f.consumption || 0));
-      const lr = el('div', { class: 'row' }, el('span', { class: 'lbl' }, 'Charger'),
-        chip('chargé <b>' + fmt(loaded) + '</b> / ' + fmt(capS), loaded >= capS && capS ? 'good' : '', 'Ressources tapées dans les cases / fret des vaisseaux'),
-        el('button', { title: 'Deutérium, puis cristal, puis métal, jusqu\'au fret plein', onclick: () => load(['deuterium', 'crystal', 'metal'], cap, f) }, 'Tout · D › C › M'),
-        el('button', { title: 'Cristal, puis deutérium, puis métal', onclick: () => load(['crystal', 'deuterium', 'metal'], cap, f) }, 'C › D › M'),
-        el('button', { title: 'Métal, puis cristal, puis deutérium', onclick: () => load(['metal', 'crystal', 'deuterium'], cap, f) }, 'M › C › D'),
-        el('button', { class: 'ghost', title: 'Vider les trois cases', onclick: () => ['metal', 'crystal', 'deuterium'].forEach((k) => setField(resInput(k), 0)) }, 'Vider'));
-      const keepI2 = el('input', { type: 'number', min: '0', step: '1000', value: keepD, title: 'Deutérium à laisser sur la planète, en plus de la consommation du vol' });
-      keepI2.addEventListener('change', () => { st.raid.keepDeut = Math.max(0, +keepI2.value || 0); api.storage.local.set({ raidSettings: st.raid }); });
-      put(lr, el('span', { class: 'sp' }), el('span', { class: 'muted' }, 'garder'), keepI2, el('span', { class: 'muted' }, 'deut. + vol'));
-      rows.push(lr);
-      const rest = { metal: resOnPlanet('metal') - got.metal, crystal: resOnPlanet('crystal') - got.crystal, deuterium: resOnPlanet('deuterium') - got.deuterium - (f.consumption || 0) };
-      const short3 = avail - capS;
-      rows.push(put(el('div', { class: 'row' }, el('span', { class: 'lbl' }, 'Reste')),
-        chip('métal <b>' + fmt(Math.max(0, rest.metal)) + '</b>'), chip('cristal <b>' + fmt(Math.max(0, rest.crystal)) + '</b>'),
-        chip('deut. <b>' + fmt(rest.deuterium) + '</b>', rest.deuterium < 0 ? 'bad' : '', 'Après le chargement et la consommation du vol'),
-        short3 > 0 ? chip('il faudrait ' + Math.ceil(short3 / Math.max(1, capOf(203))).toLocaleString('fr-FR') + ' GT de plus pour tout prendre', 'amber', 'Fret manquant : ' + fmt(short3)) : chip('✓ le fret suffit pour tout prendre', 'good')));
-    }
 
     // Vol
     if (f.seconds && on('dispatch.flight')) {
@@ -313,6 +304,48 @@
     if (!rows.length) { sr.replaceChildren(); return; }
     sr.replaceChildren(el('style', {}, CSS), el('div', { class: 'bar' }, rows));
   }
+  let destOpen = false;
+  function renderStep2(sh, tg, f, spy, pct, on) {
+    const cap = capacity(sh.chosen), capS = freeCargo(cap);
+    const keepD = +st.raid.keepDeut || 0;
+    const got = { metal: num((resInput('metal') || {}).value), crystal: num((resInput('crystal') || {}).value), deuterium: num((resInput('deuterium') || {}).value) };
+    const rest = { metal: resOnPlanet('metal') - got.metal, crystal: resOnPlanet('crystal') - got.crystal, deuterium: resOnPlanet('deuterium') - got.deuterium - (f.consumption || 0) };
+    const avail = resOnPlanet('metal') + resOnPlanet('crystal') + Math.max(0, resOnPlanet('deuterium') - keepD - (f.consumption || 0));
+    const line = el('div', { class: 'line' });
+    // Mes planètes (menu)
+    const planets = (st.empire && st.empire.planets) || [];
+    if (on('dispatch.dest') && planets.length) {
+      const here = meta('ogame-planet-coordinates'), hereMoon = meta('ogame-planet-type') === 'moon';
+      const menu = el('div', { class: 'menu' + (destOpen ? ' open' : '') });
+      planets.forEach((p) => {
+        const b = (moon, label) => {
+          const self = p.coords === here && hereMoon === moon;
+          const sel = tg && tg.coords === p.coords && !!tg.moon === moon && !tg.debris;
+          return el('button', { class: 'g' + (sel ? ' sel' : ''), disabled: self ? '' : null, title: self ? 'Planète de départ' : (moon ? 'Lune de ' : '') + (p.name || '') + ' [' + p.coords + ']', onclick: () => { destOpen = false; lastKey = ''; setDest(p.coords, moon); } }, label);
+        };
+        menu.append(el('span', { class: 'pl' }, b(false, [el('span', { class: 'c' }, p.coords), ' ' + (p.name || '').slice(0, 12)]), p.moon ? b(true, 'L') : el('span', { class: 'nol' })));
+      });
+      line.append(el('span', { class: 'wrap' }, el('button', { class: 'g', title: 'Choisir une de tes planètes ou lunes comme destination', onclick: () => { destOpen = !destOpen; lastKey = ''; render(); } }, '★ Mes planètes ' + (destOpen ? '▴' : '▾')), menu));
+    }
+    if (on('dispatch.load')) {
+      line.append(el('span', { class: 'sep' }),
+        el('span', { class: 'lbl' }, 'Charger'),
+        el('button', { title: 'Tout, deutérium d\'abord, puis cristal, puis métal (jusqu\'au fret plein, consommation du vol gardée)', onclick: () => load(['deuterium', 'crystal', 'metal'], cap, f) }, 'D›C›M'),
+        el('button', { title: 'Tout, cristal d\'abord, puis deutérium, puis métal', onclick: () => load(['crystal', 'deuterium', 'metal'], cap, f) }, 'C›D›M'),
+        el('button', { title: 'Tout, métal d\'abord, puis cristal, puis deutérium', onclick: () => load(['metal', 'crystal', 'deuterium'], cap, f) }, 'M›C›D'),
+        el('button', { class: 'g', title: 'Vider les cases de ressources', onclick: () => ['metal', 'crystal', 'deuterium'].forEach((k) => setField(resInput(k), 0)) }, '✕'));
+      const keepI = el('input', { type: 'text', inputmode: 'numeric', value: keepD ? fmt(keepD) : '', placeholder: '0', title: 'Deutérium à laisser sur la planète, en plus de la consommation du vol (ex. 500k, 2M)' });
+      keepI.addEventListener('change', () => { const m = String(keepI.value).trim().toLowerCase().replace(',', '.').match(/^([\d.]+)\s*([km]?)/); const v = m ? parseFloat(m[1]) * (m[2] === 'm' ? 1e6 : m[2] === 'k' ? 1e3 : 1) : 0; st.raid.keepDeut = Math.max(0, Math.round(v) || 0); api.storage.local.set({ raidSettings: st.raid }); });
+      line.append(el('span', { class: 'mu' }, 'garder'), keepI, el('span', { class: 'mu' }, 'deut.'));
+      const lack = avail - capS;
+      line.append(el('span', { class: 'sp' }), el('span', { class: 'rest' + (lack > 0 ? ' warn' : ''), title: 'Reste sur la planète après le départ (consommation comprise)' + (lack > 0 ? '\nFret insuffisant pour tout prendre : il manque ' + fmt(lack) + ' (≈ ' + Math.ceil(lack / Math.max(1, capOf(203))).toLocaleString('fr-FR') + ' GT)' : '\nLe fret suffit pour tout prendre') },
+        'reste ', el('b', {}, fmt(Math.max(0, rest.metal))), ' · ', el('b', {}, fmt(Math.max(0, rest.crystal))), ' · ', el('b', { class: rest.deuterium < 0 ? 'neg' : '' }, fmt(rest.deuterium))));
+    }
+    if (spy && on('dispatch.target')) line.append(el('span', { class: 'sep' }), el('span', { class: 'rest', title: 'Butin du dernier rapport (' + pct + ' %)' }, 'butin ', el('b', {}, fmt(lootOf(spy, pct)))));
+    if (!line.childNodes.length) { sr.replaceChildren(); return; }
+    sr.replaceChildren(el('style', {}, CSS2), line);
+    placeAbs();
+  }
   function sim(spy, chosen) {
     try { api.runtime.sendMessage({ type: 'simulate', payload: Object.assign({}, spy, { el: undefined, attackerUnits: chosen }) }, () => void api.runtime.lastError); } catch (e) { /* extension rechargée */ }
   }
@@ -340,7 +373,8 @@
     lastKey = '';
   });
   // La page change au fil des étapes (vaisseaux, destination, chargement) : relecture régulière, peu coûteuse
-  setInterval(render, 700);
+  setInterval(() => { render(); if (hostEl && hostEl.dataset.at && hostEl.dataset.at.startsWith('abs')) placeAbs(); }, 700);
+  addEventListener('resize', () => { if (hostEl && hostEl.dataset.at && hostEl.dataset.at.startsWith('abs')) placeAbs(); });
   document.addEventListener('input', () => setTimeout(render, 50), true);
   document.addEventListener('click', () => setTimeout(render, 150), true);
   render();
