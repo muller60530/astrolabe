@@ -764,7 +764,9 @@
     rows.forEach((r) => { ['mines', 'energy', 'buildings', 'fleet', 'defense'].forEach((k) => { r[k] /= 1000; }); r.total = r.mines + r.energy + r.buildings + r.fleet + r.defense; });
     rows.sort((a, b) => a.coords.localeCompare(b.coords, 'fr', { numeric: true }) || (a.moon - b.moon));
     const total = Object.values(tot).reduce((a, b) => a + b, 0);
-    return { tot, total, rows, lfLevels: lf, at: e.imperiumAt, indestructible: tot.mines + tot.energy + tot.buildings + tot.research + tot.moons };
+    const hasPlanets = rows.some((r) => !r.moon), hasMoons = rows.some((r) => r.moon);
+    return { tot, total, rows, lfLevels: lf, at: e.imperiumAt, indestructible: tot.mines + tot.energy + tot.buildings + tot.research + tot.moons,
+      missing: !hasPlanets ? 'planets' : (!hasMoons && e.planets.some((x) => x.moon)) ? 'moons' : null };
   }
   function donut(parts, size) {
     const sum = parts.reduce((a, p) => a + p[1], 0) || 1, r = size / 2 - 6, c = 2 * Math.PI * r;
@@ -823,7 +825,11 @@
       return lines.join('\n');
     };
     const copied = h('span', { class: 'small muted' });
+    const empUrl = (t) => location.origin + '/game/index.php?page=standalone&component=empire' + (t ? '&planetType=1' : '');
     return h('div', { style: 'display:grid;gap:8px' },
+      I.missing ? h('div', { class: 'small', style: 'border:1px solid var(--amber);border-radius:4px;padding:6px 8px;background:rgba(255,150,0,.08)' },
+        I.missing === 'planets' ? 'Seules tes lunes sont relevées : la page Empire montre planètes et lunes séparément. ' : 'Tes lunes ne sont pas encore relevées. ',
+        h('a', { class: 'btnlike primary', href: empUrl(I.missing === 'moons'), target: '_blank' }, I.missing === 'planets' ? 'Ouvrir la vue des planètes' : 'Ouvrir la vue des lunes')) : null,
       h('div', { style: 'display:flex;gap:14px;align-items:center;flex-wrap:wrap' },
         donut(CATS.map(([k, l, col]) => [k, I.tot[k], col, l]), 96),
         h('table', { style: 'width:auto;min-width:280px;flex:1' }, cats)),
@@ -832,7 +838,7 @@
         h('button', { onclick: () => { navigator.clipboard.writeText(bb()).then(() => { copied.textContent = '✓ copié pour le forum'; }); } }, 'Copier pour le forum'),
         h('button', { onclick: () => { const H = Object.assign({}, state.icHist); const l = (H[host] || []).filter((x) => Date.now() - x.t > 3600e3); l.push({ t: Date.now(), tot: I.tot, total: I.total }); H[host] = l.slice(-60); api.storage.local.set({ infoCompteHist: H }); copied.textContent = '✓ relevé gardé pour la progression'; } }, 'Garder ce relevé'),
         open, copied),
-      h('span', { class: 'hint' }, 'Points recalculés d\'après la page Empire (relevée ' + (I.at ? rel(I.at) : '—') + ') : 1 point = 1 000 ressources dépensées. Flotte : vaisseaux à quai seulement. Formes de vie : pas encore chiffrées.' + (prev ? ' Progression depuis le ' + new Date(prev.t).toLocaleDateString('fr-FR') + '.' : ' La progression s\'affichera à partir d\'un relevé gardé de plus de 20 h.')));
+      h('span', { class: 'hint' }, 'Points recalculés d\'après la page Empire, vues Planètes et Lunes (relevée ' + (I.at ? rel(I.at) : '—') + ') : 1 point = 1 000 ressources dépensées. Flotte : vaisseaux à quai seulement. Formes de vie : pas encore chiffrées.' + (prev ? ' Progression depuis le ' + new Date(prev.t).toLocaleDateString('fr-FR') + '.' : ' La progression s\'affichera à partir d\'un relevé gardé de plus de 20 h.')));
   }
 
   // ------------------------------------------------------------ Encadrés dans les pages du jeu

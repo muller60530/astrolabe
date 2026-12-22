@@ -441,7 +441,23 @@
     api.storage.local.get(['empire', 'myAccount'], (st) => {
       const all = (st && st.empire) || {};
       const e = all[host] || { planets: [], seen: {} };
-      e.planets = planets; e.seen = Object.assign({}, e.seen, seen); e.levels = levels; e.imperiumAt = Date.now();
+      // La page Empire montre soit les planètes, soit les lunes : chaque vue remplace seulement ce qu'elle montre.
+      const moonView = Object.keys(levels).length && Object.keys(levels).every((k) => /L$/.test(k));
+      const keep = (k) => moonView ? !/L$/.test(k) : /L$/.test(k);
+      const oldLv = e.levels || {};
+      e.levels = Object.assign({}, ...Object.keys(oldLv).filter(keep).map((k) => ({ [k]: oldLv[k] })), levels);
+      if (moonView) {
+        // Vue des lunes : les planètes connues restent, on note leur lune
+        const known = (e.planets || []).slice();
+        planets.forEach((m) => { const p = known.find((x) => x.coords === m.coords); if (p) p.moon = true; else known.push(m); });
+        e.planets = known; e.moonsAt = Date.now();
+      } else {
+        // Vue des planètes : la liste fait foi ; les lunes déjà relevées sont gardées
+        const moonsKnown = new Set(Object.keys(e.levels).filter((k) => /L$/.test(k)).map((k) => k.slice(0, -1)));
+        planets.forEach((p) => { if (moonsKnown.has(p.coords)) p.moon = true; });
+        e.planets = planets; e.planetsAt = Date.now();
+      }
+      e.seen = Object.assign({}, e.seen, seen); e.imperiumAt = Date.now();
       all[host] = e;
       const set = { empire: all };
       if (research) {
@@ -452,7 +468,9 @@
         set.myAccount = acc;
       }
       api.storage.local.set(set);
-      if (on('empire.toast')) toast('Radar · empire relevé : ' + planets.length + ' planète' + (planets.length > 1 ? 's' : '') + ', ' + planets.filter((x) => x.moon).length + ' lune(s)' + (research ? ', recherches à jour' : ''));
+      const nP = e.planets.filter((x) => e.levels[x.coords]).length, nL = Object.keys(e.levels).filter((k) => /L$/.test(k)).length;
+      if (on('empire.toast')) toast('Radar · ' + (moonView ? 'lunes' : 'planètes') + ' relevées · en tout ' + nP + ' planète' + (nP > 1 ? 's' : '') + ' et ' + nL + ' lune' + (nL > 1 ? 's' : '')
+        + (moonView && !nP ? ' · ouvre aussi la vue des planètes' : !moonView && !nL && e.planets.some((x) => x.moon) ? ' · ouvre aussi la vue des lunes' : '') + (research ? ' · recherches à jour' : ''));
     });
   }
   function toast(text) {
