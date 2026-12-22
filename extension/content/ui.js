@@ -232,7 +232,8 @@
   }
   function accountBox() {
     const me = (state.account || {})[host] || { tech: {} };
-    const t = me.tech || {};
+    const t = me.techV === 2 ? (me.tech || {}) : {};
+    const techAt = me.techV === 2 ? me.techAt : null;
     const CL = { general: 'Général', collector: 'Collecteur', discoverer: 'Explorateur' };
     const link = (c, l) => h('a', { class: 'btnlike', href: location.origin + '/game/index.php?page=ingame&component=' + c }, l);
     const v = (x) => x == null ? h('span', { class: 'muted' }, '?') : String(x);
@@ -245,7 +246,7 @@
       h('div', { style: 'display:grid;gap:6px' },
         h('strong', {}, 'Classe : ' + (CL[me.cls] || '?')),
         h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px' }, h('strong', {}, 'Recherches'),
-          h('span', { class: 'small muted' }, me.techAt ? 'lues ' + rel(me.techAt) : 'pas encore lues'), link('research', me.techAt ? 'Relire' : 'Ouvrir Recherche')),
+          h('span', { class: 'small muted' }, techAt ? 'lues ' + rel(techAt) : 'pas encore lues'), link('research', techAt ? 'Relire' : 'Ouvrir Recherche')),
         h('table', {}, h('tbody', {}, row('Technologie armes', t.weapons), row('Technologie bouclier', t.shield), row('Protection des vaisseaux', t.armor),
           row('Réacteur à combustion', t.combustion), row('Réacteur à impulsion', t.impulse), row('Propulsion hyperespace', t.hyperspace), row('Technologie hyperespace', t.hyperTech), row('Astrophysique', t.astrophysics)))),
       h('div', { style: 'display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px' },

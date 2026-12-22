@@ -140,6 +140,7 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         const host = r.host || (sender.tab && new URL(sender.tab.url).host);
         const { myAccount = {}, context = {} } = await api.storage.local.get(['myAccount', 'context']);
         const me = myAccount[host];
+        if (me && me.techV !== 2) me.tech = {};   // niveaux lus par la version 1.12 (parfois faux) : ignorés
         if (me) {
           const mt = me.tech || {};
           if (mt.weapons != null) q.set('ta', [mt.weapons, mt.shield || 0, mt.armor || 0].join(','));

@@ -282,12 +282,14 @@
     const clsEl = document.querySelector('#characterclass .characterclass, #characterclassbox .characterclass, .characterclass.sprite');
     const c = clsEl ? clsEl.className : '';
     const cls = /warrior/.test(c) ? 'general' : /miner/.test(c) ? 'collector' : /explorer/.test(c) ? 'discoverer' : null;
+    // Niveau d'une recherche : la case de la page Recherche (li.technology) et son niveau (.level[data-value]) uniquement.
+    // Ailleurs dans la page, d'autres éléments portent le même data-technology ou un data-value (maximum, coût…).
     const lv = (id) => {
-      const li = document.querySelector('[data-technology="' + id + '"]');
-      if (!li) return null;
-      const el = li.querySelector('.level[data-value], [data-value]');
-      const v = el ? el.getAttribute('data-value') : (li.querySelector('.level') || {}).textContent;
-      return v == null ? null : num(v);
+      const li = document.querySelector('li.technology[data-technology="' + id + '"]');
+      const el = li && li.querySelector('.level[data-value]');
+      if (!el) return null;
+      const v = parseInt(el.getAttribute('data-value'), 10);
+      return Number.isFinite(v) && v >= 0 && v < 100 ? v : null;
     };
     // Niveaux : seulement sur la page Recherche (ailleurs, [data-technology] désigne des vaisseaux ou des bâtiments)
     const onResearch = /^research$/i.test(component) || !!document.querySelector('li.technology[data-technology="109"], li.technology[data-technology="124"]');
@@ -303,8 +305,7 @@
       const me = all[host] = all[host] || { tech: {} };
       me.tech = me.tech || {};
       if (cls) me.cls = cls;
-      found.forEach((k) => { me.tech[k] = tech[k]; });
-      if (found.length) me.techAt = Date.now();
+      if (found.length) { me.tech = me.techV === 2 ? Object.assign({}, me.tech) : {}; found.forEach((k) => { me.tech[k] = tech[k]; }); me.techAt = Date.now(); me.techV = 2; }
       if (lf) { me.lfShips = lf; me.lfAt = Date.now(); }
       api.storage.local.set({ myAccount: all });
     });
