@@ -15,6 +15,27 @@
   const ctx = P.context();
   send('context', ctx);
 
+  // Raid prérempli : lien vers la page d'envoi de flotte du jeu, avec la cible, la mission « Attaquer »
+  // et les transporteurs. Le jeu remplit lui-même son formulaire ; c'est le joueur qui choisit la vitesse et clique sur « Envoyer ».
+  const RAID = { ship: 203, margin: 10, hyper: 0 };
+  chrome.storage.local.get('raidSettings', (s) => { Object.assign(RAID, (s && s.raidSettings) || {}); });
+  chrome.storage.onChanged.addListener((ch) => { if (ch.raidSettings) Object.assign(RAID, ch.raidSettings.newValue || {}); });
+  window.RadarRaid = {
+    settings: RAID,
+    count(r) {
+      const loot = RadarCalc.plunder({ metal: r.metal || 0, crystal: r.crystal || 0, deuterium: r.deuterium || 0 }, Infinity, (r.lootPct || 50) / 100).available;
+      return Math.max(1, RadarCalc.transportersNeeded(Math.ceil(loot * (1 + (+RAID.margin || 0) / 100)), +RAID.ship || 203, +RAID.hyper || 0));
+    },
+    url(r) {
+      const c = RadarCalc.parseCoords(r.coords || '');
+      if (!c) return null;
+      const q = new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: c[0], system: c[1], position: c[2], type: r.moon ? 3 : 1, mission: 1 });
+      q.set('am' + (+RAID.ship || 203), this.count(r));
+      return location.origin + '/game/index.php?' + q.toString();
+    },
+    label(r) { return '🚀 Attaquer · ' + this.count(r).toLocaleString('fr-FR') + ' ' + ({ 202: 'PT', 203: 'GT', 219: 'ÉCL' }[+RAID.ship] || 'GT'); }
+  };
+
   function decorate() {
     const reports = P.spyReportsInPage();
     reports.forEach((r) => {
@@ -41,6 +62,13 @@
         });
         return b;
       };
+      const go = document.createElement('a');
+      go.className = 'radar-btn radar-attack';
+      go.href = window.RadarRaid.url(r) || '#';
+      go.textContent = window.RadarRaid.label(r);
+      go.title = 'Ouvre la page d\'envoi de flotte du jeu, préremplie. Tu choisis la vitesse et tu cliques sur « Envoyer ».';
+      go.addEventListener('mousedown', () => { go.href = window.RadarRaid.url(r) || '#'; send('markAttacked', { msgId: r.msgId, coords: r.coords, at: r.at }); });
+      bar.appendChild(go);
       bar.appendChild(btn('⚔ Simuler', 'simulate'));
       bar.appendChild(btn('Ajouter aux cibles', 'addTarget'));
       r.el.appendChild(bar);

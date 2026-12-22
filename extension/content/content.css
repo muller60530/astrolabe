@@ -13,3 +13,7 @@
 #rg-attack-banner span { color: #ffd6d6; }
 #rg-attack-banner button { margin-left: auto; background: #fff; color: #3b0d10; border: 0; border-radius: 8px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
 @keyframes rg-pulse { 50% { box-shadow: 0 0 0 6px rgba(255,90,90,.35), 0 10px 30px rgba(0,0,0,.5); } }
+
+a.radar-btn { text-decoration: none; display: inline-block; }
+.radar-attack { background: #F5B544 !important; color: #1A1405 !important; }
+.radar-attack:hover { filter: brightness(1.1); }

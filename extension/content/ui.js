@@ -64,6 +64,7 @@
   tr.clean td:first-child { box-shadow: inset 3px 0 0 var(--good); } tr.risky td:first-child { box-shadow: inset 3px 0 0 var(--bad); }
   tr.attacked { opacity: .45; }
   td.acts { white-space: nowrap; text-align: right; } td.acts button { width: 28px; height: 28px; padding: 0; margin-left: 2px; }
+  td.acts button.go { background: var(--amber); border-color: var(--amber); }
   .inline { margin: 8px 0 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); overflow: hidden; }
   .inline summary { list-style: none; cursor: pointer; padding: 10px 14px; display: flex; justify-content: space-between; align-items: center; gap: 10px; }
   .inline summary::-webkit-details-marker { display: none; }
@@ -129,6 +130,7 @@
         h('td', { class: 'num small' }, ago(r.at || Date.now())),
         h('td', { class: 'num small' }, fd(r)),
         h('td', { class: 'acts' },
+          window.RadarRaid ? h('button', { class: 'go', title: window.RadarRaid.label(r) + ' (page d\'envoi du jeu préremplie ; tu cliques sur « Envoyer »)', onclick: (e) => { e.stopPropagation(); attack(r); } }, '🚀') : null,
           h('button', { title: 'Simuler ce combat (ouvre le simulateur prérempli)', onclick: (e) => { e.stopPropagation(); send('simulate', r); } }, '⚔'),
           h('button', { title: r.attacked ? 'Remettre dans la liste' : 'Marquer comme attaquée', onclick: (e) => { e.stopPropagation(); patch(r, { attacked: !r.attacked }); } }, r.attacked ? '↺' : '✓'),
           h('button', { title: 'Retirer du tableau', onclick: (e) => { e.stopPropagation(); patch(r, null); } }, '✕')));
@@ -148,7 +150,15 @@
       line('Flotte', r.ships), line('Défense', r.defs),
       r.tech && Object.keys(r.tech).length ? h('div', { class: 'small muted' }, 'Armes ' + (r.tech.weapons ?? '?') + ' · bouclier ' + (r.tech.shield ?? '?') + ' · protection ' + (r.tech.armor ?? '?')) : null,
       !hasShips(r) && r.fleet !== 0 ? h('div', { class: 'small muted' }, 'Ouvre le rapport détaillé pour lire la flotte, la défense et les technologies.') : null,
-      h('div', {}, h('button', { class: 'primary', onclick: () => send('simulate', r) }, 'Simuler'), ' ', h('button', { onclick: () => send('addTarget', r) }, 'Ajouter aux cibles d\'alliance')));
+      h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' },
+        window.RadarRaid ? h('button', { class: 'primary', onclick: () => attack(r) }, window.RadarRaid.label(r)) : null,
+        h('button', { onclick: () => send('simulate', r) }, '⚔ Simuler'), h('button', { onclick: () => send('addTarget', r) }, 'Ajouter aux cibles d\'alliance')));
+  }
+  /** Ouvre la page d'envoi de flotte du jeu préremplie et marque la cible comme attaquée (dans le tableau seulement). */
+  function attack(r) {
+    const url = window.RadarRaid && window.RadarRaid.url(r);
+    if (!url) return;
+    patch(r, { attacked: true, attackedAt: Date.now() }).finally(() => { location.href = url; });
   }
   function alertsTab() {
     const S = state.alertSettings;
@@ -158,12 +168,28 @@
       h('p', { class: 'small muted' }, 'L\'alerte lit l\'indicateur d\'attaque et la liste des événements affichés par le jeu. Rien n\'est envoyé, aucune flotte ne bouge.'),
       h('div', {}, h('button', { onclick: () => window.postMessage({ radar: 'testAlert' }, location.origin) }, 'Tester l\'alerte')));
   }
+  function raidSettings() {
+    const RS = (window.RadarRaid && window.RadarRaid.settings) || { ship: 203, margin: 10, hyper: 0 };
+    const save = (k, v) => { const n = Object.assign({}, RS, { [k]: v }); api.storage.local.set({ raidSettings: n }); };
+    const ship = h('select', {}, [[203, 'Grand transporteur'], [202, 'Petit transporteur'], [219, 'Éclaireur']].map(([v, l]) => { const o = h('option', { value: v }, l); if (+RS.ship === v) o.selected = true; return o; }));
+    ship.addEventListener('change', () => save('ship', +ship.value));
+    const margin = h('input', { type: 'number', min: '0', max: '100', value: RS.margin, style: 'width:70px' });
+    margin.addEventListener('change', () => save('margin', +margin.value || 0));
+    const hyper = h('input', { type: 'number', min: '0', max: '40', value: RS.hyper, style: 'width:70px' });
+    hyper.addEventListener('change', () => save('hyper', +hyper.value || 0));
+    return h('div', { style: 'display:grid;gap:6px' },
+      h('div', { class: 'small muted' }, 'Raid prérempli (bouton 🚀)'),
+      h('label', { class: 'row small' }, 'Vaisseau de pillage', ship),
+      h('label', { class: 'row small' }, 'Marge en plus (%)', margin, 'Hyperespace', hyper),
+      h('p', { class: 'small muted' }, 'Le bouton ouvre la page d\'envoi de flotte du jeu avec la cible, la mission « Attaquer » et les transporteurs. Tu vérifies, tu choisis la vitesse et c\'est toi qui cliques sur « Envoyer ».'));
+  }
   function uiTab() {
     const themes = [['nuit', 'Nuit'], ['classique', 'Classique'], ['neon', 'Néon'], ['empire', 'Empire'], ['clair', 'Clair']];
     const chk = (label, k) => { const i = h('input', { type: 'checkbox' }); i.checked = state.ui[k] !== false; i.addEventListener('change', () => { state.ui = Object.assign({}, state.ui, { [k]: i.checked }); api.storage.local.set({ inPageUI: state.ui }); }); return h('label', { class: 'row' }, i, label); };
     return h('div', { style: 'display:grid;gap:10px' },
       h('div', {}, h('div', { class: 'small muted' }, 'Design'), h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px' },
         themes.map(([k, l]) => h('button', { class: state.theme === k ? 'primary' : '', onclick: () => api.storage.local.set({ panelTheme: k }) }, l)))),
+      raidSettings(),
       chk('Tableau d\'espionnage en haut de la messagerie', 'inline'),
       chk('Bouton « Radar » sur toutes les pages', 'launcher'),
       h('p', { class: 'small muted' }, 'Raccourci : Alt + R ouvre ou ferme ce tiroir. Les autres outils (temps de vol, cibles d\'alliance, journal) sont dans le panneau de l\'extension.'));
@@ -239,6 +265,7 @@
     if (ch.alertSettings) state.alertSettings = Object.assign(state.alertSettings, ch.alertSettings.newValue || {});
     if (ch.panelTheme) state.theme = ch.panelTheme.newValue || 'nuit';
     if (ch.inPageUI) state.ui = Object.assign(state.ui, ch.inPageUI.newValue || {});
+    if (ch.raidSettings) setTimeout(later, 50);
     later();
   });
   // La messagerie se charge par morceaux : on replace le tableau quand des rapports apparaissent.

@@ -63,3 +63,12 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - **Messagerie** : tableau d'espionnage en haut de la liste des messages dès que des rapports d'espionnage y sont affichés ; bandeau sous chaque rapport (butin selon le % du rapport, GT, PT, « Simuler », « Ajouter aux cibles »).
 - Tout est rendu dans un Shadow DOM : aucun style du jeu n'est modifié. Aucun clic n'est fait dans le jeu.
 - Le panneau latéral reste disponible pour le temps de vol, les cibles d'alliance et le journal.
+
+
+## Raid prérempli (version 1.5) — à présenter aux ToolDev
+
+- Bouton « 🚀 Attaquer » sous chaque rapport d'espionnage et dans le tableau : c'est un simple lien vers la page d'envoi de flotte du jeu
+  (`component=fleetdispatch&galaxy=…&system=…&position=…&type=1|3&mission=1&am203=N`). Le jeu remplit lui-même son formulaire.
+- Nombre de transporteurs = butin du rapport (selon son %) + marge réglable, selon le vaisseau choisi (GT, PT, éclaireur) et l'hyperespace.
+- Le joueur vérifie, choisit la vitesse et clique lui-même sur « Envoyer » : un clic du joueur = une action, rien n'est envoyé par l'extension.
+- La cible est marquée « attaquée » dans le tableau (local) au clic sur le bouton.

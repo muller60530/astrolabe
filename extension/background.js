@@ -75,6 +75,13 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         await api.storage.local.set({ spyTable, lastReports: msg.payload.slice(-20) });
         break;
       }
+      case 'markAttacked': {
+        const host = (sender.tab && new URL(sender.tab.url).host) || '';
+        const { spyTable = {} } = await api.storage.local.get('spyTable');
+        const r = (spyTable[host] || []).find((x) => (msg.payload.msgId && x.msgId === msg.payload.msgId) || (x.coords === msg.payload.coords && x.at === msg.payload.at));
+        if (r) { r.attacked = true; r.attackedAt = Date.now(); await api.storage.local.set({ spyTable }); }
+        break;
+      }
       case 'showReport':
         await api.storage.local.set({ selectedReport: msg.payload, panelTab: 'report' });
         if (api.sidePanel && sender.tab) api.sidePanel.open({ tabId: sender.tab.id }).catch(() => {});
