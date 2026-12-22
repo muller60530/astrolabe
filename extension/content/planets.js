@@ -47,13 +47,20 @@
       if (!line) { line = document.createElement('span'); line.className = 'radar-plres'; sp.appendChild(line); }
       // Juste sous les coordonnées, au même alignement : le jeu place nom et coordonnées lui-même
       const rs = sp.getBoundingClientRect(), rk = k.getBoundingClientRect();
-      line.style.left = Math.max(0, Math.round(rk.left - rs.left)) + 'px';
-      line.style.top = Math.round(rk.bottom - rs.top + 1) + 'px';
+      const L = Math.max(0, Math.round(rk.left - rs.left)) + 'px', T = Math.round(rk.bottom - rs.top + 1) + 'px';
+      if (line.style.left !== L) line.style.left = L;
+      if (line.style.top !== T) line.style.top = T;
       const old = Date.now() - (d.at || 0) > 6 * 3600e3;
-      line.className = 'radar-plres' + (old ? ' old' : '');
-      line.textContent = '';
-      [[d.metal, 'M'], [d.crystal, 'C'], [d.deuterium, 'D']].forEach(([v, l], i) => { if (i) line.append(' · '); const b = document.createElement('b'); b.textContent = fmt(v); line.append(b, ' ' + l); });
-      line.title = 'Radar : stocks au dernier relevé (' + new Date(d.at || 0).toLocaleString('fr-FR') + ')';
+      // On ne touche à la ligne que si ce qu'elle dit change : sinon chaque passage serait un changement de page de plus
+      const cls = 'radar-plres' + (old ? ' old' : '');
+      const sig = [d.metal, d.crystal, d.deuterium, d.at, old].join('|');
+      if (line.dataset.sig !== sig) {
+        line.dataset.sig = sig;
+        line.className = cls;
+        line.textContent = '';
+        [[d.metal, 'M'], [d.crystal, 'C'], [d.deuterium, 'D']].forEach(([v, l], i) => { if (i) line.append(' · '); const b = document.createElement('b'); b.textContent = fmt(v); line.append(b, ' ' + l); });
+        line.title = 'Radar : stocks au dernier relevé (' + new Date(d.at || 0).toLocaleString('fr-FR') + ')';
+      }
     });
   }
   api.storage.local.get(['inPageUI', 'empire'], (s) => { UI = (s && s.inPageUI) || {}; empire = ((s && s.empire) || {})[host] || null; apply(); });
@@ -63,8 +70,11 @@
     if (ch.inPageUI || ch.empire) apply();
   });
   let t = null;
+  // Seulement les changements de la liste des planètes du jeu, jamais les nôtres
+  const ours = (n) => n && (n.nodeType === 1 ? n.closest && n.closest('.radar-plres') : n.parentElement && n.parentElement.closest('.radar-plres'));
   new MutationObserver((muts) => {
-    if (muts.every((m) => [...m.addedNodes].every((n) => n.nodeType === 1 && n.classList && n.classList.contains('radar-plres')))) return;
+    if (!muts.some((m) => !ours(m.target) && [...m.addedNodes, ...m.removedNodes].some((n) => !(n.nodeType === 1 && n.classList && n.classList.contains('radar-plres')) && !ours(n))
+      && (m.target.id === 'planetList' || (m.target.closest && m.target.closest('#planetList')) || [...m.addedNodes].some((n) => n.nodeType === 1 && (n.id === 'planetList' || (n.querySelector && n.querySelector('#planetList'))))))) return;
     clearTimeout(t); t = setTimeout(apply, 300);
   }).observe(document.documentElement, { childList: true, subtree: true });
 })();
