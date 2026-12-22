@@ -72,6 +72,30 @@
     r.fleet = /(flottes?|fleets?)\s*:?\s*(0|aucun|none)\b/i.test(t) ? 0 : null;
     r.defense = /(d[ée]fenses?)\s*:?\s*(0|aucun|none)\b/i.test(t) ? 0 : null;
     if (!r.metal && !r.crystal && !r.deuterium) return null;
+    // Unités et technologies quand le rapport détaillé est ouvert (lecteur commun avec le site)
+    const R = root.RadarReport;
+    if (R && R.parseSpy) {
+      const S = R.parseSpy(t);
+      r.ships = {}; r.defs = {};
+      for (const id in S.units) (R.DEFS.includes(+id) ? r.defs : r.ships)[id] = S.units[id];
+      r.tech = S.tech || {};
+      if (Object.keys(r.ships).length) r.fleet = Object.keys(r.ships).filter((id) => +id !== 212 && +id !== 217).length ? 1 : 0;
+      if (Object.keys(r.defs).length) r.defense = 1;
+    }
+    // Valeurs résumées de la liste des messages (« Flottes : 1.2M », « Défense : 0 »)
+    const fv = /(?:flottes?|fleets?|flotten|flotas)\s*:\s*([\d.,]+\s*(?:k|mn?|md|bn?)?)/i.exec(t);
+    const dv = /(?:d[ée]fenses?|defen[cs]es?|verteidigung|defensas?)\s*:\s*([\d.,]+\s*(?:k|mn?|md|bn?)?)/i.exec(t);
+    r.fleetValue = fv ? num(fv[1]) : null;
+    r.defValue = dv ? num(dv[1]) : null;
+    if (r.fleetValue === 0 && r.fleet == null) r.fleet = 0;
+    if (r.defValue === 0 && r.defense == null) r.defense = 0;
+    const lp = /(?:butin|loot|beute|bot[íi]n|pillage)\s*:?\s*(\d{1,3})\s*%/i.exec(t);
+    r.lootPct = lp ? Math.min(100, +lp[1]) : null;
+    const nm = /(?:rapport d['’]espionnage de|espionage report (?:of|from)|spionagebericht von|informe de espionaje de)\s+(.+?)\s*\[/i.exec(t);
+    r.planet = nm ? nm[1].trim().slice(0, 40) : null;
+    const d = /(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2}):(\d{2})/.exec(t);
+    r.at = d ? new Date(+d[3], +d[2] - 1, +d[1], +d[4], +d[5], +d[6]).getTime() : Date.now();
+    r.inactive = /\(i\)|\(I\)|inactif|inactive/.test(t.slice(0, 400)) || null;
     return r;
   }
 
@@ -80,7 +104,13 @@
     const out = [];
     document.querySelectorAll('[data-msg-id]').forEach((el) => {
       const r = spyReportFromText(el.innerText || el.textContent || '');
-      if (r && r.coords) { r.msgId = el.getAttribute('data-msg-id'); r.el = el; out.push(r); }
+      if (r && r.coords) {
+        r.msgId = el.getAttribute('data-msg-id'); r.el = el;
+        const dateEl = el.querySelector('.msg_date, .date, time');
+        const m = dateEl && /(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2}):(\d{2})/.exec(dateEl.textContent);
+        if (m) r.at = new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6]).getTime();
+        out.push(r);
+      }
     });
     return out;
   }

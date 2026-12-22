@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Radar Galactique Companion",
   "short_name": "Radar Companion",
-  "version": "1.2.2",
+  "version": "1.3.0",
   "description": "Alerte d'attaque, simulateur prérempli, temps de vol, cibles d'alliance et journal d'expéditions à côté d'OGame. Lecture seule : aucune action n'est envoyée au jeu.",
   "default_locale": "fr",
   "icons": {
@@ -37,6 +37,7 @@
       ],
       "js": [
         "lib/calc.js",
+        "lib/report.js",
         "content/parse.js",
         "content/alerts.js",
         "content/content.js"

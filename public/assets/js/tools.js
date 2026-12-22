@@ -63,6 +63,8 @@
     if (p.has('td')) lv('d', p.get('td'));
     if (p.has('r')) { const [m, c, d] = p.get('r').split(','); if (k('metal')) k('metal').value = m || 0; if (k('crystal')) k('crystal').value = c || 0; if (k('deut')) k('deut').value = d || 0; }
     ['from', 'to', 'home'].forEach((x) => { if (p.has(x) && k(x)) k(x).value = p.get(x); });
+    if (p.get('dn') && k('d-name')) k('d-name').value = p.get('dn');
+    if (p.get('lp') && k('ratio')) k('ratio').value = p.get('lp');
   }
   if (uniSel && k('top') && !num('top')) k('top').value = uni().top || 0;
   if (uniSel && k('top')) uniSel.addEventListener('change', () => { k('top').value = uni().top || 0; });

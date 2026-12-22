@@ -15,7 +15,7 @@
 </header>
 <div id="planet" class="muted small"></div>
 <nav role="tablist" aria-label="Sections">
-  <button role="tab" data-tab="report" aria-selected="true">Rapport</button>
+  <button role="tab" data-tab="report" aria-selected="true">Espionnage</button>
   <button role="tab" data-tab="alerts">Alertes</button>
   <button role="tab" data-tab="flight">Vol</button>
   <button role="tab" data-tab="targets">Cibles</button>
@@ -25,6 +25,15 @@
 
 <main>
   <section data-panel="report">
+    <div class="spy-filters">
+      <select id="sp-age" aria-label="Âge maximum"><option value="1">Moins d'1 h</option><option value="6">Moins de 6 h</option><option value="24" selected>Moins de 24 h</option><option value="0">Tous</option></select>
+      <select id="sp-sort" aria-label="Trier par"><option value="loot">Butin</option><option value="age">Plus récents</option><option value="activity">Activité</option><option value="dist">Distance</option></select>
+      <label class="row"><input id="sp-clean" type="checkbox"> Sans flotte ni défense</label>
+      <label class="row"><input id="sp-hide" type="checkbox" checked> Masquer les attaqués</label>
+      <label class="spy-min">Butin minimum<input id="sp-min" type="text" inputmode="numeric" placeholder="ex. 500k"></label>
+    </div>
+    <div id="spy-head" class="small muted"></div>
+    <div class="spy-wrap"><table class="spy-table"><thead><tr><th>Cible</th><th>Butin</th><th>Âge</th><th>F / D</th><th></th></tr></thead><tbody id="spy-body"></tbody></table></div>
     <div id="report-box"></div>
     <details>
       <summary>Coller un rapport d'espionnage</summary>
@@ -32,8 +41,8 @@
       <textarea id="paste" placeholder="Colle ici le texte du rapport copié depuis le jeu"></textarea>
       <button id="paste-go" type="button">Analyser</button>
     </details>
-    <h3>Derniers rapports lus</h3>
-    <ul id="report-list" class="list"></ul>
+    <ul id="report-list" class="list" hidden></ul>
+    <button id="sp-clear" type="button" class="small">Vider le tableau de cet univers</button>
   </section>
 
   <section data-panel="flight" hidden>
@@ -79,6 +88,11 @@
   </section>
 
   <section data-panel="settings" hidden>
+    <h3>Design du panneau</h3>
+    <div class="themes" id="s-themes">
+      <button type="button" data-theme="nuit">Nuit</button><button type="button" data-theme="classique">Classique</button>
+      <button type="button" data-theme="neon">Néon</button><button type="button" data-theme="empire">Empire</button><button type="button" data-theme="clair">Clair</button>
+    </div>
     <label>Adresse du site<input id="s-server" type="url" value="https://radargalactique.com"></label>
     <label>Jeton d'extension<input id="s-token" type="password" autocomplete="off" placeholder="rg_…"></label>
     <p class="muted small">Crée un jeton dans « Mon compte › Extension Companion » sur le site.</p>
@@ -100,6 +114,7 @@
 </main>
 <footer class="muted small">Lecture seule : aucune action n'est envoyée au jeu.</footer>
 <script src="../lib/calc.js"></script>
+<script src="../lib/report.js"></script>
 <script src="../content/parse.js"></script>
 <script src="panel.js"></script>
 </body>

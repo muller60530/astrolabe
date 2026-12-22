@@ -47,3 +47,28 @@ details summary { cursor: pointer; color: var(--muted); }
 .consent .row { display: flex; gap: 8px; align-items: center; font-weight: 600; }
 input[type="checkbox"], input[type="radio"] { width: 18px; height: 18px; min-height: 0; padding: 0; margin: 0; flex: none; accent-color: var(--amber); }
 label.row { flex-direction: row; align-items: center; gap: 10px; color: var(--ink); font-size: 14px; }
+/* Tableau d'espionnage */
+.spy-filters { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+.spy-filters select { width: auto; flex: 1 1 130px; }
+.spy-filters .spy-min { flex: 1 1 100%; flex-direction: row; align-items: center; gap: 8px; }
+.spy-filters .spy-min input { flex: 1; }
+.spy-wrap { overflow-x: auto; margin: 0 -4px; }
+.spy-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.spy-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: .04em; color: var(--muted); padding: 4px; border-bottom: 1px solid var(--line); }
+.spy-table td { padding: 6px 4px; border-bottom: 1px solid var(--line); vertical-align: top; cursor: pointer; }
+.spy-table td.num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.spy-table tr.clean td:first-child { box-shadow: inset 3px 0 0 #34d399; }
+.spy-table tr.risky td:first-child { box-shadow: inset 3px 0 0 #f87171; }
+.spy-table tr.attacked { opacity: .45; }
+.spy-table tr.sel { background: rgba(245, 181, 68, .08); }
+.spy-table tr:hover { background: rgba(255, 255, 255, .03); }
+.spy-table .acts { white-space: nowrap; text-align: right; }
+.spy-table button.icon { min-height: 0; width: 26px; height: 26px; padding: 0; margin-left: 2px; font-size: 13px; line-height: 1; }
+/* Designs du panneau */
+:root[data-theme="neon"] { --bg: #07000f; --card: #140726; --line: #2a1146; --line2: #3a1760; --ink: #f6f0ff; --muted: #a596d0; --amber: #00f0ff; --good: #39ff88; --bad: #ff4d9d; --warn: #ffd36b; }
+:root[data-theme="classique"] { --bg: #0c1117; --card: #17212b; --line: #24323f; --line2: #2e4050; --ink: #d8e3ec; --muted: #7f97a9; --amber: #ff9b00; --good: #8fd14f; --bad: #e8664f; --warn: #ffcc66; }
+:root[data-theme="empire"] { --bg: #120604; --card: #24100c; --line: #3a1c15; --line2: #4a251b; --ink: #fbeee0; --muted: #b4937c; --amber: #e8b04a; --good: #a3e35f; --bad: #ff6a4a; --warn: #ffd27a; }
+:root[data-theme="clair"] { --bg: #f4f6fb; --card: #ffffff; --line: #e2e6ef; --line2: #cfd6e4; --ink: #111827; --muted: #5b6475; --amber: #b45309; --good: #047857; --bad: #b91c1c; --warn: #92400e; }
+.themes { display: flex; flex-wrap: wrap; gap: 6px; }
+.themes button { min-height: 0; padding: 6px 10px; font-size: 13px; }
+.themes button[aria-pressed="true"] { border-color: var(--amber); color: var(--amber); }

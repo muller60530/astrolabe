@@ -50,7 +50,7 @@
     box.innerHTML = '';
     const r = state.selectedReport;
     if (!r) { box.appendChild(h('p', { class: 'muted' }, 'Ouvre un rapport d\'espionnage dans le jeu, ou colle son texte ci-dessous.')); return; }
-    const loot = C.plunder({ metal: r.metal, crystal: r.crystal, deuterium: r.deuterium }, Infinity, 0.5).available;
+    const loot = lootOf(r);
     const s = uniSettings();
     const from = state.context && C.parseCoords(state.context.coords), to = C.parseCoords(r.coords);
     let flight = '—';
@@ -65,13 +65,17 @@
       h('div', {}, h('span', { class: 'coords' }, r.coords || '?'), ' ', r.player || '', r.moon ? ' · lune' : ''),
       kv([
         ['Métal', fmt(r.metal)], ['Cristal', fmt(r.crystal)], ['Deutérium', fmt(r.deuterium)],
-        ['Butin (50 %)', fmt(loot), true],
+        ['Butin (' + (r.lootPct || 50) + ' %)', fmt(lootOf(r)), true],
         ['Grands transporteurs', fmt(C.transportersNeeded(loot, 203, 0))],
         ['Petits transporteurs', fmt(C.transportersNeeded(loot, 202, 0))],
         ['Vol depuis ta planète', flight],
-        ['Flotte / défense', (r.fleet === 0 ? 'aucune' : '?') + ' / ' + (r.defense === 0 ? 'aucune' : '?')],
+        ['Flotte / défense', fd(r)],
         ['Activité', r.activity != null ? r.activity + ' min' : '—']
-      ]));
+      ]),
+      ...[['Flotte', r.ships], ['Défense', r.defs]].filter(([, o]) => o && Object.keys(o).length).map(([t, o]) =>
+        h('div', { class: 'small' }, h('strong', {}, t + ' : '), Object.keys(o).map((id) => C.name(id) + ' ' + fmt(o[id])).join(' · '))),
+      r.tech && Object.keys(r.tech).length ? h('div', { class: 'small muted' }, 'Technologies : armes ' + (r.tech.weapons ?? '?') + ' · bouclier ' + (r.tech.shield ?? '?') + ' · protection ' + (r.tech.armor ?? '?')) : null,
+      (!r.ships || !Object.keys(r.ships).length) && r.fleet !== 0 ? h('p', { class: 'small muted' }, 'Ouvre le rapport détaillé dans le jeu pour lire la flotte, la défense et les technologies.') : null);
     const actions = h('div', { class: 'row' },
       h('button', { type: 'button', class: 'primary', onclick: () => send('simulate', r) }, 'Simuler'),
       h('button', { type: 'button', onclick: async (e) => {
@@ -94,6 +98,77 @@
       h('button', { type: 'button', class: 'small', onclick: () => { state.selectedReport = r; renderReport(); } }, 'Voir'))));
     if (!ul.children.length) ul.appendChild(h('li', { class: 'muted' }, 'Aucun rapport lu pour l\'instant.'));
   }
+
+  // ------------------------------------------------------------ Tableau d'espionnage
+  const SP = { age: 24, sort: 'loot', clean: false, hide: true, min: 0 };
+  let spyTable = {};
+  const short = (n) => (window.RadarReport ? window.RadarReport.short(n, 'fr') : fmt(n));
+  const lootOf = (r) => C.plunder({ metal: r.metal || 0, crystal: r.crystal || 0, deuterium: r.deuterium || 0 }, Infinity, (r.lootPct || 50) / 100).available;
+  const ago = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h' : Math.floor(m / 1440) + ' j'; };
+  const fd = (r) => {
+    const f = r.fleet === 0 ? '—' : r.fleetValue ? short(r.fleetValue) : (r.ships && Object.keys(r.ships).length ? '✓' : '?');
+    const d = r.defense === 0 ? '—' : r.defValue ? short(r.defValue) : (r.defs && Object.keys(r.defs).length ? '✓' : '?');
+    return f + ' / ' + d;
+  };
+  function currentList() {
+    const host = state.context && state.context.host;
+    return host && spyTable[host] ? spyTable[host] : Object.values(spyTable).flat();
+  }
+  async function markReport(r, patch) {
+    const { spyTable: t = {} } = await api.storage.local.get('spyTable');
+    const list = t[r.host] || [];
+    const i = list.findIndex((x) => (x.msgId || x.coords + '|' + x.at) === (r.msgId || r.coords + '|' + r.at));
+    if (i < 0) return;
+    if (patch === null) list.splice(i, 1); else Object.assign(list[i], patch);
+    t[r.host] = list;
+    await api.storage.local.set({ spyTable: t });
+  }
+  function renderSpyTable() {
+    const body = $('spy-body');
+    body.innerHTML = '';
+    const from = state.context && C.parseCoords(state.context.coords), s = uniSettings();
+    let rows = currentList().map((r) => ({ r, loot: lootOf(r), dist: from && C.parseCoords(r.coords) ? C.distance(from, C.parseCoords(r.coords), s) : Infinity }));
+    const total = rows.length;
+    rows = rows.filter(({ r, loot }) => (!SP.age || Date.now() - (r.at || 0) <= SP.age * 3600e3)
+      && (!SP.hide || !r.attacked) && !r.hidden
+      && (!SP.clean || (r.fleet === 0 && r.defense === 0)) && loot >= SP.min);
+    const by = { loot: (a, b) => b.loot - a.loot, age: (a, b) => (b.r.at || 0) - (a.r.at || 0), activity: (a, b) => (a.r.activity == null ? 99 : a.r.activity) - (b.r.activity == null ? 99 : b.r.activity), dist: (a, b) => a.dist - b.dist };
+    rows.sort(by[SP.sort] || by.loot);
+    $('spy-head').textContent = rows.length + ' rapport' + (rows.length > 1 ? 's' : '') + ' affiché' + (rows.length > 1 ? 's' : '') + ' sur ' + total
+      + (rows.length ? ' · butin total ' + short(rows.reduce((x, y) => x + y.loot, 0)) : '');
+    if (!rows.length) { body.appendChild(h('tr', {}, h('td', { colspan: '5', class: 'muted' }, total ? 'Aucun rapport ne passe les filtres.' : 'Ouvre tes rapports d\'espionnage dans la messagerie du jeu : ils s\'ajoutent ici.'))); return; }
+    for (const { r, loot } of rows.slice(0, 150)) {
+      const clean = r.fleet === 0 && r.defense === 0;
+      const risky = (r.fleetValue || 0) > 0 || (r.defValue || 0) > 0 || (r.ships && Object.keys(r.ships).some((id) => +id !== 212 && +id !== 217)) || (r.defs && Object.keys(r.defs).length);
+      const tr = h('tr', { class: (clean ? 'clean' : risky ? 'risky' : '') + (r.attacked ? ' attacked' : '') + (state.selectedReport && state.selectedReport.msgId === r.msgId ? ' sel' : '') },
+        h('td', {}, h('span', { class: 'coords' }, r.coords + (r.moon ? ' L' : '')), h('div', { class: 'muted small' }, (r.player || '?') + (r.inactive ? ' (i)' : '') + (r.activity != null ? ' · ' + r.activity + ' min' : ''))),
+        h('td', { class: 'num' }, short(loot), h('div', { class: 'muted small' }, fmt(C.transportersNeeded(loot, 203, 0)) + ' GT')),
+        h('td', { class: 'num small' }, ago(r.at || Date.now())),
+        h('td', { class: 'num small' }, fd(r)),
+        h('td', { class: 'acts' },
+          h('button', { type: 'button', class: 'icon', title: 'Simuler ce combat', 'aria-label': 'Simuler', onclick: (e) => { e.stopPropagation(); send('simulate', r); } }, '⚔'),
+          h('button', { type: 'button', class: 'icon', title: r.attacked ? 'Remettre dans la liste' : 'Marquer comme attaquée', 'aria-label': 'Attaquée', onclick: (e) => { e.stopPropagation(); markReport(r, { attacked: !r.attacked }); } }, r.attacked ? '↺' : '✓'),
+          h('button', { type: 'button', class: 'icon', title: 'Retirer du tableau', 'aria-label': 'Retirer', onclick: (e) => { e.stopPropagation(); markReport(r, null); } }, '✕')));
+      tr.addEventListener('click', () => { state.selectedReport = r; renderReport(); renderSpyTable(); $('report-box').scrollIntoView({ behavior: 'smooth', block: 'nearest' }); });
+      body.appendChild(tr);
+    }
+  }
+  const readSP = () => {
+    SP.age = +$('sp-age').value; SP.sort = $('sp-sort').value; SP.clean = $('sp-clean').checked; SP.hide = $('sp-hide').checked;
+    SP.min = window.RadarReport ? window.RadarReport.toNum($('sp-min').value || '0') : (+$('sp-min').value || 0);
+    api.storage.local.set({ spyFilters: Object.assign({}, SP, { minText: $('sp-min').value }) });
+    renderSpyTable();
+  };
+  ['sp-age', 'sp-sort', 'sp-clean', 'sp-hide'].forEach((id) => $(id).addEventListener('change', readSP));
+  $('sp-min').addEventListener('input', readSP);
+  $('sp-clear').addEventListener('click', async () => {
+    const host = state.context && state.context.host;
+    if (!host || !confirm('Vider le tableau d\'espionnage de cet univers ?')) return;
+    const { spyTable: t = {} } = await api.storage.local.get('spyTable');
+    delete t[host];
+    await api.storage.local.set({ spyTable: t });
+  });
+
   $('paste-go').addEventListener('click', () => {
     const r = P.spyReportFromText($('paste').value);
     if (!r) { $('paste').value = ''; $('paste').placeholder = 'Rapport non reconnu : copie tout le texte du rapport.'; return; }
@@ -226,22 +301,33 @@
     } catch (e) { out.hidden = false; out.value = 'Recharge l\'onglet du jeu (F5) puis réessaie : l\'extension n\'y est pas encore active.'; }
   });
 
+  // ------------------------------------------------------------ Design du panneau
+  function applyTheme(t) {
+    document.documentElement.dataset.theme = t || 'nuit';
+    document.querySelectorAll('#s-themes [data-theme]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.theme === (t || 'nuit'))));
+  }
+  document.querySelectorAll('#s-themes [data-theme]').forEach((b) => b.addEventListener('click', () => { applyTheme(b.dataset.theme); api.storage.local.set({ panelTheme: b.dataset.theme }); }));
+  api.storage.local.get('panelTheme').then((s) => applyTheme(s && s.panelTheme));
+
   // ------------------------------------------------------------ État partagé
   async function init() {
-    const s = await api.storage.local.get(['context', 'selectedReport', 'lastReports', 'spaceId', 'server', 'token', 'techs', 'panelTab', 'consent']);
+    const s = await api.storage.local.get(['context', 'selectedReport', 'lastReports', 'spaceId', 'server', 'token', 'techs', 'panelTab', 'consent', 'spyTable', 'spyFilters']);
+    spyTable = s.spyTable || {};
+    if (s.spyFilters) { $('sp-age').value = String(s.spyFilters.age); $('sp-sort').value = s.spyFilters.sort; $('sp-clean').checked = !!s.spyFilters.clean; $('sp-hide').checked = s.spyFilters.hide !== false; $('sp-min').value = s.spyFilters.minText || ''; Object.assign(SP, s.spyFilters); }
     $('s-consent').checked = !!s.consent;
     Object.assign(state, { context: s.context || null, selectedReport: s.selectedReport || null, lastReports: s.lastReports || [], spaceId: s.spaceId || null });
     if (s.server) $('s-server').value = s.server;
     if (s.token) $('s-token').value = s.token;
     if (s.techs) { $('f-comb').value = s.techs.combustion; $('f-imp').value = s.techs.impulse; $('f-hyp').value = s.techs.hyperspace; }
     if (!state.selectedReport && state.lastReports.length) state.selectedReport = state.lastReports[state.lastReports.length - 1];
-    renderReport(); renderReportList(); tab(s.panelTab || 'report');
+    renderReport(); renderReportList(); renderSpyTable(); tab(s.panelTab || 'report');
     await loadUniverse();
     renderReport();
     if (s.token) loadSpaces();
   }
   api.storage.onChanged.addListener((ch) => {
-    if (ch.context) { state.context = ch.context.newValue; loadUniverse().then(renderReport); }
+    if (ch.context) { state.context = ch.context.newValue; loadUniverse().then(() => { renderReport(); renderSpyTable(); }); }
+    if (ch.spyTable) { spyTable = ch.spyTable.newValue || {}; renderSpyTable(); }
     if (ch.lastReports) { state.lastReports = ch.lastReports.newValue || []; renderReportList(); }
     if (ch.selectedReport) { state.selectedReport = ch.selectedReport.newValue; renderReport(); tab('report'); }
     if (ch.journal && !document.querySelector('[data-panel=journal]').hidden) renderJournal();

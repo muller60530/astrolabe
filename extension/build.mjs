@@ -8,6 +8,7 @@ const here = dirname(fileURLToPath(import.meta.url));
 const dist = join(here, 'dist');
 // La bibliothèque de calcul est celle du site : une seule source de vérité.
 copyFileSync(join(here, '..', 'public', 'assets', 'js', 'calc.js'), join(here, 'lib', 'calc.js'));
+copyFileSync(join(here, '..', 'public', 'assets', 'js', 'report.js'), join(here, 'lib', 'report.js'));
 rmSync(dist, { recursive: true, force: true });
 const base = JSON.parse(readFileSync(join(here, 'manifest.json'), 'utf8'));
 const files = ['background.js', 'content', 'sidepanel', 'lib', 'icons', '_locales'];

@@ -59,9 +59,22 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
       case 'context':
         await api.storage.local.set({ context: msg.payload, contextAt: Date.now() });
         break;
-      case 'reports':
-        await api.storage.local.set({ lastReports: msg.payload.slice(-20) });
+      case 'reports': {
+        // Tableau d'espionnage : un rapport par message, par univers, en gardant les marques du joueur.
+        const host = (sender.tab && new URL(sender.tab.url).host) || 'inconnu';
+        const { spyTable = {} } = await api.storage.local.get('spyTable');
+        const list = spyTable[host] || [];
+        const byId = new Map(list.map((r) => [r.msgId || r.coords + '|' + r.at, r]));
+        for (const r of msg.payload) {
+          const k = r.msgId || r.coords + '|' + r.at;
+          const old = byId.get(k);
+          // Le rapport détaillé complète celui de la liste (unités, technologies) sans perdre les marques.
+          byId.set(k, Object.assign({}, old || {}, r, old ? { attacked: old.attacked, hidden: old.hidden, note: old.note } : {}, { host }));
+        }
+        spyTable[host] = [...byId.values()].sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 300);
+        await api.storage.local.set({ spyTable, lastReports: msg.payload.slice(-20) });
         break;
+      }
       case 'showReport':
         await api.storage.local.set({ selectedReport: msg.payload, panelTab: 'report' });
         if (api.sidePanel && sender.tab) api.sidePanel.open({ tabId: sender.tab.id }).catch(() => {});
@@ -69,7 +82,11 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
       case 'simulate': {
         const s = await settings();
         const r = msg.payload;
-        const url = s.server.replace(/\/$/, '') + '/outils/simulateur#d=&r=' + [r.metal, r.crystal, r.deuterium].join(',');
+        const enc = (o) => Object.keys(o || {}).filter((id) => o[id] > 0).map((id) => id + ':' + o[id]).join(',');
+        const t = r.tech || {};
+        const q = new URLSearchParams({ d: enc(Object.assign({}, r.ships || {}, r.defs || {})), r: [r.metal, r.crystal, r.deuterium].join(','),
+          td: [t.weapons || 0, t.shield || 0, t.armor || 0].join(','), to: r.coords || '', dn: r.player || '', lp: r.lootPct || '' });
+        const url = s.server.replace(/\/$/, '') + '/outils/simulateur#' + q.toString();
         api.tabs.create({ url });
         break;
       }
