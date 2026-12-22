@@ -190,3 +190,13 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Réglages : les lignes de l'envoi (préparer, flottes enregistrées, destinations, chargement) apparaissent enfin dans le tiroir.
 - 1.23.1 : page d'envoi rendue au jeu (barre Radar désactivée par défaut) en attendant une refonte fidèle à AntiGame, à partir du code réel de la page.
 - 1.23.2 : supprimer des rapports d'espionnage dans la messagerie retire aussi les cibles (après disparition confirmée des messages ; changer de page ne retire rien) ; bouton « Retirer toutes les cibles » dans le tableau Cibles.
+
+## Version 1.24 — page d'envoi façon AntiGame, construite sur la vraie page du jeu
+
+- `content/fleet.js` (réglages `fleet.agr`, `fleet.keys`) : à l'étape 1, panneau à la place de l'en-tête « Envoi de flottes I » — flottes et expéditions en cours, ressources, capacité (rouge si insuffisante), cargaison, coordonnées et type (P / L / D), » tout · › compléter · 0, vitesse 10–100, consommation et durée ; missions ; cases de ressources avec » / 0 ; PT / GT / ÉCL nécessaires avec leur durée (clic : remplit les vaisseaux).
+- Chiffres tirés des données que le jeu met dans la page (`shipsData` : fret et vitesse réels, bonus compris ; `SPEEDFAKTOR_FLEET_*` ; univers circulaire). Vérifiés contre le jeu : 8 502 de deutérium et 43 min 32 s, identiques à l'étape 2 du jeu ; formule de durée recoupée sur un vol réel (47 min 21 s).
+- La cible choisie à l'étape 1 est reportée tout de suite dans le formulaire du jeu (le jeu la vérifie). À l'étape 2, dans l'ordre du jeu : vitesse (mouvement de souris sur la barre, comme le joueur), mission dès qu'elle est possible, puis ressources une fois la mission choisie (sans mission, le jeu ne sait pas calculer la cargaison).
+- Étape 2 : touches 1 à 0 pour les missions, dans l'ordre d'AntiGame, numéros affichés au-dessus des icônes.
+- Testé sur les pages enregistrées par le joueur, avec le code du jeu et une réponse de vérification de cible simulée.
+- Cibles : la croix masque la cible pour de bon (elle ne revient plus tant que le rapport reste dans la messagerie) ; « Retirer toutes les cibles » fait de même.
+- Galaxie : le bloc des planètes d'un joueur se range sous le menu de gauche, à sa largeur, comme AntiGame.

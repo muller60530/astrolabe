@@ -193,7 +193,7 @@
           window.RadarRaid ? h('button', { class: 'go', title: window.RadarRaid.label(r) + ' : page d\'envoi du jeu préremplie, tu cliques sur « Envoyer »', onclick: (e) => { e.stopPropagation(); attack(r); } }, '🚀') : null,
           h('button', { title: 'Simuler', onclick: (e) => { e.stopPropagation(); send('simulate', r); } }, '⚔'),
           h('button', { title: r.attacked ? 'Remettre dans la liste' : 'Marquer comme attaquée', onclick: (e) => { e.stopPropagation(); patch(r, { attacked: !r.attacked }); } }, r.attacked ? '↺' : '✓'),
-          h('button', { title: 'Retirer', onclick: (e) => { e.stopPropagation(); patch(r, null); } }, '✕')));
+          h('button', { title: 'Retirer du tableau (ne revient pas, même si le rapport reste dans la messagerie)', onclick: (e) => { e.stopPropagation(); patch(r, { hidden: true }); } }, '✕')));
       tr.addEventListener('click', () => { selected = key(r) === selected ? null : key(r); renderAll(); });
       body.appendChild(tr);
       if (selected === key(r)) body.appendChild(h('tr', {}, h('td', { colspan: '7' }, detail(r))));
@@ -291,6 +291,7 @@
       ['galaxy', 'Encadré « Changements » et balayage guidé sous le système'],
       ['card.spy', 'Fiche joueur : boutons 👁 espionner planète et lune'], ['card.activity', 'Fiche joueur : « Relever l\'activité »'], ['card.missing', 'Fiche joueur : recherche des planètes manquantes']]],
     ['fleet', 'Envoi de flotte', [
+      ['fleet.agr', 'Panneau d\'envoi façon AntiGame (tout régler à l\'étape 1, rempli à l\'étape 2)'], ['fleet.keys', 'Touches 1 à 0 pour choisir la mission (étape 2)'],
       ['dispatch', 'Barre Radar sur la page d\'envoi (désactivée par défaut, refonte en cours)'], ['dispatch.target', 'Ligne Cible (rapport, butin, activité, Simuler avec cette flotte)', 'dispatch'],
       ['dispatch.cargo', 'Ligne Fret (capacité, GT / PT / ÉCL en un clic, deutérium gardé)', 'dispatch'], ['dispatch.flight', 'Ligne Vol (arrivée, retour, vitesse pour une heure)', 'dispatch'],
       ['dispatch.plan', 'Préparer tout à l\'étape 1 (destination, mission, ressources, vitesse), rempli à l\'étape 2', 'dispatch'], ['dispatch.templates', 'Flottes enregistrées', 'dispatch'],
@@ -983,7 +984,7 @@
       () => [filtersBar(), table(60), importBox(),
         l.length ? h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { title: 'Retire toutes les cibles de cet univers du tableau Radar (les messages du jeu ne sont pas touchés)', onclick: async () => {
           if (!confirm('Retirer les ' + l.length + ' cibles de cet univers du tableau Radar ? Les messages du jeu ne sont pas touchés.')) return;
-          const { spyTable: t = {} } = await api.storage.local.get('spyTable'); t[host] = []; await api.storage.local.set({ spyTable: t });
+          const { spyTable: t = {} } = await api.storage.local.get('spyTable'); (t[host] || []).forEach((x) => { x.hidden = true; }); await api.storage.local.set({ spyTable: t });
         } }, 'Retirer toutes les cibles')) : null]);
     // Messagerie, expéditions : bilan
     const P = window.RadarParse;
