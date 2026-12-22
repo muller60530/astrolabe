@@ -52,10 +52,16 @@
     .chip.done { border-color: #64748b; color: #a3adc2; text-decoration: line-through; }
     .chip[hidden] { display: none; }`;
   let galaxyTimer = null;
+  let lastGx = { key: '', sig: '' };
   function decorateGalaxy() {
     const gIn = document.querySelector('#galaxy_input, input[name="galaxy"]'), sIn = document.querySelector('#system_input, input[name="system"]');
     const g = gIn && +gIn.value, s = sIn && +sIn.value;
     if (!g || !s) return;
+    // Les champs changent avant les lignes : tant que les lignes sont celles du système précédent, on attend
+    const sig = [...document.querySelectorAll('.galaxyRow, #galaxytable tr.row, #galaxyContent .row')].map((r) => (r.textContent || '').replace(/\s+/g, ' ').trim()).join('|');
+    const key = g + ':' + s;
+    if (key !== lastGx.key && sig === lastGx.sig && lastGx.key) return;
+    lastGx = { key, sig };
     api.storage.local.get(['spyTable', 'activityLog'], (st) => {
       const spies = ((st && st.spyTable) || {})[host] || [];
       const byCoords = {};
@@ -230,8 +236,25 @@
     if (!huntNext || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'n' && e.key !== 'N')) return;
     const t = e.target;
     if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
-    location.href = huntNext;
+    e.preventDefault();
+    goSystem(huntNext);
   });
+  /** Ouvre un système : par les champs et le bouton de la page Galaxie quand on y est (pas de rechargement), sinon par l'adresse. */
+  function goSystem(url) {
+    const m = /galaxy=(\d+)&system=(\d+)/.exec(url || '');
+    const gi = document.querySelector('#galaxy_input, input[name="galaxy"]'), si = document.querySelector('#system_input, input[name="system"]');
+    if (m && gi && si) {
+      const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+      set(gi, m[1]); set(si, m[2]);
+      const go = [...document.querySelectorAll('#galaxyHeader .btn_blue, #galaxyHeader button, .galaxy-route .btn_blue, #galaxycomponent .btn_blue, input[type="submit"], button[type="submit"]')]
+        .find((b) => /allons|go|los|ir|submit|^ok$/i.test((b.textContent || b.value || '').trim()) || b.matches('input[type="submit"], button[type="submit"]'));
+      if (go) { go.click(); return; }
+      const ev = new KeyboardEvent('keyup', { key: 'Enter', keyCode: 13, which: 13, bubbles: true });
+      si.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, which: 13, bubbles: true })); si.dispatchEvent(ev);
+      return;
+    }
+    if (url) location.href = url;
+  }
   /** Recherche guidée : bandeau « système n sur N », planète trouvée, lien vers le système suivant (c'est toi qui cliques). */
   function huntStep(hunt, g, s, occupants) {
     let bar = document.getElementById('radar-hunt');
@@ -275,10 +298,20 @@
       const [ng, ns] = next.split(':');
       a.href = location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + ng + '&system=' + ns;
       a.textContent = 'Système suivant [' + next + '] →';
+      a.addEventListener('click', (ev) => { ev.preventDefault(); goSystem(a.href); });
       bar.appendChild(a);
     }
+    if (scan && !next) {
+      info.textContent = ' · terminé : ' + hunt.list.length + ' système' + (hunt.list.length > 1 ? 's' : '') + ' relevé' + (hunt.list.length > 1 ? 's' : '');
+      if (hunt.back && window.RadarPlayerCard) {
+        const back = document.createElement('a');
+        back.href = '#'; back.textContent = 'Voir la fiche à jour';
+        back.addEventListener('click', (ev) => { ev.preventDefault(); api.storage.local.remove('hunt'); huntNext = null; host2.remove(); window.RadarPlayerCard(hunt.back); });
+        bar.appendChild(back);
+      }
+    }
     const stop = document.createElement('button');
-    stop.type = 'button'; stop.textContent = 'Arrêter';
+    stop.type = 'button'; stop.textContent = scan && !next ? 'Fermer' : 'Arrêter';
     stop.addEventListener('click', () => { api.storage.local.remove('hunt'); huntNext = null; host2.remove(); });
     bar.appendChild(stop);
   }
