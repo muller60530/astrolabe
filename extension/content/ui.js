@@ -225,7 +225,12 @@
     return h('div', { style: 'display:grid;gap:8px' },
       chk('Me prévenir d\'une attaque', 'alerts'), chk('Avec un son', 'sound'), chk('Aussi pour les espionnages', 'spy'),
       h('p', { class: 'small muted' }, 'L\'alerte lit l\'indicateur d\'attaque et la liste des événements affichés par le jeu. Rien n\'est envoyé, aucune flotte ne bouge.'),
-      h('div', {}, h('button', { onclick: () => window.postMessage({ radar: 'testAlert' }, location.origin) }, 'Tester l\'alerte')),
+      h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;align-items:center' },
+        h('button', { onclick: () => window.postMessage({ radar: 'testAlert' }, location.origin) }, 'Tester l\'alerte'),
+        h('button', { title: 'Copie ce que Radar lit sur cette page (réglages, lignes d\'événements, résumé du haut) : à coller dans la conversation pour trouver pourquoi une alerte ne vient pas. Aucune donnée personnelle hors coordonnées et pseudos.', onclick: (e) => {
+          const d = window.__radarAlertDiag ? window.__radarAlertDiag() : { erreur: 'module des alertes absent' };
+          navigator.clipboard.writeText(JSON.stringify(d, null, 1)).then(() => { e.target.textContent = '✓ Relevé copié'; });
+        } }, 'Copier le relevé des alertes')),
       remindersBox());
   }
   function raidSettings() {

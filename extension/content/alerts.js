@@ -183,8 +183,13 @@
     const cells = (tr) => [...tr.children].slice(0, 12).map((td) => ({ c: td.className, t: (td.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50),
       img: td.querySelector('img') ? (td.querySelector('img').getAttribute('title') || td.querySelector('img').getAttribute('alt') || '').slice(0, 60) : undefined }));
     const page = new URLSearchParams(location.search);
+    const box = document.getElementById('eventboxFilled');
     return {
       version: api.runtime.getManifest().version, page: page.get('page'), component: page.get('component'),
+      reglages: Object.assign({}, S),
+      lu: [...document.querySelectorAll('tr.eventFleet')].slice(0, 15).map(readRow).map((r) => ({ mission: r.mission, hostile: r.hostile, retour: r.returning, titre: r.title.slice(0, 60), dest: r.dest, arrivee: r.arrival ? new Date(r.arrival).toLocaleTimeString('fr-FR') : '' })),
+      resume: box ? { visible: box.offsetParent !== null, texte: (box.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200), html: (box.innerHTML || '').replace(/\s+/g, ' ').slice(0, 600) } : null,
+      compteurs: [...document.querySelectorAll('tr.eventFleet td.countDown')].slice(0, 8).map((td) => td.innerHTML.replace(/\s+/g, ' ').slice(0, 160)),
       indicator: ind ? { cls: ind.className, title: (ind.getAttribute('title') || ind.getAttribute('data-tooltip-title') || '').slice(0, 120), visible: ind.offsetParent !== null } : null,
       eventRows: [...document.querySelectorAll('tr.eventFleet, tr[id^="eventRow"]')].slice(0, 15).map((tr) => ({ id: tr.id, cls: tr.className,
         attrs: Object.fromEntries([...tr.attributes].filter((a) => a.name.startsWith('data-')).map((a) => [a.name, a.value.slice(0, 40)])), cells: cells(tr) })),
@@ -199,6 +204,7 @@
     };
   }
 
+  window.__radarAlertDiag = diagnose;
   // Test depuis le panneau : affiche une alerte fictive dans cet onglet.
   api.runtime.onMessage.addListener((msg, sender, reply) => {
     if (msg && msg.type === 'diagnose') { reply(diagnose()); return; }
