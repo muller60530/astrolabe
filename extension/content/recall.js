@@ -75,7 +75,23 @@
     const host = document.createElement('span');
     host.className = 'radar-recall-host' + (extra ? ' ' + extra : '');
     const sr = host.attachShadow({ mode: 'open' });
-    sr.innerHTML = '<style>:host{all:initial;display:inline-block;margin:4px;vertical-align:middle}button{font:700 10px/16px Verdana,Arial,sans-serif;color:#16100a;background:#ff9600;border:1px solid #ff9600;border-radius:9px;padding:0 8px;height:18px;cursor:pointer;white-space:nowrap}button:hover{filter:brightness(1.1)}</style><button type="button" title="Rappeler cette flotte (fenêtre des mouvements de flotte du jeu, sans quitter la page)">↩ Rappeler</button>';
+    const big = extra === 'orion';
+    // Page Orion : bouton au format de « Renforcer la mission » (relief, dégradé, deux lignes), en orange. Liste des événements : petite pastille.
+    const css = big
+      ? ':host{all:initial;display:inline-block;margin:0 6px 0 0;vertical-align:middle}'
+        + 'button{box-sizing:border-box;min-width:78px;height:40px;padding:2px 8px;cursor:pointer;border-radius:3px;border:1px solid #7a3d00;'
+        + 'background:linear-gradient(180deg,#ffb54a 0%,#ff8a00 48%,#d96a00 52%,#b85600 100%);'
+        + 'box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,0,0,.25),0 1px 2px rgba(0,0,0,.6);'
+        + 'color:#fff;font:700 11px/13px Verdana,Arial,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.6);text-align:center;white-space:normal}'
+        + 'button:hover{background:linear-gradient(180deg,#ffc56e 0%,#ff9a1f 48%,#e87800 52%,#c96000 100%)}'
+        + 'button:active{transform:translateY(1px);box-shadow:inset 0 1px 3px rgba(0,0,0,.4)}'
+        + 'button span{display:block}'
+      : ':host{all:initial;display:inline-block;margin:0 0 0 4px;vertical-align:middle}'
+        + 'button{height:18px;padding:0 8px;cursor:pointer;border-radius:3px;border:1px solid #7a3d00;background:linear-gradient(180deg,#ffb54a,#d96a00);'
+        + 'box-shadow:inset 0 1px 0 rgba(255,255,255,.4);color:#fff;font:700 10px/16px Verdana,Arial,sans-serif;text-shadow:0 1px 1px rgba(0,0,0,.5);white-space:nowrap}'
+        + 'button:hover{filter:brightness(1.1)}';
+    sr.innerHTML = '<style>' + css + '</style><button type="button" title="Rappeler cette flotte : la page des mouvements de flotte du jeu s\'ouvre au-dessus, réduite à cette flotte ; tu confirmes avec le bouton de retour du jeu.">'
+      + (big ? '<span>Rappeler</span><span>la flotte</span>' : '↩ Rappeler') + '</button>';
     sr.querySelector('button').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openRecall(id, dest); });
     return host;
   }
