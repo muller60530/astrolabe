@@ -350,14 +350,15 @@
     .neg { color: #ff6a5f !important; } b { color: #fff; }`;
 
   function render() {
-    if (st.ui.dispatch === false) { if (hostEl) hostEl.remove(); hostEl = null; return; }
+    // En attente de la refonte fidèle à AntiGame : la page d'envoi reste celle du jeu, sauf si le joueur réactive la barre
+    if (st.ui.dispatch !== true) { if (hostEl) hostEl.remove(); hostEl = null; return; }
     if (!mount()) return;
     const sh = ships(), tg = target(), f = flight();
     const spy = tg && !tg.debris ? lastSpy(tg.coords, tg.moon) : null;
     const pct = spy ? (spy.lootPct || (spy.honorable ? 75 : 50)) : 50;
     const rv = ['metal', 'crystal', 'deuterium'].map((k) => (resInput(k) || {}).value);
     if (!plan) loadPlan();
-    if (step2()) applyPlan(); else applied = false;
+    if (step2() && st.ui['dispatch.plan'] === true) applyPlan(); else applied = false;
     if (!step2() && hostEl.dataset.at && hostEl.dataset.at.startsWith('over') && st.ui['dispatch.plan'] !== false) {
       const k1 = JSON.stringify(['plan', destTab, sh.chosen, plan, st.raid, st.templates, !!st.empire, st.history.length]);
       if (k1 === lastKey) return;

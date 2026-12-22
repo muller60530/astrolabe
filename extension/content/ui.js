@@ -291,7 +291,7 @@
       ['galaxy', 'Encadré « Changements » et balayage guidé sous le système'],
       ['card.spy', 'Fiche joueur : boutons 👁 espionner planète et lune'], ['card.activity', 'Fiche joueur : « Relever l\'activité »'], ['card.missing', 'Fiche joueur : recherche des planètes manquantes']]],
     ['fleet', 'Envoi de flotte', [
-      ['dispatch', 'Barre Radar sur la page d\'envoi'], ['dispatch.target', 'Ligne Cible (rapport, butin, activité, Simuler avec cette flotte)', 'dispatch'],
+      ['dispatch', 'Barre Radar sur la page d\'envoi (désactivée par défaut, refonte en cours)'], ['dispatch.target', 'Ligne Cible (rapport, butin, activité, Simuler avec cette flotte)', 'dispatch'],
       ['dispatch.cargo', 'Ligne Fret (capacité, GT / PT / ÉCL en un clic, deutérium gardé)', 'dispatch'], ['dispatch.flight', 'Ligne Vol (arrivée, retour, vitesse pour une heure)', 'dispatch'],
       ['dispatch.plan', 'Préparer tout à l\'étape 1 (destination, mission, ressources, vitesse), rempli à l\'étape 2', 'dispatch'], ['dispatch.templates', 'Flottes enregistrées', 'dispatch'],
       ['dispatch.dest', 'Mes planètes et dernières destinations', 'dispatch'], ['dispatch.load', 'Chargement des ressources', 'dispatch']]],
@@ -301,7 +301,8 @@
     ['empire', 'Empire et expéditions', [
       ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Prochaines mines les plus rentables', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
   ];
-  const viewOn = (k) => state.ui[k] !== false;
+  const OFF_BY_DEFAULT = { dispatch: true, 'dispatch.plan': true };
+  const viewOn = (k) => OFF_BY_DEFAULT[k] ? state.ui[k] === true : state.ui[k] !== false;
   const setUI = (k, v) => { state.ui = Object.assign({}, state.ui, { [k]: v }); api.storage.local.set({ inPageUI: state.ui }); };
   const sw = (k, label, parent) => {
     const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = viewOn(k);
