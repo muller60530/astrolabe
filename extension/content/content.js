@@ -17,7 +17,7 @@
 
   // Raid prérempli : lien vers la page d'envoi de flotte du jeu, avec la cible, la mission « Attaquer »
   // et les transporteurs. Le jeu remplit lui-même son formulaire ; c'est le joueur qui choisit la vitesse et clique sur « Envoyer ».
-  const RAID = { ship: 203, margin: 10, hyper: 0 };
+  const RAID = { ship: 203, margin: 10, hyper: 0, probes: 1 };
   chrome.storage.local.get('raidSettings', (s) => { Object.assign(RAID, (s && s.raidSettings) || {}); });
   chrome.storage.onChanged.addListener((ch) => { if (ch.raidSettings) Object.assign(RAID, ch.raidSettings.newValue || {}); });
   window.RadarRaid = {
@@ -38,6 +38,15 @@
 
   // Intégrations coupables dans les réglages (tiroir Radar → Général)
   const VIEW = { spybar: true, combat: true };
+  let ACC = {};
+  // Le compte arrive après le premier passage : on refait alors les bandeaux de combat (fret des faucheurs et recycleurs)
+  const redoCombats = () => { document.querySelectorAll('.radar-bar.radar-combat').forEach((b) => b.remove()); if (typeof decorate === 'function') decorate(); };
+  chrome.storage.local.get('myAccount', (s) => { ACC = ((s && s.myAccount) || {})[location.host] || {}; redoCombats(); });
+  chrome.storage.onChanged.addListener((ch) => { if (ch.myAccount) { ACC = (ch.myAccount.newValue || {})[location.host] || {}; redoCombats(); } });
+  const accCargo = () => {
+    const t = ACC.techV === 2 ? (ACC.tech || {}) : {}, lf = ACC.lfShips || {};
+    return { hyperTech: t.hyperTech || 0, cargoRec: (lf[209] && lf[209].cargo) || 0, cargoReap: (lf[218] && lf[218].cargo) || 0 };
+  };
   chrome.storage.local.get('inPageUI', (s) => { const u = (s && s.inPageUI) || {}; VIEW.spybar = u.spybar !== false; VIEW.combat = u.combat !== false; decorate(); });
   chrome.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { const u = ch.inPageUI.newValue || {}; VIEW.spybar = u.spybar !== false; VIEW.combat = u.combat !== false;
     if (!VIEW.spybar) document.querySelectorAll('.radar-bar:not(.radar-combat)').forEach((b) => b.remove());
@@ -155,8 +164,27 @@
       } else {
         bar.append(chip(win ? 'Victoire des ' + (win === 'attacker' ? 'attaquants' : 'défenseurs') : 'Nul', 'draw', names('attacker') + ' contre ' + names('defender')));
       }
-      if (loot && win === 'attacker') bar.append(chip('butin <b>' + fmt(loot) + '</b>', 'amber', 'Ressources pillées'));
-      if (debris) bar.append(chip('débris <b>' + fmt(debris) + '</b> · ' + Math.ceil(debris / 20000).toLocaleString('fr-FR') + ' rec.', '', 'Champ de débris et recycleurs nécessaires (sans bonus de fret)'));
+      const pct = res.loot && res.loot.percentage ? +res.loot.percentage : 50;
+      if (loot && win === 'attacker') bar.append(chip('butin <b>' + fmt(loot) + '</b> (' + pct + ' %)', 'amber',
+        'Butin selon la cible : normale 50 % ' + fmt(loot * 50 / pct) + ' · honorable 75 % ' + fmt(loot * 75 / pct) + ' · bandit 100 % ' + fmt(loot * 100 / pct)));
+      if (loot && win === 'attacker' && pct < 75) bar.append(chip('honorable <b>' + fmt(loot * 75 / pct) + '</b> · bandit <b>' + fmt(loot * 100 / pct) + '</b>', '', 'Ce que ce combat aurait rapporté contre une cible honorable (75 %) ou un bandit (100 %)'));
+      let recNeeded = Math.ceil(debris / 20000);
+      if (debris) {
+        const A = accCargo();
+        const cap = (id, base) => base * (1 + 0.05 * A.hyperTech + ((id === 218 ? A.cargoReap : A.cargoRec) || 0) / 100);
+        // Faucheurs survivants de mon camp : ils récoltent jusqu'à 30 % du champ, dans la limite de leur fret
+        const myFleets = fleets.filter((f) => isMe(f) && f.side === mine);
+        const lostMine = lost(mine);
+        let nReap = 0;
+        myFleets.forEach((f) => (f.combatTechnologies || []).forEach((t) => { if (+t.technologyId === 218) nReap += +t.amount || 0; }));
+        const survives = nReap && (!lostMine || lostMine < 0.999 * nReap * 160000);
+        const reaped = survives ? Math.min(debris * 0.3, nReap * cap(218, 10000)) : 0;
+        const left = debris - reaped;
+        bar.append(chip('débris <b>' + fmt(debris) + '</b>', '', 'Champ de débris'));
+        if (reaped) bar.append(chip('faucheurs ≈ <b>' + fmt(reaped) + '</b>', 'good', nReap.toLocaleString('fr-FR') + ' faucheurs : jusqu\'à 30 % du champ, dans la limite de leur fret (' + fmt(nReap * cap(218, 10000)) + ')'));
+        recNeeded = Math.max(1, Math.ceil(left / cap(209, 20000)));
+        bar.append(chip('<b>' + recNeeded.toLocaleString('fr-FR') + '</b> recycleurs', '', (reaped ? 'Pour le reste du champ (' + fmt(left) + ')' : 'Pour tout le champ') + ' · ' + fmt(cap(209, 20000)) + ' par recycleur (technologie hyperespace et bonus de fret compris)'));
+      }
       if (res.moonCreation && +res.moonCreation.chance) bar.append(chip('🌙 ' + res.moonCreation.chance + ' %', '', 'Chance de lune'));
       const sp = document.createElement('span'); sp.className = 'radar-spacer'; bar.appendChild(sp);
       const b = document.createElement('button');
@@ -164,7 +192,7 @@
       b.title = 'Ouvre le convertisseur de Radar Galactique avec ce combat (image, Discord, forum). Les données passent dans l\'adresse de la page, rien n\'est enregistré tant que tu ne cliques pas sur « Enregistrer ».';
       b.addEventListener('click', (ev) => {
         ev.preventDefault(); ev.stopPropagation();
-        const d = { fleets, result: res, coords, key: raw.getAttribute('data-raw-hashcode') || null,
+        const d = { fleets, result: res, coords, key: raw.getAttribute('data-raw-hashcode') || null, me: { id: me.id || null, name: me.name || null }, acc: accCargo(),
           date: (msg.querySelector('.msgDate, .msg_date, .fright.txt_link') || {}).textContent || null };
         send('convertCombat', { hash: b64url(JSON.stringify(d)) });
       });
@@ -175,7 +203,7 @@
         rec.className = 'radar-btn';
         rec.textContent = '♻ Recycler';
         rec.title = 'Page d\'envoi de flotte du jeu, mission Exploiter le champ de débris, recycleurs préremplis. Tu cliques sur « Envoyer ».';
-        rec.href = location.origin + '/game/index.php?' + new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: c[0], system: c[1], position: c[2], type: 2, mission: 8, am209: Math.ceil(debris / 20000) }).toString();
+        rec.href = location.origin + '/game/index.php?' + new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: c[0], system: c[1], position: c[2], type: 2, mission: 8, am209: recNeeded }).toString();
         bar.appendChild(rec);
       }
       const head = msg.querySelector('.msgHead, .detail_msg_head, .msg_head');

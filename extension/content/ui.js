@@ -111,6 +111,8 @@
   .act { display: inline-block; min-width: 38px; text-align: center; padding: 0 4px; border-radius: 3px; font-size: 10px; font-weight: 700; }
   .act.hot { background: rgba(226,69,60,.2); color: var(--bad); } .act.warm { background: rgba(255,150,0,.18); color: var(--amber); } .act.cold { background: rgba(127,143,161,.14); color: var(--muted); }
   .pc-ev { display: grid; gap: 3px; font-size: 10px; }
+  td.acts a.spy { display: inline-flex; align-items: center; justify-content: center; min-width: 22px; height: 20px; padding: 0 3px; margin-left: 2px; border-radius: 4px; border: 1px solid var(--line); color: var(--ink); text-decoration: none; font-size: 10px; font-weight: 700; }
+  td.acts a.spy:hover { border-color: var(--amber); }
   .pcard { overflow-x: hidden; } .pcard td, .pcard th { white-space: normal; } .pcard td.num, .pcard td.acts { white-space: nowrap; }
   .pcard table { table-layout: auto; } .pc-alert { overflow-wrap: anywhere; }
   a.btnlike { display: inline-flex; align-items: center; height: 22px; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 0 7px; }
@@ -225,11 +227,14 @@
     ship.addEventListener('change', () => save('ship', +ship.value));
     const margin = h('input', { type: 'number', min: '0', max: '100', value: RS.margin, style: 'width:70px' });
     margin.addEventListener('change', () => save('margin', +margin.value || 0));
+    const probesI = h('input', { type: 'number', min: '1', max: '999', value: RS.probes || 1, style: 'width:70px' });
+    probesI.addEventListener('change', () => save('probes', Math.max(1, +probesI.value || 1)));
     const hyper = h('input', { type: 'number', min: '0', max: '40', value: RS.hyper, style: 'width:70px' });
     hyper.addEventListener('change', () => save('hyper', +hyper.value || 0));
     return h('div', { style: 'display:grid;gap:6px' },
       h('label', { class: 'row small' }, 'Vaisseau de pillage', ship),
       h('label', { class: 'row small' }, 'Marge en plus (%)', margin, 'Hyperespace', hyper),
+      h('label', { class: 'row small' }, 'Sondes par espionnage (bouton 👁)', probesI),
       h('span', { class: 'hint' }, 'Le bouton 🚀 ouvre la page d\'envoi du jeu préremplie ; c\'est toi qui cliques sur « Envoyer ».'));
   }
   function accountBox() {
@@ -500,6 +505,8 @@
     if (!A || !B) return false;
     return A === B || (/…$/.test(a) && B.startsWith(A)) || (/…$/.test(b) && A.startsWith(B));
   }
+  const probes = () => Math.max(1, +((window.RadarRaid && window.RadarRaid.settings.probes) || 1));
+  const spyUrl = (c, moon) => { const [g, sy, pos] = c.split(':'); return location.origin + '/game/index.php?' + new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: g, system: sy, position: pos, type: moon ? 3 : 1, mission: 6, am210: probes() }).toString(); };
   let cardEl = null;
   async function openCard(coords) {
     if (cardEl) cardEl.remove();
@@ -555,7 +562,10 @@
           h('a', { class: 'coords', href: location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + g + '&system=' + sy, title: 'Ouvrir ce système' }, p.coords), h('div', { class: 'muted small' }, p.name + (p.moon ? ' · lune' + (p.moon_size ? ' ' + fmt(p.moon_size) + ' km' : '') : ''))),
         h('td', {}, actCell(p.coords), p.moon ? h('div', { class: 'small muted' }, 'lune : ', actCell(p.coords + 'L')) : null),
         h('td', { class: 'num' }, sp ? [short(loot), h('div', { class: 'muted small' }, rel(sp.at) + (sp.fleet === 0 && sp.defense === 0 ? ' · à nu' : ''))] : h('span', { class: 'muted small' }, 'pas de rapport')),
-        h('td', { class: 'acts' }, sp && window.RadarRaid ? h('button', { class: 'go', title: window.RadarRaid.label(sp), onclick: () => attack(sp) }, '🚀') : null, sp ? h('button', { title: 'Simuler', onclick: () => send('simulate', sp) }, '⚔') : null)));
+        h('td', { class: 'acts' },
+          h('a', { class: 'spy', href: spyUrl(p.coords, false), title: 'Espionner la planète (page d\'envoi du jeu préremplie : ' + probes() + ' sonde(s), tu cliques sur « Envoyer »)' }, '👁'),
+          p.moon ? h('a', { class: 'spy', href: spyUrl(p.coords, true), title: 'Espionner la lune' }, '👁L') : null,
+          sp && window.RadarRaid ? h('button', { class: 'go', title: window.RadarRaid.label(sp), onclick: () => attack(sp) }, '🚀') : null, sp ? h('button', { title: 'Simuler', onclick: () => send('simulate', sp) }, '⚔') : null)));
     }
     const spyAstro = spies.filter((x) => x.player && x.player.toLowerCase() === P.name.toLowerCase() && x.tech && x.tech.astrophysics != null).sort((a, b) => b.at - a.at)[0];
     const max = spyAstro ? maxPlanets(spyAstro.tech.astrophysics) : null;
@@ -578,10 +588,17 @@
         })(),
         h('div', {}, h('strong', {}, (planets.length - d.planets.filter((p) => p.fate && p.fate.gone).length) + ' planète' + (planets.length > 1 ? 's' : '')), max != null ? h('span', { class: missing ? 'down' : 'up' }, ' · astrophysique ' + spyAstro.tech.astrophysics + ' → ' + max + ' possibles' + (missing ? ', ' + missing + ' manquante' + (missing > 1 ? 's' : '') : '')) : h('span', { class: 'muted small' }, ' · astrophysique inconnue (ouvre un rapport détaillé)')),
         h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', {}, 'Activité vue'), h('th', {}, 'Dernier espionnage'), h('th', {}))), body),
+        (() => {
+          const sys = [...new Set(planets.filter((p) => !(p.fate && p.fate.gone)).map((p) => p.coords.split(':').slice(0, 2).join(':')))];
+          const stale = planets.filter((p) => !(p.fate && p.fate.gone) && !activityOf(logs[p.coords])).length;
+          if (!sys.length) return null;
+          return h('div', { style: 'display:flex;gap:8px;align-items:center;flex-wrap:wrap' },
+            h('button', { class: 'primary', onclick: () => { api.storage.local.set({ hunt: { host, mode: 'scan', player: P.name, known: [], found: [], list: sys, idx: 0, max: 0, at: Date.now(), back: coords } }).then(() => { location.href = location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + sys[0].split(':')[0] + '&system=' + sys[0].split(':')[1]; }); } },
+              'Relever l\'activité (' + sys.length + ' système' + (sys.length > 1 ? 's' : '') + ')'),
+            h('span', { class: 'small muted' }, (stale ? stale + ' planète' + (stale > 1 ? 's' : '') + ' sans activité relevée · ' : '') + 'touche N pour passer au système suivant, la fiche se met à jour à chaque passage'));
+        })(),
         missing ? h('div', {}, h('button', { class: 'primary', onclick: () => startHunt({ coords }, Object.assign({}, d, { seen: extra.map((x) => x.coords), name: P.name }), max) }, 'Rechercher les planètes manquantes')) : null,
-        d.events && d.events.length ? h('div', {}, h('strong', {}, 'Derniers événements'), h('div', { class: 'pc-ev' }, d.events.map((e) => h('div', {}, h('span', { class: 'muted' }, new Date(e.at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · '),
-          (EV[e.type] || e.type) + (e.data && e.data.from ? ' [' + e.data.from + '] →' : '') + (e.data && (e.data.to || e.data.coords) ? ' [' + (e.data.to || e.data.coords) + ']' : '') + (e.data && e.data.points ? ' · ' + short(e.data.points) + ' pts' : '') + (e.data && e.data.top ? ' · top ' + e.data.top : ''))))) : null,
-        h('p', { class: 'small muted' }, 'L\'activité est celle que tu as vue en parcourant la galaxie (« * » = actif dans les 15 minutes). Les points et événements viennent des données publiques du jeu, relevées par Radar Galactique.'),
+        h('p', { class: 'small muted' }, 'L\'activité est celle que tu as vue en parcourant la galaxie (« * » = actif dans les 15 minutes) : le jeu ne la donne qu\'à l\'affichage d\'un système, et l\'extension ne charge aucune page à ta place.'),
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('a', { class: 'btnlike primary', href: P.url, target: '_blank', rel: 'noopener' }, 'Fiche complète sur Radar Galactique'))));
   }
   window.RadarPlayerCard = openCard;

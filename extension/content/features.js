@@ -263,7 +263,7 @@
     const missing = hunt.mode === 'scan' ? 0 : Math.max(0, hunt.max - hunt.known.length - hunt.found.length);
     const scan = hunt.mode === 'scan';
     const strong = document.createElement('strong');
-    strong.textContent = scan ? 'Balayage de la galaxie ' + hunt.list[0].split(':')[0] : 'Recherche des planètes de ' + hunt.player;
+    strong.textContent = scan ? (hunt.player ? 'Activité de ' + hunt.player : 'Balayage de la galaxie ' + hunt.list[0].split(':')[0]) : 'Recherche des planètes de ' + hunt.player;
     const info = document.createElement('span');
     info.textContent = ' · système ' + Math.min(hunt.idx || 0, hunt.list.length) + ' / ' + hunt.list.length
       + (scan ? ' · touche N : système suivant' : (hunt.found.length ? ' · trouvée' + (hunt.found.length > 1 ? 's' : '') + ' : ' + hunt.found.map((c) => '[' + c + ']').join(' ') : '')

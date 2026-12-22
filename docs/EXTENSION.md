@@ -131,3 +131,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 
 - **Page Empire du jeu** (page=standalone&component=empire) : les données que le jeu écrit dans la page (createImperiumHtml) sont lues sans rien exécuter : planètes et lunes, stocks, production horaire, niveaux, vaisseaux, recherches. L'encadré Empire de la vue d'ensemble affiche stocks, production par jour et totaux ; les recherches du compte sont mises à jour au passage.
 - **Galaxie** : comparaison des pseudos tolérante (pseudos coupés « … » par le jeu, statut « (i) », rang, espaces) ; marques réduites à des icônes (✕ partie, + nouvelle, ⇄ autre joueur) avec le détail au survol ; les anciennes marques d'un système revu disparaissent si elles ne tiennent plus.
+
+## Version 1.15 — convertisseur refait, fiche joueur
+
+- **Convertisseur (site)** : aperçu en grand (image par défaut), récapitulatif à droite (pertes, butin pris, butin selon la cible 50 / 75 / 100 %, champ de débris, récolte des faucheurs, recycleurs pour le reste, lune, bilan), design et partage dans la colonne ; correction des données dans un volet repliable. Technologie hyperespace et bonus de fret (recycleurs, faucheurs) pris en compte, remplis par l'extension ; pseudo du joueur connecté repris si le rapport ne le donne pas.
+- **Bandeau des rapports de combat** : butin pris et ce qu'il aurait été contre une cible honorable (75 %) ou un bandit (100 %) ; débris ; récolte estimée des faucheurs survivants (30 % du champ au plus, dans la limite de leur fret) ; recycleurs pour le reste ; le lien Recycler préremplit ce nombre.
+- **Fiche joueur** : « Derniers événements » retiré ; boutons 👁 / 👁L pour espionner planète et lune (page d'envoi du jeu préremplie, nombre de sondes dans les réglages) ; « Relever l'activité » parcourt les systèmes du joueur un par un (touche N) — le jeu ne donne l'activité qu'à l'affichage d'un système, l'extension ne charge rien toute seule.

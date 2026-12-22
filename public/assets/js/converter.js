@@ -15,7 +15,7 @@
   };
 
   let B = null;          // bataille en cours (modifiable)
-  let fmt = 'discord';
+  let fmt = 'image';
   let skin = 'nuit';
   let harvests = [];   // rapports de recyclage lus avec leur clé
   let apiKey = null;   // clé du combat, gardée avec le partage
@@ -36,6 +36,8 @@
     o.fuel = +o.fuel || 0;
     o.notes = (o.notes || '').trim();
     o.skin = skin;
+    o.hyperTech = +o.hyperTech || 0;
+    o.cargoBonus = { 209: +o.cargoRec || 0, 218: +o.cargoReap || 0 };
     return o;
   };
 
@@ -123,13 +125,34 @@
   drawSkins();
 
   // ------------------------------------------------------------ Sortie
+  // ------------------------------------------------------------ Récapitulatif (à droite de l'aperçu)
+  function drawRecap(M) {
+    const S = M.S, box = $('recap'), sh = (n) => R.short(n, 'fr');
+    const row = (label, value, sub, cls) => h('div', { class: 'cv2-k' + (cls ? ' ' + cls : '') }, h('span', {}, T(label)), h('b', {}, value), sub ? h('small', {}, sub) : null);
+    const win = { attacker: 'Victoire de l\'attaquant', defender: 'Victoire du défenseur', draw: 'Match nul' }[S.winner] || 'Issue inconnue';
+    box.replaceChildren(
+      h('div', { class: 'cv2-result ' + (S.winner || '') }, T(win)),
+      row('Pertes attaquant / défenseur', sh(S.A.cost.total) + ' / ' + sh(S.D.cost.total)),
+      S.lootTotal ? row('Butin pris (' + S.lootPct + ' %)', sh(S.lootTotal), [S.loot.metal ? sh(S.loot.metal) + ' métal' : '', S.loot.crystal ? sh(S.loot.crystal) + ' cristal' : '', S.loot.deuterium ? sh(S.loot.deuterium) + ' deut.' : ''].filter(Boolean).join(' · ')) : null,
+      S.lootAt ? h('div', { class: 'cv2-k cv2-tri' }, h('span', {}, T('Butin selon la cible')),
+        h('div', {}, [[50, 'normale'], [75, 'honorable'], [100, 'bandit']].map(([q, l]) => h('div', { class: q === S.lootPct ? 'on' : '' }, h('b', {}, sh(S.lootAt[q])), h('small', {}, q + ' % · ' + T(l)))))) : null,
+      S.debrisTotal ? row('Champ de débris', sh(S.debrisTotal), [S.debris.metal ? sh(S.debris.metal) + ' métal' : '', S.debris.crystal ? sh(S.debris.crystal) + ' cristal' : '', S.debris.deuterium ? sh(S.debris.deuterium) + ' deut.' : ''].filter(Boolean).join(' · ')) : null,
+      S.reapers ? row('Faucheurs (' + S.reapers.count.toLocaleString('fr-FR') + ') récoltent', (S.reapers.estimated ? '≈ ' : '') + sh(S.reapers.harvest),
+        S.reapers.estimated ? 'jusqu\'à 30 % du champ, fret ' + sh(S.reapers.cap) : 'donné par le jeu', 'good') : null,
+      S.debrisTotal ? row(S.reapers ? 'Reste à recycler' : 'À recycler', S.recyclers.toLocaleString('fr-FR') + ' recycleurs', sh(S.debrisLeft) + ' · ' + sh(S.recCap) + ' par recycleur') : null,
+      (S.moonChance || M.B.moonCreated) ? row('Lune', S.moonChance + ' %', M.B.moonCreated ? 'une lune s\'est formée' : '') : null,
+      row('Bilan attaquant / défenseur', (S.gainA >= 0 ? '+' : '−') + sh(Math.abs(S.gainA)) + ' / ' + (S.gainD >= 0 ? '+' : '−') + sh(Math.abs(S.gainD))));
+    box.hidden = false;
+  }
+
   let timer = 0;
   function update() { clearTimeout(timer); timer = setTimeout(render, 120); save(); }
   function render() {
-    if (!B || !B.participants.length) { ['edit', 'opts', 'out', 'save'].forEach((k) => { $(k).hidden = !B; }); return; }
+    if (!B || !B.participants.length) { ['edit', 'opts', 'out', 'save', 'recap'].forEach((k) => { $(k).hidden = true; }); return; }
     const o = opt();
     B.harvests = harvests;
     const M = R.model(B, o);
+    drawRecap(M);
     const pre = $('pre'), img = $('img'), count = $('count');
     $('download').hidden = fmt !== 'image';
     pre.hidden = fmt === 'image'; img.hidden = fmt !== 'image';
@@ -351,7 +374,10 @@
       const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
       const json = decodeURIComponent(escape(atob(b64 + '==='.slice((b64.length + 3) % 4))));
       const d = JSON.parse(json);
-      B = R.fromRaw(d.fleets, d.result, { coords: d.coords, date: d.date, key: d.key });
+      B = R.fromRaw(d.fleets, d.result, { coords: d.coords, date: d.date, key: d.key, me: d.me || null });
+      const acc = d.acc || {};
+      const setO = (k, v) => { const el = root.querySelector('[data-o="' + k + '"]'); if (el && v != null && v !== '') el.value = v; };
+      setO('hyperTech', acc.hyperTech); setO('cargoRec', acc.cargoRec); setO('cargoReap', acc.cargoReap);
       text.value = ''; harvests = [];
       history.replaceState(null, '', location.pathname + location.search);
       showWarnings(B.warnings); drawEdit(); render(); save();
