@@ -150,7 +150,7 @@
     .w { height: 100%; display: grid; grid-template-columns: 228px 1fr; gap: 10px; padding: 8px 10px; color: #b9c6d4; font-size: 11px;
       background: linear-gradient(180deg, #0e151d 0%, #0a1017 100%); }
     .l { display: grid; grid-auto-rows: min-content; gap: 3px; }
-    .kv { display: flex; justify-content: space-between; } .kv b { color: #fff; font-weight: 400; } .kv b.red { color: #e2453c; } .kv b.ok { color: #99cc00; }
+    .kv { display: flex; justify-content: space-between; height: 15px; align-items: center; } .kv b { color: #fff; font-weight: 400; } .kv b.red { color: #e2453c; } .kv b.ok { color: #99cc00; }
     .lb { color: #6f9fc8; }
     .top { display: flex; justify-content: space-between; } .top b { color: #99cc00; font-weight: 400; } .top b.full { color: #e2453c; }
     input { height: 20px; border: 1px solid #3a4c5e; border-radius: 3px; background: #c9d3dd; color: #0b1016; font: 11px Verdana, Arial, sans-serif; text-align: center; padding: 0 3px; }
@@ -167,18 +167,19 @@
     .sp { display: grid; grid-template-columns: repeat(10, 1fr); gap: 1px; }
     .sp button { height: 18px; padding: 0; font-size: 10px; border-radius: 2px; }
     .sp button.on { background: #ff9600; color: #111; font-weight: 700; }
-    .rt { display: grid; grid-template-rows: auto auto 1fr; gap: 8px; min-width: 0; }
-    .mi { display: flex; gap: 4px; flex-wrap: wrap; }
-    .mi button { height: 30px; min-width: 62px; padding: 0 6px; border-width: 1px 1px 3px; font-size: 10px; }
+    .rt { display: grid; grid-template-rows: auto auto 1fr; gap: 10px; min-width: 0; }
+    .mi { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+    .mi button { height: 24px; padding: 0 4px; border-width: 1px 1px 3px; font-size: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .mi button.on { color: #fff; background: #26323f; }
-    .rs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
-    .rc { display: grid; gap: 3px; }
-    .rh { display: flex; justify-content: space-between; align-items: center; } .rh b { color: #fff; font-weight: 400; }
+    .rs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .rc { display: grid; grid-template-rows: 14px 14px 20px 16px; gap: 2px; min-width: 0; }
+    .rh { white-space: nowrap; overflow: hidden; }
+    .ra { text-align: right; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .dot { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
     .rc input { width: 100%; text-align: right; }
     .rb { display: flex; gap: 3px; justify-content: flex-end; } .rb button { width: 22px; height: 16px; font-size: 10px; }
-    .tr { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 8px; align-items: center; align-content: start; }
-    .tr button { min-width: 38px; font-weight: 700; } .tr b { color: #fff; font-weight: 400; text-align: right; } .tr .d { color: #7f8fa1; }
+    .tr { display: grid; grid-template-columns: 42px 90px 70px; gap: 4px 10px; align-items: center; align-content: start; }
+    .tr button { width: 42px; font-weight: 700; } .tr b { color: #fff; font-weight: 400; text-align: right; } .tr .d { color: #7f8fa1; text-align: right; }
     .hint { color: #7f8fa1; font-size: 10px; }`;
   let hostEl = null, lastKey = '';
   function header1() { const h = $('#fleet1 #planet') || $('#fleet1 .planet-header'); return visible(h) ? h : null; }
@@ -235,7 +236,8 @@
 
     const mis = el('div', { class: 'mi' }, MISSIONS.map(([id, l, c]) => el('button', { class: P.mission === id ? 'on' : '', style: 'border-bottom-color:' + c, onclick: () => { P.mission = P.mission === id ? 0 : id; upd(); } }, l)));
     const rs = el('div', { class: 'rs' }, R.map((k) => el('div', { class: 'rc' },
-      el('div', { class: 'rh' }, el('span', {}, el('span', { class: 'dot', style: 'background:' + COL[k] }), L[k]), el('b', { title: k === 'deuterium' ? 'Disponible après la consommation du vol : ' + fmt(deutAvail) : '' }, fmt(planet[k]))),
+      el('div', { class: 'rh' }, el('span', { class: 'dot', style: 'background:' + COL[k] }), L[k]),
+      el('div', { class: 'ra', title: 'Sur la planète' + (k === 'deuterium' ? ' (disponible après la consommation du vol : ' + fmt(deutAvail) + ')' : '') }, fmt(planet[k])),
       numIn(k, P.res[k] ? fmt(P.res[k]) : '0', 0, '', (v) => setRes(k, parseAmt(v))),
       el('div', { class: 'rb' },
         el('button', { class: 'o', title: 'Tout le ' + L[k].toLowerCase() + ' (dans la limite du fret)', onclick: () => setRes(k, Math.min(avail(k), F.cap ? F.cap - (load - (+P.res[k] || 0)) : avail(k))) }, '»'),
@@ -245,7 +247,7 @@
       const n = Math.ceil(want / G.ships[id].baseCargoCapacity);
       const av = (F.S[id] || {}).avail || 0;
       return [el('button', { class: 'o', style: 'color:#fff;border:0', title: n.toLocaleString('fr-FR') + ' ' + l + ' pour ' + (load ? 'la cargaison' : 'toutes les ressources') + ' — ' + av.toLocaleString('fr-FR') + ' disponibles', onclick: () => setShip(id, n) }, l),
-        el('b', { style: 'text-align:left' + (n > av ? ';color:#e2453c' : '') }, fmt(n)), el('span', { class: 'd' }, F.dist ? hms(F.durFor(id)) : '')];
+        el('b', { style: n > av ? 'color:#e2453c' : '' }, fmt(n)), el('span', { class: 'd' }, F.dist ? hms(F.durFor(id)) : '')];
     }));
     const right = el('div', { class: 'rt' }, mis, rs, el('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end' }, tr,
       el('span', { class: 'hint' }, P.g && P.mission ? '« Continuer » : tout sera rempli à l\'étape 2.' : '')));

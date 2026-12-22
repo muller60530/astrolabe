@@ -202,3 +202,4 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Galaxie : le bloc des planètes d'un joueur se range sous le menu de gauche, à sa largeur, comme AntiGame.
 - 1.24.1 : page Orion, pas de bouton Rappeler quand la flotte de la mission est déjà sur le retour (liste des événements : seulement un trajet de retour vers cette anomalie, ou flèche de retour sur la carte).
 - 1.24.2 : page Orion, le bouton de rappel du jeu (.anomalyMission .recallFleetOrion, rappel en un clic par la requête du jeu, sans fenêtre) est rendu visible et lisible ; le bouton Radar (fenêtre) ne sert plus que si le jeu n'en met pas.
+- 1.24.3 : panneau d'envoi aligné (missions en grille 4 × 2, stock de chaque ressource sur sa ligne au-dessus de la case, colonnes PT / GT / ÉCL alignées).
