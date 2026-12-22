@@ -104,3 +104,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - **📋 Convertir** : ouvre le convertisseur du site avec le combat déjà rempli. Les données passent dans l'adresse (partie après #, jamais envoyée au serveur) ; rien n'est enregistré sans clic sur « Enregistrer ».
 - **♻ Recycler** : page d'envoi de flotte du jeu, mission Exploiter, recycleurs préremplis ; le joueur clique sur « Envoyer ».
 - Limite : le jeu donne la valeur des pertes par camp, pas toujours le détail par type. Camp intact ou anéanti : exact. Pertes partielles : répartition estimée, signalée, modifiable.
+
+## Version 1.11 — tout dans les pages du jeu
+
+- Le tiroir de droite (bouton ⚙ Radar, Alt + R) ne contient plus que les réglages : Général (intégrations activables une à une, comparaison de la galaxie, raid prérempli), Alertes, Mon compte, Design.
+- Les outils sont dans les vues du jeu, dans des encadrés repliables : tableau d'espionnage et bilan des expéditions (messagerie), ressources de toutes les planètes (vue d'ensemble), changements et balayage guidé (galaxie).
+- **↩ Rappeler** sur les missions d'anomalie de la liste des événements : une fenêtre au-dessus du jeu affiche la page des mouvements de flotte du jeu réduite à cette flotte, bouton de retour du jeu encadré. Le joueur clique sur ce bouton : l'extension ne rappelle rien elle-même. Si le jeu refuse l'affichage en fenêtre, « Ouvrir la page des flottes » ouvre la page avec la flotte mise en évidence.

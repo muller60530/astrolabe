@@ -1,7 +1,8 @@
 /*
  * Interface de Radar Galactique dans les pages du jeu (sans ouvrir le panneau de l'extension) :
- *  - un bouton « Radar » en bas à droite de toutes les pages, qui ouvre un tiroir (espionnage, alertes) ;
- *  - le tableau d'espionnage en haut de la messagerie quand des rapports d'espionnage y sont affichés.
+ *  - un bouton « Radar » en bas à droite, qui ouvre un tiroir de réglages et de personnalisation (rien d'autre) ;
+ *  - les outils dans les pages du jeu : tableau d'espionnage et bilan des expéditions dans la messagerie,
+ *    ressources des planètes dans la vue d'ensemble, changements et balayage dans la galaxie.
  * Tout est dans un Shadow DOM : le style du jeu et le nôtre ne se mélangent pas.
  * Lecture seule : aucun clic n'est fait dans le jeu, aucune requête ne lui est envoyée.
  */
@@ -210,7 +211,7 @@
     const CL = { general: 'Général', collector: 'Collecteur', discoverer: 'Explorateur' };
     const save = (k, v) => api.storage.local.get('myAccount', (st) => { const all = (st && st.myAccount) || {}; const m = all[host] = all[host] || { tech: {} }; m.lf = Object.assign({}, m.lf || lf, { [k]: v }); api.storage.local.set({ myAccount: all }); });
     const inp = (label, k) => { const i = h('input', { type: 'number', step: 'any', value: lf[k] || 0, style: 'width:70px' }); i.addEventListener('change', () => save(k, +i.value || 0)); return h('label', { class: 'row small' }, label, i); };
-    return h('div', { style: 'display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px' },
+    return h('div', { style: 'display:grid;gap:6px' },
       h('strong', {}, 'Mon compte (pour le simulateur)'),
       h('div', { class: 'small' }, 'Classe : ' + (CL[me.cls] || 'pas encore lue') + ' · armes ' + (t.weapons ?? '?') + ' · bouclier ' + (t.shield ?? '?') + ' · protection ' + (t.armor ?? '?')
         + ' · combustion ' + (t.combustion ?? '?') + ' · impulsion ' + (t.impulse ?? '?') + ' · propulsion hyperespace ' + (t.hyperspace ?? '?') + ' · technologie hyperespace ' + (t.hyperTech ?? '?')),
@@ -218,20 +219,37 @@
       h('div', { class: 'small muted' }, 'Bonus de formes de vie de tes vaisseaux (%), à recopier depuis la page des bonus du jeu :'),
       h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px 12px' }, inp('Armes', 'weapons'), inp('Bouclier', 'shield'), inp('Coque', 'armor'), inp('Fret', 'cargo')));
   }
+  // Intégrations dans les pages du jeu (chacune peut être coupée)
+  const VIEWS = [
+    ['inline', 'Messagerie · tableau d\'espionnage au-dessus des rapports'],
+    ['expe', 'Messagerie · bilan des expéditions au-dessus des messages d\'expédition'],
+    ['empire', 'Vue d\'ensemble · ressources de toutes tes planètes'],
+    ['galaxy', 'Galaxie · changements depuis la carte publique et balayage guidé'],
+    ['recall', 'Liste des événements · bouton « Rappeler » sur tes missions d\'anomalie'],
+    ['combat', 'Rapports de combat · verdict, Convertir, Recycler'],
+    ['spybar', 'Rapports d\'espionnage · butin, Attaquer, Simuler']
+  ];
+  const viewOn = (k) => state.ui[k] !== false;
   function uiTab() {
-    const themes = [['nuit', 'Nuit'], ['classique', 'Classique'], ['neon', 'Néon'], ['empire', 'Empire'], ['clair', 'Clair']];
-    const chk = (label, k) => { const i = h('input', { type: 'checkbox' }); i.checked = state.ui[k] !== false; i.addEventListener('change', () => { state.ui = Object.assign({}, state.ui, { [k]: i.checked }); api.storage.local.set({ inPageUI: state.ui }); }); return h('label', { class: 'row' }, i, label); };
+    const chk = (label, k) => { const i = h('input', { type: 'checkbox' }); i.checked = viewOn(k); i.addEventListener('change', () => { state.ui = Object.assign({}, state.ui, { [k]: i.checked }); api.storage.local.set({ inPageUI: state.ui }); }); return h('label', { class: 'row' }, i, label); };
+    const cmp = h('input', { type: 'checkbox' }); cmp.checked = !!state.mapCompare;
+    cmp.addEventListener('change', () => api.storage.local.set({ mapCompare: cmp.checked }));
     return h('div', { style: 'display:grid;gap:10px' },
-      h('div', {}, h('div', { class: 'small muted' }, 'Design'), h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px' },
-        themes.map(([k, l]) => h('button', { class: state.theme === k ? 'primary' : '', onclick: () => api.storage.local.set({ panelTheme: k }) }, l)))),
-      raidSettings(),
-      accountBox(),
-      chk('Tableau d\'espionnage en haut de la messagerie', 'inline'),
-      chk('Bouton « Radar » sur toutes les pages', 'launcher'),
-      h('p', { class: 'small muted' }, 'Raccourci : Alt + R ouvre ou ferme ce tiroir. Les autres outils (temps de vol, cibles d\'alliance, journal) sont dans le panneau de l\'extension.'));
+      h('strong', {}, 'Dans les pages du jeu'),
+      h('div', { style: 'display:grid;gap:6px' }, VIEWS.map(([k, l]) => chk(l, k))),
+      h('label', { class: 'row' }, cmp, 'Comparer la galaxie avec la carte publique (une demande au site par galaxie et par 6 h)'),
+      h('div', { style: 'border-top:1px solid var(--line);padding-top:10px' }, raidSettings()),
+      h('div', { style: 'border-top:1px solid var(--line);padding-top:10px' }, chk('Bouton « Radar » en bas à droite (sinon Alt + R)', 'launcher')),
+      h('p', { class: 'small muted' }, 'Ce tiroir ne contient que les réglages. Les outils apparaissent dans les pages du jeu : messagerie, vue d\'ensemble, galaxie, liste des événements.'));
   }
-
-
+  function designTab() {
+    const themes = [['nuit', 'Nuit'], ['classique', 'Classique'], ['neon', 'Néon'], ['empire', 'Empire'], ['clair', 'Clair']];
+    return h('div', { style: 'display:grid;gap:10px' },
+      h('div', { class: 'small muted' }, 'Couleurs des encadrés Radar dans le jeu, du tiroir et de la fiche joueur'),
+      h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' },
+        themes.map(([k, l]) => h('button', { class: state.theme === k ? 'primary' : '', onclick: () => api.storage.local.set({ panelTheme: k }) }, l))),
+      h('label', { class: 'row' }, (() => { const i = h('input', { type: 'checkbox' }); i.checked = state.ui.compact === true; i.addEventListener('change', () => { state.ui = Object.assign({}, state.ui, { compact: i.checked }); api.storage.local.set({ inPageUI: state.ui }); }); return i; })(), 'Encadrés repliés par défaut dans les pages du jeu'));
+  }
 
   // ------------------------------------------------------------ Planètes manquantes (astrophysique)
   const maxPlanets = (astro) => astro == null ? null : Math.ceil(astro / 2) + 1;
@@ -517,7 +535,7 @@
   root.appendChild(h('style', {}, CSS));
   const wrap = h('div', { class: 't' });
   root.appendChild(wrap);
-  let open = false, tab = 'spy';
+  let open = false, tab = 'ui';
   const launch = h('button', { class: 'launch', title: 'Radar Galactique (Alt + R)', onclick: () => { open = !open; renderAll(); } });
   const drawer = h('aside', { class: 'drawer', 'aria-label': 'Radar Galactique' });
   wrap.append(launch, drawer);
@@ -525,46 +543,62 @@
   document.addEventListener('keydown', (e) => { if (e.altKey && (e.key === 'r' || e.key === 'R')) { open = !open; renderAll(); e.preventDefault(); } if (e.key === 'Escape' && open) { open = false; renderAll(); } });
 
   function renderDrawer() {
-    const fresh = rows().list.filter(({ r }) => r.fleet === 0 && r.defense === 0).length;
-    launch.textContent = '';
-    launch.append(h('span', {}, '📡 Radar'), fresh ? h('span', { class: 'dot', title: fresh + ' cible(s) sans flotte ni défense' }, String(fresh)) : '');
+    launch.textContent = '⚙ Radar';
     launch.style.display = state.ui.launcher === false && !open ? 'none' : '';
     drawer.classList.toggle('open', open);
     if (!open) return;
     drawer.textContent = '';
+    if (!['ui', 'alerts', 'account', 'design'].includes(tab)) tab = 'ui';
     const tabBtn = (k, l) => h('button', { 'aria-selected': String(tab === k), onclick: () => { tab = k; renderAll(); } }, l);
     drawer.append(
-      h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique')), h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
-      h('div', { class: 'tabs' }, tabBtn('spy', 'Espionnage'), tabBtn('empire', 'Empire'), tabBtn('expe', 'Expéditions'), tabBtn('diff', 'Changements'), tabBtn('alerts', 'Alertes'), tabBtn('ui', 'Réglages')),
-      h('div', { class: 'db' }, tab === 'spy' ? [filtersBar(), table(150), importBox()] : tab === 'empire' ? empireTab() : tab === 'expe' ? expeTab() : tab === 'diff' ? diffTab() : tab === 'alerts' ? alertsTab() : uiTab()));
+      h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique'), h('span', { class: 'muted small', style: 'color:var(--muted);font-weight:400' }, ' · réglages')), h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
+      h('div', { class: 'tabs' }, tabBtn('ui', 'Général'), tabBtn('alerts', 'Alertes'), tabBtn('account', 'Mon compte'), tabBtn('design', 'Design')),
+      h('div', { class: 'db' }, tab === 'alerts' ? alertsTab() : tab === 'account' ? accountBox() : tab === 'design' ? designTab() : uiTab()));
   }
 
-  // ------------------------------------------------------------ Tableau dans la messagerie
-  let inlineHost = null, inlineOpen = true;
-  function renderInline() {
-    const first = document.querySelector('[data-msg-id] .radar-bar');
-    const msg = first && first.closest('[data-msg-id]');
-    if (state.ui.inline === false || !msg) { if (inlineHost) { inlineHost.remove(); inlineHost = null; } return; }
-    const list = msg.parentElement;
-    if (!inlineHost || !inlineHost.isConnected || inlineHost.nextElementSibling !== list) {
-      if (inlineHost) inlineHost.remove();
-      inlineHost = h('div', { id: 'radar-inline' });
-      inlineHost.attachShadow({ mode: 'open' });
-      list.parentElement.insertBefore(inlineHost, list);
+  // ------------------------------------------------------------ Encadrés dans les pages du jeu
+  const boxes = {};          // id → { host, open }
+  const comp = () => { const m = /[?&]component=([a-z]+)/i.exec(location.search) || /[?&]page=([a-z]+)/i.exec(location.search); return m ? m[1].toLowerCase() : ''; };
+  /** Un encadré repliable, isolé du style du jeu, placé avant (ou dans) l'élément donné. */
+  function box(id, anchor, mode, title, right, body) {
+    let b = boxes[id];
+    if (!anchor) { if (b && b.host) { b.host.remove(); b.host = null; } return; }
+    if (!b) b = boxes[id] = { host: null, open: state.ui.compact !== true };
+    const placed = b.host && b.host.isConnected && (mode === 'prepend' ? b.host.parentElement === anchor : mode === 'after' ? b.host.previousElementSibling === anchor : b.host.nextElementSibling === anchor);
+    if (!placed) {
+      if (b.host) b.host.remove();
+      b.host = h('div', { id: 'radar-' + id });
+      b.host.attachShadow({ mode: 'open' });
+      if (mode === 'prepend') anchor.prepend(b.host); else if (mode === 'after') anchor.after(b.host); else anchor.parentElement.insertBefore(b.host, anchor);
     }
-    const sr = inlineHost.shadowRoot;
-    sr.textContent = '';
     const det = h('details', { class: 'inline' });
-    det.open = inlineOpen;
-    det.addEventListener('toggle', () => { inlineOpen = det.open; });
+    det.open = b.open;
+    det.addEventListener('toggle', () => { b.open = det.open; });
+    det.append(h('summary', {}, h('strong', {}, 'Radar ', h('span', {}, '· ' + title)), h('span', { class: 'muted small' }, right || '')), h('div', { class: 'ib' }, body()));
+    b.host.shadowRoot.replaceChildren(h('style', {}, CSS), h('div', { class: 't', 'data-theme': state.theme }, det));
+  }
+  function renderViews() {
+    // Messagerie, onglet Espionnage : tableau des cibles
+    const sp = viewOn('inline') && window.RadarParse ? window.RadarParse.spyReportsInPage() : [];
+    const msg = sp.length && sp[0].el && sp[0].el.closest('[data-msg-id]');
     const { list: l } = rows();
-    det.append(h('summary', {}, h('strong', {}, 'Radar ', h('span', {}, 'Galactique'), ' · tableau d\'espionnage'), h('span', { class: 'muted small' }, l.length + ' cible' + (l.length > 1 ? 's' : '') + ' · butin ' + short(l.reduce((x, y) => x + y.loot, 0)))),
-      h('div', { class: 'ib' }, filtersBar(), table(30)));
-    sr.append(h('style', {}, CSS), h('div', { class: 't', 'data-theme': state.theme }, det));
+    box('inline', msg && msg.parentElement, 'before', 'tableau d\'espionnage', l.length + ' cible' + (l.length > 1 ? 's' : '') + ' · butin ' + short(l.reduce((x, y) => x + y.loot, 0)),
+      () => [filtersBar(), table(30), importBox()]);
+    // Messagerie, expéditions : bilan
+    const P = window.RadarParse;
+    const ex = viewOn('expe') && P && [...document.querySelectorAll('[data-msg-id]')].find((el) => P.expeditionFromText(el.innerText || el.textContent || ''));
+    box('expe', ex && ex.parentElement, 'before', 'bilan des expéditions', '', () => expeTab());
+    // Vue d'ensemble : empire
+    const ov = viewOn('empire') && comp() === 'overview' && document.querySelector('#overviewcomponent, #inhalt, #middle .content, #middle');
+    box('empire', ov, 'prepend', 'mes planètes', '', () => empireTab());
+    // Galaxie : changements et balayage
+    const gx = viewOn('galaxy') && comp() === 'galaxy' && document.querySelector('#galaxyContent, #galaxytable, .galaxyTable');
+    const nd = ((state.mapDiffs || {})[host] || []).length;
+    box('galaxy', gx, 'after', 'changements dans la galaxie', state.mapCompare ? nd + ' changement' + (nd > 1 ? 's' : '') + ' repéré' + (nd > 1 ? 's' : '') : 'comparaison désactivée', () => diffTab());
   }
 
   let t = null;
-  function renderAll() { wrap.dataset.theme = state.theme; renderDrawer(); renderInline(); }
+  function renderAll() { wrap.dataset.theme = state.theme; renderDrawer(); renderViews(); }
   const later = () => { clearTimeout(t); t = setTimeout(renderAll, 250); };
   api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs'], (s) => {
     s = s || {};
@@ -593,10 +627,9 @@
     if (ch.mapDiffs) state.mapDiffs = ch.mapDiffs.newValue || {};
     if (ch.journal) state.journal = ch.journal.newValue || [];
     if (ch.fleetReminders) state.reminders = Object.assign(state.reminders, ch.fleetReminders.newValue || {});
-    if (!open && !ch.spyTable && !ch.spyFilters) return;
     later();
   });
   // La messagerie se charge par morceaux : on replace le tableau quand des rapports apparaissent.
-  new MutationObserver((muts) => { if (muts.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && n.id !== 'radar-inline' && (n.matches('[data-msg-id], .radar-bar') || (n.querySelector && n.querySelector('[data-msg-id]')))))) later(); })
+  new MutationObserver((muts) => { if (muts.some((m) => [...m.addedNodes].some((n) => n.nodeType === 1 && !/^radar-/.test(n.id || '') && (n.matches('[data-msg-id], .radar-bar, #galaxyContent, .galaxyRow, #overviewcomponent') || (n.querySelector && n.querySelector('[data-msg-id], .galaxyRow')))))) later(); })
     .observe(document.body, { childList: true, subtree: true });
 })();

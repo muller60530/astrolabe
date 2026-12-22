@@ -36,10 +36,18 @@
     label(r) { return '🚀 Attaquer · ' + this.count(r).toLocaleString('fr-FR') + ' ' + ({ 202: 'PT', 203: 'GT', 219: 'ÉCL' }[+RAID.ship] || 'GT'); }
   };
 
+  // Intégrations coupables dans les réglages (tiroir Radar → Général)
+  const VIEW = { spybar: true, combat: true };
+  chrome.storage.local.get('inPageUI', (s) => { const u = (s && s.inPageUI) || {}; VIEW.spybar = u.spybar !== false; VIEW.combat = u.combat !== false; decorate(); });
+  chrome.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { const u = ch.inPageUI.newValue || {}; VIEW.spybar = u.spybar !== false; VIEW.combat = u.combat !== false;
+    if (!VIEW.spybar) document.querySelectorAll('.radar-bar:not(.radar-combat)').forEach((b) => b.remove());
+    if (!VIEW.combat) document.querySelectorAll('.radar-bar.radar-combat').forEach((b) => b.remove());
+    decorate(); } });
+
   function decorate() {
     const reports = P.spyReportsInPage();
     reports.forEach((r) => {
-      if (r.el.querySelector('.radar-bar')) return;
+      if (!VIEW.spybar || r.el.querySelector('.radar-bar')) return;
       const bar = document.createElement('div');
       bar.className = 'radar-bar';
       const label = document.createElement('span');
@@ -90,6 +98,7 @@
   const fmt = (n) => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e8 ? 0 : 1).replace('.', ',') + ' M' : Math.round(n).toLocaleString('fr-FR');
   const b64url = (str) => btoa(unescape(encodeURIComponent(str))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   function combats() {
+    if (!VIEW.combat) return;
     const me = { id: meta('ogame-player-id'), name: meta('ogame-player-name') };
     document.querySelectorAll('.rawMessageData[data-raw-messagetype="25"]').forEach((raw) => {
       const msg = raw.closest('.msg, [data-msg-id]') || raw.parentElement;
