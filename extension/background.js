@@ -100,7 +100,7 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         const { alertLog = [] } = await api.storage.local.get('alertLog');
         await api.storage.local.set({ alertLog: alertLog.concat([a]).slice(-50) });
         if (api.notifications) {
-          const what = { spy: 'Espionnage', moonDestruction: 'Destruction de lune', acs: 'Attaque groupée' }[a.kind] || 'Attaque';
+          const what = { hostile: 'Flotte hostile', spy: 'Espionnage', moonDestruction: 'Destruction de lune', acs: 'Attaque groupée' }[a.kind] || 'Attaque';
           const on = { anomaly: ' sur ta flotte en anomalie', moon: ' sur ta lune', planet: ' sur ta planète' }[a.target] || '';
           const mins = a.arrival ? Math.max(0, Math.round((a.arrival - Date.now()) / 60000)) : null;
           api.notifications.create('rg-' + a.at, {

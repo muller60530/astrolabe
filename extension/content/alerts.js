@@ -20,6 +20,7 @@
   const SPY = '6';
   // Missions d'anomalie (Projet Orion) : reconnues au titre de la mission, en plusieurs langues.
   const ANOMALY_RX = /anomal|orion|voyage|journey|reise|viaje|viaggio/i;
+  const SPY_RX = /espion|spy|spionage|espionaje|spia/i;
   const S = { alerts: true, sound: true, spy: false };
   let anomalies = {};      // coordonnées → heure de fin connue (ms) de nos flottes en mission d'anomalie
   const seen = new Set(JSON.parse(sessionStorage.getItem('rg-alerted') || '[]'));
@@ -77,9 +78,10 @@
     let fromList = false;
     for (const r of rows) {
       if (!r.hostile || r.returning) continue;
-      const spy = r.mission === SPY;
+      const spy = r.mission === SPY || (!r.mission && SPY_RX.test(r.title));
       if (spy && !S.spy) continue;
       if (!spy && r.mission && !HOSTILE.has(r.mission)) continue;
+      if (!spy && !r.mission && !/attaq|attack|angriff|ataque|attacco|destru|zerst/i.test(r.title)) continue;
       if (r.arrival && r.arrival < Date.now() - 60e3) continue;
       fromList = true;
       const target = r.dest && anomalies[r.dest] ? 'anomaly' : r.destMoon ? 'moon' : 'planet';
@@ -92,7 +94,7 @@
     const ind = document.getElementById('attack_alert');
     const on = !!(ind && !ind.classList.contains('noAttack') && (ind.classList.contains('soon') || ind.classList.contains('today') || ind.offsetParent !== null) && ind.className.trim() !== '');
     const was = sessionStorage.getItem('rg-indicator') === '1';
-    if (on && !was && !fromList) alertOnce('indicator-' + Math.floor(Date.now() / 300000), { kind: 'attack', target: 'unknown' });
+    if (on && !was && !fromList && !rows.length) alertOnce('indicator-' + Math.floor(Date.now() / 300000), { kind: 'hostile', target: 'unknown' });
     sessionStorage.setItem('rg-indicator', on ? '1' : '0');
   }
 
@@ -116,7 +118,7 @@
     x.addEventListener('click', () => { b.remove(); document.title = baseTitle; });
     b.append(t, d, x);
   }
-  const label = (i) => ({ spy: 'Espionnage en approche', moonDestruction: 'Destruction de lune en approche', acs: 'Attaque groupée en approche' }[i.kind] || 'Attaque en approche')
+  const label = (i) => ({ hostile: 'Flotte hostile en approche (attaque ou espionnage)', spy: 'Espionnage en approche', moonDestruction: 'Destruction de lune en approche', acs: 'Attaque groupée en approche' }[i.kind] || 'Attaque en approche')
     + ({ anomaly: ' sur ta flotte en anomalie', moon: ' sur ta lune', planet: ' sur ta planète' }[i.target] || '');
   const details = (i) => [i.dest ? '[' + i.dest + ']' + (i.destName ? ' ' + i.destName : '') : 'regarde la liste des événements',
     i.arrival ? 'arrivée ' + new Date(i.arrival).toLocaleTimeString('fr-FR') + ' (dans ' + Math.max(0, Math.round((i.arrival - Date.now()) / 60000)) + ' min)' : '',
@@ -155,8 +157,28 @@
     scan();
   });
   api.storage.onChanged.addListener((ch) => { if (ch.alertSettings) Object.assign(S, ch.alertSettings.newValue || {}); });
+  /** Résumé technique de la page : classes de l'indicateur, attributs et cellules des lignes d'événements. */
+  function diagnose() {
+    const ind = document.getElementById('attack_alert');
+    const cells = (tr) => [...tr.children].slice(0, 12).map((td) => ({ c: td.className, t: (td.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 50),
+      img: td.querySelector('img') ? (td.querySelector('img').getAttribute('title') || td.querySelector('img').getAttribute('alt') || '').slice(0, 60) : undefined }));
+    const page = new URLSearchParams(location.search);
+    return {
+      version: api.runtime.getManifest().version, page: page.get('page'), component: page.get('component'),
+      indicator: ind ? { cls: ind.className, title: (ind.getAttribute('title') || ind.getAttribute('data-tooltip-title') || '').slice(0, 120), visible: ind.offsetParent !== null } : null,
+      eventRows: [...document.querySelectorAll('tr.eventFleet, tr[id^="eventRow"]')].slice(0, 15).map((tr) => ({ id: tr.id, cls: tr.className,
+        attrs: Object.fromEntries([...tr.attributes].filter((a) => a.name.startsWith('data-')).map((a) => [a.name, a.value.slice(0, 40)])), cells: cells(tr) })),
+      // Autres zones où le jeu pourrait signaler une flotte hostile (anomalies, mouvements de flotte)
+      hostileElsewhere: [...document.querySelectorAll('.hostile, [class*="hostile"], [class*="enemy"], [class*="attack"]')].filter((el) => !el.closest('tr.eventFleet')).slice(0, 15)
+        .map((el) => ({ tag: el.tagName.toLowerCase(), id: el.id, cls: String(el.className).slice(0, 80), t: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 80) })),
+      anomalyBlocks: [...document.querySelectorAll('[class*="anomal"], [id*="anomal"], [class*="orion"], [id*="orion"]')].slice(0, 10)
+        .map((el) => ({ tag: el.tagName.toLowerCase(), id: el.id, cls: String(el.className).slice(0, 80), t: (el.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 120) }))
+    };
+  }
+
   // Test depuis le panneau : affiche une alerte fictive dans cet onglet.
-  api.runtime.onMessage.addListener((msg) => {
+  api.runtime.onMessage.addListener((msg, sender, reply) => {
+    if (msg && msg.type === 'diagnose') { reply(diagnose()); return; }
     if (msg && msg.type === 'testAlert') alertOnce('test-' + Date.now(), { kind: 'attack', target: 'anomaly', dest: '2:45:16', destName: 'Anomalie (test)', origin: '3:120:8', arrival: Date.now() + 12 * 60000 });
   });
 })();

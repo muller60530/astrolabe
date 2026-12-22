@@ -190,7 +190,7 @@
 
   // ------------------------------------------------------------ Alertes d'attaque
   const ALERT_DEFAULTS = { alerts: true, sound: true, spy: false };
-  const KIND = { spy: 'Espionnage', moonDestruction: 'Destruction de lune', acs: 'Attaque groupée', attack: 'Attaque' };
+  const KIND = { hostile: 'Flotte hostile', spy: 'Espionnage', moonDestruction: 'Destruction de lune', acs: 'Attaque groupée', attack: 'Attaque' };
   const TARGET = { anomaly: 'flotte en anomalie', moon: 'lune', planet: 'planète', unknown: 'cible à vérifier' };
   async function renderAlerts() {
     const s = await api.storage.local.get(['alertSettings', 'alertLog', 'anomalies']);
@@ -210,6 +210,20 @@
     const tabs = await api.tabs.query({ url: 'https://*.ogame.gameforge.com/game/*' });
     if (!tabs.length) { $('a-test').textContent = 'Ouvre d\'abord un onglet du jeu'; setTimeout(() => { $('a-test').textContent = 'Tester l\'alerte'; }, 2000); return; }
     tabs.forEach((t) => api.tabs.sendMessage(t.id, { type: 'testAlert' }).catch(() => {}));
+  });
+
+  $('a-diag').addEventListener('click', async () => {
+    const [t] = await api.tabs.query({ active: true, currentWindow: true, url: 'https://*.ogame.gameforge.com/game/*' });
+    const tabs = t ? [t] : await api.tabs.query({ url: 'https://*.ogame.gameforge.com/game/*' });
+    const out = $('a-diag-out');
+    if (!tabs.length) { out.hidden = false; out.value = 'Ouvre d\'abord la page du jeu où tu vois l\'attaque (liste des événements, mouvements de flotte ou anomalie).'; return; }
+    try {
+      const d = await api.tabs.sendMessage(tabs[0].id, { type: 'diagnose' });
+      out.hidden = false; out.value = JSON.stringify(d, null, 1);
+      out.select();
+      await navigator.clipboard.writeText(out.value).catch(() => {});
+      $('a-diag').textContent = 'Copié'; setTimeout(() => { $('a-diag').textContent = 'Copier le diagnostic'; }, 1500);
+    } catch (e) { out.hidden = false; out.value = 'Recharge l\'onglet du jeu (F5) puis réessaie : l\'extension n\'y est pas encore active.'; }
   });
 
   // ------------------------------------------------------------ État partagé

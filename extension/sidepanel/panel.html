@@ -69,7 +69,9 @@
     <label class="row"><input id="a-spy" type="checkbox"> Aussi pour les espionnages</label>
     <p class="muted small">L'alerte lit ce que le jeu affiche déjà : l'indicateur d'attaque en haut de page et la liste des événements. Elle marche tant qu'un onglet du jeu est ouvert, et arrive quand le jeu met à jour sa liste. L'extension ne recharge pas la page, n'envoie rien au jeu ni à Radar Galactique et ne déplace aucune flotte : c'est à toi d'agir.</p>
     <p class="muted small">Une attaque visant les coordonnées d'une de tes missions d'anomalie en cours est signalée « sur ta flotte en anomalie ».</p>
-    <button id="a-test" type="button">Tester l'alerte</button>
+    <div class="row"><button id="a-test" type="button">Tester l'alerte</button><button id="a-diag" type="button">Copier le diagnostic</button></div>
+    <p class="muted small">Le diagnostic copie ce que la page du jeu ouverte montre (indicateur d'attaque, lignes d'événements, zones d'anomalie) pour que je puisse régler l'alerte. Tu le colles toi-même ; rien n'est envoyé.</p>
+    <textarea id="a-diag-out" rows="6" readonly hidden></textarea>
     <h3>Missions d'anomalie suivies</h3>
     <div id="a-anom" class="small muted">Aucune pour l'instant : ouvre la liste des événements du jeu pendant une mission.</div>
     <h3>Dernières alertes</h3>
