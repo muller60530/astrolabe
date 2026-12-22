@@ -14,7 +14,7 @@
   const api = globalThis.browser || chrome;
   const C = window.RadarCalc;
   const host = location.host;
-  const st = { spyTable: [], activity: {}, acc: {}, raid: { ship: 203, margin: 10, keepDeut: 0 }, ui: {}, templates: [], empire: null };
+  const st = { spyTable: [], activity: {}, acc: {}, raid: { ship: 203, margin: 10, keepDeut: 0 }, ui: {}, templates: [], empire: null, history: [] };
 
   // ------------------------------------------------------------ Lecture de la page
   const $ = (sel) => document.querySelector(sel);
@@ -110,25 +110,37 @@
     .sp { flex: 1; }
     .pl { display: inline-flex; gap: 1px; } .dest { font-weight: 400; } .dest.sel { border-color: #ff9600; color: #ffc266; } button[disabled] { opacity: .4; cursor: default; }`;
   const CSS2 = `
-    :host { all: initial; display: block; }
+    :host { all: initial; display: block; margin: 8px 0 4px; }
     * { box-sizing: border-box; font-family: Verdana, Arial, sans-serif; }
-    .line { position: relative; display: flex; align-items: center; gap: 4px; height: 24px; padding: 0 6px; font-size: 11px; color: #c5cfda;
-      background: rgba(10,14,20,.92); border: 1px solid #2b3a4a; border-radius: 3px; white-space: nowrap; }
-    .lbl { color: #6f9fc8; font-size: 10px; font-weight: 700; }
-    .mu { color: #7f8fa1; } .sp { flex: 1; } .sep { width: 1px; height: 14px; background: #34475a; margin: 0 3px; }
+    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 11px; color: #c5cfda; }
+    .box.load { grid-column: 1 / -1; } .box.load .bd { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; }
+    .box { background: #0d131b; border: 1px solid #1f2b38; border-radius: 4px; overflow: hidden; display: flex; flex-direction: column; }
+    .hd { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px; background: linear-gradient(#1b2633, #121a24); border-bottom: 1px solid #2b3a4a;
+      color: #6f9fc8; font-weight: 700; font-size: 11px; }
+    .hr { color: #7f8fa1; font-weight: 400; } .hr b { color: #fff; }
+    .bd { padding: 6px 8px; display: grid; gap: 6px; align-content: start; max-height: 240px; overflow: auto; }
+    table { border-collapse: collapse; width: 100%; }
+    th { color: #6f9fc8; font-size: 10px; font-weight: 400; text-align: right; padding: 0 4px 2px; }
+    td { padding: 2px 4px; border-top: 1px solid rgba(127,143,161,.1); white-space: nowrap; }
+    td.n { text-align: right; color: #fff; } td.w { color: #ffc266; } td.ok { color: #99cc00; }
+    tr.tot td { font-weight: 700; border-top: 1px solid #34475a; }
+    .rk::before { content: ''; display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; vertical-align: 0; }
+    .rk.metal::before { background: #b9c3cf; } .rk.crystal::before { background: #6fb8e8; } .rk.deuterium::before { background: #4fd1b5; }
+    .btns { text-align: right; } .btns button { width: 22px; padding: 0; }
+    .row { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .mu { color: #7f8fa1; } .sp { flex: 1; } .warn { color: #ffc266; } .ok { color: #99cc00; }
     button { height: 18px; padding: 0 6px; border-radius: 3px; border: 1px solid #7a3d00; cursor: pointer; color: #fff; font: 700 10px/16px Verdana, Arial, sans-serif;
       background: linear-gradient(180deg, #ffb54a, #d96a00); text-shadow: 0 1px 1px rgba(0,0,0,.5); }
     button:hover { filter: brightness(1.12); }
     button.g { background: #1a2430; border-color: #34475a; color: #c5cfda; font-weight: 400; text-shadow: none; }
-    button.g:hover { border-color: #ff9600; color: #fff; } button.g.sel { border-color: #ff9600; color: #ffc266; }
-    button[disabled] { opacity: .35; cursor: default; }
-    input { height: 18px; width: 48px; padding: 0 4px; border-radius: 3px; border: 1px solid #34475a; background: #0b1016; color: #fff; font: 11px Verdana, Arial, sans-serif; text-align: right; }
-    .rest b { color: #fff; } .rest.warn b { color: #ffc266; } .rest .neg { color: #ff6a5f; }
-    .wrap { position: relative; }
-    .menu { display: none; position: absolute; bottom: 24px; left: -7px; padding: 6px; gap: 3px 6px; grid-template-columns: repeat(3, auto);
-      background: #0b1016; border: 1px solid #34475a; border-top: 2px solid #ff9600; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.6); }
-    .menu.open { display: grid; }
-    .pl { display: inline-flex; gap: 2px; } .pl button:first-child { min-width: 128px; text-align: left; } .c { color: #ff9600; } .nol { width: 20px; }`;
+    button.g:hover { border-color: #ff9600; color: #fff; } button.sel, tr.sel td { color: #ffc266; } button.g.sel { border-color: #ff9600; }
+    button.z { background: linear-gradient(180deg, #d84a3a, #8f1f17); border-color: #6b1510; }
+    button[disabled] { opacity: .3; cursor: default; }
+    input { height: 18px; width: 54px; padding: 0 4px; border-radius: 3px; border: 1px solid #34475a; background: #0b1016; color: #fff; font: 11px Verdana, Arial, sans-serif; text-align: right; }
+    .list { display: grid; gap: 2px; }
+    button.li { display: grid; grid-template-columns: 64px 32px 1fr; text-align: left; background: transparent; border: 1px solid transparent; color: #c5cfda; font-weight: 400; text-shadow: none; height: 20px; }
+    button.li:hover { background: #1a2430; border-color: #34475a; filter: none; } button.li.sel { border-color: #ff9600; }
+    .c { color: #ff9600; } table.pl td { padding: 1px 3px; } table.pl button { width: 52px; }`;
   let hostEl = null, sr = null, lastKey = '';
   const visible = (e) => !!(e && (e.offsetParent || e.getClientRects().length));
   /** Étape 2 du jeu (destination, mission, chargement) : la liste des vaisseaux est masquée, les cases de ressources sont visibles. */
@@ -139,7 +151,10 @@
   }
   function mount() {
     let anchor, mode;
-    if (step2()) { anchor = document.body; mode = 'abs'; }
+    if (step2()) {
+      anchor = document.querySelector('#fleet2') || document.querySelector('#fleetdispatchcomponent');
+      mode = anchor && anchor.id === 'fleet2' ? 'after' : 'append';
+    }
     else {
       anchor = document.querySelector('#fleetdispatchcomponent #technologies, #technologies, #fleet1, #fleetdispatchcomponent');
       mode = anchor && anchor.id === 'fleetdispatchcomponent' ? 'prepend' : 'after';
@@ -149,19 +164,10 @@
     const at = mode + '|' + (anchor.id || anchor.className || anchor.tagName);
     if (hostEl.isConnected && hostEl.dataset.at === at) return true;
     hostEl.removeAttribute('style');
-    if (mode === 'abs') { document.body.appendChild(hostEl); hostEl.style.cssText = 'position:absolute;z-index:50;margin:0'; }
+    if (mode === 'append') anchor.append(hostEl);
     else if (mode === 'prepend') anchor.prepend(hostEl); else anchor.after(hostEl);
     hostEl.dataset.at = at; lastKey = '';
     return true;
-  }
-  /** Étape 2 : la ligne se pose dans l'espace libre juste au-dessus de la barre des vitesses. */
-  function placeAbs() {
-    const sp = document.getElementById('speedPercentage');
-    if (!sp || !hostEl) return;
-    const r = sp.getBoundingClientRect();
-    hostEl.style.left = (r.left + scrollX) + 'px';
-    hostEl.style.width = r.width + 'px';
-    hostEl.style.top = (r.top + scrollY - (hostEl.offsetHeight || 24) - 8) + 'px';
   }
   // ------------------------------------------------------------ Étape 2 : destination et chargement
   function setField(inp, v) { if (!inp) return; inp.value = String(v); ['input', 'keyup', 'change'].forEach((ev) => inp.dispatchEvent(new Event(ev, { bubbles: true }))); }
@@ -198,7 +204,7 @@
     const spy = tg && !tg.debris ? lastSpy(tg.coords, tg.moon) : null;
     const pct = spy ? (spy.lootPct || (spy.honorable ? 75 : 50)) : 50;
     const rv = ['metal', 'crystal', 'deuterium'].map((k) => (resInput(k) || {}).value);
-    const key = JSON.stringify([step2(), destOpen, sh.chosen, tg, spy && spy.at, f.seconds, f.speed, st.raid, st.templates, !!st.empire, rv, step2() ? 0 : Math.floor(now() / 1000)]);
+    const key = JSON.stringify([step2(), sh.chosen, tg, spy && spy.at, f.seconds, f.speed, st.raid, st.templates, !!st.empire, st.history.length, rv, step2() ? 0 : Math.floor(now() / 1000)]);
     if (key === lastKey) return;
     lastKey = key;
     const rows = [];
@@ -304,55 +310,93 @@
     if (!rows.length) { sr.replaceChildren(); return; }
     sr.replaceChildren(el('style', {}, CSS), el('div', { class: 'bar' }, rows));
   }
-  let destOpen = false;
+  // Étape 2 : panneau sous la page, au style du jeu (chargement · dernières destinations · mes planètes)
   function renderStep2(sh, tg, f, spy, pct, on) {
     const cap = capacity(sh.chosen), capS = freeCargo(cap);
     const keepD = +st.raid.keepDeut || 0;
-    const got = { metal: num((resInput('metal') || {}).value), crystal: num((resInput('crystal') || {}).value), deuterium: num((resInput('deuterium') || {}).value) };
-    const rest = { metal: resOnPlanet('metal') - got.metal, crystal: resOnPlanet('crystal') - got.crystal, deuterium: resOnPlanet('deuterium') - got.deuterium - (f.consumption || 0) };
-    const avail = resOnPlanet('metal') + resOnPlanet('crystal') + Math.max(0, resOnPlanet('deuterium') - keepD - (f.consumption || 0));
-    const line = el('div', { class: 'line' });
-    // Mes planètes (menu)
-    const planets = (st.empire && st.empire.planets) || [];
-    if (on('dispatch.dest') && planets.length) {
-      const here = meta('ogame-planet-coordinates'), hereMoon = meta('ogame-planet-type') === 'moon';
-      const menu = el('div', { class: 'menu' + (destOpen ? ' open' : '') });
-      planets.forEach((p) => {
-        const b = (moon, label) => {
-          const self = p.coords === here && hereMoon === moon;
-          const sel = tg && tg.coords === p.coords && !!tg.moon === moon && !tg.debris;
-          return el('button', { class: 'g' + (sel ? ' sel' : ''), disabled: self ? '' : null, title: self ? 'Planète de départ' : (moon ? 'Lune de ' : '') + (p.name || '') + ' [' + p.coords + ']', onclick: () => { destOpen = false; lastKey = ''; setDest(p.coords, moon); } }, label);
-        };
-        menu.append(el('span', { class: 'pl' }, b(false, [el('span', { class: 'c' }, p.coords), ' ' + (p.name || '').slice(0, 12)]), p.moon ? b(true, 'L') : el('span', { class: 'nol' })));
-      });
-      line.append(el('span', { class: 'wrap' }, el('button', { class: 'g', title: 'Choisir une de tes planètes ou lunes comme destination', onclick: () => { destOpen = !destOpen; lastKey = ''; render(); } }, '★ Mes planètes ' + (destOpen ? '▴' : '▾')), menu));
-    }
+    const R = ['metal', 'crystal', 'deuterium'], L = { metal: 'Métal', crystal: 'Cristal', deuterium: 'Deutérium' };
+    const planet = { metal: resOnPlanet('metal'), crystal: resOnPlanet('crystal'), deuterium: resOnPlanet('deuterium') };
+    const avail = { metal: planet.metal, crystal: planet.crystal, deuterium: Math.max(0, planet.deuterium - keepD - (f.consumption || 0)) };
+    const got = {}; R.forEach((k) => { got[k] = num((resInput(k) || {}).value); });
+    const loaded = got.metal + got.crystal + got.deuterium;
+    const cols = [];
+    const box = (title, right, ...body) => el('div', { class: 'box' }, el('div', { class: 'hd' }, el('span', {}, title), right || null), el('div', { class: 'bd' }, body));
+    const set1 = (k, v) => setField(resInput(k), Math.max(0, Math.floor(v)));
+
     if (on('dispatch.load')) {
-      line.append(el('span', { class: 'sep' }),
-        el('span', { class: 'lbl' }, 'Charger'),
-        el('button', { title: 'Tout, deutérium d\'abord, puis cristal, puis métal (jusqu\'au fret plein, consommation du vol gardée)', onclick: () => load(['deuterium', 'crystal', 'metal'], cap, f) }, 'D›C›M'),
-        el('button', { title: 'Tout, cristal d\'abord, puis deutérium, puis métal', onclick: () => load(['crystal', 'deuterium', 'metal'], cap, f) }, 'C›D›M'),
-        el('button', { title: 'Tout, métal d\'abord, puis cristal, puis deutérium', onclick: () => load(['metal', 'crystal', 'deuterium'], cap, f) }, 'M›C›D'),
-        el('button', { class: 'g', title: 'Vider les cases de ressources', onclick: () => ['metal', 'crystal', 'deuterium'].forEach((k) => setField(resInput(k), 0)) }, '✕'));
+      const tb = el('table', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Sur la planète'), el('th', {}, 'Chargé'), el('th', {}, '')));
+      R.forEach((k) => {
+        const others = loaded - got[k];
+        tb.append(el('tr', {},
+          el('td', { class: 'rk ' + k }, L[k]),
+          el('td', { class: 'n', title: k === 'deuterium' ? 'Disponible après la consommation du vol et le deutérium gardé : ' + fmt(avail[k]) : '' }, fmt(planet[k])),
+          el('td', { class: 'n w' }, got[k] ? fmt(got[k]) : '—'),
+          el('td', { class: 'btns' },
+            el('button', { title: 'Tout le ' + L[k].toLowerCase() + ' disponible (dans la limite du fret)', onclick: () => set1(k, Math.min(avail[k], capS - others)) }, '»'),
+            el('button', { class: 'g', title: 'Compléter le fret restant avec du ' + L[k].toLowerCase(), onclick: () => set1(k, Math.min(avail[k], got[k] + Math.max(0, capS - loaded))) }, '›'),
+            el('button', { class: 'z', title: 'Mettre à 0', onclick: () => set1(k, 0) }, '0'))));
+      });
+      const full = loaded >= capS && capS > 0;
+      tb.append(el('tr', { class: 'tot' }, el('td', {}, 'Total'), el('td', { class: 'n' }, fmt(planet.metal + planet.crystal + planet.deuterium)),
+        el('td', { class: 'n ' + (full ? 'ok' : 'w') }, fmt(loaded) + ' / ' + fmt(capS)), el('td', {}, '')));
       const keepI = el('input', { type: 'text', inputmode: 'numeric', value: keepD ? fmt(keepD) : '', placeholder: '0', title: 'Deutérium à laisser sur la planète, en plus de la consommation du vol (ex. 500k, 2M)' });
       keepI.addEventListener('change', () => { const m = String(keepI.value).trim().toLowerCase().replace(',', '.').match(/^([\d.]+)\s*([km]?)/); const v = m ? parseFloat(m[1]) * (m[2] === 'm' ? 1e6 : m[2] === 'k' ? 1e3 : 1) : 0; st.raid.keepDeut = Math.max(0, Math.round(v) || 0); api.storage.local.set({ raidSettings: st.raid }); });
-      line.append(el('span', { class: 'mu' }, 'garder'), keepI, el('span', { class: 'mu' }, 'deut.'));
-      const lack = avail - capS;
-      line.append(el('span', { class: 'sp' }), el('span', { class: 'rest' + (lack > 0 ? ' warn' : ''), title: 'Reste sur la planète après le départ (consommation comprise)' + (lack > 0 ? '\nFret insuffisant pour tout prendre : il manque ' + fmt(lack) + ' (≈ ' + Math.ceil(lack / Math.max(1, capOf(203))).toLocaleString('fr-FR') + ' GT)' : '\nLe fret suffit pour tout prendre') },
-        'reste ', el('b', {}, fmt(Math.max(0, rest.metal))), ' · ', el('b', {}, fmt(Math.max(0, rest.crystal))), ' · ', el('b', { class: rest.deuterium < 0 ? 'neg' : '' }, fmt(rest.deuterium))));
+      const totalAvail = avail.metal + avail.crystal + avail.deuterium, lack = totalAvail - capS;
+      const side = el('div', { style: 'display:grid;gap:6px' },
+        el('div', { class: 'row' }, el('span', { class: 'mu' }, 'Tout, par priorité :')),
+        el('div', { class: 'row' },
+          el('button', { title: 'Deutérium, puis cristal, puis métal', onclick: () => load(['deuterium', 'crystal', 'metal'], cap, f) }, 'D › C › M'),
+          el('button', { title: 'Cristal, puis deutérium, puis métal', onclick: () => load(['crystal', 'deuterium', 'metal'], cap, f) }, 'C › D › M'),
+          el('button', { title: 'Métal, puis cristal, puis deutérium', onclick: () => load(['metal', 'crystal', 'deuterium'], cap, f) }, 'M › C › D'),
+          el('button', { class: 'z', title: 'Tout vider', onclick: () => R.forEach((k) => set1(k, 0)) }, '0')),
+        el('div', { class: 'row' }, el('span', { class: 'mu' }, 'Garder'), keepI, el('span', { class: 'mu' }, 'deut. en plus du vol')),
+        lack > 0 ? el('div', { class: 'warn', title: 'Fret manquant : ' + fmt(lack) }, '≈ ' + Math.ceil(lack / Math.max(1, capOf(203))).toLocaleString('fr-FR') + ' GT de plus pour tout prendre') : el('div', { class: 'ok' }, '✓ le fret suffit pour tout prendre'));
+      const lb = box('Chargement', el('span', { class: 'hr' }, 'fret ', el('b', {}, fmt(capS))), tb, side); lb.classList.add('load');
+      cols.push(lb);
     }
-    if (spy && on('dispatch.target')) line.append(el('span', { class: 'sep' }), el('span', { class: 'rest', title: 'Butin du dernier rapport (' + pct + ' %)' }, 'butin ', el('b', {}, fmt(lootOf(spy, pct)))));
-    if (!line.childNodes.length) { sr.replaceChildren(); return; }
-    sr.replaceChildren(el('style', {}, CSS2), line);
-    placeAbs();
+
+    const here = meta('ogame-planet-coordinates'), hereMoon = meta('ogame-planet-type') === 'moon';
+    const isTg = (c, moon) => tg && tg.coords === c && !!tg.moon === moon && !tg.debris;
+    if (on('dispatch.dest')) {
+      const hist = (st.history || []).filter((x) => !(x.coords === here && !!x.moon === hereMoon)).slice(0, 10);
+      const list = el('div', { class: 'list' });
+      hist.forEach((x) => list.append(el('button', { class: 'li' + (isTg(x.coords, !!x.moon) ? ' sel' : ''), title: (x.moon ? 'Lune ' : 'Planète ') + '[' + x.coords + '] · ' + new Date(x.at).toLocaleString('fr-FR'), onclick: () => setDest(x.coords, !!x.moon) },
+        el('span', { class: 'c' }, x.coords), el('span', { class: 'mu' }, x.moon ? 'lune' : ''), el('span', { class: 'mu' }, x.name || ''))));
+      cols.push(box('Dernières destinations', null, hist.length ? list : el('div', { class: 'mu' }, 'Les destinations où tu envoies une flotte apparaîtront ici.')));
+
+      const planets = (st.empire && st.empire.planets) || [];
+      const t2 = el('table', { class: 'pl' });
+      planets.forEach((p) => {
+        const b = (moon) => {
+          const self = p.coords === here && hereMoon === moon;
+          return el('button', { class: 'g' + (isTg(p.coords, moon) ? ' sel' : ''), disabled: self ? '' : null, title: self ? 'Planète de départ' : (moon ? 'Lune de ' : '') + (p.name || '') + ' [' + p.coords + ']', onclick: () => setDest(p.coords, moon) }, moon ? 'Lune' : 'Planète');
+        };
+        t2.append(el('tr', { class: isTg(p.coords, false) || isTg(p.coords, true) ? 'sel' : '' }, el('td', { class: 'c' }, p.coords), el('td', {}, (p.name || '').slice(0, 14)), el('td', {}, b(false)), el('td', {}, p.moon ? b(true) : '')));
+      });
+      cols.push(box('Mes planètes', null, planets.length ? t2 : el('div', { class: 'mu' }, 'Ouvre la page Empire du jeu pour remplir cette liste.')));
+    }
+    if (spy && on('dispatch.target')) cols[0] && cols[0].querySelector('.hd').append(el('span', { class: 'hr', title: 'Butin du dernier rapport (' + pct + ' %)' }, ' · butin ', el('b', {}, fmt(lootOf(spy, pct)))));
+    if (!cols.length) { sr.replaceChildren(); return; }
+    sr.replaceChildren(el('style', {}, CSS2), el('div', { class: 'grid' }, cols));
   }
+  // Dernières destinations : notées au clic du joueur sur « Envoyer la flotte » (lecture du formulaire, rien d'autre)
+  document.addEventListener('click', (e) => {
+    const b = e.target && e.target.closest && e.target.closest('#sendFleet, button[type=submit], a.send, .send_all, [id*="sendFleet"]');
+    if (!b || !step2()) return;
+    const tg = target(); if (!tg || tg.debris) return;
+    const p = ((st.empire && st.empire.planets) || []).find((x) => x.coords === tg.coords);
+    const item = { coords: tg.coords, moon: !!tg.moon, name: p ? p.name : '', at: Date.now() };
+    st.history = [item].concat((st.history || []).filter((x) => !(x.coords === item.coords && !!x.moon === item.moon))).slice(0, 15);
+    api.storage.local.get('fleetHistory', (x) => { const all = (x && x.fleetHistory) || {}; all[host] = st.history; api.storage.local.set({ fleetHistory: all }); });
+  }, true);
   function sim(spy, chosen) {
     try { api.runtime.sendMessage({ type: 'simulate', payload: Object.assign({}, spy, { el: undefined, attackerUnits: chosen }) }, () => void api.runtime.lastError); } catch (e) { /* extension rechargée */ }
   }
 
   // ------------------------------------------------------------ Données et suivi
-  api.storage.local.get(['spyTable', 'activityLog', 'myAccount', 'raidSettings', 'inPageUI', 'fleetTemplates', 'empire'], (s) => {
+  api.storage.local.get(['spyTable', 'activityLog', 'myAccount', 'raidSettings', 'inPageUI', 'fleetTemplates', 'empire', 'fleetHistory'], (s) => {
     s = s || {};
+    st.history = ((s.fleetHistory || {})[host]) || [];
     st.empire = ((s.empire || {})[host]) || null;
     st.templates = ((s.fleetTemplates || {})[host]) || [];
     st.spyTable = ((s.spyTable || {})[host]) || [];
@@ -368,13 +412,13 @@
     if (ch.myAccount) st.acc = ((ch.myAccount.newValue || {})[host]) || {};
     if (ch.raidSettings) st.raid = Object.assign(st.raid, ch.raidSettings.newValue || {});
     if (ch.inPageUI) st.ui = ch.inPageUI.newValue || {};
+    if (ch.fleetHistory) st.history = ((ch.fleetHistory.newValue || {})[host]) || [];
     if (ch.empire) st.empire = ((ch.empire.newValue || {})[host]) || null;
     if (ch.fleetTemplates) st.templates = ((ch.fleetTemplates.newValue || {})[host]) || [];
     lastKey = '';
   });
   // La page change au fil des étapes (vaisseaux, destination, chargement) : relecture régulière, peu coûteuse
-  setInterval(() => { render(); if (hostEl && hostEl.dataset.at && hostEl.dataset.at.startsWith('abs')) placeAbs(); }, 700);
-  addEventListener('resize', () => { if (hostEl && hostEl.dataset.at && hostEl.dataset.at.startsWith('abs')) placeAbs(); });
+  setInterval(render, 700);
   document.addEventListener('input', () => setTimeout(render, 50), true);
   document.addEventListener('click', () => setTimeout(render, 150), true);
   render();

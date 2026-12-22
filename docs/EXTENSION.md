@@ -175,3 +175,4 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - La ligne Cible est masquée quand la destination est une de tes planètes.
 - Toujours sans clic sur « Envoyer la flotte » : c'est le joueur qui envoie.
 - 1.20.1 : à l'étape 2, une seule ligne posée au-dessus des vitesses (hors du flux du jeu, ne recouvre plus le briefing) : menu « ★ Mes planètes », Charger D›C›M / C›D›M / M›C›D / ✕, deutérium à garder (accepte 500k, 2M), reste sur la planète (fret manquant en infobulle), butin si rapport.
+- 1.21.0 : l'étape 2 devient un panneau dans la page, sous Retour / Envoyer (inspiré d'AntiGame) : **Chargement** (par ressource : sur la planète, chargé, » tout · › compléter le fret · 0 ; priorités D›C›M, C›D›M, M›C›D ; deutérium gardé ; GT manquants), **Dernières destinations** (notées au clic du joueur sur Envoyer, `fleetHistory`), **Mes planètes** (Planète / Lune en un clic).
