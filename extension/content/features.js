@@ -126,7 +126,7 @@
   function cleanName(t) {
     t = String(t || '').split(/\s(?:Place|Rang|Rank|Platz|Puesto|Classement)\b/i)[0];
     const w = t.trim().split(/\s+/);
-    if (w.length % 2 === 0 && w.length >= 2 && w.slice(0, w.length / 2).join(' ') === w.slice(w.length / 2).join(' ')) t = w.slice(0, w.length / 2).join(' ');
+    for (let k = 1; k <= w.length / 2; k++) if (w.slice(0, k).join(' ') === w.slice(k, 2 * k).join(' ')) { t = w.slice(0, k).join(' '); break; }
     return String(t || '').replace(/[\u00a0\u200b\u2009\u202f]/g, ' ').replace(/\s+/g, ' ').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+\d+\s*$/, '').replace(/\.{3}$/, '…').trim();
   }
   /** Même joueur ? Insensible à la casse et aux espaces ; un nom coupé (« … ») vaut s'il est le début de l'autre. */
@@ -151,7 +151,10 @@
       if (!pos || !nameEl) return;
       // Nom affiché : le jeu y colle le statut « (i) », le rang, et coupe les pseudos longs (« ONIV EST U... »).
       // Le pseudo complet est souvent dans l'infobulle : on la préfère quand elle commence comme le nom affiché.
-      const shown = cleanName(nameEl.childNodes[0] && nameEl.childNodes[0].nodeType === 3 && nameEl.childNodes[0].textContent.trim() ? nameEl.childNodes[0].textContent : nameEl.textContent || '');
+      // Le pseudo affiché : la balise du nom (status_abbr_…) ou le premier texte visible ; jamais le texte des infobulles cachées
+      const abbr = nameEl.querySelector('[class*="status_abbr"], .playerName, a.tooltipRel > span, span.playername');
+      const firstText = [...nameEl.childNodes].find((n) => (n.nodeType === 3 && n.textContent.trim()) || (n.nodeType === 1 && n.offsetParent !== null && n.textContent.trim() && !/tooltip|htmlTooltip/.test(n.className || '')));
+      const shown = cleanName(abbr ? abbr.textContent : firstText ? firstText.textContent : nameEl.textContent || '');
       const name = shown;
       if (name) occupants[pos] = name.slice(0, 40);
     });

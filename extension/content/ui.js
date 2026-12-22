@@ -582,7 +582,7 @@
   function cleanName(t) {
     t = String(t || '').split(/\s(?:Place|Rang|Rank|Platz|Puesto|Classement)\b/i)[0];
     const w = t.trim().split(/\s+/);
-    if (w.length % 2 === 0 && w.length >= 2 && w.slice(0, w.length / 2).join(' ') === w.slice(w.length / 2).join(' ')) t = w.slice(0, w.length / 2).join(' ');
+    for (let k = 1; k <= w.length / 2; k++) if (w.slice(0, k).join(' ') === w.slice(k, 2 * k).join(' ')) { t = w.slice(0, k).join(' '); break; }
     return t.replace(/[\u00a0\u200b\u2009\u202f]/g, ' ').replace(/\s+/g, ' ').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+\d+\s*$/, '').replace(/\.{3}$/, '…').trim();
   }
   function sameName(a, b) {
