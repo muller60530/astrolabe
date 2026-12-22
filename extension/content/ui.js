@@ -229,12 +229,15 @@
     margin.addEventListener('change', () => save('margin', +margin.value || 0));
     const probesI = h('input', { type: 'number', min: '1', max: '999', value: RS.probes || 1, style: 'width:70px' });
     probesI.addEventListener('change', () => save('probes', Math.max(1, +probesI.value || 1)));
+    const debrisI = h('input', { type: 'number', min: '0', step: '10', value: Math.round((RS.debrisMin == null ? 100000 : RS.debrisMin) / 1000), style: 'width:70px' });
+    debrisI.addEventListener('change', () => save('debrisMin', Math.max(0, +debrisI.value || 0) * 1000));
     const hyper = h('input', { type: 'number', min: '0', max: '40', value: RS.hyper, style: 'width:70px' });
     hyper.addEventListener('change', () => save('hyper', +hyper.value || 0));
     return h('div', { style: 'display:grid;gap:6px' },
       h('label', { class: 'row small' }, 'Vaisseau de pillage', ship),
       h('label', { class: 'row small' }, 'Marge en plus (%)', margin, 'Hyperespace', hyper),
       h('label', { class: 'row small' }, 'Sondes par espionnage (bouton 👁)', probesI),
+      h('label', { class: 'row small' }, 'Détailler les débris (faucheurs, recycleurs) à partir de', debrisI, 'k'),
       h('span', { class: 'hint' }, 'Le bouton 🚀 ouvre la page d\'envoi du jeu préremplie ; c\'est toi qui cliques sur « Envoyer ».'));
   }
   function accountBox() {

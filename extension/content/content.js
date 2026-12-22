@@ -17,9 +17,9 @@
 
   // Raid prérempli : lien vers la page d'envoi de flotte du jeu, avec la cible, la mission « Attaquer »
   // et les transporteurs. Le jeu remplit lui-même son formulaire ; c'est le joueur qui choisit la vitesse et clique sur « Envoyer ».
-  const RAID = { ship: 203, margin: 10, hyper: 0, probes: 1 };
-  chrome.storage.local.get('raidSettings', (s) => { Object.assign(RAID, (s && s.raidSettings) || {}); });
-  chrome.storage.onChanged.addListener((ch) => { if (ch.raidSettings) Object.assign(RAID, ch.raidSettings.newValue || {}); });
+  const RAID = { ship: 203, margin: 10, hyper: 0, probes: 1, debrisMin: 100000 };
+  chrome.storage.local.get('raidSettings', (s) => { Object.assign(RAID, (s && s.raidSettings) || {}); if (window.__radarRedo) window.__radarRedo(); });
+  chrome.storage.onChanged.addListener((ch) => { if (ch.raidSettings) { Object.assign(RAID, ch.raidSettings.newValue || {}); if (window.__radarRedo) window.__radarRedo(); } });
   window.RadarRaid = {
     settings: RAID,
     count(r) {
@@ -40,7 +40,7 @@
   const VIEW = { spybar: true, combat: true };
   let ACC = {};
   // Le compte arrive après le premier passage : on refait alors les bandeaux de combat (fret des faucheurs et recycleurs)
-  const redoCombats = () => { document.querySelectorAll('.radar-bar.radar-combat').forEach((b) => b.remove()); if (typeof decorate === 'function') decorate(); };
+  const redoCombats = window.__radarRedo = () => { document.querySelectorAll('.radar-bar.radar-combat').forEach((b) => b.remove()); if (typeof decorate === 'function') decorate(); };
   chrome.storage.local.get('myAccount', (s) => { ACC = ((s && s.myAccount) || {})[location.host] || {}; redoCombats(); });
   chrome.storage.onChanged.addListener((ch) => { if (ch.myAccount) { ACC = (ch.myAccount.newValue || {})[location.host] || {}; redoCombats(); } });
   const accCargo = () => {
@@ -181,9 +181,12 @@
         const reaped = survives ? Math.min(debris * 0.3, nReap * cap(218, 10000)) : 0;
         const left = debris - reaped;
         bar.append(chip('débris <b>' + fmt(debris) + '</b>', '', 'Champ de débris'));
-        if (reaped) bar.append(chip('faucheurs ≈ <b>' + fmt(reaped) + '</b>', 'good', nReap.toLocaleString('fr-FR') + ' faucheurs : jusqu\'à 30 % du champ, dans la limite de leur fret (' + fmt(nReap * cap(218, 10000)) + ')'));
-        recNeeded = Math.max(1, Math.ceil(left / cap(209, 20000)));
-        bar.append(chip('<b>' + recNeeded.toLocaleString('fr-FR') + '</b> recycleurs', '', (reaped ? 'Pour le reste du champ (' + fmt(left) + ')' : 'Pour tout le champ') + ' · ' + fmt(cap(209, 20000)) + ' par recycleur (technologie hyperespace et bonus de fret compris)'));
+        // Petit champ : pas de détail (faucheurs, recycleurs, bouton Recycler), seulement le montant
+        const small = debris < (+RAID.debrisMin || 0);
+        if (small) recNeeded = 0;
+        if (reaped && !small) bar.append(chip('faucheurs ≈ <b>' + fmt(reaped) + '</b>', 'good', nReap.toLocaleString('fr-FR') + ' faucheurs : jusqu\'à 30 % du champ, dans la limite de leur fret (' + fmt(nReap * cap(218, 10000)) + ')'));
+        if (!small) recNeeded = Math.max(1, Math.ceil(left / cap(209, 20000)));
+        if (!small) bar.append(chip('<b>' + recNeeded.toLocaleString('fr-FR') + '</b> recycleurs', '', (reaped ? 'Pour le reste du champ (' + fmt(left) + ')' : 'Pour tout le champ') + ' · ' + fmt(cap(209, 20000)) + ' par recycleur (technologie hyperespace et bonus de fret compris)'));
       }
       if (res.moonCreation && +res.moonCreation.chance) bar.append(chip('🌙 ' + res.moonCreation.chance + ' %', '', 'Chance de lune'));
       const sp = document.createElement('span'); sp.className = 'radar-spacer'; bar.appendChild(sp);
@@ -197,7 +200,7 @@
         send('convertCombat', { hash: b64url(JSON.stringify(d)) });
       });
       bar.appendChild(b);
-      if (debris && coords) {
+      if (debris && coords && recNeeded) {
         const c = coords.split(':');
         const rec = document.createElement('a');
         rec.className = 'radar-btn';
