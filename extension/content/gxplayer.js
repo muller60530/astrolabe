@@ -22,7 +22,7 @@
     :host { all: initial; display: block; margin: 6px 0 0; }
     :host(.float) { position: fixed; left: 10px; bottom: 10px; z-index: 9000; }
     * { box-sizing: border-box; font-family: Verdana, Arial, sans-serif; }
-    .b { width: 100%; min-width: 160px; background: #0d131b; border: 1px solid #2b3a4a; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.6); color: #c5cfda; font-size: 11px; overflow: hidden; }
+    .b { width: 100%; min-width: 172px; background: #0d131b; border: 1px solid #2b3a4a; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.6); color: #c5cfda; font-size: 11px; overflow: hidden; }
     .hd { display: flex; align-items: center; gap: 6px; padding: 4px 6px; background: linear-gradient(#1b2633, #121a24); border-bottom: 1px solid #2b3a4a; }
     .hd b { flex: 1; color: #fff; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .x { cursor: pointer; color: #c5cfda; background: #1a2430; border: 1px solid #34475a; border-radius: 3px; width: 18px; height: 18px; line-height: 15px; text-align: center; padding: 0; font: 12px Verdana; }
@@ -30,11 +30,16 @@
     .card { cursor: pointer; color: #6f9fc8; font-size: 10px; }
     .card:hover { color: #ff9600; }
     .l { max-height: 320px; overflow: auto; padding: 2px 0; }
-    a { display: grid; grid-template-columns: 58px 1fr 12px; gap: 4px; align-items: center; padding: 2px 6px; color: #c5cfda; text-decoration: none; }
-    a:hover { background: #1a2430; color: #fff; }
-    a .c { color: #6f9fc8; } a.here { background: rgba(255,150,0,.12); } a.here .c { color: #ff9600; }
-    a .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .m { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #e6e6e6, #6d6d6d); }
+    .r { display: grid; grid-template-columns: 52px minmax(0, 1fr) 26px 14px 14px; gap: 3px; align-items: center; padding: 1px 4px 1px 6px; }
+    .r:hover { background: #1a2430; } .r.here { background: rgba(255,150,0,.12); }
+    a.go { display: contents; color: #c5cfda; text-decoration: none; }
+    .r .c { color: #6f9fc8; } .r.here .c { color: #ff9600; } .r:hover .n { color: #fff; }
+    .r .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .t { font-size: 10px; text-align: right; white-space: nowrap; } .t.hot { color: #ff6a5f; font-weight: 700; } .t.warm { color: #ffc266; } .t.cold { color: #5d6b7a; }
+    a.sp { display: block; width: 14px; height: 14px; border-radius: 3px; text-decoration: none; text-align: center; line-height: 14px; font-size: 9px; color: #fff; }
+    a.sp:hover { outline: 1px solid #ff9600; }
+    a.sp.p { background: #2b6a3a; } a.sp.m { background: radial-gradient(circle at 35% 35%, #e6e6e6, #6d6d6d); color: #111; }
+    .nm { width: 14px; }
     .ft { padding: 3px 6px; border-top: 1px solid #1f2b38; color: #7f8fa1; font-size: 10px; }`;
   let hostEl = null, current = null;
 
@@ -72,16 +77,41 @@
       const A = a.coords.split(':').map(Number), B = b.coords.split(':').map(Number);
       return A[0] - B[0] || A[1] - B[1] || A[2] - B[2];
     });
+    const st = await new Promise((res) => api.storage.local.get(['activityLog', 'raidSettings'], (x) => res(x || {})));
+    if (current !== coords) return;
+    const logs = ((st.activityLog || {})[host]) || {};
+    const probes = Math.max(1, +((st.raidSettings || {}).probes) || 1);
+    const spyUrl = (c0, moon) => { const [g, sy, pos] = c0.split(':'); return location.origin + '/game/index.php?' + new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: g, system: sy, position: pos, type: moon ? 3 : 1, mission: 6, am210: probes }).toString(); };
     const list = el('div', { class: 'l' }, planets.map((p) => {
       const [g, s] = p.coords.split(':').map(Number);
       const here = g === c.g && s === c.s;
-      return el('a', { href: sysUrl(g, s), class: here ? 'here' : '', title: (p.name || '') + ' [' + p.coords + ']' + (p.moon ? ' · avec lune' : '') + (here ? ' · système affiché' : '') },
-        el('span', { class: 'c' }, p.coords), el('span', { class: 'n' }, p.name || ''), p.moon ? el('span', { class: 'm', title: 'Lune' + (p.moon_size ? ' (' + p.moon_size.toLocaleString('fr-FR') + ' km)' : '') }) : el('span', {}));
+      const lg = logs[p.coords], last = lg && lg.length ? lg[lg.length - 1] : null;
+      const at = last ? last.t - (last.m ? last.m * 60000 : 0) : 0;
+      const t = el('span', { class: 't', 'data-at': at || '', 'data-seen': last ? last.t : '' });
+      return el('div', { class: 'r' + (here ? ' here' : '') },
+        el('a', { class: 'go', href: sysUrl(g, s), title: (p.name || '') + ' [' + p.coords + ']' + (here ? ' · système affiché' : ' · ouvrir ce système') }, el('span', { class: 'c' }, p.coords), el('span', { class: 'n' }, p.name || '')),
+        t,
+        el('a', { class: 'sp p', href: spyUrl(p.coords, false), title: 'Espionner la planète (' + probes + ' sonde' + (probes > 1 ? 's' : '') + ') : page d\'envoi préremplie' }, '👁'),
+        p.moon ? el('a', { class: 'sp m', href: spyUrl(p.coords, true), title: 'Espionner la lune' + (p.moon_size ? ' (' + p.moon_size.toLocaleString('fr-FR') + ' km)' : '') + ' : page d\'envoi préremplie' }, '') : el('span', { class: 'nm' }));
     }));
+    timers(list);
     const moons = planets.filter((p) => p.moon).length;
     draw(P.name || shownName, list, planets.length + ' planète' + (planets.length > 1 ? 's' : '') + (moons ? ' · ' + moons + ' lune' + (moons > 1 ? 's' : '') : '') + (r.data.map_at ? ' · carte du ' + new Date(r.data.map_at).toLocaleDateString('fr-FR') : ''), coords);
   }
 
+  /** Temps écoulé depuis la dernière activité vue en galaxie, mis à jour chaque minute. */
+  function timers(root) {
+    const upd = () => root.querySelectorAll('.t').forEach((e) => {
+      const at = +e.dataset.at;
+      if (!at) { e.textContent = ''; e.className = 't'; e.title = 'Pas d\'activité relevée en galaxie'; return; }
+      const m = Math.max(0, Math.floor((Date.now() - at) / 60000));
+      e.textContent = m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h' : Math.floor(m / 1440) + ' j';
+      e.className = 't ' + (m < 15 ? 'hot' : m < 60 ? 'warm' : 'cold');
+      e.title = 'Dernière activité il y a ' + e.textContent + ' (relevée en galaxie le ' + new Date(+e.dataset.seen).toLocaleString('fr-FR') + ')';
+    });
+    upd();
+    clearInterval(timers.iv); timers.iv = setInterval(() => { if (root.isConnected) upd(); else clearInterval(timers.iv); }, 30000);
+  }
   // Clic sur le pseudo dans une ligne de la galaxie (le jeu garde son propre comportement)
   document.addEventListener('click', (e) => {
     const cell = e.target && e.target.closest && e.target.closest('.cellPlayerName, .playername');
