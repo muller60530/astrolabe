@@ -157,3 +157,11 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - **InfoCompte en image** : PNG (camembert, catégories, total, indestructibles, progression) copié dans le presse-papiers pour Discord, ou téléchargé.
 - **Empire** : colonne « Plein dans » (premier entrepôt plein à la production actuelle ; capacité = 5 000 × ⌊2,5 × e^(20n/33)⌋), en rouge sous 6 h ; « Prochaines mines les plus rentables » (coût du niveau suivant / gain de production estimé, taux 3 : 2 : 1, énergie non comptée).
 - **Page d'envoi de flotte** : ligne « Flottes » — enregistrer la sélection sous un nom, la remettre en un clic (les autres cases sont vidées), clic droit pour supprimer.
+
+## Version 1.19 — coûts dans les fiches
+
+- Sous la fiche d'un bâtiment, d'une recherche, d'un vaisseau ou d'une défense (`content/costs.js`) : coût, ressources sur la planète, ce qui manque (en rouge), total.
+- Bâtiments et recherches : ◀ ▶ pour viser un niveau plus haut, en **cumulé** (tous les niveaux depuis le suivant) ou **ce niveau** seul. Le calcul part du coût affiché par le jeu et du facteur de coût du bâtiment ; les bâtiments et recherches de formes de vie restent sur un seul niveau.
+- Vaisseaux et défenses : coût de la quantité tapée, nombre constructible maintenant.
+- Grands et petits transporteurs pour apporter ce qui manque (fret du compte), délai avec la production de la planète (relevés Empire).
+- Réglages : section « Coûts dans les fiches ». Lecture seule, rien n'est cliqué.
