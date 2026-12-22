@@ -94,6 +94,16 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         await api.storage.local.set({ spyTable, lastReports: msg.payload.slice(-20) });
         break;
       }
+      case 'deleteReports': {
+        // Rapports supprimés par le joueur dans la messagerie du jeu : les cibles correspondantes disparaissent aussi.
+        const host = (sender.tab && new URL(sender.tab.url).host) || '';
+        const { spyTable = {} } = await api.storage.local.get('spyTable');
+        const list = spyTable[host] || [];
+        const ids = new Set((msg.payload.ids || []).map(String));
+        spyTable[host] = msg.payload.all ? list.filter((r) => String(r.msgId || '').startsWith('colle:')) : list.filter((r) => !ids.has(String(r.msgId)));
+        if (spyTable[host].length !== list.length) await api.storage.local.set({ spyTable });
+        break;
+      }
       case 'markAttacked': {
         const host = (sender.tab && new URL(sender.tab.url).host) || '';
         const { spyTable = {} } = await api.storage.local.get('spyTable');

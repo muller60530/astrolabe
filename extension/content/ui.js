@@ -980,7 +980,11 @@
     const { list: l } = rows();
     const nude = l.filter(({ r }) => r.fleet === 0 && r.defense === 0).length;
     box('inline', msg && msg.parentElement, 'before', 'Cibles', kpi([l.length, 'cible' + (l.length > 1 ? 's' : '')], [short(l.reduce((x, y) => x + y.loot, 0)), 'à piller'], nude ? [nude, 'à nu'] : null),
-      () => [filtersBar(), table(60), importBox()]);
+      () => [filtersBar(), table(60), importBox(),
+        l.length ? h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { title: 'Retire toutes les cibles de cet univers du tableau Radar (les messages du jeu ne sont pas touchés)', onclick: async () => {
+          if (!confirm('Retirer les ' + l.length + ' cibles de cet univers du tableau Radar ? Les messages du jeu ne sont pas touchés.')) return;
+          const { spyTable: t = {} } = await api.storage.local.get('spyTable'); t[host] = []; await api.storage.local.set({ spyTable: t });
+        } }, 'Retirer toutes les cibles')) : null]);
     // Messagerie, expéditions : bilan
     const P = window.RadarParse;
     const ex = viewOn('expe') && P && [...document.querySelectorAll('[data-msg-id]')].find((el) => P.expeditionFromText(el.innerText || el.textContent || ''));

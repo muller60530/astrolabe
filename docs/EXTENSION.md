@@ -189,3 +189,4 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Radar ne clique jamais sur « Envoyer la flotte ».
 - Réglages : les lignes de l'envoi (préparer, flottes enregistrées, destinations, chargement) apparaissent enfin dans le tiroir.
 - 1.23.1 : page d'envoi rendue au jeu (barre Radar désactivée par défaut) en attendant une refonte fidèle à AntiGame, à partir du code réel de la page.
+- 1.23.2 : supprimer des rapports d'espionnage dans la messagerie retire aussi les cibles (après disparition confirmée des messages ; changer de page ne retire rien) ; bouton « Retirer toutes les cibles » dans le tableau Cibles.
