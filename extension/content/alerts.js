@@ -32,14 +32,17 @@
     const cd = tr.querySelector('td.countDown');
     const mission = tr.getAttribute('data-mission-type');
     const icon = tr.querySelector('td.missionFleet img');
-    const title = [icon && icon.getAttribute('title'), icon && icon.getAttribute('alt'), tr.querySelector('td.missionFleet') && tr.querySelector('td.missionFleet').getAttribute('title')].filter(Boolean).join(' ');
+    // Le jeu met « Flotte ennemie | Espionner » dans data-tooltip-title (relevé sur une vraie page, 22/12/2026)
+    const title = [icon && icon.getAttribute('data-tooltip-title'), icon && icon.getAttribute('title'), icon && icon.getAttribute('alt'), tr.querySelector('td.missionFleet') && tr.querySelector('td.missionFleet').getAttribute('title')].filter(Boolean).join(' ');
+    const cls = [cd && cd.className, ...[...(cd ? cd.querySelectorAll('span') : [])].map((x) => x.className), tr.className].join(' ');
     return {
       id: tr.id || '',
       mission,
       arrival: (+tr.getAttribute('data-arrival-time') || 0) * 1000,
       returning: tr.getAttribute('data-return-flight') === 'true',
-      hostile: !!(cd && cd.classList.contains('hostile')) || tr.classList.contains('hostile'),
-      friendly: !!(cd && cd.classList.contains('friendly')),
+      // Hostilité : classe du compteur (le jeu la met sur le span dans td.countDown) ou titre « Flotte ennemie »
+      hostile: /\bhostile\b/.test(cls) || /ennemi|hostile|enemy|feindlich|enemig|nemic/i.test(title),
+      friendly: /\bfriendly\b/.test(cls),
       origin: coordsIn(tr.querySelector('td.coordsOrigin')),
       dest: coordsIn(tr.querySelector('td.destCoords')),
       destName: ((tr.querySelector('td.destFleet') || {}).textContent || '').trim().slice(0, 40),
@@ -89,6 +92,19 @@
         kind: spy ? 'spy' : r.mission === '9' ? 'moonDestruction' : r.mission === '2' ? 'acs' : 'attack',
         target, dest: r.dest, destName: r.destName, origin: r.origin, arrival: r.arrival
       });
+    }
+    // Résumé « N missions : … X hostiles · Suivant : … · Type : … » : le seul que le jeu rafraîchit sans recharger la page.
+    const box = document.getElementById('eventboxFilled');
+    const over = box && box.querySelector('p.event_list .overmark');
+    const nHost = over ? (parseInt((over.textContent || '').replace(/\D/g, ''), 10) || 0) : 0;
+    const nextType = box && box.querySelector('.next_event span[class]:not(.countdown)');
+    const nextText = nextType ? (nextType.textContent || '').trim() : '';
+    const nextHostile = !!(nextType && /\bhostile\b/.test(nextType.className));
+    const prevHost = +(sessionStorage.getItem('rg-hostcount') || 0);
+    sessionStorage.setItem('rg-hostcount', String(nHost));
+    if (!fromList && nHost > prevHost) {
+      const spy = nextHostile && SPY_RX.test(nextText);
+      if (!(spy && !S.spy)) alertOnce('box-' + nHost + '-' + Math.floor(Date.now() / 120000), { kind: spy ? 'spy' : 'hostile', target: 'unknown' });
     }
     // Indicateur du jeu : utile quand la liste des événements n'est pas affichée.
     const ind = document.getElementById('attack_alert');
@@ -150,6 +166,7 @@
   // Le jeu met à jour sa liste d'événements et son indicateur lui-même : on observe, avec un délai pour grouper.
   let timer = null;
   new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(scan, 300); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  setInterval(scan, 15000);
   window.addEventListener('message', (e) => {
     if (e.source === window && e.data && e.data.radar === 'testAlert') alertOnce('test-' + Date.now(), { kind: 'attack', target: 'anomaly', dest: '2:45:16', destName: 'Anomalie (test)', origin: '3:120:8', arrival: Date.now() + 12 * 60000 });
   });

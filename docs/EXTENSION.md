@@ -212,3 +212,4 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Bloc des planètes en galaxie : 👁 (planète) et rond gris (lune) envoient directement les sondes des réglages ; si la fonction du jeu manque, la page d'envoi préremplie s'ouvre. Réglage « 👁 envoie les sondes directement » (`gx.spyDirect`), activé.
 - Firefox : version minimale 128 (scripts dans le monde de la page).
 - Demande de tolérance (`docs/forum/soumission-extension.md`) mise à jour pour le dire.
+- 1.25.1 : alertes corrigées — l'hostilité est lue sur le span du compteur (td.countDown span.hostile) et sur le titre « Flotte ennemie | … » (data-tooltip-title), format réel du jeu ; auparavant aucune ligne n'était reconnue hostile (ni espionnage ni attaque). Le résumé du haut de page (« X hostiles », type du prochain événement), rafraîchi par le jeu sans rechargement, déclenche aussi l'alerte ; relecture toutes les 15 s.
