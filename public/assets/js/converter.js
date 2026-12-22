@@ -72,6 +72,8 @@
         h('tbody', {}, ids.map((id) => unitRow(p, id))))),
       add);
   }
+  // Unités corrigées à la main : la valeur des pertes donnée par le jeu ne vaut plus, on recalcule.
+  $('sides').addEventListener('input', (e) => { if (B && B.lostValue && e.target && e.target.type === 'number') delete B.lostValue; }, true);
   function drawEdit() {
     const box = $('sides');
     box.innerHTML = '';
@@ -342,4 +344,17 @@
       showWarnings([]); drawEdit(); render();
     }
   } catch (e) {}
+  // Depuis l'extension : « Convertir » sous un rapport de combat du jeu. Les données restent dans l'adresse (#cr=…), jamais envoyées au serveur.
+  try {
+    const m = /[#&]cr=([A-Za-z0-9_-]+)/.exec(location.hash);
+    if (m) {
+      const b64 = m[1].replace(/-/g, '+').replace(/_/g, '/');
+      const json = decodeURIComponent(escape(atob(b64 + '==='.slice((b64.length + 3) % 4))));
+      const d = JSON.parse(json);
+      B = R.fromRaw(d.fleets, d.result, { coords: d.coords, date: d.date, key: d.key });
+      text.value = ''; harvests = [];
+      history.replaceState(null, '', location.pathname + location.search);
+      showWarnings(B.warnings); drawEdit(); render(); save();
+    }
+  } catch (e) { showWarnings(['Les données du rapport n\'ont pas pu être lues.']); }
 })();

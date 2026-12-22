@@ -124,6 +124,11 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         await api.storage.local.set({ selectedReport: msg.payload, panelTab: 'report' });
         if (api.sidePanel && sender.tab) api.sidePanel.open({ tabId: sender.tab.id }).catch(() => {});
         break;
+      case 'convertCombat': {
+        const s = await settings();
+        api.tabs.create({ url: s.server.replace(/\/$/, '') + '/outils/convertisseur#cr=' + String(msg.payload && msg.payload.hash || '').replace(/[^A-Za-z0-9_-]/g, '') });
+        return { ok: true };
+      }
       case 'simulate': {
         const s = await settings();
         const r = msg.payload;

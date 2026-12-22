@@ -29,3 +29,6 @@ a.radar-gx[href]:hover { background: #F5B544; color: #1A1405 !important; }
 .radar-who { display: inline-block; width: 12px; height: 12px; margin-left: 4px; padding: 0; vertical-align: middle; border-radius: 50%; cursor: pointer;
   border: 1px solid #F5B544; background: radial-gradient(circle at 50% 50%, #F5B544 0 2px, transparent 2.5px), rgba(8, 14, 24, .75); opacity: .75; }
 .radar-who:hover { opacity: 1; box-shadow: 0 0 0 2px rgba(245, 181, 68, .3); }
+
+.radar-bar.radar-combat.radar-win { border-color: #34d399; background: rgba(52, 211, 153, .08); }
+.radar-bar.radar-combat.radar-loss { border-color: #f87171; background: rgba(248, 113, 113, .08); }

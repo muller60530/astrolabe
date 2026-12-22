@@ -97,3 +97,10 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - **Comparaison avec la carte** (option, désactivée par défaut) : en parcourant la galaxie, marques « partie : X », « nouvelle », « ex-X » ; liste dans l'onglet « Changements ». Une demande au site par galaxie et par 6 h (carte publique de la galaxie), rien d'autre envoyé.
 - **Balayage guidé** : plage de systèmes d'une galaxie ; bandeau de progression ; touche N ou bouton « Système suivant ». Pas de parcours automatique : chaque page est chargée par le joueur (un scan par script serait un robot, interdit par les règles du jeu).
 - Pastille, bouton de fiche et bandeaux de la galaxie rendus dans un Shadow DOM (le style du jeu ne les modifie plus).
+
+## Version 1.10 — rapports de combat
+
+- Sous chaque rapport de combat (liste ou « Plus de détails ») : verdict en clair vu de ton côté (victoire, défaite, nul ; tes pertes et celles de l'adversaire ; butin ; débris et nombre de recycleurs ; chance de lune), lu dans les données cachées du rapport.
+- **📋 Convertir** : ouvre le convertisseur du site avec le combat déjà rempli. Les données passent dans l'adresse (partie après #, jamais envoyée au serveur) ; rien n'est enregistré sans clic sur « Enregistrer ».
+- **♻ Recycler** : page d'envoi de flotte du jeu, mission Exploiter, recycleurs préremplis ; le joueur clique sur « Envoyer ».
+- Limite : le jeu donne la valeur des pertes par camp, pas toujours le détail par type. Camp intact ou anéanti : exact. Pertes partielles : répartition estimée, signalée, modifiable.

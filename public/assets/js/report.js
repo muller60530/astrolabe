@@ -313,6 +313,13 @@
         s.debris.metal += destroyed * u[1] * f; s.debris.crystal += destroyed * u[2] * f;
       }
       s.cost.total = s.cost.metal + s.cost.crystal + s.cost.deuterium;
+      const lv = B.lostValue && B.lostValue[role];
+      if (lv != null && Math.abs(lv - s.cost.total) > 1) {
+        // Valeur donnée par le jeu : elle fait foi ; la répartition métal/cristal/deutérium suit l'estimation.
+        const k = s.cost.total > 0 ? lv / s.cost.total : 0;
+        s.cost.metal *= k; s.cost.crystal *= k; s.cost.deuterium *= k; s.cost.total = lv;
+        if (!k && lv > 0) s.cost.metal = lv;
+      }
       return s;
     };
     const A = side('attacker'), D = side('defender');
@@ -603,6 +610,63 @@
     };
   }
 
+  // ------------------------------------------------------------ Rapport de combat lu dans les données cachées du jeu
+  /**
+   * Bloc caché d'un rapport de combat (`data-raw-fleets`, `data-raw-result`) → bataille.
+   * Le jeu donne les vaisseaux engagés et la valeur des pertes de chaque camp, pas toujours le détail par type :
+   * - pertes nulles → rien de détruit ; pertes égales à la valeur du camp → camp anéanti ;
+   * - sinon, si le jeu donne un reste par type, il est pris ; à défaut, pertes réparties à proportion (estimation signalée).
+   */
+  function fromRaw(fleets, res, o) {
+    o = o || {};
+    const C = root.RadarCalc;
+    res = res || {};
+    const B = { date: o.date || null, rounds: +(res.combatRounds && res.combatRounds.length || res.rounds || 0) || 0, winner: null, participants: [], loot: null, debris: null,
+      moonChance: null, moonCreated: false, lostUnits: {}, lostValue: {}, repaired: {}, warnings: [], source: 'game', key: o.key || null };
+    const w = res.winner; B.winner = w === 'attacker' || w === 'defender' ? w : (w === 'none' || w === 'draw') ? 'draw' : null;
+    const val = (u) => { let t = 0; for (const id in u) { const x = C && C.UNITS[id]; if (x) t += u[id] * (x[1] + x[2] + x[3]); } return t; };
+    const pick = (x, ks) => { for (const k of ks) if (x[k] != null && !isNaN(+x[k])) return +x[k]; return null; };
+    for (const f of (Array.isArray(fleets) ? fleets : [])) {
+      if (!f || (f.side !== 'attacker' && f.side !== 'defender')) continue;
+      const start = {}, left = {};
+      let known = true;
+      for (const t of (Array.isArray(f.combatTechnologies) ? f.combatTechnologies : [])) {
+        const id = +t.technologyId, n = +t.amount || 0;
+        if (!id || !n) continue;
+        start[id] = (start[id] || 0) + n;
+        const rem = pick(t, ['remainingAmount', 'amountAfter', 'remaining', 'survived']);
+        const lost = pick(t, ['lostAmount', 'amountLost', 'lost', 'destroyed']);
+        if (rem != null) left[id] = (left[id] || 0) + rem; else if (lost != null) left[id] = (left[id] || 0) + Math.max(0, n - lost); else known = false;
+      }
+      const so = f.spaceObject || {}, pl = f.player || {};
+      const co = so.coordinates;
+      const coords = typeof co === 'string' ? co : co && co.galaxy ? co.galaxy + ':' + co.system + ':' + co.position : (f.side === 'defender' ? o.coords || null : null);
+      const tc = f.combatTechnologyBonuses || f.technologies || {};
+      B.participants.push({ role: f.side, name: pl.name || '', tag: (f.alliance && f.alliance.tag) || '', coords, playerId: pl.id || null,
+        tech: { weapons: +tc.weapons || +tc.weapon || 0, shields: +tc.shields || +tc.shield || 0, armour: +tc.armour || +tc.armor || 0 },
+        start, end: known ? left : null, destroyed: false });
+    }
+    for (const x of (Array.isArray(res.totalValueOfUnitsLost) ? res.totalValueOfUnitsLost : [])) if (x && (x.side === 'attacker' || x.side === 'defender')) B.lostValue[x.side] = +x.value || 0;
+    let estimated = false;
+    for (const side of ['attacker', 'defender']) {
+      const ps = B.participants.filter((p) => p.role === side && !p.end);
+      if (!ps.length) continue;
+      const lv = B.lostValue[side];
+      const total = ps.reduce((t, p) => t + val(p.start), 0);
+      let ratio = lv == null ? null : lv <= 0 ? 0 : total > 0 && lv >= total * 0.995 ? 1 : total > 0 ? lv / total : null;
+      if (ratio == null) continue;
+      if (ratio > 0 && ratio < 1) estimated = true;
+      for (const p of ps) { p.end = {}; for (const id in p.start) p.end[id] = Math.max(0, Math.round(p.start[id] * (1 - ratio))); p.destroyed = ratio === 1; }
+    }
+    if (estimated) B.warnings.push('Le jeu ne donne que la valeur des pertes : les unités détruites sont estimées à proportion. Corrige-les si tu les connais (ou colle la clé du rapport).');
+    const rs = (list, k) => { const r = { metal: 0, crystal: 0, deuterium: 0 }; for (const x of (Array.isArray(list) ? list : [])) if (x && x.resource in r) r[x.resource] += +x[k] || 0; return r; };
+    if (res.loot) { B.loot = rs(res.loot.resources, 'amount'); B.lootPct = res.loot.percentage != null ? +res.loot.percentage : null; }
+    if (res.debris) B.debris = rs(res.debris.resources, 'total');
+    if (res.moonCreation) { B.moonChance = +res.moonCreation.chance || 0; B.moonCreated = !!(res.moonCreation.created || res.moonCreation.moonCreated); }
+    if (!B.participants.length) B.warnings.push('Aucune flotte dans les données du rapport.');
+    return B;
+  }
+
 
   // ------------------------------------------------------------ Rapport d'espionnage
   const TECH_RX = {
@@ -643,5 +707,5 @@
     return out;
   }
 
-  root.RadarReport = { NAMES, SHIPS, DEFS, LANGS, lookup, unitName, toNum, parse, summarize, model, toDiscord, toBBCode, toText, drawCard, toHTML, fromSim, short, parseSpy, SKINS };
+  root.RadarReport = { NAMES, SHIPS, DEFS, LANGS, lookup, unitName, toNum, parse, summarize, model, toDiscord, toBBCode, toText, drawCard, toHTML, fromSim, fromRaw, short, parseSpy, SKINS };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
