@@ -89,3 +89,11 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - **Vérifier les planètes du joueur** (au clic) : `GET /api/v1/planetes-joueur?host=…&c=…` sur Radar Galactique (carte publique hebdomadaire du jeu), plus les planètes de ce joueur vues lors des passages en galaxie → nombre de planètes manquantes.
 - **Recherche rapide en galaxie** : liste des systèmes voisins des planètes connues (±6), non revus depuis la carte publique, du plus proche au plus loin. Bandeau en bas de la galaxie : système n / N, planètes trouvées, lien « Système suivant » (le joueur clique ; aucune page n'est chargée par l'extension).
 - **Rapports déjà reçus** : import d'un bloc de texte copié depuis la messagerie (un rapport par titre) ; le tableau affiche désormais tous les âges par défaut.
+
+
+## Version 1.9 — ce qui a bougé depuis la carte publique
+
+- **Fiche joueur** : planètes de la carte publique revues vides ou à quelqu'un d'autre → « partie » (sans doute déménagée ou détruite) ; déménagements connus du site (ancienne → nouvelle position).
+- **Comparaison avec la carte** (option, désactivée par défaut) : en parcourant la galaxie, marques « partie : X », « nouvelle », « ex-X » ; liste dans l'onglet « Changements ». Une demande au site par galaxie et par 6 h (carte publique de la galaxie), rien d'autre envoyé.
+- **Balayage guidé** : plage de systèmes d'une galaxie ; bandeau de progression ; touche N ou bouton « Système suivant ». Pas de parcours automatique : chaque page est chargée par le joueur (un scan par script serait un robot, interdit par les règles du jeu).
+- Pastille, bouton de fiche et bandeaux de la galaxie rendus dans un Shadow DOM (le style du jeu ne les modifie plus).

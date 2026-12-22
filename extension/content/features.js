@@ -127,9 +127,85 @@
       if (keys.length > 4000) keys.sort((a, b) => seen[a].t - seen[b].t).slice(0, keys.length - 4000).forEach((k) => delete seen[k]);
       api.storage.local.set({ galaxySeen: all });
       huntStep(st && st.hunt, g, s, occupants);
+      compareMap(g, s, occupants);
     });
   }
 
+  /**
+   * Comparaison avec la carte publique (si activée) : planètes parties, nouvelles ou changées de propriétaire depuis la carte.
+   * Une seule demande au site par galaxie et par 6 h (la carte entière de la galaxie), gardée dans le navigateur.
+   */
+  const ask = (msg) => new Promise((res) => { try { api.runtime.sendMessage(msg, (r) => { void api.runtime.lastError; res(r || { ok: false }); }); } catch (e) { res({ ok: false }); } });
+  async function mapOf(g) {
+    const st = await api.storage.local.get(['mapCompare', 'mapCache']);
+    if (!st.mapCompare) return null;
+    const cache = st.mapCache || {};
+    const key = host + '|' + g;
+    if (cache[key] && Date.now() - cache[key].at < 6 * 3600e3) return cache[key];
+    let uid = cache[host + '|uid'];
+    if (!uid) { const u = await ask({ type: 'api', path: '/api/v1/universe?host=' + encodeURIComponent(host) }); if (!u.ok) return null; uid = u.data.id; cache[host + '|uid'] = uid; }
+    const r = await ask({ type: 'api', path: '/api/v1/u/' + uid + '/galaxy/' + g });
+    if (!r.ok) return null;
+    const bySys = {};
+    (r.data.planets || []).forEach((p) => { (bySys[p.s] = bySys[p.s] || {})[p.p] = p.player; });
+    const u = await ask({ type: 'api', path: '/api/v1/planetes-joueur?host=' + encodeURIComponent(host) + '&c=0:0:0' });
+    cache[key] = { at: Date.now(), sys: bySys, mapAt: u.ok && u.data && u.data.map_at ? new Date(u.data.map_at).getTime() : null };
+    await api.storage.local.set({ mapCache: cache });
+    return cache[key];
+  }
+  async function compareMap(g, s, occupants) {
+    const m = await mapOf(g);
+    if (!m) return;
+    const before = m.sys[s] || {};
+    const diffs = [];
+    for (let pos = 1; pos <= 15; pos++) {
+      const was = before[pos], now = occupants[pos];
+      if (was && !now) diffs.push({ pos, kind: 'gone', before: was });
+      else if (!was && now) diffs.push({ pos, kind: 'new', after: now });
+      else if (was && now && was.toLowerCase() !== now.toLowerCase()) diffs.push({ pos, kind: 'changed', before: was, after: now });
+    }
+    // Marques dans la galaxie
+    document.querySelectorAll('.galaxyRow, #galaxytable tr.row, #galaxyContent .row').forEach((row) => {
+      const posEl = row.querySelector('.cellPosition, .position');
+      const pos = posEl ? num(posEl.textContent) : 0;
+      const d = diffs.find((x) => x.pos === pos);
+      let mark = row.querySelector('.radar-diff');
+      if (!d) { if (mark) mark.remove(); return; }
+      if (!mark) {
+        mark = document.createElement('span');
+        mark.className = 'radar-diff';
+        const sr = mark.attachShadow({ mode: 'open' });
+        sr.innerHTML = '<style>:host{all:initial;display:inline-block;margin-left:6px;vertical-align:middle}span{font:700 10px/14px Verdana,Arial,sans-serif;padding:0 5px;border-radius:3px;white-space:nowrap;border:1px solid;display:inline-block}'
+          + '.gone{color:#ffc2ba;border-color:#f87171;background:#2a0c0c}.new{color:#6ff2b4;border-color:#34d399;background:#062417}.changed{color:#FFD58A;border-color:#F5B544;background:#2a1d05}</style><span></span>';
+        (row.querySelector('.cellPlayerName, .playername') || row.querySelector('.cellPlanetName, .planetname') || row).appendChild(mark);
+      }
+      const sp = mark.shadowRoot.querySelector('span');
+      sp.className = d.kind;
+      sp.textContent = d.kind === 'gone' ? 'partie : ' + d.before : d.kind === 'new' ? 'nouvelle' : 'ex-' + d.before;
+      sp.title = d.kind === 'gone' ? 'Sur la carte publique, cette position était à ' + d.before + ' : planète déménagée ou détruite depuis.' : d.kind === 'new' ? 'Absente de la carte publique : planète colonisée ou déménagée ici depuis.' : 'Sur la carte publique : ' + d.before + '.';
+    });
+    if (!diffs.length) return;
+    const st = await api.storage.local.get('mapDiffs');
+    const all = st.mapDiffs || {};
+    const list = all[host] = all[host] || [];
+    for (const d of diffs) {
+      const c = g + ':' + s + ':' + d.pos;
+      const i = list.findIndex((x) => x.coords === c);
+      const item = { coords: c, kind: d.kind, before: d.before || null, after: d.after || null, t: Date.now() };
+      if (i >= 0) list[i] = item; else list.unshift(item);
+    }
+    all[host] = list.slice(0, 800);
+    await api.storage.local.set({ mapDiffs: all });
+  }
+
+  let huntNext = null;
+  // Touche N : système suivant du balayage (c'est le joueur qui appuie ; une page par appui)
+  document.addEventListener('keydown', (e) => {
+    if (!huntNext || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'n' && e.key !== 'N')) return;
+    const t = e.target;
+    if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
+    location.href = huntNext;
+  });
   /** Recherche guidée : bandeau « système n sur N », planète trouvée, lien vers le système suivant (c'est toi qui cliques). */
   function huntStep(hunt, g, s, occupants) {
     let bar = document.getElementById('radar-hunt');
@@ -137,8 +213,9 @@
     const key = g + ':' + s;
     const idx = hunt.list.indexOf(key);
     if (idx >= 0) hunt.idx = Math.max(hunt.idx || 0, idx + 1);
-    const target = hunt.player.toLowerCase();
+    const target = (hunt.player || '').toLowerCase();
     for (const pos in occupants) {
+      if (!target) break;
       const c = key + ':' + pos;
       if (occupants[pos].toLowerCase() === target && !hunt.known.includes(c) && !hunt.found.includes(c)) hunt.found.push(c);
     }
@@ -146,19 +223,28 @@
     if (!bar) {
       bar = document.createElement('div');
       bar.id = 'radar-hunt';
+      bar.attachShadow({ mode: 'open' });
       document.body.appendChild(bar);
     }
-    bar.textContent = '';
+    const host2 = bar;
+    bar = bar.shadowRoot;
+    bar.innerHTML = '<style>:host{all:initial;position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:2147482000}'
+      + '.b{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;max-width:min(92vw,820px);padding:10px 14px;border-radius:12px;background:#0B1020;border:1px solid #F5B544;color:#E8ECF6;font:13px/1.4 Inter,Arial,sans-serif;box-shadow:0 8px 28px rgba(0,0,0,.5)}'
+      + 'strong{color:#F5B544}a{background:#F5B544;color:#1A1405;padding:5px 10px;border-radius:8px;font-weight:700;text-decoration:none}'
+      + 'button{background:transparent;color:#9AA4BD;border:1px solid #243052;border-radius:8px;padding:4px 10px;cursor:pointer;font:inherit}</style><div class="b"></div>';
+    bar = bar.querySelector('.b');
     const next = hunt.list[hunt.idx || 0];
-    const missing = Math.max(0, hunt.max - hunt.known.length - hunt.found.length);
+    const missing = hunt.mode === 'scan' ? 0 : Math.max(0, hunt.max - hunt.known.length - hunt.found.length);
+    const scan = hunt.mode === 'scan';
     const strong = document.createElement('strong');
-    strong.textContent = 'Recherche des planètes de ' + hunt.player;
+    strong.textContent = scan ? 'Balayage de la galaxie ' + hunt.list[0].split(':')[0] : 'Recherche des planètes de ' + hunt.player;
     const info = document.createElement('span');
     info.textContent = ' · système ' + Math.min(hunt.idx || 0, hunt.list.length) + ' / ' + hunt.list.length
-      + (hunt.found.length ? ' · trouvée' + (hunt.found.length > 1 ? 's' : '') + ' : ' + hunt.found.map((c) => '[' + c + ']').join(' ') : '')
-      + (missing ? ' · encore ' + missing + ' à trouver' : ' · toutes trouvées 🎯');
+      + (scan ? ' · touche N : système suivant' : (hunt.found.length ? ' · trouvée' + (hunt.found.length > 1 ? 's' : '') + ' : ' + hunt.found.map((c) => '[' + c + ']').join(' ') : '')
+      + (missing ? ' · encore ' + missing + ' à trouver' : ' · toutes trouvées 🎯'));
     bar.append(strong, info);
-    if (next && missing) {
+    huntNext = next && (scan || missing) ? location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + next.split(':')[0] + '&system=' + next.split(':')[1] : null;
+    if (next && (scan || missing)) {
       const a = document.createElement('a');
       const [ng, ns] = next.split(':');
       a.href = location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + ng + '&system=' + ns;
@@ -167,7 +253,7 @@
     }
     const stop = document.createElement('button');
     stop.type = 'button'; stop.textContent = 'Arrêter';
-    stop.addEventListener('click', () => { api.storage.local.remove('hunt'); bar.remove(); });
+    stop.addEventListener('click', () => { api.storage.local.remove('hunt'); huntNext = null; host2.remove(); });
     bar.appendChild(stop);
   }
 

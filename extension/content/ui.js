@@ -316,6 +316,43 @@
         h('p', { class: 'small muted' }, 'Les rapports que tu ouvres ou fais défiler dans la messagerie s\'ajoutent tout seuls ; cet import sert pour les anciens, d\'un coup.')));
   }
 
+
+  // ------------------------------------------------------------ Changements depuis la carte publique
+  function diffTab() {
+    const on = h('input', { type: 'checkbox' }); on.checked = !!state.mapCompare;
+    on.addEventListener('change', () => api.storage.local.set({ mapCompare: on.checked }));
+    const list = (state.mapDiffs || {})[host] || [];
+    const K = { gone: ['partie', 'down'], new: ['nouvelle', 'up'], changed: ['autre joueur', ''] };
+    const g = h('input', { type: 'number', min: '1', max: '50', value: (meta('ogame-planet-coordinates') || '1').split(':')[0], style: 'width:60px' });
+    const a = h('input', { type: 'number', min: '1', max: '999', value: '1', style: 'width:70px' });
+    const b = h('input', { type: 'number', min: '1', max: '999', value: '499', style: 'width:70px' });
+    return h('div', { style: 'display:grid;gap:10px' },
+      h('label', { class: 'row' }, on, 'Comparer la galaxie avec la carte publique'),
+      h('p', { class: 'small muted' }, 'Quand tu parcours la galaxie, chaque position est comparée à la dernière carte publique du jeu : planète partie (déménagée ou détruite), nouvelle, ou passée à un autre joueur. L\'extension demande au site la carte de la galaxie affichée (une fois toutes les 6 h) ; rien d\'autre n\'est envoyé.'),
+      h('div', { style: 'border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px' },
+        h('strong', {}, 'Balayage guidé'),
+        h('div', { class: 'filters' }, 'Galaxie', g, 'systèmes', a, 'à', b,
+          h('button', { class: 'primary', onclick: async () => {
+            const G = +g.value || 1, A = Math.max(1, +a.value || 1), B = Math.max(A, +b.value || A);
+            const lst = []; for (let x = A; x <= B; x++) lst.push(G + ':' + x);
+            if (!state.mapCompare) await api.storage.local.set({ mapCompare: true });
+            await api.storage.local.set({ hunt: { host, mode: 'scan', player: '', known: [], found: [], list: lst, idx: 0, max: 0, at: Date.now() } });
+            location.href = location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + G + '&system=' + A;
+          } }, 'Commencer')),
+        h('p', { class: 'small muted' }, 'Un bandeau en bas de la galaxie suit ta progression. Appuie sur N (ou clique sur « Système suivant ») pour passer au système suivant : c\'est toi qui charges chaque page, l\'extension ne parcourt rien toute seule.')),
+      h('div', { style: 'border-top:1px solid var(--line);padding-top:10px' },
+        h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('strong', {}, list.length + ' changement' + (list.length > 1 ? 's' : '') + ' repéré' + (list.length > 1 ? 's' : '')),
+          list.length ? h('button', { onclick: () => { const all = Object.assign({}, state.mapDiffs); delete all[host]; api.storage.local.set({ mapDiffs: all }); } }, 'Vider') : null),
+        list.length ? h('table', {}, h('tbody', {}, list.slice(0, 200).map((x) => {
+          const [G, S] = x.coords.split(':');
+          return h('tr', {},
+            h('td', {}, h('a', { class: 'coords', href: location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + G + '&system=' + S }, x.coords)),
+            h('td', {}, h('span', { class: K[x.kind][1] }, K[x.kind][0])),
+            h('td', { class: 'small' }, x.kind === 'gone' ? x.before + ' n\'y est plus' : x.kind === 'new' ? x.after + ' (absent de la carte)' : x.before + ' → ' + x.after),
+            h('td', { class: 'num small muted' }, ago(x.t)));
+        }))) : h('p', { class: 'small muted' }, 'Rien pour l\'instant : active la comparaison et parcours la galaxie.')));
+  }
+
   // ------------------------------------------------------------ Empire
   function empireTab() {
     const e = state.empire[host];
@@ -408,6 +445,19 @@
     // Planètes vues en galaxie mais absentes de la carte publique
     const extra = [];
     for (const k in ((st.galaxySeen || {})[host] || {})) { const sys = st.galaxySeen[host][k]; for (const pos in sys.p) if (sys.p[pos].toLowerCase() === P.name.toLowerCase() && !d.planets.some((x) => x.coords === k + ':' + pos)) extra.push({ coords: k + ':' + pos, name: '(vue en galaxie)', moon: false }); }
+    // Planètes de la carte publique que tu as revues après sa date : toujours là, ou partie (sans doute déménagée)
+    const mapAt = d.map_at ? new Date(d.map_at).getTime() : 0;
+    const seenSys = ((st.galaxySeen || {})[host]) || {};
+    const fate = (c) => {
+      const [g, sy, pos] = c.split(':');
+      const v = seenSys[g + ':' + sy];
+      if (!v || v.t < mapAt) return null;
+      const who = v.p[pos];
+      if (who && who.toLowerCase() === P.name.toLowerCase()) return { ok: true, t: v.t };
+      return { gone: true, t: v.t, other: who || null };
+    };
+    d.planets.forEach((p) => { p.fate = fate(p.coords); });
+    const moved = (d.events || []).filter((e) => e.type === 'planet_relocated' || e.type === 'planet_destroyed');
     const planets = d.planets.concat(extra);
     const sc = P.scores || {};
     const k = (label, o) => h('div', {}, h('span', {}, label), h('b', {}, o && o.points != null ? short(o.points) : '—'),
@@ -423,15 +473,17 @@
       const sp = lastSpy(p.coords);
       const loot = sp ? lootOf(sp) : 0;
       const [g, sy] = p.coords.split(':');
-      body.appendChild(h('tr', {},
-        h('td', {}, h('a', { class: 'coords', href: location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + g + '&system=' + sy, title: 'Ouvrir ce système' }, p.coords), h('div', { class: 'muted small' }, p.name + (p.moon ? ' · lune' + (p.moon_size ? ' ' + fmt(p.moon_size) + ' km' : '') : ''))),
+      const gone = p.fate && p.fate.gone;
+      body.appendChild(h('tr', { class: gone ? 'attacked' : '' },
+        h('td', {}, gone ? h('div', { class: 'small down' }, '⚠ partie : ' + (p.fate.other ? 'occupée par ' + p.fate.other : 'position vide') + ' (vue ' + rel(p.fate.t) + ')') : null,
+          h('a', { class: 'coords', href: location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + g + '&system=' + sy, title: 'Ouvrir ce système' }, p.coords), h('div', { class: 'muted small' }, p.name + (p.moon ? ' · lune' + (p.moon_size ? ' ' + fmt(p.moon_size) + ' km' : '') : ''))),
         h('td', {}, actCell(p.coords), p.moon ? h('div', { class: 'small muted' }, 'lune : ', actCell(p.coords + 'L')) : null),
         h('td', { class: 'num' }, sp ? [short(loot), h('div', { class: 'muted small' }, rel(sp.at) + (sp.fleet === 0 && sp.defense === 0 ? ' · à nu' : ''))] : h('span', { class: 'muted small' }, 'pas de rapport')),
         h('td', { class: 'acts' }, sp && window.RadarRaid ? h('button', { class: 'go', title: window.RadarRaid.label(sp), onclick: () => attack(sp) }, '🚀') : null, sp ? h('button', { title: 'Simuler', onclick: () => send('simulate', sp) }, '⚔') : null)));
     }
     const spyAstro = spies.filter((x) => x.player && x.player.toLowerCase() === P.name.toLowerCase() && x.tech && x.tech.astrophysics != null).sort((a, b) => b.at - a.at)[0];
     const max = spyAstro ? maxPlanets(spyAstro.tech.astrophysics) : null;
-    const missing = max != null ? Math.max(0, max - planets.length) : null;
+    const missing = max != null ? Math.max(0, max - (planets.length - d.planets.filter((p) => p.fate && p.fate.gone).length)) : null;
     const status = String(P.status || '').split('').map((c) => STATUS[c]).filter(Boolean).join(', ');
     pc.replaceChildren(
       h('div', { class: 'pc-head' },
@@ -440,11 +492,19 @@
         h('button', { title: 'Fermer (Échap)', onclick: () => { cardEl.remove(); cardEl = null; } }, '✕')),
       h('div', { class: 'pc-body' },
         h('div', { class: 'pc-kpis' }, k('Total', sc.total), k('Économie', sc.economy), k('Recherche', sc.research), k('Militaire', sc.military)),
-        h('div', {}, h('strong', {}, planets.length + ' planète' + (planets.length > 1 ? 's' : '')), max != null ? h('span', { class: missing ? 'down' : 'up' }, ' · astrophysique ' + spyAstro.tech.astrophysics + ' → ' + max + ' possibles' + (missing ? ', ' + missing + ' manquante' + (missing > 1 ? 's' : '') : '')) : h('span', { class: 'muted small' }, ' · astrophysique inconnue (ouvre un rapport détaillé)')),
+        (() => {
+          const goneList = d.planets.filter((p) => p.fate && p.fate.gone);
+          if (!goneList.length && !moved.length) return null;
+          return h('div', { class: 'small', style: 'border:1px solid var(--bad);border-radius:10px;padding:8px 10px;background:rgba(248,113,113,.08)' },
+            goneList.length ? h('div', {}, h('strong', { class: 'down' }, goneList.length + ' planète' + (goneList.length > 1 ? 's' : '') + ' disparue' + (goneList.length > 1 ? 's' : '') + ' depuis la carte publique'),
+              ' : ' + goneList.map((p) => '[' + p.coords + ']').join(' '), h('div', { class: 'muted' }, 'Sans doute déménagée' + (goneList.length > 1 ? 's' : '') + ' (ou détruite' + (goneList.length > 1 ? 's' : '') + '). La nouvelle position apparaîtra à la prochaine carte, ou dans tes passages en galaxie.')) : null,
+            moved.length ? h('div', {}, h('strong', {}, 'Déménagements connus : '), moved.map((e) => (e.type === 'planet_destroyed' ? 'disparue ' : '') + (e.data && e.data.from ? '[' + e.data.from + '] → ' : '') + (e.data && (e.data.to || e.data.coords) ? '[' + (e.data.to || e.data.coords) + ']' : '') + ' le ' + new Date(e.at).toLocaleDateString('fr-FR')).join(' · ')) : null);
+        })(),
+        h('div', {}, h('strong', {}, (planets.length - d.planets.filter((p) => p.fate && p.fate.gone).length) + ' planète' + (planets.length > 1 ? 's' : '')), max != null ? h('span', { class: missing ? 'down' : 'up' }, ' · astrophysique ' + spyAstro.tech.astrophysics + ' → ' + max + ' possibles' + (missing ? ', ' + missing + ' manquante' + (missing > 1 ? 's' : '') : '')) : h('span', { class: 'muted small' }, ' · astrophysique inconnue (ouvre un rapport détaillé)')),
         h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', {}, 'Activité vue'), h('th', {}, 'Dernier espionnage'), h('th', {}))), body),
         missing ? h('div', {}, h('button', { class: 'primary', onclick: () => startHunt({ coords }, Object.assign({}, d, { seen: extra.map((x) => x.coords), name: P.name }), max) }, 'Rechercher les planètes manquantes')) : null,
         d.events && d.events.length ? h('div', {}, h('strong', {}, 'Derniers événements'), h('div', { class: 'pc-ev' }, d.events.map((e) => h('div', {}, h('span', { class: 'muted' }, new Date(e.at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · '),
-          (EV[e.type] || e.type) + (e.data && e.data.coords ? ' [' + e.data.coords + ']' : '') + (e.data && e.data.points ? ' · ' + short(e.data.points) + ' pts' : '') + (e.data && e.data.top ? ' · top ' + e.data.top : ''))))) : null,
+          (EV[e.type] || e.type) + (e.data && e.data.from ? ' [' + e.data.from + '] →' : '') + (e.data && (e.data.to || e.data.coords) ? ' [' + (e.data.to || e.data.coords) + ']' : '') + (e.data && e.data.points ? ' · ' + short(e.data.points) + ' pts' : '') + (e.data && e.data.top ? ' · top ' + e.data.top : ''))))) : null,
         h('p', { class: 'small muted' }, 'L\'activité est celle que tu as vue en parcourant la galaxie (« * » = actif dans les 15 minutes). Les points et événements viennent des données publiques du jeu, relevées par Radar Galactique.'),
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('a', { class: 'btnlike primary', href: P.url, target: '_blank', rel: 'noopener' }, 'Fiche complète sur Radar Galactique'))));
   }
@@ -475,8 +535,8 @@
     const tabBtn = (k, l) => h('button', { 'aria-selected': String(tab === k), onclick: () => { tab = k; renderAll(); } }, l);
     drawer.append(
       h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique')), h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
-      h('div', { class: 'tabs' }, tabBtn('spy', 'Espionnage'), tabBtn('empire', 'Empire'), tabBtn('expe', 'Expéditions'), tabBtn('alerts', 'Alertes'), tabBtn('ui', 'Réglages')),
-      h('div', { class: 'db' }, tab === 'spy' ? [filtersBar(), table(150), importBox()] : tab === 'empire' ? empireTab() : tab === 'expe' ? expeTab() : tab === 'alerts' ? alertsTab() : uiTab()));
+      h('div', { class: 'tabs' }, tabBtn('spy', 'Espionnage'), tabBtn('empire', 'Empire'), tabBtn('expe', 'Expéditions'), tabBtn('diff', 'Changements'), tabBtn('alerts', 'Alertes'), tabBtn('ui', 'Réglages')),
+      h('div', { class: 'db' }, tab === 'spy' ? [filtersBar(), table(150), importBox()] : tab === 'empire' ? empireTab() : tab === 'expe' ? expeTab() : tab === 'diff' ? diffTab() : tab === 'alerts' ? alertsTab() : uiTab()));
   }
 
   // ------------------------------------------------------------ Tableau dans la messagerie
@@ -506,8 +566,9 @@
   let t = null;
   function renderAll() { wrap.dataset.theme = state.theme; renderDrawer(); renderInline(); }
   const later = () => { clearTimeout(t); t = setTimeout(renderAll, 250); };
-  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount'], (s) => {
+  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs'], (s) => {
     s = s || {};
+    state.mapCompare = !!s.mapCompare; state.mapDiffs = s.mapDiffs || {};
     state.account = s.myAccount || {};
     // Fusion : une donnée arrivée entre-temps par onChanged ne doit pas être écrasée par une lecture plus ancienne.
     state.empire = Object.assign({}, s.empire || {}, state.empire); state.journal = s.journal || state.journal;
@@ -528,6 +589,8 @@
     if (ch.raidSettings) setTimeout(later, 50);
     if (ch.empire) state.empire = ch.empire.newValue || {};
     if (ch.myAccount) state.account = ch.myAccount.newValue || {};
+    if (ch.mapCompare) state.mapCompare = !!ch.mapCompare.newValue;
+    if (ch.mapDiffs) state.mapDiffs = ch.mapDiffs.newValue || {};
     if (ch.journal) state.journal = ch.journal.newValue || [];
     if (ch.fleetReminders) state.reminders = Object.assign(state.reminders, ch.fleetReminders.newValue || {});
     if (!open && !ch.spyTable && !ch.spyFilters) return;
