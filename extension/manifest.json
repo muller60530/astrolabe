@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Radar Galactique Companion",
   "short_name": "Radar Companion",
-  "version": "1.24.4",
+  "version": "1.25.0",
   "description": "Alerte d'attaque, simulateur prérempli, temps de vol, cibles d'alliance et journal d'expéditions à côté d'OGame. Lecture seule : aucune action n'est envoyée au jeu.",
   "default_locale": "fr",
   "icons": {
@@ -56,6 +56,16 @@
         "content/content.css"
       ],
       "run_at": "document_idle"
+    },
+    {
+      "matches": [
+        "https://*.ogame.gameforge.com/game/index.php*"
+      ],
+      "js": [
+        "content/page-bridge.js"
+      ],
+      "run_at": "document_idle",
+      "world": "MAIN"
     }
   ],
   "content_security_policy": {

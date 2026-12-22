@@ -23,7 +23,7 @@ for (const target of ['chrome', 'firefox']) {
     delete m.side_panel;
     m.permissions = m.permissions.filter((p) => p !== 'sidePanel');
     m.sidebar_action = { default_panel: 'sidepanel/panel.html', default_title: 'Radar Galactique', default_icon: 'icons/icon.png' };
-    m.browser_specific_settings = { gecko: { id: 'companion@radargalactique.com', strict_min_version: '115.0' } };
+    m.browser_specific_settings = { gecko: { id: 'companion@radargalactique.com', strict_min_version: '128.0' } };
   }
   writeFileSync(join(out, 'manifest.json'), JSON.stringify(m, null, 2));
   console.log('Extension prête :', out);

@@ -287,7 +287,7 @@
       ['combat', 'Bandeau sous chaque rapport de combat'], ['combat.lootIf', 'Butin contre une cible honorable (75 %) ou un bandit (100 %)', 'combat'],
       ['combat.debris', 'Débris, faucheurs, recycleurs', 'combat'], ['combat.convert', 'Bouton 📋 Convertir', 'combat'], ['combat.recycle', 'Bouton ♻ Recycler', 'combat']]],
     ['galaxy', 'Galaxie et joueurs', [
-      ['gx.chip', 'Pastille de butin à côté des planètes espionnées'], ['gx.who', 'Rond pour ouvrir la fiche du joueur'], ['gx.planets', 'Clic sur un pseudo : ses planètes en bas à gauche'], ['gx.marks', 'Marques ✕ + ⇄ des changements depuis la carte publique'],
+      ['gx.chip', 'Pastille de butin à côté des planètes espionnées'], ['gx.who', 'Rond pour ouvrir la fiche du joueur'], ['gx.planets', 'Clic sur un pseudo : ses planètes sous le menu'], ['gx.spyDirect', 'Bloc des planètes : 👁 envoie les sondes directement (sinon page d\'envoi préremplie)', 'gx.planets'], ['gx.marks', 'Marques ✕ + ⇄ des changements depuis la carte publique'],
       ['galaxy', 'Encadré « Changements » et balayage guidé sous le système'],
       ['card.spy', 'Fiche joueur : boutons 👁 espionner planète et lune'], ['card.activity', 'Fiche joueur : « Relever l\'activité »'], ['card.missing', 'Fiche joueur : recherche des planètes manquantes']]],
     ['fleet', 'Envoi de flotte', [

@@ -25,7 +25,7 @@ Chrome / Edge / Brave / Opera 114+ (side panel), Firefox 115+ (sidebar).
 All communities. The extension reads the official `<meta name="ogame-…">` tags, which are language-independent. Spy and expedition message parsing currently recognises French and English labels; in other languages the player can still paste a report manually. Interface languages: French, English, German, Spanish.
 
 **5. Tool Description**
-A read-only side panel next to the game. It shows the loot and cargo ships needed for a spy report the player opens, computes flight times, shows the alliance's shared target list from the website, and keeps a local log of the player's expeditions. It never sends a request to the game servers, never clicks, never automates anything.
+A read-only side panel next to the game. It shows the loot and cargo ships needed for a spy report the player opens, computes flight times, shows the alliance's shared target list from the website, and keeps a local log of the player's expeditions. It never automates anything. One exception to read-only, on an explicit player click: in the galaxy view, the player's planets block has a spy button that calls the game's own espionage function (`sendShipsWithPopup`, the same one the galaxy spy icon uses): one click = one probe mission, the game shows its own confirmation. It can be turned off in the settings.
 
 **6. Complete Feature List**
 1. Reads the active universe, player name, alliance tag and active planet coordinates from the game's `<meta>` tags on pages the player opens. Kept in the browser only.
@@ -37,7 +37,8 @@ A read-only side panel next to the game. It shows the loot and cargo ships neede
 4. "Flight" tab: flight duration and deuterium between two coordinates, from the player's drive levels typed in the panel.
 5. "Targets" tab: the alliance space's shared target list (read from the website), with "claim for 90 min" / "release" buttons that act on the website list only.
 6. "Journal" tab: expedition results read from expedition messages the player opens, stored in the browser; 7-day summary; "Send my journal" button (only with consent).
-7. "Settings" tab: website address, personal token, alliance space, and the consent checkbox (off by default).
+7. Galaxy view, player's planets block: spy button per planet and moon; one player click sends the configured number of probes through the game's own espionage function (same as the galaxy spy icon). No other mission is ever sent; nothing runs without a click. Setting "send probes directly" can be turned off (it then opens the prefilled fleet page instead).
+8. "Settings" tab: website address, personal token, alliance space, and the consent checkbox (off by default).
 
 No notifications, no alarms, no timers, no background polling, no auto-refresh, no scheduled actions, no modification of game menus, banners or premium content.
 

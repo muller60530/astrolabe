@@ -2,7 +2,7 @@
 
 Panneau latéral à côté d'OGame : rapport d'espionnage détecté (butin, transporteurs, temps de vol), simulateur prérempli, cibles de l'espace alliance avec réservation, journal d'expéditions, partage de rapports.
 
-**Lecture seule** : l'extension lit les pages affichées, n'envoie aucune requête aux serveurs du jeu et ne clique sur rien. Elle ajoute seulement un bandeau marqué « Radar Galactique » sous les rapports d'espionnage.
+**Lecture seule, sauf une exception** : l'extension lit les pages affichées et ne clique sur rien d'elle-même. Seule exception, au clic du joueur : l'espionnage direct depuis le bloc des planètes en galaxie (fonction d'espionnage du jeu, un clic = un envoi de sondes, réglage `gx.spyDirect`). Elle ajoute seulement un bandeau marqué « Radar Galactique » sous les rapports d'espionnage.
 
 **Envois vers Radar Galactique** : désactivés par défaut. Le joueur doit cocher « J'autorise ces envois » dans les réglages, puis cliquer à chaque fois (« Ajouter aux cibles », « Envoyer mon journal »). Aucun envoi automatique ni en arrière-plan (règle 8 des « Forbidden features » du forum ToolDev).
 
@@ -204,3 +204,11 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - 1.24.2 : page Orion, le bouton de rappel du jeu (.anomalyMission .recallFleetOrion, rappel en un clic par la requête du jeu, sans fenêtre) est rendu visible et lisible ; le bouton Radar (fenêtre) ne sert plus que si le jeu n'en met pas.
 - 1.24.3 : panneau d'envoi aligné (missions en grille 4 × 2, stock de chaque ressource sur sa ligne au-dessus de la case, colonnes PT / GT / ÉCL alignées).
 - 1.24.4 : bloc des planètes d'un joueur en galaxie — temps depuis la dernière activité relevée (rouge < 15 min, orange < 1 h, mis à jour chaque minute) et espionnage rapide de la planète (👁) et de la lune (rond gris) : page d'envoi préremplie (mission 6, sondes des réglages).
+
+## Version 1.25 — espionnage direct depuis le bloc des planètes (choix du joueur, 22/12/2026)
+
+- Décision de Stéphane : faire l'espionnage en un clic tout de suite, en acceptant le risque pour la demande de tolérance (les autres envois, dont le recyclage en un clic, restent en attente de Gameforge).
+- `content/page-bridge.js` (monde MAIN de la page) : n'accepte que la mission 6 (espionnage), planète ou lune, nombres bornés ; appelle la fonction du jeu `sendShipsWithPopup(6, g, s, p, type, sondes)`, celle de l'icône d'espionnage de la galaxie (message du jeu affiché). Déclenché seulement par un événement `radar:spy` émis au clic du joueur sur 👁.
+- Bloc des planètes en galaxie : 👁 (planète) et rond gris (lune) envoient directement les sondes des réglages ; si la fonction du jeu manque, la page d'envoi préremplie s'ouvre. Réglage « 👁 envoie les sondes directement » (`gx.spyDirect`), activé.
+- Firefox : version minimale 128 (scripts dans le monde de la page).
+- Demande de tolérance (`docs/forum/soumission-extension.md`) mise à jour pour le dire.

@@ -91,14 +91,37 @@
       return el('div', { class: 'r' + (here ? ' here' : '') },
         el('a', { class: 'go', href: sysUrl(g, s), title: (p.name || '') + ' [' + p.coords + ']' + (here ? ' · système affiché' : ' · ouvrir ce système') }, el('span', { class: 'c' }, p.coords), el('span', { class: 'n' }, p.name || '')),
         t,
-        el('a', { class: 'sp p', href: spyUrl(p.coords, false), title: 'Espionner la planète (' + probes + ' sonde' + (probes > 1 ? 's' : '') + ') : page d\'envoi préremplie' }, '👁'),
-        p.moon ? el('a', { class: 'sp m', href: spyUrl(p.coords, true), title: 'Espionner la lune' + (p.moon_size ? ' (' + p.moon_size.toLocaleString('fr-FR') + ' km)' : '') + ' : page d\'envoi préremplie' }, '') : el('span', { class: 'nm' }));
+        spyBtn('sp p', p.coords, false, probes, 'Espionner la planète (' + probes + ' sonde' + (probes > 1 ? 's' : '') + ')', '👁', spyUrl),
+        p.moon ? spyBtn('sp m', p.coords, true, probes, 'Espionner la lune' + (p.moon_size ? ' (' + p.moon_size.toLocaleString('fr-FR') + ' km)' : '') + ' (' + probes + ' sonde' + (probes > 1 ? 's' : '') + ')', '', spyUrl) : el('span', { class: 'nm' }));
     }));
     timers(list);
     const moons = planets.filter((p) => p.moon).length;
     draw(P.name || shownName, list, planets.length + ' planète' + (planets.length > 1 ? 's' : '') + (moons ? ' · ' + moons + ' lune' + (moons > 1 ? 's' : '') : '') + (r.data.map_at ? ' · carte du ' + new Date(r.data.map_at).toLocaleDateString('fr-FR') : ''), coords);
   }
 
+  /**
+   * 👁 : un clic envoie les sondes tout de suite, par la fonction d'espionnage du jeu (comme l'icône de la galaxie) ;
+   * si la page n'a pas cette fonction, on ouvre la page d'envoi préremplie.
+   */
+  let spySeq = 0;
+  function spyBtn(cls, coords, moon, probes, title, label, spyUrl) {
+    const a = el('a', { class: cls, href: spyUrl(coords, moon), title: title + (on('gx.spyDirect') ? ' — envoi direct' : ' — page d\'envoi préremplie') }, label);
+    a.addEventListener('click', (e) => {
+      if (!on('gx.spyDirect')) return;
+      e.preventDefault();
+      const [g, s, p] = coords.split(':').map(Number), id = ++spySeq;
+      const done = (ev) => {
+        let r = {}; try { r = JSON.parse(ev.detail); } catch (x) { /* */ }
+        if (r.id !== id) return;
+        document.removeEventListener('radar:spy:done', done);
+        if (!r.ok) { location.href = a.href; return; }
+        a.style.outline = '1px solid #99cc00'; setTimeout(() => { a.style.outline = ''; }, 1500);
+      };
+      document.addEventListener('radar:spy:done', done);
+      document.dispatchEvent(new CustomEvent('radar:spy', { detail: { g, s, p, type: moon ? 3 : 1, count: probes, id } }));
+    });
+    return a;
+  }
   /** Temps écoulé depuis la dernière activité vue en galaxie, mis à jour chaque minute. */
   function timers(root) {
     const upd = () => root.querySelectorAll('.t').forEach((e) => {
