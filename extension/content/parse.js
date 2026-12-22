@@ -50,7 +50,7 @@
     deuterium: /(deut[ée]rium)\s*:?\s*([\d.,]+\s*(?:k|mn?|md|bn?)?)/i
   };
 
-  const SPY_TITLE = /rapport d['’]espionnage|espionage report|spionagebericht|informe de espionaje|rapporto di spionaggio|relat[óo]rio de espionagem/i;
+  const SPY_TITLE = /rapport d['’`´]espionnage|espionage report|spionagebericht|informe de espionaje|rapporto di spionaggio|relat[óo]rio de espionagem/i;
 
   /**
    * Rapport d'espionnage à partir de son texte visible (copié depuis le jeu ou lu dans la page).
@@ -61,7 +61,7 @@
     const t = String(text).replace(/\u00a0/g, ' ');
     // Seuls les rapports d'espionnage : leur titre le dit. Un transport, un recyclage ou une « action d'espionnage »
     // (quelqu'un t'espionne) parlent aussi de métal ou d'espionnage, mais ne sont pas des rapports.
-    if (!SPY_TITLE.test(t) || /action d['’]espionnage|espionage action|spionageaktion|acci[óo]n de espionaje/i.test(t.slice(0, 160))) return null;
+    if (!SPY_TITLE.test(t) || /action d['’`´]espionnage|espionage action|spionageaktion|acci[óo]n de espionaje/i.test(t.slice(0, 160))) return null;
     const c = /\[?(\d{1,2}):(\d{1,3}):(\d{1,2})\]?/.exec(t);
     const r = { coords: c ? c[1] + ':' + c[2] + ':' + c[3] : null, moon: /\blune\b|\bmoon\b/i.test(t.slice(0, 200)) };
     for (const k in RES) { const m = RES[k].exec(t); r[k] = m ? num(m[2]) : 0; }
@@ -110,10 +110,65 @@
       .map((r) => Object.assign(r, { msgId: 'colle:' + r.coords + ':' + r.at }));
   }
 
-  /** Rapports visibles dans la page des messages (éléments de message portant un identifiant). */
+  /**
+   * Rapport d'espionnage depuis le bloc caché que le jeu joint à chaque message (.rawMessageData).
+   * Relevé sur la vraie messagerie (décembre 2026) : data-raw-coordinates, -timestamp, -playername, -metal, -crystal,
+   * -deuterium, -loot, -activity, -fleetvalue, -defensevalue, -fleet et -defense (JSON par unité), -hiddenships /
+   * -hiddendef = « 1 » quand les sondes n'ont pas suffi, -targetplanettype (3 = lune), -playerstatus, -hashcode (clé sr-).
+   * Les alertes « flotte étrangère repérée » n'ont pas de data-raw-hiddendef : elles sont ignorées.
+   */
+  function spyReportFromRaw(raw, container) {
+    const a = (k) => raw.getAttribute('data-raw-' + k);
+    const coords = String(a('coordinates') || '').trim();
+    const ts = +a('timestamp');
+    if (!/^\d+:\d+:\d+$/.test(coords) || !ts) return null;
+    const n = (k) => { const v = a(k); return v == null || v === '' || v === '-' ? null : +String(v).replace(/[^\d.-]/g, ''); };
+    const units = (hiddenKey, key) => {
+      if (a(hiddenKey) === '1') return null;
+      let o = null; try { o = JSON.parse(a(key) || 'null'); } catch (e) { o = null; }
+      if (!o || typeof o !== 'object') return a(key) == null ? null : {};
+      const r = {};
+      for (const id in o) if (/^\d+$/.test(id) && +o[id] > 0 && +id < 500) r[id] = Math.round(+o[id]);
+      return r;
+    };
+    if (n('metal') == null && n('crystal') == null) return null;
+    let status = []; try { status = JSON.parse(a('playerstatus') || '[]'); } catch (e) {}
+    const ships = units('hiddenships', 'fleet'), defs = units('hiddendef', 'defense');
+    const fleetValue = n('fleetvalue'), defValue = n('defensevalue');
+    const combatShips = ships && Object.keys(ships).filter((id) => +id !== 212 && +id !== 217 && +id !== 210);
+    const act = n('activity');
+    const r = {
+      coords, moon: a('targetplanettype') === '3', player: (a('playername') || '').slice(0, 40), at: ts * 1000,
+      metal: n('metal') || 0, crystal: n('crystal') || 0, deuterium: n('deuterium') || 0, lootPct: n('loot'),
+      activity: act != null && act >= 0 ? act : null,
+      fleetValue, defValue, ships, defs, tech: {},
+      fleet: a('hiddenships') === '1' ? null : (fleetValue === 0 || (combatShips && !combatShips.length) ? 0 : 1),
+      defense: a('hiddendef') === '1' ? null : (defValue === 0 || (defs && !Object.keys(defs).length) ? 0 : 1),
+      inactive: status.some((x) => /inactive/i.test(x)) || null, honorable: status.includes('honorableTarget') || null,
+      apiKey: a('hashcode') || null, playerGameId: a('targetplayerid') || null
+    };
+    // Recherches (astrophysique…) : seulement dans le texte du rapport détaillé
+    const R = root.RadarReport;
+    if (R && R.parseSpy && container) { const S = R.parseSpy(container.innerText || container.textContent || ''); r.tech = S.tech || {}; }
+    return r;
+  }
+
+  /** Rapports visibles dans la page des messages (liste et « Plus de détails »). */
   function spyReportsInPage() {
-    const out = [];
+    const out = [], done = new Set();
+    document.querySelectorAll('.rawMessageData[data-raw-hiddendef]').forEach((raw) => {
+      const el = raw.closest('[data-msg-id]') || raw.closest('.detail_msg, .msg, .overlayDiv, .ui-dialog') || raw.parentElement;
+      const r = spyReportFromRaw(raw, el);
+      if (!r) return;
+      r.msgId = (el.getAttribute && el.getAttribute('data-msg-id')) || r.apiKey || r.coords + ':' + r.at;
+      r.el = el;
+      if (done.has(el)) return;
+      done.add(el);
+      out.push(r);
+    });
+    // Repli sur le texte, pour une messagerie qui n'aurait pas le bloc caché
     document.querySelectorAll('[data-msg-id]').forEach((el) => {
+      if (done.has(el) || el.querySelector('.rawMessageData')) return;
       const r = spyReportFromText(el.innerText || el.textContent || '');
       if (r && r.coords) {
         r.msgId = el.getAttribute('data-msg-id'); r.el = el;
@@ -160,5 +215,5 @@
     return out;
   }
 
-  root.RadarParse = { num, meta, context, spyReportFromText, spyReportsFromBulkText, spyReportsInPage, expeditionFromText, expeditionsInPage };
+  root.RadarParse = { num, meta, context, spyReportFromText, spyReportFromRaw, spyReportsFromBulkText, spyReportsInPage, expeditionFromText, expeditionsInPage };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

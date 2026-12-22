@@ -47,7 +47,8 @@
       const pct = r.lootPct || 50;
       const loot = RadarCalc.plunder({ metal: r.metal, crystal: r.crystal, deuterium: r.deuterium }, Infinity, pct / 100).available;
       label.textContent = 'Radar · butin ' + pct + ' % : ' + loot.toLocaleString('fr-FR') + ' · ' + RadarCalc.transportersNeeded(loot, 203, 0) + ' GT · ' + RadarCalc.transportersNeeded(loot, 202, 0) + ' PT'
-        + (r.fleet === 0 && r.defense === 0 ? ' · sans flotte ni défense' : '');
+        + (r.fleet === 0 && r.defense === 0 ? ' · sans flotte ni défense' : '')
+        + (r.fleet == null || r.defense == null ? ' · flotte ou défense non vue' : (r.fleetValue || r.defValue ? ' · flotte ' + (r.fleetValue || 0).toLocaleString('fr-FR') + ' / déf. ' + (r.defValue || 0).toLocaleString('fr-FR') : ''));
       bar.appendChild(label);
       const btn = (text, action) => {
         const b = document.createElement('button');
@@ -71,7 +72,9 @@
       bar.appendChild(go);
       bar.appendChild(btn('⚔ Simuler', 'simulate'));
       bar.appendChild(btn('Ajouter aux cibles', 'addTarget'));
-      r.el.appendChild(bar);
+      // Sous l'en-tête du message (liste ou « Plus de détails »), comme les autres modules ; sinon à la fin.
+      const head = r.el.querySelector('.msgHead, .detail_msg_head, .msg_head');
+      if (head && head.parentElement) head.after(bar); else r.el.appendChild(bar);
     });
     if (reports.length) send('reports', reports.map((r) => Object.assign({}, r, { el: undefined })));
     const exps = P.expeditionsInPage();
