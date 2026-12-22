@@ -181,3 +181,10 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 
 - Étape 2 de l'envoi : le panneau prend la place de l'en-tête illustré (« Envoi de flottes II »), comme AntiGame, en version compacte — Chargement (» › 0 par ressource, vider, D›C›M / C›D›M / M›C›D, deutérium gardé, fret, GT manquants, butin) et onglets « Mes planètes » / « Dernières » (pastilles de coordonnées, L pour la lune). Repli sous la page si l'en-tête n'est pas trouvé.
 - Galaxie (`content/gxplayer.js`, réglage `gx.planets`) : un clic sur un pseudo ouvre en bas à gauche le bloc de ses planètes et lunes (carte publique), système affiché en orange ; clic → ce système ; ▤ → fiche complète ; le bloc reste ouvert d'un système à l'autre. Le clic du jeu n'est pas bloqué.
+
+## Version 1.23 — tout préparer à l'étape 1 de l'envoi
+
+- À l'étape 1, le panneau « Préparer l'envoi » prend la place de l'en-tête illustré : flottes enregistrées, **Destination** (coordonnées, planète / lune / CDR, mes planètes, dernières, butin du dernier rapport), **Mission**, **Vitesse**, **Chargement** (quantités, » / 0, priorités D›C›M…, deutérium gardé, GT / PT pour le butin ou pour tout).
+- La préparation est gardée pour l'onglet (sessionStorage, par planète de départ). À l'étape 2, Radar remplit la destination, choisit la mission, charge les ressources (recalculées avec la consommation réelle) et choisit la vitesse. Si la mission n'est pas possible vers cette cible, un message le dit.
+- Radar ne clique jamais sur « Envoyer la flotte ».
+- Réglages : les lignes de l'envoi (préparer, flottes enregistrées, destinations, chargement) apparaissent enfin dans le tiroir.

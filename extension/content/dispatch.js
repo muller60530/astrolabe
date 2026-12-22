@@ -141,7 +141,7 @@
     .chip { display: flex; } .chip button:first-child { flex: 1; text-align: left; border-radius: 2px 0 0 2px; }
     .chip button.l { width: 17px; padding: 0; border-radius: 0 2px 2px 0; border-left: 0; }
     .chip .nm { color: #7f8fa1; margin-left: 3px; }`;
-  let hostEl = null, sr = null, lastKey = '';
+  let hostEl = null, sr = null, lastKey = '', destTab = 'mine';
   const visible = (e) => !!(e && (e.offsetParent || e.getClientRects().length));
   /** Étape 2 du jeu (destination, mission, chargement) : la liste des vaisseaux est masquée, les cases de ressources sont visibles. */
   function step2() {
@@ -160,11 +160,9 @@
   }
   function mount() {
     let anchor, mode;
-    if (step2()) {
-      const hd = header();
-      if (hd) { anchor = hd; mode = 'over'; }
-      else { anchor = document.querySelector('#fleet2') || document.querySelector('#fleetdispatchcomponent'); mode = anchor && anchor.id === 'fleet2' ? 'after' : 'append'; }
-    }
+    const hd = header();
+    if (hd) { anchor = hd; mode = 'over'; }
+    else if (step2()) { anchor = document.querySelector('#fleet2') || document.querySelector('#fleetdispatchcomponent'); mode = anchor && anchor.id === 'fleet2' ? 'after' : 'append'; }
     else {
       anchor = document.querySelector('#fleetdispatchcomponent #technologies, #technologies, #fleet1, #fleetdispatchcomponent');
       mode = anchor && anchor.id === 'fleetdispatchcomponent' ? 'prepend' : 'after';
@@ -187,7 +185,8 @@
   function setDest(coords, moon) {
     const [g, s0, p] = coords.split(':');
     setField(document.getElementById('galaxy'), g); setField(document.getElementById('system'), s0); setField(document.getElementById('position'), p);
-    const b = document.getElementById(moon ? 'mbutton' : 'pbutton');            // sélecteur planète / lune du formulaire
+    const type = moon === true ? 3 : moon === 2 ? 2 : 1;
+    const b = document.getElementById(type === 3 ? 'mbutton' : type === 2 ? 'dbutton' : 'pbutton');   // sélecteur planète / CDR / lune du formulaire
     if (b) b.click();
   }
   const resInput = (k) => document.querySelector('#fleet2 input#' + k) || document.querySelector('input#' + k);
@@ -210,6 +209,146 @@
   const put = (n, ...kids) => { kids.flat().forEach((k) => { if (k != null && k !== '' && k !== false) n.append(k); }); return n; };
   const chip = (html, cls, title) => { const c = el('span', { class: 'chip ' + (cls || ''), title: title || '' }); String(html).split(/(<b>.*?<\/b>)/).forEach((p) => { const m = /^<b>(.*)<\/b>$/.exec(p); if (m) c.append(el('b', {}, m[1])); else if (p) c.append(p); }); return c; };
 
+
+  // ------------------------------------------------------------ Préparation à l'étape 1 (plan appliqué à l'étape 2)
+  // Le joueur choisit tout ici ; à l'étape suivante, Radar remplit destination, mission, ressources et vitesse dans le
+  // formulaire du jeu. Le joueur n'a plus qu'à cliquer sur « Envoyer la flotte » (jamais cliqué par Radar).
+  const MISSIONS = [[1, 'Attaquer'], [3, 'Transporter'], [4, 'Stationner'], [6, 'Espionner'], [8, 'Recycler'], [15, 'Expédition'], [7, 'Coloniser'], [5, 'Défendre'], [2, 'Attaque groupée'], [9, 'Détruire lune']];
+  const PKEY = 'radarPlan:' + host + ':' + (meta('ogame-planet-id') || meta('ogame-planet-coordinates'));
+  let plan = null, applied = false, planNote = '';
+  function loadPlan() {
+    try { plan = JSON.parse(sessionStorage.getItem(PKEY) || 'null'); } catch (e) { plan = null; }
+    if (!plan) {
+      const q = new URLSearchParams(location.search);
+      plan = { g: +q.get('galaxy') || 0, s: +q.get('system') || 0, p: +q.get('position') || 0, type: +q.get('type') || 1, mission: +q.get('mission') || 0, res: { metal: 0, crystal: 0, deuterium: 0 }, order: null, speed: 100 };
+      const t = target();
+      if (!plan.g && t) { const [g, s0, p0] = t.coords.split(':').map(Number); Object.assign(plan, { g, s: s0, p: p0, type: t.moon ? 3 : t.debris ? 2 : 1 }); }
+    }
+  }
+  const savePlan = () => { try { sessionStorage.setItem(PKEY, JSON.stringify(plan)); } catch (e) { /* */ } lastKey = ''; };
+  function missionBtn(id) {
+    return document.querySelector('#missionButton' + id) || document.querySelector('#missions [data-mission="' + id + '"] a, #missions a[data-mission="' + id + '"], [data-mission="' + id + '"].selectMission, #missions [data-mission="' + id + '"]');
+  }
+  /** Étape 2 : applique le plan, pas à pas (le jeu vérifie la cible entre deux). */
+  function applyPlan() {
+    if (applied || !plan || !(plan.g && plan.s && plan.p)) return;
+    applied = true; planNote = '';
+    const coords = plan.g + ':' + plan.s + ':' + plan.p;
+    const tg = target();
+    if (!tg || tg.coords !== coords || (tg.moon ? 3 : tg.debris ? 2 : 1) !== plan.type) setDest(coords, plan.type === 3 ? true : plan.type === 2 ? 2 : false);
+    setTimeout(() => {
+      if (plan.mission) {
+        const b = missionBtn(plan.mission);
+        const off = !b || /disabled|off|inactive/.test((b.className || '') + ' ' + ((b.parentElement || {}).className || ''));
+        if (b && !off) b.click(); else planNote = 'Mission « ' + (MISSIONS.find((m) => m[0] === plan.mission) || [0, plan.mission])[1] + ' » impossible vers cette cible : choisis-en une autre.';
+      }
+      setTimeout(() => {
+        const f = flight(), cap = capacity(ships().chosen);
+        if (plan.order) load(plan.order, cap, f);
+        else {
+          const keep = +st.raid.keepDeut || 0;
+          let left = freeCargo(cap);
+          [['metal', resOnPlanet('metal')], ['crystal', resOnPlanet('crystal')], ['deuterium', Math.max(0, resOnPlanet('deuterium') - keep - (f.consumption || 0))]].forEach(([k, av]) => {
+            const n = Math.max(0, Math.min(+plan.res[k] || 0, av, left)); left -= n; setField(resInput(k), Math.floor(n));
+          });
+        }
+        if (plan.speed && plan.speed !== 100) clickSpeed(plan.speed);
+        lastKey = ''; render();
+      }, 350);
+    }, 450);
+  }
+  function renderPlan(sh, tg, spy, pct, on) {
+    const cap = capacity(sh.chosen);
+    const R = ['metal', 'crystal', 'deuterium'], L = { metal: 'Métal', crystal: 'Cristal', deuterium: 'Deut.' };
+    const planet = { metal: resOnPlanet('metal'), crystal: resOnPlanet('crystal'), deuterium: Math.max(0, resOnPlanet('deuterium') - (+st.raid.keepDeut || 0)) };
+    const cols = [];
+    const bx = (title, right, ...body) => el('div', { class: 'box' }, el('div', { class: 'hd' }, title, right ? el('span', { class: 'r' }, right) : null), el('div', { class: 'bd' }, body));
+    const numIn = (v, w, onch, title) => { const i = el('input', { type: 'text', inputmode: 'numeric', value: v ? String(v) : '', placeholder: '0', title: title || '', style: 'width:' + w + 'px' }); i.addEventListener('change', () => onch(i.value)); return i; };
+    const parseAmt = (t) => { const m = String(t).trim().toLowerCase().replace(/\s/g, '').replace(',', '.').match(/^([\d.]+)([kmg]?)$/); if (!m) return 0; const raw = m[2] ? parseFloat(m[1]) : +m[1].replace(/\./g, ''); return Math.round(raw * (m[2] === 'g' ? 1e9 : m[2] === 'm' ? 1e6 : m[2] === 'k' ? 1e3 : 1)) || 0; };
+
+    // Destination
+    const here = meta('ogame-planet-coordinates'), hereMoon = meta('ogame-planet-type') === 'moon';
+    const isP = (c, t) => plan.g + ':' + plan.s + ':' + plan.p === c && plan.type === t;
+    const pick = (c, t) => { const [g, s0, p0] = c.split(':').map(Number); Object.assign(plan, { g, s: s0, p: p0, type: t }); if (!plan.mission) plan.mission = t === 2 ? 8 : 4; savePlan(); render(); };
+    const chip = (c, name, moon, onlyMoon) => {
+      const self = (m) => c === here && hereMoon === m;
+      return el('span', { class: 'chip' },
+        onlyMoon ? el('button', { class: 'g' + (isP(c, 3) ? ' sel' : ''), disabled: self(true) ? '' : null, title: 'Lune [' + c + '] ' + (name || ''), onclick: () => pick(c, 3) }, c, el('span', { class: 'nm' }, 'lune'))
+          : el('button', { class: 'g' + (isP(c, 1) ? ' sel' : ''), disabled: self(false) ? '' : null, title: (name || '') + ' [' + c + ']', onclick: () => pick(c, 1) }, c),
+        !onlyMoon && moon ? el('button', { class: 'g l' + (isP(c, 3) ? ' sel' : ''), disabled: self(true) ? '' : null, title: 'Lune de ' + (name || '') + ' [' + c + ']', onclick: () => pick(c, 3) }, 'L') : null);
+    };
+    const gI = numIn(plan.g, 26, (v) => { plan.g = +v || 0; savePlan(); }), sI = numIn(plan.s, 34, (v) => { plan.s = +v || 0; savePlan(); }), pI = numIn(plan.p, 26, (v) => { plan.p = +v || 0; savePlan(); });
+    const ty = (t, l, title) => el('button', { class: 'g' + (plan.type === t ? ' sel' : ''), title, onclick: () => { plan.type = t; savePlan(); render(); } }, l);
+    const planets = (st.empire && st.empire.planets) || [];
+    const hist = (st.history || []).slice(0, 12);
+    const tab = (k, label) => el('span', { class: 'tab' + (destTab === k ? ' on' : ''), onclick: () => { destTab = k; lastKey = ''; render(); } }, label);
+    const list = destTab === 'mine' ? el('div', { class: 'chips' }, planets.map((p) => chip(p.coords, p.name, p.moon)))
+      : el('div', { class: 'chips' }, hist.map((x) => chip(x.coords, x.name, false, !!x.moon)));
+    const pspy = plan.g && plan.type !== 2 ? lastSpy(plan.g + ':' + plan.s + ':' + plan.p, plan.type === 3) : null;
+    const ppct = pspy ? (pspy.lootPct || (pspy.honorable ? 75 : 50)) : 50;
+    cols.push(bx('Destination', null,
+      el('div', { class: 'row' }, gI, sI, pI, ty(1, 'Planète', 'Planète'), ty(3, 'Lune', 'Lune'), ty(2, 'CDR', 'Champ de débris')),
+      el('div', { class: 'row' }, tab('mine', 'Mes planètes'), el('span', { class: 'mu' }, '·'), tab('last', 'Dernières')),
+      (destTab === 'mine' ? planets.length : hist.length) ? el('div', { class: 'scr' }, list) : el('span', { class: 'mu' }, destTab === 'mine' ? 'Ouvre la page Empire pour remplir la liste.' : 'Tes prochaines destinations apparaîtront ici.'),
+      pspy ? el('div', { class: 'row', title: 'Dernier rapport d\'espionnage' }, el('span', { class: 'mu' }, (pspy.player || '?') + ' ·'), 'butin ', el('b', {}, fmt(lootOf(pspy, ppct))), el('span', { class: 'mu' }, ' (' + ppct + ' %)'),
+        pspy.fleet === 0 && pspy.defense === 0 ? el('span', { class: 'ok' }, ' · à nu') : null) : null));
+
+    // Mission et vitesse
+    cols.push(bx('Mission', null,
+      el('div', { class: 'mis' }, MISSIONS.slice(0, 8).map(([id, l]) => el('button', { class: 'g' + (plan.mission === id ? ' sel' : ''), onclick: () => { plan.mission = plan.mission === id ? 0 : id; savePlan(); render(); } }, l))),
+      el('div', { class: 'hd2' }, 'Vitesse'),
+      el('div', { class: 'spd' }, [10, 20, 30, 40, 50, 60, 70, 80, 90, 100].map((v) => el('button', { class: 'g' + (plan.speed === v ? ' sel' : ''), onclick: () => { plan.speed = v; savePlan(); render(); } }, String(v))))));
+
+    // Chargement
+    const tb = el('table', {});
+    const total = () => R.reduce((t, k) => t + (+plan.res[k] || 0), 0);
+    R.forEach((k) => {
+      const inp = numIn(plan.res[k] ? fmt(plan.res[k]) : '', 58, (v) => { plan.res[k] = parseAmt(v); plan.order = null; savePlan(); render(); }, 'Quantité à charger (ex. 500k, 2M)');
+      const others = total() - (+plan.res[k] || 0);
+      tb.append(el('tr', {}, el('td', { class: 'rk ' + k }, L[k]), el('td', { class: 'n mu' }, fmt(planet[k])), el('td', {}, inp),
+        el('td', { class: 'btns' },
+          el('button', { title: 'Tout le disponible (dans la limite du fret choisi)', onclick: () => { plan.res[k] = Math.max(0, Math.min(planet[k], cap - others)); plan.order = null; savePlan(); render(); } }, '»'),
+          el('button', { class: 'z', title: '0', onclick: () => { plan.res[k] = 0; plan.order = null; savePlan(); render(); } }, '0'))));
+    });
+    const ord = (o, l, t) => el('button', { class: plan.order && plan.order.join() === o.join() ? 'sel2' : '', title: t + ' — calculé exactement à l\'étape suivante (consommation du vol gardée)', onclick: () => {
+      plan.order = o; let left = cap; plan.res = { metal: 0, crystal: 0, deuterium: 0 }; o.forEach((k) => { const n = Math.max(0, Math.min(planet[k], left)); plan.res[k] = Math.floor(n); left -= n; }); savePlan(); render(); } }, l);
+    const keepI = numIn(st.raid.keepDeut ? fmt(st.raid.keepDeut) : '', 46, (v) => { st.raid.keepDeut = parseAmt(v); api.storage.local.set({ raidSettings: st.raid }); }, 'Deutérium à laisser sur la planète, en plus de la consommation du vol');
+    const all = planet.metal + planet.crystal + planet.deuterium;
+    const need = pspy ? Math.ceil(lootOf(pspy, ppct) * (1 + (+st.raid.margin || 0) / 100)) : 0;
+    const add = (label, id, amount) => { const n = Math.ceil(amount / Math.max(1, capOf(id))); return n && sh.avail[id] > 0 ? el('button', { class: 'g', title: n.toLocaleString('fr-FR') + ' sur ' + (sh.avail[id] || 0).toLocaleString('fr-FR') + ' disponibles', onclick: () => setShips({ [id]: n }) }, label + ' ' + fmt(n)) : null; };
+    cols.push(bx('Chargement', ['fret ', el('b', { class: cap && total() > cap ? 'neg' : '' }, fmt(cap))],
+      tb,
+      el('div', { class: 'row' }, el('span', { class: 'mu' }, 'Tout :'), ord(['deuterium', 'crystal', 'metal'], 'D›C›M', 'Deutérium d\'abord'), ord(['crystal', 'deuterium', 'metal'], 'C›D›M', 'Cristal d\'abord'), ord(['metal', 'crystal', 'deuterium'], 'M›C›D', 'Métal d\'abord')),
+      el('div', { class: 'row' }, el('span', { class: 'mu' }, 'Garder'), keepI, el('span', { class: 'mu' }, 'deut. en plus du vol')),
+      el('div', { class: 'row' }, el('span', { class: 'mu' }, 'Vaisseaux :'),
+        need ? [el('span', { class: 'mu' }, 'butin'), add('GT', 203, need), add('PT', 202, need)] : null,
+        el('span', { class: 'mu' }, 'tout'), add('GT', 203, all), add('PT', 202, all))));
+
+    // Flottes enregistrées
+    const save = (lst) => api.storage.local.get('fleetTemplates', (x) => { const a = (x && x.fleetTemplates) || {}; a[host] = lst; api.storage.local.set({ fleetTemplates: a }); });
+    const NAMES = { 202: 'PT', 203: 'GT', 204: 'CL', 205: 'CLo', 206: 'Cr', 207: 'VB', 208: 'Colo', 209: 'Rec', 210: 'Sonde', 211: 'Bomb', 213: 'Dest', 214: 'EDLM', 215: 'Traq', 218: 'Fauch', 219: 'Écl' };
+    const desc = (m) => Object.keys(m).map((id) => m[id].toLocaleString('fr-FR') + ' ' + (NAMES[id] || id)).join(' · ');
+    const tpl = el('div', { class: 'top' }, el('b', { class: 'ttl' }, 'Préparer l\'envoi'),
+      el('span', { class: 'mu' }, 'Flottes :'),
+      st.templates.map((t, i) => { const b = el('button', { class: 'g', title: desc(t.ships) + ' — clic droit : supprimer', onclick: () => setShips(t.ships, true) }, t.name); b.addEventListener('contextmenu', (e) => { e.preventDefault(); if (confirm('Supprimer « ' + t.name + ' » ?')) save(st.templates.filter((_, j) => j !== i)); }); return b; }),
+      Object.keys(sh.chosen).length ? el('button', { class: 'g', title: 'Enregistrer : ' + desc(sh.chosen), onclick: () => { const n = (prompt('Nom de cette flotte :', '') || '').trim().slice(0, 30); if (n) save(st.templates.filter((t) => t.name !== n).concat([{ name: n, ships: Object.assign({}, sh.chosen) }])); } }, '＋') : null,
+      el('span', { class: 'hint' }, plan.g && plan.mission ? '✓ À l\'étape suivante, tout est rempli : il ne reste qu\'à cliquer sur Envoyer.' : 'Choisis destination et mission : à l\'étape suivante, Radar remplit tout.'),
+      el('button', { class: 'g', title: 'Effacer la préparation', onclick: () => { try { sessionStorage.removeItem(PKEY); } catch (e) { /* */ } plan = null; loadPlan(); lastKey = ''; render(); } }, '↺'));
+    sr.replaceChildren(el('style', {}, CSS2 + CSS3), el('div', { class: 'wrap1' }, tpl, el('div', { class: 'grid3' }, cols)));
+  }
+  const CSS3 = `
+    .wrap1 { height: 100%; display: flex; flex-direction: column; gap: 4px; padding: 4px 5px; font-size: 10.5px; color: #c5cfda; background: linear-gradient(180deg, rgba(9,13,19,.97), rgba(13,19,27,.97)); }
+    .top { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .ttl { color: #ff9600; margin-right: 6px; } .hint { margin-left: auto; color: #99cc00; }
+    .grid3 { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .8fr) minmax(0, 1.2fr); gap: 5px; }
+    .bd { display: grid; gap: 3px; align-content: start; }
+    .scr { max-height: 92px; overflow: auto; }
+    .mis { display: grid; grid-template-columns: 1fr 1fr; gap: 2px; } .mis button { text-align: left; }
+    .hd2 { color: #6f9fc8; font-weight: 700; margin-top: 3px; }
+    .spd { display: grid; grid-template-columns: repeat(5, 1fr); gap: 2px; } .spd button { padding: 0; }
+    button.sel2 { outline: 1px solid #fff; }
+    .neg { color: #ff6a5f !important; } b { color: #fff; }`;
+
   function render() {
     if (st.ui.dispatch === false) { if (hostEl) hostEl.remove(); hostEl = null; return; }
     if (!mount()) return;
@@ -217,7 +356,14 @@
     const spy = tg && !tg.debris ? lastSpy(tg.coords, tg.moon) : null;
     const pct = spy ? (spy.lootPct || (spy.honorable ? 75 : 50)) : 50;
     const rv = ['metal', 'crystal', 'deuterium'].map((k) => (resInput(k) || {}).value);
-    const key = JSON.stringify([step2(), destTab, sh.chosen, tg, spy && spy.at, f.seconds, f.speed, st.raid, st.templates, !!st.empire, st.history.length, rv, step2() ? 0 : Math.floor(now() / 1000)]);
+    if (!plan) loadPlan();
+    if (step2()) applyPlan(); else applied = false;
+    if (!step2() && hostEl.dataset.at && hostEl.dataset.at.startsWith('over') && st.ui['dispatch.plan'] !== false) {
+      const k1 = JSON.stringify(['plan', destTab, sh.chosen, plan, st.raid, st.templates, !!st.empire, st.history.length]);
+      if (k1 === lastKey) return;
+      lastKey = k1; renderPlan(sh, tg, spy, pct); return;
+    }
+    const key = JSON.stringify([step2(), destTab, planNote, sh.chosen, tg, spy && spy.at, f.seconds, f.speed, st.raid, st.templates, !!st.empire, st.history.length, rv, step2() ? 0 : Math.floor(now() / 1000)]);
     if (key === lastKey) return;
     lastKey = key;
     const rows = [];
@@ -324,7 +470,6 @@
     sr.replaceChildren(el('style', {}, CSS), el('div', { class: 'bar' }, rows));
   }
   // Étape 2 : panneau compact (sur l'en-tête illustré) : chargement · mes planètes / dernières destinations
-  let destTab = 'mine';
   function renderStep2(sh, tg, f, spy, pct, on) {
     const cap = capacity(sh.chosen), capS = freeCargo(cap);
     const keepD = +st.raid.keepDeut || 0;
@@ -382,6 +527,7 @@
       const tab = (k, label) => el('span', { class: 'tab' + (destTab === k ? ' on' : ''), onclick: () => { destTab = k; lastKey = ''; render(); } }, label);
       cols.push(el('div', { class: 'box' }, el('div', { class: 'hd' }, tab('mine', 'Mes planètes'), el('span', { class: 'mu' }, '·'), tab('last', 'Dernières')), el('div', { class: 'bd' }, body)));
     }
+    if (planNote && cols[0]) cols[0].querySelector('.bd').prepend(el('div', { class: 'warn' }, planNote));
     if (!cols.length) { sr.replaceChildren(); return; }
     sr.replaceChildren(el('style', {}, CSS2), el('div', { class: 'grid', style: cols.length === 1 ? 'grid-template-columns:1fr' : '' }, cols));
   }

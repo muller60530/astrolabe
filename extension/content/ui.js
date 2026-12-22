@@ -292,7 +292,9 @@
       ['card.spy', 'Fiche joueur : boutons 👁 espionner planète et lune'], ['card.activity', 'Fiche joueur : « Relever l\'activité »'], ['card.missing', 'Fiche joueur : recherche des planètes manquantes']]],
     ['fleet', 'Envoi de flotte', [
       ['dispatch', 'Barre Radar sur la page d\'envoi'], ['dispatch.target', 'Ligne Cible (rapport, butin, activité, Simuler avec cette flotte)', 'dispatch'],
-      ['dispatch.cargo', 'Ligne Fret (capacité, GT / PT / ÉCL en un clic, deutérium gardé)', 'dispatch'], ['dispatch.flight', 'Ligne Vol (arrivée, retour, vitesse pour une heure)', 'dispatch']]],
+      ['dispatch.cargo', 'Ligne Fret (capacité, GT / PT / ÉCL en un clic, deutérium gardé)', 'dispatch'], ['dispatch.flight', 'Ligne Vol (arrivée, retour, vitesse pour une heure)', 'dispatch'],
+      ['dispatch.plan', 'Préparer tout à l\'étape 1 (destination, mission, ressources, vitesse), rempli à l\'étape 2', 'dispatch'], ['dispatch.templates', 'Flottes enregistrées', 'dispatch'],
+      ['dispatch.dest', 'Mes planètes et dernières destinations', 'dispatch'], ['dispatch.load', 'Chargement des ressources', 'dispatch']]],
     ['planets', 'Liste des planètes', [['pl.res', 'Ressources de chaque planète sous son nom']]],
     ['costs', 'Coûts dans les fiches', [['costs', 'Coût, ce qui manque et niveaux cumulés sous la fiche d\'un bâtiment, d\'une recherche ou d\'un vaisseau'], ['costs.cargo', 'Transporteurs pour apporter ce qui manque', 'costs'], ['costs.time', 'Délai avec la production de la planète', 'costs']]],
     ['anomaly', 'Anomalies', [['recall', 'Bouton Rappeler dans la liste des événements'], ['recall.orion', 'Bouton Rappeler la flotte sur la page Orion']]],
