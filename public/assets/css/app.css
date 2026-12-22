@@ -819,3 +819,18 @@ html, body { overflow-x: clip; }
 .cr-tile.good b { color: var(--k-good); } .cr-tile.bad b { color: var(--k-bad); }
 .cr-notes { margin-top: 14px; color: var(--k-ink2); white-space: pre-wrap; }
 @media (max-width: 860px) { .cr-sides { grid-template-columns: minmax(0, 1fr); } .cr-card { padding: 18px; } .cr-head h2 { font-size: 22px; } }
+/* Simulateur complet */
+.sim2 { display: grid; gap: 16px; }
+.sim2-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+.sim2-side { display: grid; gap: 10px; }
+.sim2-side.att { border-top: 3px solid var(--bad); } .sim2-side.def { border-top: 3px solid var(--cyan); }
+.sim2-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.sim2-head h2 { margin: 0; font-size: 18px; }
+.sim2-tabs { flex-wrap: wrap; }
+.sim2-more summary { cursor: pointer; font-weight: 600; padding: 4px 0; }
+.sim2-more .fields { margin-top: 8px; }
+.sim2-checks { gap: 8px 18px; margin-top: 10px; }
+.sim2-gains { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: 10px; margin-top: 10px; }
+.sim2-res h3 { margin: 12px 0 6px; }
+.sim2 .warn { color: var(--warn); }
+@media (max-width: 860px) { .sim2-sides { grid-template-columns: minmax(0, 1fr); } }

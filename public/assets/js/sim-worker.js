@@ -6,7 +6,7 @@ self.onmessage = (e) => {
     if (!self.RadarCalc) importScripts(calcUrl);
     opts.onProgress = (p) => self.postMessage({ progress: p });
     const t0 = Date.now();
-    const r = RadarCalc.simulate(opts);
+    const r = opts.attackers ? RadarCalc.simulateMulti(opts) : RadarCalc.simulate(opts);
     r.ms = Date.now() - t0;
     self.postMessage({ result: r });
   } catch (err) {

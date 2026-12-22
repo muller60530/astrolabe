@@ -314,6 +314,126 @@
     return res;
   }
 
+
+  // ------------------------------------------------------------ Combat à plusieurs participants (attaques groupées)
+  /**
+   * Comme simulate(), avec plusieurs attaquants et défenseurs, chacun avec ses technologies et ses bonus en %
+   * (formes de vie, objets) : bonus.ships = {weapons, shield, armor}, bonus.defense = {…}. Le premier défenseur tient la planète.
+   * opts : { attackers:[{units, tech, bonus}], defenders:[…], runs, seed, debrisFactor, debrisFactorDef, debrisDeut, defRebuild, rapidfire, onProgress }
+   * Résultat : chances, tours, et pour chaque participant les pertes moyennes, minimum, maximum et survivants.
+   */
+  function simulateMulti(opts) {
+    const runs = Math.max(1, Math.min(1000, opts.runs || 20));
+    const r = rng(opts.seed || Date.now());
+    const rfOn = opts.rapidfire !== false;
+    const df = opts.debrisFactor == null ? 0.3 : opts.debrisFactor;
+    const dfd = opts.debrisFactorDef || 0;
+    const rebuild = opts.defRebuild == null ? 0.7 : opts.defRebuild;
+    const deutDebris = !!opts.debrisDeut;
+    const parts = (list) => (list || []).map((p) => {
+      const start = {};
+      for (const id in p.units || {}) { const n = Math.floor(+p.units[id] || 0); if (n > 0 && U[id]) start[id] = n; }
+      return { start, tech: p.tech || {}, bonus: p.bonus || {} };
+    });
+    const A = parts(opts.attackers), D = parts(opts.defenders);
+    // Caractéristiques par (participant, unité)
+    const metaOf = (P) => {
+      const meta = [];
+      P.forEach((p, owner) => {
+        for (const id in p.start) {
+          const u = U[id], isDef = u[9] === 'def';
+          const b = (isDef ? p.bonus.defense : p.bonus.ships) || {};
+          const mult = (lvl, pct) => 1 + 0.1 * (+lvl || 0) + (+pct || 0) / 100;
+          meta.push({ id: +id, owner, n: p.start[id],
+            hull: (u[1] + u[2]) / 10 * mult(p.tech.armor, b.armor), shield: u[4] * mult(p.tech.shield, b.shield), attack: u[5] * mult(p.tech.weapons, b.weapons) });
+        }
+      });
+      return meta;
+    };
+    const MA = metaOf(A), MD = metaOf(D);
+    const build = (meta) => {
+      let count = 0; for (const m of meta) count += m.n;
+      const k = new Int32Array(count), hull = new Float64Array(count), shield = new Float64Array(count);
+      let i = 0;
+      meta.forEach((m, mi) => { for (let j = 0; j < m.n; j++, i++) { k[i] = mi; hull[i] = m.hull; } });
+      return { k, hull, shield, meta, n: count };
+    };
+    const shoot = (from, to) => {
+      for (let i = 0; i < from.n; i++) {
+        const m = from.meta[from.k[i]];
+        if (m.attack <= 0) continue;
+        const rf = rfOn ? RF[m.id] : null;
+        let again = true;
+        while (again) {
+          again = false;
+          if (to.n === 0) return;
+          const j = Math.floor(r() * to.n);
+          const tm = to.meta[to.k[j]];
+          if (to.hull[j] > 0) {
+            let dmg = m.attack;
+            if (dmg >= tm.shield * 0.01) {
+              if (to.shield[j] >= dmg) { const step = tm.shield * 0.01; to.shield[j] -= step > 0 ? Math.floor(dmg / step) * step : dmg; }
+              else { dmg -= to.shield[j]; to.shield[j] = 0; to.hull[j] -= dmg; }
+              if (to.hull[j] > 0 && to.hull[j] < 0.7 * tm.hull && r() < 1 - to.hull[j] / tm.hull) to.hull[j] = 0;
+            }
+          }
+          if (rf && rf[tm.id] && r() < (rf[tm.id] - 1) / rf[tm.id]) again = true;
+        }
+      }
+    };
+    const pack = (s) => { let w = 0; for (let i = 0; i < s.n; i++) if (s.hull[i] > 0) { s.k[w] = s.k[i]; s.hull[w] = s.hull[i]; w++; } s.n = w; };
+    const blank = (P) => P.map(() => ({ loss: {}, min: {}, max: {}, surv: {} }));
+    const res = { runs, wins: { attacker: 0, defender: 0, draw: 0 }, rounds: 0, roundHist: [0, 0, 0, 0, 0, 0, 0],
+      attackers: blank(A), defenders: blank(D), debris: { metal: 0, crystal: 0, deuterium: 0 }, costRunsA: [], costRunsD: [] };
+    const totalCost = (id, n) => n * (U[id][1] + U[id][2] + U[id][3]);
+
+    for (let run = 0; run < runs; run++) {
+      const SA = build(MA), SD = build(MD);
+      let round = 0;
+      for (; round < 6 && SA.n > 0 && SD.n > 0; round++) {
+        for (let i = 0; i < SA.n; i++) SA.shield[i] = SA.meta[SA.k[i]].shield;
+        for (let i = 0; i < SD.n; i++) SD.shield[i] = SD.meta[SD.k[i]].shield;
+        shoot(SA, SD); shoot(SD, SA);
+        pack(SA); pack(SD);
+      }
+      res.rounds += round; res.roundHist[round]++;
+      if (SA.n > 0 && SD.n === 0) res.wins.attacker++; else if (SA.n === 0 && SD.n > 0) res.wins.defender++; else res.wins.draw++;
+      const left = (S) => { const c = new Float64Array(S.meta.length); for (let i = 0; i < S.n; i++) c[S.k[i]]++; return c; };
+      const LA = left(SA), LD = left(SD);
+      let costA = 0, costD = 0;
+      const tally = (meta, L, out, side) => meta.forEach((m, mi) => {
+        const u = U[m.id], isDef = u[9] === 'def';
+        const destroyed = m.n - L[mi];
+        const lost = side === 'D' && isDef ? Math.round(destroyed * (1 - rebuild)) : destroyed;
+        const o = out[m.owner];
+        o.loss[m.id] = (o.loss[m.id] || 0) + lost;
+        o.surv[m.id] = (o.surv[m.id] || 0) + (m.n - lost);
+        o.min[m.id] = o.min[m.id] == null ? lost : Math.min(o.min[m.id], lost);
+        o.max[m.id] = o.max[m.id] == null ? lost : Math.max(o.max[m.id], lost);
+        const f = isDef ? dfd : df;
+        res.debris.metal += destroyed * u[1] * f; res.debris.crystal += destroyed * u[2] * f;
+        if (deutDebris) res.debris.deuterium += destroyed * u[3] * f;
+        if (side === 'A') costA += totalCost(m.id, lost); else costD += totalCost(m.id, lost);
+      });
+      tally(MA, LA, res.attackers, 'A'); tally(MD, LD, res.defenders, 'D');
+      res.costRunsA.push(costA); res.costRunsD.push(costD);
+      if (opts.onProgress && (run % 5 === 4 || run === runs - 1)) opts.onProgress((run + 1) / runs);
+    }
+    const avg = (o) => { const x = {}; for (const k in o) x[k] = o[k] / runs; return x; };
+    for (const list of [res.attackers, res.defenders]) for (const p of list) { p.loss = avg(p.loss); p.surv = avg(p.surv); p.cost = cost(p.loss); }
+    for (const k in res.debris) res.debris[k] = Math.round(res.debris[k] / runs);
+    res.rounds /= runs;
+    const totalDebris = res.debris.metal + res.debris.crystal + res.debris.deuterium;
+    res.moonChance = Math.min(opts.moonMax || 20, Math.floor((res.debris.metal + res.debris.crystal) / 100000));
+    res.recyclers = Math.ceil(totalDebris / 20000);
+    const range = (a) => { const x = a.slice().sort((p, q) => p - q); return { min: x[0] || 0, max: x[x.length - 1] || 0, p10: x[Math.floor(x.length * 0.1)] || 0, p90: x[Math.min(x.length - 1, Math.floor(x.length * 0.9))] || 0 }; };
+    res.costRangeA = range(res.costRunsA); res.costRangeD = range(res.costRunsD);
+    delete res.costRunsA; delete res.costRunsD;
+    res.winPct = { attacker: Math.round(100 * res.wins.attacker / runs), defender: Math.round(100 * res.wins.defender / runs), draw: Math.round(100 * res.wins.draw / runs) };
+    res.unitCount = MA.reduce((x, m) => x + m.n, 0) + MD.reduce((x, m) => x + m.n, 0);
+    return res;
+  }
+
   function cost(units) {
     let m = 0, c = 0, d = 0;
     for (const id in units) { const n = +units[id] || 0; m += n * U[id][1]; c += n * U[id][2]; d += n * U[id][3]; }
@@ -370,6 +490,6 @@
   root.RadarCalc = {
     UNITS: U, RAPIDFIRE: RF, SHIP_IDS, DEF_IDS, POSITIONS,
     name, distance, shipSpeed, shipFuel, duration, fuel, slowest, cargo, parseCoords, fmtDuration, fmt,
-    plunder, transportersNeeded, simulate, cost, unitCount, moonDestruction, expeditionCap, split
+    plunder, transportersNeeded, simulate, simulateMulti, cost, unitCount, moonDestruction, expeditionCap, split
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
