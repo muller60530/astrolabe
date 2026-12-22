@@ -15,23 +15,31 @@
   const movementUrl = () => location.origin + '/game/index.php?page=ingame&component=movement';
 
   // ------------------------------------------------------------ Liste des événements
+  // Mission d'anomalie (relevé du 22/12/2026) : data-mission-type 14, destination dessinée en figure.planetIcon.anomaly.
+  // Le jeu met lui-même un lien de rappel dans la ligne : a.recallFleet[data-fleet-id] (le numéro de la flotte, pas celui de la ligne).
+  const isAnomalyRow = (tr) => tr.getAttribute('data-mission-type') === '14' || !!tr.querySelector('td.destFleet figure.anomaly, td.destFleet .anomaly');
   function decorate() {
     decorateOrion();
+    document.documentElement.classList.toggle('radar-recall-on', on);
     document.querySelectorAll('tr.eventFleet').forEach((tr) => {
       const old = tr.querySelector('.radar-recall-host');
-      const icon = tr.querySelector('td.missionFleet img');
-      const title = [icon && icon.getAttribute('title'), icon && icon.getAttribute('alt'), (tr.querySelector('td.missionFleet') || { getAttribute: () => '' }).getAttribute('title')].filter(Boolean).join(' ');
-      const cd = tr.querySelector('td.countDown');
-      const hostile = !!(cd && cd.classList.contains('hostile')) || tr.classList.contains('hostile') || !!(cd && cd.classList.contains('neutral'));
-      const ok = on && !hostile && tr.getAttribute('data-return-flight') !== 'true' && ANOMALY_RX.test(title);
-      if (!ok) { if (old) old.remove(); return; }
+      const anomaly = isAnomalyRow(tr) && tr.getAttribute('data-return-flight') !== 'true';
+      const gameLink = tr.querySelector('a.recallFleet[data-fleet-id]');
+      tr.classList.toggle('radar-anomaly', anomaly);
+      // Le jeu a son lien : on le montre (CSS), on n'ajoute rien
+      if (!on || !anomaly || gameLink) { if (old) old.remove(); return; }
       if (old) return;
-      const id = (/(\d+)/.exec(tr.id || '') || [])[1] || tr.getAttribute('data-fleet-id') || '';
       const dest = coordsIn(tr.querySelector('td.destCoords'));
       const cell = tr.querySelector('td.sendMail, td.sendProbe, td.missionFleet') || tr.lastElementChild;
-      const host = button(id, dest);
-      cell.appendChild(host);
+      cell.appendChild(button('', dest));
     });
+  }
+  /** Numéro de la flotte d'anomalie qui va vers ces coordonnées, lu dans la liste des événements (null si plusieurs ou aucune). */
+  function fleetIdTo(dest) {
+    if (!dest) return '';
+    const ids = [...document.querySelectorAll('tr.eventFleet')].filter((tr) => isAnomalyRow(tr) && tr.getAttribute('data-return-flight') !== 'true' && coordsIn(tr.querySelector('td.destCoords')) === dest)
+      .map((tr) => (tr.querySelector('a.recallFleet[data-fleet-id]') || { getAttribute: () => '' }).getAttribute('data-fleet-id')).filter(Boolean);
+    return ids.length === 1 ? ids[0] : '';
   }
 
   // ------------------------------------------------------------ Page Orion, onglet Missions
@@ -62,14 +70,14 @@
       // Coordonnées : la première est le départ (lune ou planète), la suivante l'anomalie, destination de la flotte
       const all = [...new Set((card.textContent || '').match(COORD_RX) || [])];
       const dest = all[1] || all[0] || null;
-      const btn = button(id, dest, 'orion');
+      const btn = button(id || fleetIdTo(dest), dest, 'orion');
       btn.__card = card;
       // À côté du bouton du jeu « Renforcer la mission », sinon à la fin du bloc
       const findIn = (el) => el && [...el.querySelectorAll('a, button, [class*="btn"]')].find((x) => /renforcer|reinforce|verstärk|reforzar/i.test(x.textContent || '') && !x.querySelector('a, button'));
       const reinforce = findIn(card) || findIn(card.parentElement) || findIn(card.parentElement && card.parentElement.parentElement);
       if (reinforce && reinforce.parentElement) reinforce.parentElement.insertBefore(btn, reinforce); else card.appendChild(btn);
     });
-    diagButton(cards.length === 0);
+    diagButton(false);   // plus de message de diagnostic affiché de lui-même
   }
   function button(id, dest, extra) {
     const host = document.createElement('span');
