@@ -9,6 +9,8 @@ import json, os
 LANGS = ['en', 'de', 'es']
 
 EXACT = {
+'Technologie hyperespace (fret)': ('Hyperspace technology (cargo)', 'Hyperraumtechnik (Ladung)', 'Tecnología de hiperespacio (carga)'),
+'Général : +2 niveaux de recherche de combat': ('General: +2 combat research levels', 'General: +2 Stufen Kampfforschung', 'General: +2 niveles de investigación de combate'),
 'Simulations': ('Simulations', 'Simulationen', 'Simulaciones'),
 'Pillage': ('Plunder', 'Plünderung', 'Saqueo'),
 'Débris flotte (%)': ('Fleet debris (%)', 'Trümmer Flotte (%)', 'Escombros flota (%)'),

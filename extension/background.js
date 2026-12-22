@@ -131,6 +131,19 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         const t = r.tech || {};
         const q = new URLSearchParams({ d: enc(Object.assign({}, r.ships || {}, r.defs || {})), r: [r.metal, r.crystal, r.deuterium].join(','),
           td: [t.weapons || 0, t.shield || 0, t.armor || 0].join(','), to: r.coords || '', dn: r.player || '', lp: r.lootPct || '' });
+        // Mon compte (lu dans le jeu) : technologies, classe, réacteurs, bonus de formes de vie saisis dans le tiroir, planète de départ
+        const host = r.host || (sender.tab && new URL(sender.tab.url).host);
+        const { myAccount = {}, context = {} } = await api.storage.local.get(['myAccount', 'context']);
+        const me = myAccount[host];
+        if (me) {
+          const mt = me.tech || {};
+          if (mt.weapons != null) q.set('ta', [mt.weapons, mt.shield || 0, mt.armor || 0].join(','));
+          if (me.cls) q.set('tc', me.cls);
+          if (mt.combustion != null) q.set('tdrv', [mt.combustion || 0, mt.impulse || 0, mt.hyperspace || 0].join(','));
+          if (mt.hyperTech != null) q.set('th', mt.hyperTech);
+          if (me.lf) q.set('tb', [me.lf.weapons || 0, me.lf.shield || 0, me.lf.armor || 0, me.lf.cargo || 0].join(','));
+        }
+        if (context && context.host === host && context.coords) q.set('from', context.coords);
         const url = s.server.replace(/\/$/, '') + '/outils/simulateur#' + q.toString();
         api.tabs.create({ url });
         break;

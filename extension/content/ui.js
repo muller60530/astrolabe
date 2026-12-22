@@ -74,6 +74,22 @@
   .inline .ib { padding: 0 14px 12px; display: grid; gap: 8px; }
   .detail { border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: var(--card); display: grid; gap: 4px; }
   label.row { display: flex; gap: 8px; align-items: center; }
+  /* Fiche joueur */
+  .card-back { position: fixed; inset: 0; z-index: 2147483002; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .pcard { width: min(720px, 100%); max-height: 88vh; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-top: 3px solid var(--amber); border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+  .pc-head { display: flex; justify-content: space-between; gap: 12px; padding: 14px 16px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); }
+  .pc-head h2 { margin: 0; font-size: 18px; } .pc-head .tag { color: var(--amber); font-weight: 700; margin-right: 6px; }
+  .pc-body { padding: 12px 16px 16px; display: grid; gap: 12px; }
+  .pc-kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+  .pc-kpis div { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 8px 10px; display: grid; }
+  .pc-kpis b { font-size: 16px; } .pc-kpis span { font-size: 11px; color: var(--muted); }
+  .up { color: var(--good); } .down { color: var(--bad); }
+  .act { display: inline-block; min-width: 46px; text-align: center; padding: 1px 6px; border-radius: 6px; font-size: 11px; font-weight: 700; }
+  .act.hot { background: rgba(248,113,113,.18); color: var(--bad); } .act.warm { background: rgba(245,181,68,.18); color: var(--amber); } .act.cold { background: rgba(154,164,189,.12); color: var(--muted); }
+  .pc-ev { display: grid; gap: 4px; font-size: 12px; }
+  a.btnlike { display: inline-block; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 9px; }
+  a.btnlike.primary { background: var(--amber); color: #1a1405; border-color: var(--amber); font-weight: 700; }
+  @media (max-width: 600px) { .pc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   `;
 
   // ------------------------------------------------------------ Données
@@ -127,7 +143,7 @@
       const risky = (r.fleetValue || 0) > 0 || (r.defValue || 0) > 0 || hasShips(r) || (r.defs && Object.keys(r.defs).length);
       const tr = h('tr', { class: (clean ? 'clean' : risky ? 'risky' : '') + (r.attacked ? ' attacked' : '') },
         h('td', {}, h('span', { class: 'coords', title: 'Copier les coordonnées', onclick: (e) => { e.stopPropagation(); navigator.clipboard && navigator.clipboard.writeText(r.coords); } }, r.coords + (r.moon ? ' L' : '')),
-          h('div', { class: 'muted small' }, (r.player || '?') + (r.inactive ? ' (i)' : '') + (r.activity != null ? ' · ' + r.activity + ' min' : ''))),
+          h('div', { class: 'muted small' }, h('a', { href: '#', title: 'Fiche du joueur', style: 'color:inherit', onclick: (e) => { e.preventDefault(); e.stopPropagation(); openCard(r.coords); } }, (r.player || '?')), (r.inactive ? ' (i)' : '') + (r.activity != null ? ' · ' + r.activity + ' min' : ''))),
         h('td', { class: 'num' }, short(loot), h('div', { class: 'muted small' }, fmt(C.transportersNeeded(loot, 203, 0)) + ' GT · ' + fmt(C.transportersNeeded(loot, 202, 0)) + ' PT')),
         h('td', { class: 'num small' }, ago(r.at || Date.now())),
         h('td', { class: 'num small' }, fd(r)),
@@ -187,6 +203,21 @@
       h('label', { class: 'row small' }, 'Marge en plus (%)', margin, 'Hyperespace', hyper),
       h('p', { class: 'small muted' }, 'Le bouton ouvre la page d\'envoi de flotte du jeu avec la cible, la mission « Attaquer » et les transporteurs. Tu vérifies, tu choisis la vitesse et c\'est toi qui cliques sur « Envoyer ».'));
   }
+  function accountBox() {
+    const me = (state.account || {})[host] || { tech: {} };
+    const t = me.tech || {};
+    const lf = me.lf || { weapons: 0, shield: 0, armor: 0, cargo: 0 };
+    const CL = { general: 'Général', collector: 'Collecteur', discoverer: 'Explorateur' };
+    const save = (k, v) => api.storage.local.get('myAccount', (st) => { const all = (st && st.myAccount) || {}; const m = all[host] = all[host] || { tech: {} }; m.lf = Object.assign({}, m.lf || lf, { [k]: v }); api.storage.local.set({ myAccount: all }); });
+    const inp = (label, k) => { const i = h('input', { type: 'number', step: 'any', value: lf[k] || 0, style: 'width:70px' }); i.addEventListener('change', () => save(k, +i.value || 0)); return h('label', { class: 'row small' }, label, i); };
+    return h('div', { style: 'display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px' },
+      h('strong', {}, 'Mon compte (pour le simulateur)'),
+      h('div', { class: 'small' }, 'Classe : ' + (CL[me.cls] || 'pas encore lue') + ' · armes ' + (t.weapons ?? '?') + ' · bouclier ' + (t.shield ?? '?') + ' · protection ' + (t.armor ?? '?')
+        + ' · combustion ' + (t.combustion ?? '?') + ' · impulsion ' + (t.impulse ?? '?') + ' · propulsion hyperespace ' + (t.hyperspace ?? '?') + ' · technologie hyperespace ' + (t.hyperTech ?? '?')),
+      h('p', { class: 'small muted' }, me.techAt ? 'Recherches lues ' + ago(me.techAt) + ' plus tôt. Ouvre la page Recherche du jeu pour les mettre à jour.' : 'Ouvre une fois la page Recherche du jeu : tes niveaux sont lus et envoyés au simulateur avec chaque ⚔.'),
+      h('div', { class: 'small muted' }, 'Bonus de formes de vie de tes vaisseaux (%), à recopier depuis la page des bonus du jeu :'),
+      h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px 12px' }, inp('Armes', 'weapons'), inp('Bouclier', 'shield'), inp('Coque', 'armor'), inp('Fret', 'cargo')));
+  }
   function uiTab() {
     const themes = [['nuit', 'Nuit'], ['classique', 'Classique'], ['neon', 'Néon'], ['empire', 'Empire'], ['clair', 'Clair']];
     const chk = (label, k) => { const i = h('input', { type: 'checkbox' }); i.checked = state.ui[k] !== false; i.addEventListener('change', () => { state.ui = Object.assign({}, state.ui, { [k]: i.checked }); api.storage.local.set({ inPageUI: state.ui }); }); return h('label', { class: 'row' }, i, label); };
@@ -194,6 +225,7 @@
       h('div', {}, h('div', { class: 'small muted' }, 'Design'), h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px;margin-top:6px' },
         themes.map(([k, l]) => h('button', { class: state.theme === k ? 'primary' : '', onclick: () => api.storage.local.set({ panelTheme: k }) }, l)))),
       raidSettings(),
+      accountBox(),
       chk('Tableau d\'espionnage en haut de la messagerie', 'inline'),
       chk('Bouton « Radar » sur toutes les pages', 'launcher'),
       h('p', { class: 'small muted' }, 'Raccourci : Alt + R ouvre ou ferme ce tiroir. Les autres outils (temps de vol, cibles d\'alliance, journal) sont dans le panneau de l\'extension.'));
@@ -342,6 +374,83 @@
       h('p', { class: 'small muted' }, 'Les rappels sont pris dans la liste des événements quand elle est affichée, puis déclenchés par ton navigateur, même si l\'onglet du jeu est fermé.'));
   }
 
+
+  // ------------------------------------------------------------ Fiche joueur (clic sur le rond à côté d'un pseudo)
+  const EV = { planet_new: 'Nouvelle planète', planet_relocated: 'Planète déplacée', planet_destroyed: 'Planète disparue', moon_new: 'Nouvelle lune', moon_destroyed: 'Lune détruite',
+    alliance_join: 'Entrée dans une alliance', alliance_leave: 'Départ d\'une alliance', name_change: 'Changement de pseudo', fleet_loss: 'Perte de flotte', rank_milestone: 'Palier de classement',
+    player_new: 'Arrivée dans l\'univers', status_change: 'Changement de statut' };
+  const STATUS = { v: 'mode vacances', i: 'inactif', I: 'inactif depuis longtemps', b: 'banni', o: 'hors-la-loi', a: 'admin' };
+  const rel = (t) => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'à l\'instant' : m < 60 ? 'il y a ' + m + ' min' : m < 1440 ? 'il y a ' + Math.floor(m / 60) + ' h' : 'il y a ' + Math.floor(m / 1440) + ' j'; };
+  function activityOf(log) {
+    if (!log || !log.length) return null;
+    const last = log[log.length - 1];
+    const ago = last.m ? last.m * 60000 : 0;       // « * » = actif dans les 15 dernières minutes
+    return { at: last.t - ago, seen: last.t, star: !last.m };
+  }
+  let cardEl = null;
+  async function openCard(coords) {
+    if (cardEl) cardEl.remove();
+    cardEl = h('div', { class: 'card-back', onclick: (e) => { if (e.target === cardEl) { cardEl.remove(); cardEl = null; } } }, h('div', { class: 'pcard' }, h('div', { class: 'pc-body' }, h('p', { class: 'muted' }, 'Chargement de la fiche…'))));
+    wrap.appendChild(cardEl);
+    const res = await ask({ type: 'api', path: '/api/v1/planetes-joueur?host=' + encodeURIComponent(host) + '&c=' + encodeURIComponent(coords) });
+    const st = await api.storage.local.get(['activityLog', 'spyTable', 'galaxySeen']);
+    const pc = cardEl && cardEl.firstChild;
+    if (!pc) return;
+    if (!res.ok || !res.data || !res.data.player) {
+      pc.replaceChildren(h('div', { class: 'pc-body' }, h('p', {}, res.ok ? 'Pas de joueur à ces coordonnées sur la carte publique (planète trop récente ?).' : 'Univers non suivi par Radar Galactique, ou site injoignable.'),
+        h('div', {}, h('button', { onclick: () => { cardEl.remove(); cardEl = null; } }, 'Fermer'))));
+      return;
+    }
+    const d = res.data, P = d.player;
+    const logs = ((st.activityLog || {})[host]) || {};
+    const spies = ((st.spyTable || {})[host]) || [];
+    const lastSpy = (c) => spies.filter((x) => x.coords === c).sort((a, b) => (b.at || 0) - (a.at || 0))[0];
+    // Planètes vues en galaxie mais absentes de la carte publique
+    const extra = [];
+    for (const k in ((st.galaxySeen || {})[host] || {})) { const sys = st.galaxySeen[host][k]; for (const pos in sys.p) if (sys.p[pos].toLowerCase() === P.name.toLowerCase() && !d.planets.some((x) => x.coords === k + ':' + pos)) extra.push({ coords: k + ':' + pos, name: '(vue en galaxie)', moon: false }); }
+    const planets = d.planets.concat(extra);
+    const sc = P.scores || {};
+    const k = (label, o) => h('div', {}, h('span', {}, label), h('b', {}, o && o.points != null ? short(o.points) : '—'),
+      h('span', {}, (o && o.rank ? 'rang ' + fmt(o.rank) : '') + (o && o.delta_24h ? ' · ' : ''), o && o.delta_24h ? h('span', { class: o.delta_24h > 0 ? 'up' : 'down' }, (o.delta_24h > 0 ? '+' : '') + short(o.delta_24h) + ' / 24 h') : ''));
+    const actCell = (c) => {
+      const a = activityOf(logs[c]);
+      if (!a) return h('span', { class: 'muted small' }, '—');
+      const m = (Date.now() - a.at) / 60000;
+      return h('span', { class: 'act ' + (m < 20 ? 'hot' : m < 120 ? 'warm' : 'cold'), title: 'Relevé dans la galaxie ' + rel(a.seen) + (a.star ? ' : « * » (actif dans les 15 min)' : '') }, a.star ? '*' : '', ' ', rel(a.at).replace('il y a ', ''));
+    };
+    const body = h('tbody');
+    for (const p of planets) {
+      const sp = lastSpy(p.coords);
+      const loot = sp ? lootOf(sp) : 0;
+      const [g, sy] = p.coords.split(':');
+      body.appendChild(h('tr', {},
+        h('td', {}, h('a', { class: 'coords', href: location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + g + '&system=' + sy, title: 'Ouvrir ce système' }, p.coords), h('div', { class: 'muted small' }, p.name + (p.moon ? ' · lune' + (p.moon_size ? ' ' + fmt(p.moon_size) + ' km' : '') : ''))),
+        h('td', {}, actCell(p.coords), p.moon ? h('div', { class: 'small muted' }, 'lune : ', actCell(p.coords + 'L')) : null),
+        h('td', { class: 'num' }, sp ? [short(loot), h('div', { class: 'muted small' }, rel(sp.at) + (sp.fleet === 0 && sp.defense === 0 ? ' · à nu' : ''))] : h('span', { class: 'muted small' }, 'pas de rapport')),
+        h('td', { class: 'acts' }, sp && window.RadarRaid ? h('button', { class: 'go', title: window.RadarRaid.label(sp), onclick: () => attack(sp) }, '🚀') : null, sp ? h('button', { title: 'Simuler', onclick: () => send('simulate', sp) }, '⚔') : null)));
+    }
+    const spyAstro = spies.filter((x) => x.player && x.player.toLowerCase() === P.name.toLowerCase() && x.tech && x.tech.astrophysics != null).sort((a, b) => b.at - a.at)[0];
+    const max = spyAstro ? maxPlanets(spyAstro.tech.astrophysics) : null;
+    const missing = max != null ? Math.max(0, max - planets.length) : null;
+    const status = String(P.status || '').split('').map((c) => STATUS[c]).filter(Boolean).join(', ');
+    pc.replaceChildren(
+      h('div', { class: 'pc-head' },
+        h('div', {}, h('h2', {}, P.alliance ? h('span', { class: 'tag' }, '[' + P.alliance.tag + ']') : '', P.name),
+          h('div', { class: 'small muted' }, [status, P.last_progress ? 'points en hausse ' + rel(new Date(P.last_progress).getTime()) : 'points stables depuis 7 jours', d.map_at ? 'carte du ' + new Date(d.map_at).toLocaleDateString('fr-FR') : ''].filter(Boolean).join(' · '))),
+        h('button', { title: 'Fermer (Échap)', onclick: () => { cardEl.remove(); cardEl = null; } }, '✕')),
+      h('div', { class: 'pc-body' },
+        h('div', { class: 'pc-kpis' }, k('Total', sc.total), k('Économie', sc.economy), k('Recherche', sc.research), k('Militaire', sc.military)),
+        h('div', {}, h('strong', {}, planets.length + ' planète' + (planets.length > 1 ? 's' : '')), max != null ? h('span', { class: missing ? 'down' : 'up' }, ' · astrophysique ' + spyAstro.tech.astrophysics + ' → ' + max + ' possibles' + (missing ? ', ' + missing + ' manquante' + (missing > 1 ? 's' : '') : '')) : h('span', { class: 'muted small' }, ' · astrophysique inconnue (ouvre un rapport détaillé)')),
+        h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', {}, 'Activité vue'), h('th', {}, 'Dernier espionnage'), h('th', {}))), body),
+        missing ? h('div', {}, h('button', { class: 'primary', onclick: () => startHunt({ coords }, Object.assign({}, d, { seen: extra.map((x) => x.coords), name: P.name }), max) }, 'Rechercher les planètes manquantes')) : null,
+        d.events && d.events.length ? h('div', {}, h('strong', {}, 'Derniers événements'), h('div', { class: 'pc-ev' }, d.events.map((e) => h('div', {}, h('span', { class: 'muted' }, new Date(e.at).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + ' · '),
+          (EV[e.type] || e.type) + (e.data && e.data.coords ? ' [' + e.data.coords + ']' : '') + (e.data && e.data.points ? ' · ' + short(e.data.points) + ' pts' : '') + (e.data && e.data.top ? ' · top ' + e.data.top : ''))))) : null,
+        h('p', { class: 'small muted' }, 'L\'activité est celle que tu as vue en parcourant la galaxie (« * » = actif dans les 15 minutes). Les points et événements viennent des données publiques du jeu, relevées par Radar Galactique.'),
+        h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('a', { class: 'btnlike primary', href: P.url, target: '_blank', rel: 'noopener' }, 'Fiche complète sur Radar Galactique'))));
+  }
+  window.RadarPlayerCard = openCard;
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cardEl) { cardEl.remove(); cardEl = null; } });
+
   // ------------------------------------------------------------ Bouton et tiroir
   const hostEl = h('div', { id: 'radar-galactique-ui' });
   const root = hostEl.attachShadow({ mode: 'open' });
@@ -397,8 +506,9 @@
   let t = null;
   function renderAll() { wrap.dataset.theme = state.theme; renderDrawer(); renderInline(); }
   const later = () => { clearTimeout(t); t = setTimeout(renderAll, 250); };
-  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders'], (s) => {
+  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount'], (s) => {
     s = s || {};
+    state.account = s.myAccount || {};
     // Fusion : une donnée arrivée entre-temps par onChanged ne doit pas être écrasée par une lecture plus ancienne.
     state.empire = Object.assign({}, s.empire || {}, state.empire); state.journal = s.journal || state.journal;
     if (s.fleetReminders) state.reminders = Object.assign(state.reminders, s.fleetReminders);
@@ -417,6 +527,7 @@
     if (ch.inPageUI) state.ui = Object.assign(state.ui, ch.inPageUI.newValue || {});
     if (ch.raidSettings) setTimeout(later, 50);
     if (ch.empire) state.empire = ch.empire.newValue || {};
+    if (ch.myAccount) state.account = ch.myAccount.newValue || {};
     if (ch.journal) state.journal = ch.journal.newValue || [];
     if (ch.fleetReminders) state.reminders = Object.assign(state.reminders, ch.fleetReminders.newValue || {});
     if (!open && !ch.spyTable && !ch.spyFilters) return;

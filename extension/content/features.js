@@ -64,26 +64,31 @@
           const last = l[l.length - 1];
           if (!last || Date.now() - last.t > 10 * 60000) { l.push({ t: Date.now(), m: minutes }); if (l.length > 50) l.shift(); changed = true; }
         }
+        // Bouton « fiche Radar » à côté du pseudo (le clic sur le pseudo garde le menu du jeu)
+        const nameCell = row.querySelector('.cellPlayerName, .playername');
+        if (nameCell && nameCell.textContent.trim() && !row.querySelector('.radar-who')) {
+          const who = document.createElement('button');
+          who.type = 'button'; who.className = 'radar-who'; who.title = 'Fiche Radar : planètes, activité, espionnages';
+          who.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (window.RadarPlayerCard) window.RadarPlayerCard(coords); });
+          nameCell.appendChild(who);
+        }
         const r = byCoords[coords];
         let badge = row.querySelector('.radar-gx');
-        if (!r) { if (badge) badge.remove(); return; }
+        if (!r) { if (badge) badge.remove(); const g0 = row.querySelector('.radar-gx-go'); if (g0) g0.remove(); return; }
         const loot = RadarCalc.plunder({ metal: r.metal || 0, crystal: r.crystal || 0, deuterium: r.deuterium || 0 }, Infinity, (r.lootPct || 50) / 100).available;
         const clean = r.fleet === 0 && r.defense === 0;
         const ageMin = Math.round((Date.now() - (r.at || 0)) / 60000);
         if (!badge) {
-          badge = document.createElement('span');
-          badge.className = 'radar-gx';
+          badge = document.createElement('a');
           (row.querySelector('.cellPlayerName, .playername') || row).appendChild(badge);
         }
         badge.className = 'radar-gx' + (r.attacked ? ' done' : clean ? ' clean' : ' risky');
-        badge.textContent = (r.attacked ? '✓ ' : '') + short(loot);
-        badge.title = 'Radar : butin ' + short(loot) + ' · rapport de ' + (ageMin < 60 ? ageMin + ' min' : Math.floor(ageMin / 60) + ' h') + (clean ? ' · sans flotte ni défense' : '') + (r.attacked ? ' · déjà attaquée' : '');
-        if (window.RadarRaid && !r.attacked) {
-          let go = row.querySelector('.radar-gx-go');
-          if (!go) { go = document.createElement('a'); go.className = 'radar-gx-go'; go.textContent = '🚀'; badge.after(go); }
-          go.href = window.RadarRaid.url(r) || '#';
-          go.title = window.RadarRaid.label(r) + ' : page d\'envoi préremplie, tu cliques sur « Envoyer »';
-        }
+        badge.textContent = short(loot);
+        badge.title = 'Radar : butin ' + short(loot) + ' (rapport de ' + (ageMin < 60 ? ageMin + ' min' : ageMin < 1440 ? Math.floor(ageMin / 60) + ' h' : Math.floor(ageMin / 1440) + ' j') + ')'
+          + (clean ? ' · sans flotte ni défense' : '') + (r.attacked ? ' · déjà attaquée' : '') + (window.RadarRaid && !r.attacked ? ' · clic : ' + window.RadarRaid.label(r).replace('🚀 ', '') + ' (page d\'envoi préremplie)' : '');
+        if (window.RadarRaid && !r.attacked) badge.href = window.RadarRaid.url(r) || '#'; else badge.removeAttribute('href');
+        const oldGo = row.querySelector('.radar-gx-go');
+        if (oldGo) oldGo.remove();
       });
       if (changed) { act[host] = log; api.storage.local.set({ activityLog: act }); }
     });
@@ -174,8 +179,34 @@
     if (out.length && sig !== readReturns.last) { readReturns.last = sig; send('fleetTimers', { host, fleets: out }); }
   }
 
+  // ------------------------------------------------------------ Mon compte : classe (toutes les pages) et recherches (page Recherche)
+  function readAccount() {
+    const clsEl = document.querySelector('#characterclass .characterclass, #characterclassbox .characterclass, .characterclass.sprite');
+    const c = clsEl ? clsEl.className : '';
+    const cls = /warrior/.test(c) ? 'general' : /miner/.test(c) ? 'collector' : /explorer/.test(c) ? 'discoverer' : null;
+    const lv = (id) => {
+      const li = document.querySelector('[data-technology="' + id + '"]');
+      if (!li) return null;
+      const el = li.querySelector('.level[data-value], [data-value]');
+      const v = el ? el.getAttribute('data-value') : (li.querySelector('.level') || {}).textContent;
+      return v == null ? null : num(v);
+    };
+    const tech = { weapons: lv(109), shield: lv(110), armor: lv(111), combustion: lv(115), impulse: lv(117), hyperspace: lv(118), hyperTech: lv(114), astrophysics: lv(124) };
+    const found = Object.keys(tech).filter((k) => tech[k] != null);
+    if (!cls && !found.length) return;
+    api.storage.local.get('myAccount', (st) => {
+      const all = (st && st.myAccount) || {};
+      const me = all[host] = all[host] || { tech: {} };
+      if (cls) me.cls = cls;
+      found.forEach((k) => { me.tech[k] = tech[k]; });
+      if (found.length) me.techAt = Date.now();
+      api.storage.local.set({ myAccount: all });
+    });
+  }
+
   // ------------------------------------------------------------ Démarrage et suivi des changements de page
   readEmpire();
+  readAccount();
   const isGalaxy = /galaxy/i.test(component) || !!document.querySelector('#galaxy_input');
   let timer = null;
   new MutationObserver(() => {

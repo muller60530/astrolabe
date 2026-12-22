@@ -333,7 +333,8 @@
     const parts = (list) => (list || []).map((p) => {
       const start = {};
       for (const id in p.units || {}) { const n = Math.floor(+p.units[id] || 0); if (n > 0 && U[id]) start[id] = n; }
-      return { start, tech: p.tech || {}, bonus: p.bonus || {} };
+      // Classe Général : niveaux de recherche de combat en plus pour ses vaisseaux (réglable, 2 par défaut)
+      return { start, tech: p.tech || {}, bonus: p.bonus || {}, extra: p.cls === 'general' ? (opts.generalLevels == null ? 2 : +opts.generalLevels) : 0 };
     });
     const A = parts(opts.attackers), D = parts(opts.defenders);
     // Caractéristiques par (participant, unité)
@@ -343,7 +344,8 @@
         for (const id in p.start) {
           const u = U[id], isDef = u[9] === 'def';
           const b = (isDef ? p.bonus.defense : p.bonus.ships) || {};
-          const mult = (lvl, pct) => 1 + 0.1 * (+lvl || 0) + (+pct || 0) / 100;
+          const ex = isDef ? 0 : p.extra;
+          const mult = (lvl, pct) => 1 + 0.1 * ((+lvl || 0) + ex) + (+pct || 0) / 100;
           meta.push({ id: +id, owner, n: p.start[id],
             hull: (u[1] + u[2]) / 10 * mult(p.tech.armor, b.armor), shield: u[4] * mult(p.tech.shield, b.shield), attack: u[5] * mult(p.tech.weapons, b.weapons) });
         }

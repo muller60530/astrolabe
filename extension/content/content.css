@@ -18,13 +18,14 @@ a.radar-btn { text-decoration: none; display: inline-block; }
 .radar-attack { background: #F5B544 !important; color: #1A1405 !important; }
 .radar-attack:hover { filter: brightness(1.1); }
 
-/* Galaxie : cibles du tableau d'espionnage */
-.radar-gx { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 8px; font: 700 11px/16px Inter, Arial, sans-serif; color: #1a1405; background: #F5B544; vertical-align: middle; }
-.radar-gx.clean { background: #34d399; } .radar-gx.risky { background: #f87171; color: #fff; } .radar-gx.done { background: #64748b; color: #fff; }
-.radar-gx-go { margin-left: 4px; text-decoration: none; font-size: 13px; }
-
-#radar-hunt { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); z-index: 2147482000; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; max-width: min(92vw, 820px);
-  padding: 10px 14px; border-radius: 12px; background: #0B1020; border: 1px solid #F5B544; color: #E8ECF6; font: 13px/1.4 Inter, Arial, sans-serif; box-shadow: 0 8px 28px rgba(0,0,0,.5); }
-#radar-hunt strong { color: #F5B544; }
-#radar-hunt a { background: #F5B544; color: #1A1405; padding: 5px 10px; border-radius: 8px; font-weight: 700; text-decoration: none; }
-#radar-hunt button { background: transparent; color: #9AA4BD; border: 1px solid #243052; border-radius: 8px; padding: 4px 10px; cursor: pointer; }
+/* Galaxie : discret, dans le style du jeu */
+.radar-gx { display: inline-block; margin-left: 5px; padding: 0 4px; height: 14px; border-radius: 3px; font: 700 10px/14px Verdana, Arial, sans-serif; letter-spacing: .2px;
+  vertical-align: middle; white-space: nowrap; text-decoration: none !important; background: rgba(8, 14, 24, .75); border: 1px solid #F5B544; color: #FFD58A !important; cursor: default; }
+a.radar-gx[href] { cursor: pointer; }
+a.radar-gx[href]:hover { background: #F5B544; color: #1A1405 !important; }
+.radar-gx.clean { border-color: #5fd39a; color: #8ff0bd !important; }
+.radar-gx.risky { border-color: #e07a6e; color: #ffb3a8 !important; }
+.radar-gx.done { border-color: #5b6475; color: #9aa4bd !important; text-decoration: line-through !important; }
+.radar-who { display: inline-block; width: 12px; height: 12px; margin-left: 4px; padding: 0; vertical-align: middle; border-radius: 50%; cursor: pointer;
+  border: 1px solid #F5B544; background: radial-gradient(circle at 50% 50%, #F5B544 0 2px, transparent 2.5px), rgba(8, 14, 24, .75); opacity: .75; }
+.radar-who:hover { opacity: 1; box-shadow: 0 0 0 2px rgba(245, 181, 68, .3); }

@@ -14,6 +14,7 @@
       <label class="check"><input type="checkbox" data-set="debrisDeut"> Deutérium dans les débris</label>
       <label class="check"><input type="checkbox" data-set="rapidfire" checked> Tirs rapides</label>
       <label class="check"><input type="checkbox" data-set="attRecycle" checked> Les attaquants recyclent le champ</label>
+      <label class="check" title="Bonus de la classe Général appliqué à ses vaisseaux"><input type="checkbox" data-set="generalBonus" checked> Général : +2 niveaux de recherche de combat</label>
     </div>
   </section>
 

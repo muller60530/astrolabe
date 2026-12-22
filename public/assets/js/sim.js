@@ -23,9 +23,9 @@
   const ATT_SHIPS = C.SHIP_IDS;
   const DEF_SHIPS = C.SHIP_IDS.concat([212, 217]);
   const CARGO_SHIPS = [202, 203];
-  const blankP = (role, i) => ({ name: '', coords: '', cls: '', speed: 100, tech: { weapons: 0, shield: 0, armor: 0, combustion: 0, impulse: 0, hyperspace: 0 },
+  const blankP = (role, i) => ({ name: '', coords: '', cls: '', speed: 100, tech: { weapons: 0, shield: 0, armor: 0, combustion: 0, impulse: 0, hyperspace: 0, hyperTech: 0 },
     bonus: { ships: { weapons: 0, shield: 0, armor: 0, cargo: 0 }, defense: { weapons: 0, shield: 0, armor: 0 } }, units: {} });
-  let S = { attackers: [blankP('a', 0)], defenders: [blankP('d', 0)], res: { metal: 0, crystal: 0, deuterium: 0 }, set: { runs: 100, plunder: 50, df: '', dfd: '', rebuild: 70, debrisDeut: false, rapidfire: true, attRecycle: true }, wave: 1 };
+  let S = { attackers: [blankP('a', 0)], defenders: [blankP('d', 0)], res: { metal: 0, crystal: 0, deuterium: 0 }, set: { runs: 100, plunder: 50, df: '', dfd: '', rebuild: 70, debrisDeut: false, rapidfire: true, attRecycle: true, generalBonus: true }, wave: 1 };
   let tabA = 0, tabD = 0, last = null;
 
   // ------------------------------------------------------------ Univers
@@ -63,7 +63,7 @@
         field('Armes', () => P.tech.weapons, (v) => { P.tech.weapons = v; }, { max: '60' }),
         field('Bouclier', () => P.tech.shield, (v) => { P.tech.shield = v; }, { max: '60' }),
         field('Protection', () => P.tech.armor, (v) => { P.tech.armor = v; }, { max: '60' }),
-        isAtt ? field('Hyperespace (fret)', () => P.tech.hyperspace, (v) => { P.tech.hyperspace = v; }, { max: '40' }) : null),
+        isAtt ? field('Technologie hyperespace (fret)', () => P.tech.hyperTech, (v) => { P.tech.hyperTech = v; }, { max: '40' }) : null),
       h('details', { class: 'sim2-more' }, h('summary', {}, T('Bonus de formes de vie et trajet')),
         h('div', { class: 'fields' },
           field('Vaisseaux : armes (%)', () => P.bonus.ships.weapons, (v) => { P.bonus.ships.weapons = v; }),
@@ -145,6 +145,12 @@
       if (p.get('to')) S.defenders[0].coords = p.get('to');
       if (p.get('from')) S.attackers[0].coords = p.get('from');
       if (p.get('dn')) S.defenders[0].name = p.get('dn');
+      // Compte du joueur lu par l'extension : classe, réacteurs, coordonnées de départ, bonus de formes de vie
+      if (p.get('tc')) S.attackers[0].cls = ['collector', 'general', 'discoverer'].includes(p.get('tc')) ? p.get('tc') : '';
+      if (p.get('tdrv')) { const [c, i, hy] = p.get('tdrv').split(',').map(Number); Object.assign(S.attackers[0].tech, { combustion: c || 0, impulse: i || 0, hyperspace: hy || 0 }); }
+      if (p.get('th')) S.attackers[0].tech.hyperTech = +p.get('th') || 0;
+      if (p.get('tb')) { const [w, sh, ar, cg] = p.get('tb').split(',').map(Number); Object.assign(S.attackers[0].bonus.ships, { weapons: w || 0, shield: sh || 0, armor: ar || 0, cargo: cg || 0 }); }
+      if (p.get('dc')) S.defenders[0].cls = ['collector', 'general', 'discoverer'].includes(p.get('dc')) ? p.get('dc') : '';
       if (p.get('lp')) S.set.plunder = [50, 75, 100].includes(+p.get('lp')) ? +p.get('lp') : 50;
       S.wave = 1;
       history.replaceState(null, '', location.pathname + location.search);
@@ -171,7 +177,7 @@
     for (const id in p.units) {
       const u = C.UNITS[id];
       if (!u || u[9] !== 'ship') continue;
-      const mult = 1 + 0.05 * (p.tech.hyperspace || 0) + (p.bonus.ships.cargo || 0) / 100 + (p.cls === 'collector' && CARGO_SHIPS.includes(+id) ? 0.25 : 0);
+      const mult = 1 + 0.05 * (p.tech.hyperTech || 0) + (p.bonus.ships.cargo || 0) / 100 + (p.cls === 'collector' && CARGO_SHIPS.includes(+id) ? 0.25 : 0);
       c += u[8] * mult * p.units[id];
     }
     return Math.floor(c);
@@ -193,8 +199,9 @@
     const t0 = performance.now();
     const pct = (v, def) => v === '' || v == null ? def : +v / 100;
     const r = await runAsync({
-      attackers: S.attackers.map((p) => ({ units: p.units, tech: p.tech, bonus: p.bonus })),
-      defenders: S.defenders.map((p, i) => ({ units: p.units, tech: p.tech, bonus: p.bonus })),
+      attackers: S.attackers.map((p) => ({ units: p.units, tech: p.tech, bonus: p.bonus, cls: p.cls })),
+      defenders: S.defenders.map((p) => ({ units: p.units, tech: p.tech, bonus: p.bonus, cls: p.cls })),
+      generalLevels: S.set.generalBonus === false ? 0 : 2,
       runs, seed: (Date.now() & 0x7fffffff) || 1, debrisFactor: pct(S.set.df, U.df), debrisFactorDef: pct(S.set.dfd, U.dfd),
       debrisDeut: !!S.set.debrisDeut, defRebuild: (+S.set.rebuild || 0) / 100, rapidfire: S.set.rapidfire !== false
     }, (p) => { bar.firstChild.style.width = Math.round(p * 100) + '%'; });
@@ -256,7 +263,7 @@
         h('span', { class: 'label' }, 'A' + (i + 1) + (p.name ? ' · ' + p.name : '') + ' : ' + T('bilan')),
         h('span', { class: 'value ' + (gains[i] >= 0 ? 'good' : 'bad') }, (gains[i] >= 0 ? '+' : '−') + short(Math.abs(gains[i]))),
         h('span', { class: 'sub' }, [T('fret') + ' ' + short(caps[i]), trips[i] ? C.fmtDuration(trips[i].dur) + ' ' + T('aller') + ' · ' + short(trips[i].fuel) + ' ' + T('de deutérium') : T('sans trajet (indique les coordonnées)')].join(' · '))) : null)),
-      pWin > 0 && loot.total < possible.total ? h('p', { class: 'small warn' }, T('Il manque') + ' ' + fmt(C.transportersNeeded(possible.total - loot.total, 203, S.attackers[0].tech.hyperspace || 0)) + ' ' + T('grands transporteurs pour tout emporter.')) : null,
+      pWin > 0 && loot.total < possible.total ? h('p', { class: 'small warn' }, T('Il manque') + ' ' + fmt(C.transportersNeeded(possible.total - loot.total, 203, S.attackers[0].tech.hyperTech || 0)) + ' ' + T('grands transporteurs pour tout emporter.')) : null,
       h('div', { class: 'side-by-side', style: 'margin-top:12px' },
         h('div', {}, S.attackers.map((p, i) => pTable('A' + (i + 1), p, r.attackers[i], p.units))),
         h('div', {}, S.defenders.map((p, i) => pTable('D' + (i + 1), p, r.defenders[i], p.units)))),

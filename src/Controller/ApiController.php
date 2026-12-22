@@ -437,10 +437,25 @@ final class ApiController extends Base
         if (!$pl) {
             return Response::json(['player' => null, 'planets' => [], 'map_at' => $mapAt, 'universe' => self::pub(Db::one('SELECT * FROM universe WHERE id = ?', [(int) $u['id']]))]);
         }
-        $p = Db::one('SELECT id, game_id, name, status FROM player WHERE id = ?', [(int) $pl['player_id']]);
-        $planets = array_map(fn($x) => ['coords' => $x['galaxy'] . ':' . $x['system'] . ':' . $x['position'], 'name' => $x['name'], 'moon' => $x['moon_size'] !== null, 'first_seen' => $x['first_seen']],
+        $p = Stats::player((int) $u['id'], (int) $pl['player_id']);
+        $planets = array_map(fn($x) => ['coords' => $x['galaxy'] . ':' . $x['system'] . ':' . $x['position'], 'name' => $x['name'], 'moon' => $x['moon_size'] !== null,
+            'moon_size' => $x['moon_size'] !== null ? (int) $x['moon_size'] : null, 'first_seen' => $x['first_seen'], 'recent' => $x['recent_event']],
             Stats::planets((int) $p['id']));
-        return Response::json(['player' => ['id' => (int) $p['id'], 'name' => $p['name'], 'status' => $p['status']], 'planets' => $planets, 'map_at' => $mapAt,
-            'universe' => self::pub(Db::one('SELECT * FROM universe WHERE id = ?', [(int) $u['id']]))], 200, ['Cache-Control' => 'public, max-age=600']);
+        $scores = [];
+        foreach (['total', 'economy', 'research', 'military', 'military_built', 'military_destroyed', 'military_lost', 'honor'] as $c) {
+            if (array_key_exists($c, $p)) {
+                $scores[$c] = ['points' => $p[$c] === null ? null : (int) $p[$c], 'rank' => $p['r_' . $c] === null ? null : (int) $p['r_' . $c], 'delta_24h' => ($p['d_' . $c] ?? null) === null ? null : (int) $p['d_' . $c]];
+            }
+        }
+        // Dernière progression des points (approche de l'activité, à l'heure près)
+        $lastMove = Db::value("SELECT max(ts) FROM (SELECT ts, total, lag(total) OVER (ORDER BY ts) AS prev FROM score_hourly WHERE player_id = ? AND ts > now() - interval '7 days') x WHERE total IS DISTINCT FROM prev AND prev IS NOT NULL", [(int) $p['id']]);
+        $events = array_map(fn($e) => ['type' => $e['type'], 'at' => $e['created_at'], 'data' => json_decode((string) ($e['data'] ?? 'null'), true)],
+            Stats::events(['universe_id' => (int) $u['id'], 'player_id' => (int) $p['id']], 12));
+        return Response::json(['player' => ['id' => (int) $p['id'], 'game_id' => (int) $p['game_id'], 'name' => $p['name'], 'status' => $p['status'],
+                'alliance' => $p['alliance_id'] ? ['tag' => $p['alliance_tag'], 'name' => $p['alliance_name']] : null,
+                'url' => \Radar\Core\Config::appUrl() . \Radar\Repo\Universes::base((int) $u['id']) . '/joueur/' . (int) $p['id'],
+                'last_progress' => $lastMove, 'scores' => $scores],
+            'planets' => $planets, 'events' => $events, 'map_at' => $mapAt,
+            'universe' => self::pub(Db::one('SELECT * FROM universe WHERE id = ?', [(int) $u['id']]))], 200, ['Cache-Control' => 'public, max-age=300']);
     }
 }
