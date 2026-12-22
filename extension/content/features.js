@@ -249,22 +249,14 @@
     e.preventDefault();
     goSystem(huntNext);
   });
-  /** Ouvre un système : par les champs et le bouton de la page Galaxie quand on y est (pas de rechargement), sinon par l'adresse. */
+  /**
+   * Ouvre un système par l'adresse de la page Galaxie du jeu. On ne clique sur aucun bouton du jeu :
+   * la page contient aussi des boutons d'action (Expédition…), qu'un clic de l'extension ne doit jamais toucher.
+   */
   function goSystem(url) {
-    const m = /galaxy=(\d+)&system=(\d+)/.exec(url || '');
-    const gi = document.querySelector('#galaxy_input, input[name="galaxy"]'), si = document.querySelector('#system_input, input[name="system"]');
-    if (m && gi && si) {
-      const set = (el, v) => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
-      set(gi, m[1]); set(si, m[2]);
-      const go = [...document.querySelectorAll('#galaxyHeader .btn_blue, #galaxyHeader button, .galaxy-route .btn_blue, #galaxycomponent .btn_blue, input[type="submit"], button[type="submit"]')]
-        .find((b) => /allons|go|los|ir|submit|^ok$/i.test((b.textContent || b.value || '').trim()) || b.matches('input[type="submit"], button[type="submit"]'));
-      if (go) { go.click(); return; }
-      const ev = new KeyboardEvent('keyup', { key: 'Enter', keyCode: 13, which: 13, bubbles: true });
-      si.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', keyCode: 13, which: 13, bubbles: true })); si.dispatchEvent(ev);
-      return;
-    }
-    if (url) location.href = url;
+    if (url && /component=galaxy&galaxy=\d+&system=\d+$/.test(url)) location.href = url;
   }
+
   /** Recherche guidée : bandeau « système n sur N », planète trouvée, lien vers le système suivant (c'est toi qui cliques). */
   function huntStep(hunt, g, s, occupants) {
     let bar = document.getElementById('radar-hunt');
