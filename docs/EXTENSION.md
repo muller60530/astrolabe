@@ -165,3 +165,12 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Vaisseaux et défenses : coût de la quantité tapée, nombre constructible maintenant.
 - Grands et petits transporteurs pour apporter ce qui manque (fret du compte), délai avec la production de la planète (relevés Empire).
 - Réglages : section « Coûts dans les fiches ». Lecture seule, rien n'est cliqué.
+
+## Version 1.20 — page d'envoi, étape destination et chargement
+
+- La barre Radar suit l'étape : sous la liste des vaisseaux à l'étape 1, au-dessus des vitesses à l'étape 2.
+- **Vers** : tes planètes et lunes (relevés Empire) en un clic ; remplit galaxie / système / position et choisit planète ou lune. La planète de départ est grisée.
+- **Charger** : « Tout » par priorité (D › C › M, C › D › M, M › C › D) jusqu'au fret plein, en gardant la consommation du vol et le deutérium choisi ; « Vider ».
+- **Reste** : ce qui reste sur la planète après chargement et consommation ; GT manquants pour tout prendre.
+- La ligne Cible est masquée quand la destination est une de tes planètes.
+- Toujours sans clic sur « Envoyer la flotte » : c'est le joueur qui envoie.
