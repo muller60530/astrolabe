@@ -228,12 +228,12 @@
     dbWin = document.createElement('div');
     const sr = dbWin.attachShadow({ mode: 'open' });
     sr.innerHTML = '<style>:host{all:initial}.back{position:fixed;inset:0;z-index:2147483002;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}'
-      + '.win{width:min(900px,100%);height:min(620px,92vh);display:flex;flex-direction:column;background:#0d1218;border:1px solid #243142;border-top:3px solid #ff9600;border-radius:6px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6);font:12px/1.4 Verdana,Arial,sans-serif;color:#cfd8e2}'
+      + '.win{width:min(720px,100%);height:260px;display:flex;flex-direction:column;background:#0d1218;border:1px solid #243142;border-top:3px solid #ff9600;border-radius:6px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6);font:12px/1.4 Verdana,Arial,sans-serif;color:#cfd8e2}'
       + '.hd{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #243142}.hd b{color:#ff9600}'
       + 'a,button{font:inherit;color:#cfd8e2;background:#141c26;border:1px solid #2b3a4a;border-radius:4px;padding:3px 9px;cursor:pointer;text-decoration:none}'
       + '.msg{padding:6px 12px;color:#9aa4bd;font-size:11px}iframe{flex:1;border:0;background:#000;width:100%}</style>'
       + '<div class="back"><div class="win"><div class="hd"><span><b>♻ Recycler</b> <span class="t"></span></span><span><a class="fd">Page d\'envoi préremplie</a> <button class="x" title="Fermer (Échap)">✕</button></span></div>'
-      + '<div class="msg">Clique sur le champ de débris encadré en orange, puis sur « Exploiter » : le jeu envoie les recycleurs. Tu peux fermer la fenêtre ensuite.</div><iframe title="Galaxie"></iframe></div></div>';
+      + '<div class="msg">Clique sur « Exploiter » dans la bulle du jeu : c\'est le jeu qui envoie les recycleurs. La fenêtre se ferme ensuite.</div><iframe title="Galaxie"></iframe></div></div>';
     sr.querySelector('.t').textContent = '[' + c.join(':') + '] · débris ' + fmt(debris) + ' · ' + n.toLocaleString('fr-FR') + ' recycleurs conseillés';
     sr.querySelector('.fd').href = dispatchUrl;
     const close = () => { if (dbWin) { dbWin.remove(); dbWin = null; } };
@@ -245,7 +245,11 @@
       if (!doc || !doc.body) return false;
       if (!doc.getElementById('radar-db-css')) {
         const st = doc.createElement('style'); st.id = 'radar-db-css';
-        st.textContent = '.radar-db-row{outline:2px solid #ff9600!important;outline-offset:-2px}.radar-db-cell{outline:3px solid #ff9600!important;outline-offset:1px;border-radius:4px;box-shadow:0 0 14px #ff9600!important}';
+        st.textContent = '.radar-db-row{outline:2px solid #ff9600!important;outline-offset:-2px}.radar-db-cell{outline:3px solid #ff9600!important;outline-offset:1px;border-radius:4px;box-shadow:0 0 14px #ff9600!important}'
+          + 'html.radar-db-only #left,html.radar-db-only #links,html.radar-db-only #rechts,html.radar-db-only #planetList,html.radar-db-only #bar,html.radar-db-only #topnav,html.radar-db-only #toolbarcomponent,'
+          + 'html.radar-db-only #mmonetbar,html.radar-db-only #siteFooter,html.radar-db-only #eventboxContent,html.radar-db-only #eventlistcomponent,html.radar-db-only #galaxyHeader,html.radar-db-only #galaxyheadbg2,'
+          + 'html.radar-db-only .galaxyRow:not(.radar-db-row),html.radar-db-only #galaxytable tr.row:not(.radar-db-row),html.radar-db-only #galaxyContent .row:not(.radar-db-row),html.radar-db-only #galaxyFooter,html.radar-db-only #banner_skyscraper{display:none!important}'
+          + 'html.radar-db-only body{overflow:hidden!important}';
         (doc.head || doc.documentElement).appendChild(st);
       }
       const row = [...doc.querySelectorAll('.galaxyRow, #galaxytable tr.row, #galaxyContent .row')].find((r) => { const p = r.querySelector('.cellPosition, .position'); return p && +String(p.textContent).replace(/\D/g, '') === +c[2]; })
@@ -254,10 +258,25 @@
       row.classList.add('radar-db-row');
       const cell = row.querySelector('.cellDebris, .debris, [class*="debris"]');
       if (cell) cell.classList.add('radar-db-cell');
+      // On ne garde que la ligne du champ : menus, en-têtes et autres positions masqués (affichage seulement)
+      doc.documentElement.classList.add('radar-db-only');
       row.scrollIntoView({ block: 'center' });
+      // Bulle du champ de débris ouverte d'avance (affichage) : il ne reste que « Exploiter », cliqué par le joueur
+      const icon = cell && (cell.querySelector('[class*="tooltip"], .microdebris, a, img, span') || cell);
+      if (icon && !row.__radarTip) {
+        row.__radarTip = true;
+        const W = fr.contentWindow;
+        ['mouseover', 'mouseenter', 'mousemove'].forEach((t) => icon.dispatchEvent(new W.MouseEvent(t, { bubbles: true, view: W })));
+      }
       return true;
     };
-    fr.addEventListener('load', () => { let k = 0; const t = setInterval(() => { if (mark() || ++k > 30) clearInterval(t); }, 300); });
+    fr.addEventListener('load', () => {
+      let k = 0; const t = setInterval(() => { if (mark() || ++k > 30) clearInterval(t); }, 300);
+      try {
+        // Le joueur a cliqué « Exploiter » (le jeu envoie) : on ferme la fenêtre un peu après
+        fr.contentDocument.addEventListener('click', (e) => { const a = e.target.closest && e.target.closest('a, button'); if (a && /exploit|harvest|abbau|recolect/i.test(a.textContent || '')) setTimeout(() => { if (dbWin) { dbWin.remove(); dbWin = null; } }, 1500); }, true);
+      } catch (e) { /* fenêtre refusée */ }
+    });
     fr.src = location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + c[0] + '&system=' + c[1];
     document.body.appendChild(dbWin);
   }
