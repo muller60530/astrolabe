@@ -207,14 +207,61 @@
         const rec = document.createElement('a');
         rec.className = 'radar-btn';
         rec.textContent = '♻ Recycler';
-        rec.title = 'Page d\'envoi de flotte du jeu, mission Exploiter le champ de débris, recycleurs préremplis. Tu cliques sur « Envoyer ».';
-        rec.href = location.origin + '/game/index.php?' + new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: c[0], system: c[1], position: c[2], type: 2, mission: 8, am209: recNeeded }).toString();
+        rec.title = 'Ouvre le système du champ de débris au-dessus du rapport : tu cliques sur le champ puis sur « Exploiter », le jeu envoie les recycleurs.';
+        const dispatchUrl = location.origin + '/game/index.php?' + new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: c[0], system: c[1], position: c[2], type: 2, mission: 8, am209: recNeeded }).toString();
+        rec.href = dispatchUrl;
+        rec.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); debrisWindow(c, recNeeded, debris, dispatchUrl); });
         bar.appendChild(rec);
       }
       const head = msg.querySelector('.msgHead, .detail_msg_head, .msg_head');
       if (head && head.parentElement) head.after(bar); else msg.appendChild(bar);
     });
   }
+
+
+  // ------------------------------------------------------------ Recycler sans quitter la vue combat
+  // Fenêtre au-dessus du rapport : la page Galaxie du jeu sur le système du champ, la ligne du champ encadrée.
+  // L'envoi se fait par le bouton « Exploiter » du jeu : l'extension ne clique sur rien et n'envoie rien.
+  let dbWin = null;
+  function debrisWindow(c, n, debris, dispatchUrl) {
+    if (dbWin) dbWin.remove();
+    dbWin = document.createElement('div');
+    const sr = dbWin.attachShadow({ mode: 'open' });
+    sr.innerHTML = '<style>:host{all:initial}.back{position:fixed;inset:0;z-index:2147483002;background:rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;padding:16px}'
+      + '.win{width:min(900px,100%);height:min(620px,92vh);display:flex;flex-direction:column;background:#0d1218;border:1px solid #243142;border-top:3px solid #ff9600;border-radius:6px;overflow:hidden;box-shadow:0 20px 60px rgba(0,0,0,.6);font:12px/1.4 Verdana,Arial,sans-serif;color:#cfd8e2}'
+      + '.hd{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 12px;border-bottom:1px solid #243142}.hd b{color:#ff9600}'
+      + 'a,button{font:inherit;color:#cfd8e2;background:#141c26;border:1px solid #2b3a4a;border-radius:4px;padding:3px 9px;cursor:pointer;text-decoration:none}'
+      + '.msg{padding:6px 12px;color:#9aa4bd;font-size:11px}iframe{flex:1;border:0;background:#000;width:100%}</style>'
+      + '<div class="back"><div class="win"><div class="hd"><span><b>♻ Recycler</b> <span class="t"></span></span><span><a class="fd">Page d\'envoi préremplie</a> <button class="x" title="Fermer (Échap)">✕</button></span></div>'
+      + '<div class="msg">Clique sur le champ de débris encadré en orange, puis sur « Exploiter » : le jeu envoie les recycleurs. Tu peux fermer la fenêtre ensuite.</div><iframe title="Galaxie"></iframe></div></div>';
+    sr.querySelector('.t').textContent = '[' + c.join(':') + '] · débris ' + fmt(debris) + ' · ' + n.toLocaleString('fr-FR') + ' recycleurs conseillés';
+    sr.querySelector('.fd').href = dispatchUrl;
+    const close = () => { if (dbWin) { dbWin.remove(); dbWin = null; } };
+    sr.querySelector('.x').addEventListener('click', close);
+    sr.querySelector('.back').addEventListener('click', (e) => { if (e.target === e.currentTarget) close(); });
+    const fr = sr.querySelector('iframe');
+    const mark = () => {
+      let doc = null; try { doc = fr.contentDocument; } catch (e) { doc = null; }
+      if (!doc || !doc.body) return false;
+      if (!doc.getElementById('radar-db-css')) {
+        const st = doc.createElement('style'); st.id = 'radar-db-css';
+        st.textContent = '.radar-db-row{outline:2px solid #ff9600!important;outline-offset:-2px}.radar-db-cell{outline:3px solid #ff9600!important;outline-offset:1px;border-radius:4px;box-shadow:0 0 14px #ff9600!important}';
+        (doc.head || doc.documentElement).appendChild(st);
+      }
+      const row = [...doc.querySelectorAll('.galaxyRow, #galaxytable tr.row, #galaxyContent .row')].find((r) => { const p = r.querySelector('.cellPosition, .position'); return p && +String(p.textContent).replace(/\D/g, '') === +c[2]; })
+        || (+c[2] === 16 ? doc.querySelector('#galaxyRow16, .galaxyRow.expeditionDebrisField, .expeditionDebrisField') : null);
+      if (!row) return false;
+      row.classList.add('radar-db-row');
+      const cell = row.querySelector('.cellDebris, .debris, [class*="debris"]');
+      if (cell) cell.classList.add('radar-db-cell');
+      row.scrollIntoView({ block: 'center' });
+      return true;
+    };
+    fr.addEventListener('load', () => { let k = 0; const t = setInterval(() => { if (mark() || ++k > 30) clearInterval(t); }, 300); });
+    fr.src = location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + c[0] + '&system=' + c[1];
+    document.body.appendChild(dbWin);
+  }
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && dbWin) { dbWin.remove(); dbWin = null; } });
 
   // Le jeu charge les messages dynamiquement : on observe la page, avec un délai pour regrouper les changements.
   let timer = null;
