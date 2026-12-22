@@ -39,6 +39,18 @@
   }
 
   // ------------------------------------------------------------ Galaxie : cibles signalées, activité notée
+  const CHIP_CSS = `
+    :host { all: initial; display: inline-flex; align-items: center; gap: 4px; margin-left: 5px; vertical-align: middle; }
+    .who { all: unset; box-sizing: border-box; width: 13px; height: 13px; border-radius: 50%; cursor: pointer; border: 1px solid #F5B544;
+      background: radial-gradient(circle, #F5B544 0 2px, transparent 2.6px), #0b1020; opacity: .85; }
+    .who:hover { opacity: 1; box-shadow: 0 0 0 2px rgba(245,181,68,.35); }
+    .chip { all: unset; box-sizing: border-box; display: inline-block; padding: 0 5px; height: 15px; border-radius: 3px; font: 700 10px/13px Verdana, Arial, sans-serif;
+      white-space: nowrap; background: #0b1020; border: 1px solid #F5B544; color: #FFD58A; cursor: default; }
+    .chip[href] { cursor: pointer; } .chip[href]:hover { filter: brightness(1.25); }
+    .chip.clean { border-color: #34d399; color: #6ff2b4; background: #062417; }
+    .chip.risky { border-color: #f87171; color: #ffc2ba; background: #2a0c0c; }
+    .chip.done { border-color: #64748b; color: #a3adc2; text-decoration: line-through; }
+    .chip[hidden] { display: none; }`;
   let galaxyTimer = null;
   function decorateGalaxy() {
     const gIn = document.querySelector('#galaxy_input, input[name="galaxy"]'), sIn = document.querySelector('#system_input, input[name="system"]');
@@ -64,31 +76,31 @@
           const last = l[l.length - 1];
           if (!last || Date.now() - last.t > 10 * 60000) { l.push({ t: Date.now(), m: minutes }); if (l.length > 50) l.shift(); changed = true; }
         }
-        // Bouton « fiche Radar » à côté du pseudo (le clic sur le pseudo garde le menu du jeu)
+        // Pastille et bouton de fiche dans un Shadow DOM : le style du jeu ne peut pas les modifier.
         const nameCell = row.querySelector('.cellPlayerName, .playername');
-        if (nameCell && nameCell.textContent.trim() && !row.querySelector('.radar-who')) {
-          const who = document.createElement('button');
-          who.type = 'button'; who.className = 'radar-who'; who.title = 'Fiche Radar : planètes, activité, espionnages';
-          who.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (window.RadarPlayerCard) window.RadarPlayerCard(coords); });
-          nameCell.appendChild(who);
+        if (!nameCell || !nameCell.textContent.trim()) return;
+        let hostEl = nameCell.querySelector('.radar-gx-host');
+        if (!hostEl) {
+          hostEl = document.createElement('span');
+          hostEl.className = 'radar-gx-host';
+          const sr = hostEl.attachShadow({ mode: 'open' });
+          sr.innerHTML = '<style>' + CHIP_CSS + '</style><button class="who" type="button" title="Fiche Radar : planètes, activité, espionnages"></button><a class="chip" hidden></a>';
+          sr.querySelector('.who').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (window.RadarPlayerCard) window.RadarPlayerCard(hostEl.dataset.coords); });
+          nameCell.appendChild(hostEl);
         }
+        hostEl.dataset.coords = coords;
+        const chip = hostEl.shadowRoot.querySelector('.chip');
         const r = byCoords[coords];
-        let badge = row.querySelector('.radar-gx');
-        if (!r) { if (badge) badge.remove(); const g0 = row.querySelector('.radar-gx-go'); if (g0) g0.remove(); return; }
+        if (!r) { chip.hidden = true; return; }
         const loot = RadarCalc.plunder({ metal: r.metal || 0, crystal: r.crystal || 0, deuterium: r.deuterium || 0 }, Infinity, (r.lootPct || 50) / 100).available;
         const clean = r.fleet === 0 && r.defense === 0;
         const ageMin = Math.round((Date.now() - (r.at || 0)) / 60000);
-        if (!badge) {
-          badge = document.createElement('a');
-          (row.querySelector('.cellPlayerName, .playername') || row).appendChild(badge);
-        }
-        badge.className = 'radar-gx' + (r.attacked ? ' done' : clean ? ' clean' : ' risky');
-        badge.textContent = short(loot);
-        badge.title = 'Radar : butin ' + short(loot) + ' (rapport de ' + (ageMin < 60 ? ageMin + ' min' : ageMin < 1440 ? Math.floor(ageMin / 60) + ' h' : Math.floor(ageMin / 1440) + ' j') + ')'
+        chip.hidden = false;
+        chip.className = 'chip ' + (r.attacked ? 'done' : clean ? 'clean' : 'risky');
+        chip.textContent = short(loot);
+        chip.title = 'Radar : butin ' + short(loot) + ' (rapport de ' + (ageMin < 60 ? ageMin + ' min' : ageMin < 1440 ? Math.floor(ageMin / 60) + ' h' : Math.floor(ageMin / 1440) + ' j') + ')'
           + (clean ? ' · sans flotte ni défense' : '') + (r.attacked ? ' · déjà attaquée' : '') + (window.RadarRaid && !r.attacked ? ' · clic : ' + window.RadarRaid.label(r).replace('🚀 ', '') + ' (page d\'envoi préremplie)' : '');
-        if (window.RadarRaid && !r.attacked) badge.href = window.RadarRaid.url(r) || '#'; else badge.removeAttribute('href');
-        const oldGo = row.querySelector('.radar-gx-go');
-        if (oldGo) oldGo.remove();
+        if (window.RadarRaid && !r.attacked) { chip.href = window.RadarRaid.url(r) || '#'; chip.target = '_top'; } else chip.removeAttribute('href');
       });
       if (changed) { act[host] = log; api.storage.local.set({ activityLog: act }); }
     });
