@@ -87,73 +87,93 @@
   }
   const dur = (h0) => h0 == null ? '' : h0 < 1 / 60 ? 'quelques secondes' : h0 < 1 ? Math.ceil(h0 * 60) + ' min' : h0 < 48 ? Math.floor(h0) + ' h ' + String(Math.round((h0 % 1) * 60)).padStart(2, '0') : Math.round(h0 / 24 * 10) / 10 + ' j';
 
-  // ------------------------------------------------------------ Affichage
+  // ------------------------------------------------------------ Affichage : par-dessus l'illustration de la fiche, comme AntiGame
   const CSS = `
-    :host{all:initial}
-    .b{max-width:520px;font:11px/1.35 Verdana,Arial,sans-serif;color:#c5cfda;background:linear-gradient(#141c26,#0d131a);border:1px solid #2b3a4a;border-top:2px solid #ff9600;border-radius:4px;margin:6px 0;padding:6px 8px;display:grid;gap:5px}
-    .hd{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-    .t{color:#6f9fc8;font-weight:bold;font-size:10px;text-transform:uppercase;letter-spacing:.05em;margin-right:auto}
-    button{font:inherit;color:#c5cfda;background:#1f2b38;border:1px solid #34475a;border-radius:3px;padding:1px 7px;cursor:pointer}
+    :host{all:initial;display:block;position:absolute;z-index:20}
+    .b{box-sizing:border-box;height:100%;overflow:auto;font:11px/1.3 Verdana,Arial,sans-serif;color:#c5cfda;background:rgba(8,12,17,.88);border-right:1px solid #2b3a4a;padding:4px 6px;display:flex;flex-direction:column;gap:3px}
+    .b.min{height:auto;background:rgba(8,12,17,.75)}
+    .hd{display:flex;align-items:center;gap:3px}
+    .lv{color:#fff;font-weight:bold;flex:1;text-align:center;white-space:nowrap}
+    button{font:inherit;font-size:10px;line-height:1;color:#c5cfda;background:#1f2b38;border:1px solid #34475a;border-radius:3px;padding:2px 5px;cursor:pointer}
     button:hover{border-color:#ff9600;color:#fff}
     button.on{background:#ff9600;border-color:#ff9600;color:#111;font-weight:bold}
-    .lv{color:#fff;font-weight:bold;min-width:64px;text-align:center}
+    .modes{display:flex;gap:3px}.modes button{flex:1}
+    .sec{color:#6f9fc8;font-weight:bold;font-size:10px;margin-top:3px;display:flex;justify-content:space-between}
+    .r{display:flex;justify-content:space-between;gap:6px;padding-left:4px}
+    .r span:last-child{color:#fff;text-align:right}
+    .m span:last-child{color:#e2453c}
+    .ok{color:#99cc00}.mu{color:#7f8fa1}
     table{border-collapse:collapse;width:100%}
-    th{color:#6f9fc8;font-weight:normal;font-size:10px;text-align:right;padding:1px 4px}
-    th:first-child,td:first-child{text-align:left}
-    td{padding:2px 4px;text-align:right;border-top:1px solid rgba(127,143,161,.13);white-space:nowrap}
-    .m{color:#e2453c}.ok{color:#99cc00}.mu{color:#7f8fa1}
-    tr.tot td{color:#fff;font-weight:bold}
-    .ft{display:flex;gap:10px;flex-wrap:wrap;color:#9fb0c2}
-    .ft b{color:#fff}`;
-  let hostEl = null, lastKey = '';
+    th{color:#6f9fc8;font-size:10px;font-weight:bold;text-align:right;padding:0 2px}
+    td{padding:1px 2px;text-align:right;color:#fff;white-space:nowrap}
+    td:first-child{text-align:left;color:#c5cfda}
+    td.red{color:#e2453c}td.ok{color:#99cc00}
+    tr.tot td{border-top:1px solid #34475a;font-weight:bold}
+    .r{padding-left:2px}.r span:first-child{color:#6f9fc8;font-weight:bold;font-size:10px}`;
+  let hostEl = null, lastKey = '', minimized = false;
+  /** Illustration de la fiche (l'image à gauche) : la plus grande image ou sprite de la fiche, dans sa moitié gauche. */
+  function picture(box) {
+    const br = box.getBoundingClientRect();
+    let best = null;
+    box.querySelectorAll('img, [class*="sprite"], [class*="image"], [class*="Image"]').forEach((e) => {
+      const r = e.getBoundingClientRect();
+      if (r.width < 120 || r.height < 100 || r.width > 320 || r.left - br.left > br.width / 2) return;
+      if (!best || r.width * r.height > best.r.width * best.r.height) best = { e, r };
+    });
+    return best ? best.r : { left: br.left, top: br.top, width: Math.min(200, br.width / 3), height: Math.min(215, br.height) };
+  }
+  function place(d) {
+    if (getComputedStyle(d.box).position === 'static') d.box.style.position = 'relative';
+    if (hostEl.parentNode !== d.box) d.box.appendChild(hostEl);
+    const br = d.box.getBoundingClientRect(), r = picture(d.box);
+    Object.assign(hostEl.style, { left: (r.left - br.left) + 'px', top: (r.top - br.top) + 'px', width: r.width + 'px', height: minimized ? 'auto' : r.height + 'px' });
+  }
   function render() {
     if (!on('costs')) { if (hostEl) { hostEl.remove(); hostEl = null; } return; }
     const d = detail();
     if (!d) { if (hostEl) { hostEl.remove(); hostEl = null; } lastKey = ''; return; }
     const r = compute(d);
-    const key = JSON.stringify([d.id, d.level, d.amount, d.cost, r.have, r.from, r.to, st.mode, st.ui, !!st.empire]);
-    if (key === lastKey && hostEl && hostEl.isConnected) return;
+    const key = JSON.stringify([d.id, d.level, d.amount, d.cost, r.have, r.from, r.to, st.mode, st.ui, !!st.empire, minimized]);
+    if (!hostEl || !hostEl.isConnected) { hostEl = document.createElement('div'); hostEl.id = 'radar-costs'; hostEl.attachShadow({ mode: 'open' }); lastKey = ''; }
+    place(d);
+    if (key === lastKey) return;
     lastKey = key;
-    if (!hostEl || !hostEl.isConnected) {
-      hostEl = document.createElement('div'); hostEl.id = 'radar-costs'; hostEl.attachShadow({ mode: 'open' });
-      d.box.insertAdjacentElement('afterend', hostEl);
-    }
-    const el = (tag, attrs, ...kids) => { const n = document.createElement(tag); for (const a in attrs || {}) { if (a.startsWith('on')) n.addEventListener(a.slice(2), attrs[a]); else n.setAttribute(a, attrs[a]); } kids.flat().forEach((k) => k != null && k !== false && n.append(k.nodeType ? k : String(k))); return n; };
+    const el = (tag, attrs, ...kids) => { const n = document.createElement(tag); for (const a in attrs || {}) { if (a.startsWith('on')) n.addEventListener(a.slice(2), attrs[a]); else n.setAttribute(a, attrs[a]); } kids.flat(Infinity).forEach((k) => k != null && k !== false && n.append(k.nodeType ? k : String(k))); return n; };
     const set = (t) => { st.target[d.id] = t; render(); };
-    const hd = el('div', { class: 'hd' }, el('span', { class: 't' }, d.unit ? 'Coût de ' + full(d.amount) + ' unité' + (d.amount > 1 ? 's' : '') : 'Coût'));
-    if (r.canNav) {
-      hd.append(...[
-        el('button', { title: 'Niveau précédent', onclick: () => set(Math.max(r.next, r.to - 1)) }, '◀'),
-        el('span', { class: 'lv', title: 'Niveau actuel : ' + d.level }, r.from === r.to ? 'niv. ' + r.to : 'niv. ' + r.from + ' → ' + r.to),
-        el('button', { title: 'Niveau suivant', onclick: () => set(r.to + 1) }, '▶'),
-        el('button', { class: st.mode === 'cumul' ? 'on' : '', title: 'Additionner tous les niveaux depuis le niveau ' + r.next, onclick: () => { st.mode = 'cumul'; api.storage.local.set({ costsMode: 'cumul' }); render(); } }, 'Cumulé'),
-        el('button', { class: st.mode === 'one' ? 'on' : '', title: 'Seulement le niveau visé', onclick: () => { st.mode = 'one'; api.storage.local.set({ costsMode: 'one' }); render(); } }, 'Ce niveau'),
-        r.to > r.next ? el('button', { title: 'Revenir au niveau suivant', onclick: () => set(r.next) }, '↺') : null].filter(Boolean));
-    } else if (d.level != null) hd.append(el('span', { class: 'lv' }, 'niv. ' + (d.level + 1)));
-    const body = el('tbody');
-    let tc = 0, th = 0, tm = 0;
-    RES.forEach(([k, l]) => {
-      if (!r.cost[k] && !r.miss[k]) return;
-      tc += r.cost[k]; th += Math.min(r.have[k], r.cost[k]); tm += r.miss[k];
-      body.append(el('tr', {}, el('td', {}, l), el('td', { title: full(r.cost[k]) }, short(r.cost[k])), el('td', { class: 'mu', title: full(r.have[k]) }, short(r.have[k])),
-        el('td', { class: r.miss[k] ? 'm' : 'ok', title: r.miss[k] ? full(r.miss[k]) : '' }, r.miss[k] ? '−' + short(r.miss[k]) : '✓')));
-    });
-    body.append(el('tr', { class: 'tot' }, el('td', {}, 'Total'), el('td', { title: full(tc) + ' ressources · ' + short(tc / 1000) + ' points' }, short(tc)), el('td', {}, ''), el('td', { class: tm ? 'm' : 'ok' }, tm ? '−' + short(tm) : 'tout est là')));
-    const ft = el('div', { class: 'ft' });
-    if (r.missTot) {
-      if (on('costs.cargo')) ft.append(el('span', { title: 'Pour apporter ce qui manque depuis une autre planète (fret avec ta technologie hyperespace, ta classe et tes bonus de formes de vie)' }, 'Pour l\'apporter : ', el('b', {}, full(r.gt) + ' GT'), ' ou ', el('b', {}, full(r.pt) + ' PT')));
-      if (on('costs.time')) ft.append(r.wait != null ? el('span', { title: 'À la production actuelle de cette planète' }, 'Production seule : ', el('b', {}, dur(r.wait))) : el('span', { class: 'mu' }, st.empire ? 'Production inconnue pour cette ressource' : 'Ouvre la page Empire pour avoir le délai'));
-    } else ft.append(el('span', { class: 'ok' }, d.unit ? 'Les ressources sont sur la planète.' : 'Tu peux lancer ' + (r.from === r.to ? 'ce niveau' : 'ces niveaux') + ' : les ressources sont sur la planète.'));
-    if (d.unit && r.maxUnits != null) ft.append(el('span', {}, 'Constructibles maintenant : ', el('b', {}, full(r.maxUnits))));
-    hostEl.shadowRoot.replaceChildren(el('style', {}, CSS),
-      el('div', { class: 'b' }, hd, el('table', {}, el('thead', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Coût'), el('th', {}, 'Sur la planète'), el('th', {}, 'Manque'))), body), ft));
+    const toggle = el('button', { title: minimized ? 'Afficher les coûts' : 'Replier pour voir l\'image', onclick: () => { minimized = !minimized; api.storage.local.set({ costsMin: minimized }); render(); } }, minimized ? '▾' : '▴');
+    const lvTxt = d.unit ? full(d.amount) + ' unité' + (d.amount > 1 ? 's' : '') : r.from == null ? 'Coût' : r.from === r.to ? 'Niveau ' + r.to : 'Niv. ' + r.from + ' → ' + r.to;
+    const hd = el('div', { class: 'hd' },
+      r.canNav ? el('button', { title: 'Niveau précédent', onclick: () => set(Math.max(r.next, r.to - 1)) }, '◀') : null,
+      el('span', { class: 'lv', title: d.level != null ? 'Niveau actuel : ' + d.level : '' }, lvTxt),
+      r.canNav ? el('button', { title: 'Niveau suivant', onclick: () => set(r.to + 1) }, '▶') : null,
+      toggle);
+    const out = [hd];
+    if (!minimized) {
+      if (r.canNav && r.to > r.next) out.push(el('div', { class: 'modes' },
+        el('button', { class: st.mode === 'cumul' ? 'on' : '', title: 'Tous les niveaux depuis le niveau ' + r.next, onclick: () => { st.mode = 'cumul'; api.storage.local.set({ costsMode: 'cumul' }); render(); } }, 'Cumulé'),
+        el('button', { class: st.mode === 'one' ? 'on' : '', title: 'Seulement le niveau ' + r.to, onclick: () => { st.mode = 'one'; api.storage.local.set({ costsMode: 'one' }); render(); } }, 'Ce niveau'),
+        el('button', { title: 'Revenir au niveau ' + r.next, onclick: () => set(r.next) }, '↺')));
+      const L = { metal: 'Métal', crystal: 'Cristal', deuterium: 'Deut.' };
+      const tc = r.cost.metal + r.cost.crystal + r.cost.deuterium;
+      const tb = el('table', {}, el('tr', {}, el('th', {}, ''), el('th', {}, 'Coût'), el('th', {}, 'Manque')));
+      RES.forEach(([k]) => { if (r.cost[k] || r.miss[k]) tb.append(el('tr', { title: L[k] + ' : coût ' + full(r.cost[k]) + ', sur la planète ' + full(r.have[k]) + (r.miss[k] ? ', manque ' + full(r.miss[k]) : '') },
+        el('td', {}, L[k]), el('td', {}, short(r.cost[k])), el('td', { class: r.miss[k] ? 'red' : 'ok' }, r.miss[k] ? '−' + short(r.miss[k]) : '✓'))); });
+      tb.append(el('tr', { class: 'tot', title: full(tc) + ' ressources · ' + short(tc / 1000) + ' points' }, el('td', {}, 'Total'), el('td', {}, short(tc)), el('td', { class: r.missTot ? 'red' : 'ok' }, r.missTot ? '−' + short(r.missTot) : '✓')));
+      out.push(tb);
+      if (r.missTot) {
+        if (on('costs.cargo')) out.push(el('div', { class: 'r', title: 'Pour apporter ce qui manque : fret avec ta technologie hyperespace, ta classe et tes bonus de formes de vie' }, el('span', {}, 'Apporter'), el('span', {}, full(r.gt) + ' GT · ' + full(r.pt) + ' PT')));
+        if (on('costs.time')) out.push(el('div', { class: 'r', title: 'Délai si on attend la production de cette planète (relevés Radar)' }, el('span', {}, 'Production'), el('span', {}, r.wait != null ? dur(r.wait) : el('span', { class: 'mu' }, 'inconnue'))));
+      } else out.push(el('div', { class: 'ok' }, '✓ Tout est sur la planète'));
+      if (d.unit && r.maxUnits != null) out.push(el('div', { class: 'r' }, el('span', {}, 'Constructibles'), el('span', {}, full(r.maxUnits))));
+    }
+    hostEl.shadowRoot.replaceChildren(el('style', {}, CSS), el('div', { class: 'b' + (minimized ? ' min' : '') }, out));
   }
 
   // ------------------------------------------------------------ Branchements
   let t = null;
   const soon = () => { clearTimeout(t); t = setTimeout(render, 120); };
-  api.storage.local.get(['inPageUI', 'myAccount', 'empire', 'costsMode'], (s) => {
-    s = s || {}; st.ui = s.inPageUI || {}; st.acc = (s.myAccount || {})[host] || {}; st.empire = (s.empire || {})[host] || null; st.mode = s.costsMode === 'one' ? 'one' : 'cumul';
+  api.storage.local.get(['inPageUI', 'myAccount', 'empire', 'costsMode', 'costsMin'], (s) => {
+    s = s || {}; minimized = !!s.costsMin; st.ui = s.inPageUI || {}; st.acc = (s.myAccount || {})[host] || {}; st.empire = (s.empire || {})[host] || null; st.mode = s.costsMode === 'one' ? 'one' : 'cumul';
     render();
   });
   api.storage.onChanged.addListener((ch) => {
@@ -163,8 +183,9 @@
     if (ch.inPageUI || ch.myAccount || ch.empire) soon();
   });
   new MutationObserver((muts) => {
-    if (muts.every((m) => hostEl && (m.target === hostEl || hostEl.contains(m.target)))) return;
+    if (muts.every((m) => hostEl && (m.target === hostEl || hostEl.contains(m.target) || [...m.addedNodes, ...m.removedNodes].every((n) => n === hostEl)))) return;
     soon();
   }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-technology-id', 'data-raw', 'data-value'] });
+  window.addEventListener('resize', () => { lastKey = ''; soon(); });
   document.addEventListener('input', (e) => { if (e.target && (e.target.id === 'build_amount' || e.target.name === 'menge')) soon(); }, true);
 })();

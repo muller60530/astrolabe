@@ -160,7 +160,7 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 
 ## Version 1.19 — coûts dans les fiches
 
-- Sous la fiche d'un bâtiment, d'une recherche, d'un vaisseau ou d'une défense (`content/costs.js`) : coût, ressources sur la planète, ce qui manque (en rouge), total.
+- Par-dessus l'illustration de la fiche (comme AntiGame, repliable avec ▴), pour un bâtiment, une recherche, un vaisseau ou une défense (`content/costs.js`) : coût, ressources sur la planète, ce qui manque (en rouge), total.
 - Bâtiments et recherches : ◀ ▶ pour viser un niveau plus haut, en **cumulé** (tous les niveaux depuis le suivant) ou **ce niveau** seul. Le calcul part du coût affiché par le jeu et du facteur de coût du bâtiment ; les bâtiments et recherches de formes de vie restent sur un seul niveau.
 - Vaisseaux et défenses : coût de la quantité tapée, nombre constructible maintenant.
 - Grands et petits transporteurs pour apporter ce qui manque (fret du compte), délai avec la production de la planète (relevés Empire).
