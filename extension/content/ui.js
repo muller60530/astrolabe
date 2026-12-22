@@ -207,18 +207,30 @@
   function accountBox() {
     const me = (state.account || {})[host] || { tech: {} };
     const t = me.tech || {};
-    const lf = me.lf || { weapons: 0, shield: 0, armor: 0, cargo: 0 };
     const CL = { general: 'Général', collector: 'Collecteur', discoverer: 'Explorateur' };
-    const save = (k, v) => api.storage.local.get('myAccount', (st) => { const all = (st && st.myAccount) || {}; const m = all[host] = all[host] || { tech: {} }; m.lf = Object.assign({}, m.lf || lf, { [k]: v }); api.storage.local.set({ myAccount: all }); });
-    const inp = (label, k) => { const i = h('input', { type: 'number', step: 'any', value: lf[k] || 0, style: 'width:70px' }); i.addEventListener('change', () => save(k, +i.value || 0)); return h('label', { class: 'row small' }, label, i); };
-    return h('div', { style: 'display:grid;gap:6px' },
-      h('strong', {}, 'Mon compte (pour le simulateur)'),
-      h('div', { class: 'small' }, 'Classe : ' + (CL[me.cls] || 'pas encore lue') + ' · armes ' + (t.weapons ?? '?') + ' · bouclier ' + (t.shield ?? '?') + ' · protection ' + (t.armor ?? '?')
-        + ' · combustion ' + (t.combustion ?? '?') + ' · impulsion ' + (t.impulse ?? '?') + ' · propulsion hyperespace ' + (t.hyperspace ?? '?') + ' · technologie hyperespace ' + (t.hyperTech ?? '?')),
-      h('p', { class: 'small muted' }, me.techAt ? 'Recherches lues ' + ago(me.techAt) + ' plus tôt. Ouvre la page Recherche du jeu pour les mettre à jour.' : 'Ouvre une fois la page Recherche du jeu : tes niveaux sont lus et envoyés au simulateur avec chaque ⚔.'),
-      h('div', { class: 'small muted' }, 'Bonus de formes de vie de tes vaisseaux (%), à recopier depuis la page des bonus du jeu :'),
-      h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px 12px' }, inp('Armes', 'weapons'), inp('Bouclier', 'shield'), inp('Coque', 'armor'), inp('Fret', 'cargo')));
+    const link = (c, l) => h('a', { class: 'btnlike', href: location.origin + '/game/index.php?page=ingame&component=' + c }, l);
+    const v = (x) => x == null ? h('span', { class: 'muted' }, '?') : String(x);
+    const row = (l, x) => h('tr', {}, h('td', {}, l), h('td', { class: 'num' }, v(x)));
+    const ships = me.lfShips || null;
+    const N = { 202: 'Petit transporteur', 203: 'Grand transporteur', 204: 'Chasseur léger', 205: 'Chasseur lourd', 206: 'Croiseur', 207: 'Vaisseau de bataille', 208: 'Colonisateur', 209: 'Recycleur', 210: 'Sonde', 211: 'Bombardier', 213: 'Destructeur', 214: 'Étoile de la mort', 215: 'Traqueur', 218: 'Faucheur', 219: 'Éclaireur' };
+    const pc = (x) => x ? (x > 0 ? '+' : '') + String(x).replace('.', ',') + ' %' : '—';
+    return h('div', { style: 'display:grid;gap:10px' },
+      h('div', { class: 'small' }, 'Lu automatiquement quand tu passes sur les pages du jeu. Rien à saisir.'),
+      h('div', { style: 'display:grid;gap:6px' },
+        h('strong', {}, 'Classe : ' + (CL[me.cls] || '?')),
+        h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px' }, h('strong', {}, 'Recherches'),
+          h('span', { class: 'small muted' }, me.techAt ? 'lues ' + rel(me.techAt) : 'pas encore lues'), link('research', me.techAt ? 'Relire' : 'Ouvrir Recherche')),
+        h('table', {}, h('tbody', {}, row('Technologie armes', t.weapons), row('Technologie bouclier', t.shield), row('Protection des vaisseaux', t.armor),
+          row('Réacteur à combustion', t.combustion), row('Réacteur à impulsion', t.impulse), row('Propulsion hyperespace', t.hyperspace), row('Technologie hyperespace', t.hyperTech), row('Astrophysique', t.astrophysics)))),
+      h('div', { style: 'display:grid;gap:6px;border-top:1px solid var(--line);padding-top:10px' },
+        h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px' }, h('strong', {}, 'Bonus de formes de vie'),
+          h('span', { class: 'small muted' }, me.lfAt ? 'lus ' + rel(me.lfAt) : 'pas encore lus'), link('lfbonuses', me.lfAt ? 'Relire' : 'Ouvrir les bonus')),
+        ships ? h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Vaisseau'), h('th', {}, 'Armes'), h('th', {}, 'Bouclier'), h('th', {}, 'Coque'), h('th', {}, 'Fret'))),
+          h('tbody', {}, Object.keys(ships).sort().map((id) => h('tr', {}, h('td', { class: 'small' }, N[id] || id), h('td', { class: 'num small' }, pc(ships[id].weapons)), h('td', { class: 'num small' }, pc(ships[id].shield)), h('td', { class: 'num small' }, pc(ships[id].armor)), h('td', { class: 'num small' }, pc(ships[id].cargo))))))
+          : h('p', { class: 'small muted' }, 'Ouvre une fois la page « Bonus de forme de vie » du jeu (menu des formes de vie) : les bonus de chaque vaisseau sont lus.')),
+      h('p', { class: 'small muted' }, 'Tout ceci part avec chaque ⚔ Simuler. Les valeurs se mettent à jour à chaque passage sur ces pages.'));
   }
+
   // Intégrations dans les pages du jeu (chacune peut être coupée)
   const VIEWS = [
     ['inline', 'Messagerie · tableau d\'espionnage au-dessus des rapports'],

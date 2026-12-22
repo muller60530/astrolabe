@@ -289,17 +289,44 @@
       const v = el ? el.getAttribute('data-value') : (li.querySelector('.level') || {}).textContent;
       return v == null ? null : num(v);
     };
-    const tech = { weapons: lv(109), shield: lv(110), armor: lv(111), combustion: lv(115), impulse: lv(117), hyperspace: lv(118), hyperTech: lv(114), astrophysics: lv(124) };
+    // Niveaux : seulement sur la page Recherche (ailleurs, [data-technology] désigne des vaisseaux ou des bâtiments)
+    const onResearch = /^research$/i.test(component) || !!document.querySelector('li.technology[data-technology="109"], li.technology[data-technology="124"]');
+    const tech = onResearch ? { weapons: lv(109), shield: lv(110), armor: lv(111), combustion: lv(115), impulse: lv(117), hyperspace: lv(118), hyperTech: lv(114), astrophysics: lv(124) } : {};
     const found = Object.keys(tech).filter((k) => tech[k] != null);
-    if (!cls && !found.length) return;
+    const lf = readLfBonuses();
+    if (!cls && !found.length && !lf) return;
+    const sig = JSON.stringify([cls, tech, lf]);
+    if (sig === lastAccount) return;
+    lastAccount = sig;
     api.storage.local.get('myAccount', (st) => {
       const all = (st && st.myAccount) || {};
       const me = all[host] = all[host] || { tech: {} };
+      me.tech = me.tech || {};
       if (cls) me.cls = cls;
       found.forEach((k) => { me.tech[k] = tech[k]; });
       if (found.length) me.techAt = Date.now();
+      if (lf) { me.lfShips = lf; me.lfAt = Date.now(); }
       api.storage.local.set({ myAccount: all });
     });
+  }
+  let lastAccount = '';
+  /**
+   * Page « Bonus de forme de vie » (component=lfbonuses) : une ligne par vaisseau (data-toggable = id du vaisseau),
+   * six cases dans l'ordre du jeu : structure, bouclier, attaque, vitesse, fret, carburant. « - » = aucun bonus.
+   * → { id: { weapons, shield, armor, cargo, speed } } ou null si la page n'est pas affichée.
+   */
+  function readLfBonuses() {
+    const root = document.querySelector('#lfbonusescomponent');
+    if (!root) return null;
+    const pct = (t) => { const m = /(-?\d+(?:[.,]\d+)?)\s*%/.exec(String(t || '').replace(/\s+/g, ' ')); return m ? +m[1].replace(',', '.') : 0; };
+    const out = {};
+    root.querySelectorAll('inner-bonus-item-heading[data-toggable]').forEach((hd) => {
+      const id = String(hd.getAttribute('data-toggable') || '');
+      if (!/^2\d\d$/.test(id)) return;
+      const c = [...hd.querySelectorAll('bonus-item')].map((x) => pct(x.textContent));
+      if (c.length >= 5) out[id] = { armor: c[0], shield: c[1], weapons: c[2], speed: c[3], cargo: c[4] };
+    });
+    return Object.keys(out).length ? out : null;
   }
 
   // ------------------------------------------------------------ Démarrage et suivi des changements de page
@@ -311,6 +338,7 @@
     clearTimeout(timer);
     timer = setTimeout(() => {
       readReturns();
+      readAccount();
       if (isGalaxy || document.querySelector('#galaxy_input')) { clearTimeout(galaxyTimer); galaxyTimer = setTimeout(decorateGalaxy, 150); }
     }, 400);
   }).observe(document.body, { childList: true, subtree: true });

@@ -146,7 +146,10 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
           if (me.cls) q.set('tc', me.cls);
           if (mt.combustion != null) q.set('tdrv', [mt.combustion || 0, mt.impulse || 0, mt.hyperspace || 0].join(','));
           if (mt.hyperTech != null) q.set('th', mt.hyperTech);
-          if (me.lf) q.set('tb', [me.lf.weapons || 0, me.lf.shield || 0, me.lf.armor || 0, me.lf.cargo || 0].join(','));
+          if (me.lfShips && Object.keys(me.lfShips).length) {
+            // Bonus lus dans le jeu, vaisseau par vaisseau
+            q.set('tbs', Object.keys(me.lfShips).map((id) => { const b = me.lfShips[id]; return id + ':' + [b.weapons || 0, b.shield || 0, b.armor || 0, b.cargo || 0].join('/'); }).join(';'));
+          } else if (me.lf) q.set('tb', [me.lf.weapons || 0, me.lf.shield || 0, me.lf.armor || 0, me.lf.cargo || 0].join(','));
         }
         if (context && context.host === host && context.coords) q.set('from', context.coords);
         const url = s.server.replace(/\/$/, '') + '/outils/simulateur#' + q.toString();

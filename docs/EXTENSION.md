@@ -110,3 +110,10 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Le tiroir de droite (bouton ⚙ Radar, Alt + R) ne contient plus que les réglages : Général (intégrations activables une à une, comparaison de la galaxie, raid prérempli), Alertes, Mon compte, Design.
 - Les outils sont dans les vues du jeu, dans des encadrés repliables : tableau d'espionnage et bilan des expéditions (messagerie), ressources de toutes les planètes (vue d'ensemble), changements et balayage guidé (galaxie).
 - **↩ Rappeler** sur les missions d'anomalie de la liste des événements : une fenêtre au-dessus du jeu affiche la page des mouvements de flotte du jeu réduite à cette flotte, bouton de retour du jeu encadré. Le joueur clique sur ce bouton : l'extension ne rappelle rien elle-même. Si le jeu refuse l'affichage en fenêtre, « Ouvrir la page des flottes » ouvre la page avec la flotte mise en évidence.
+
+## Version 1.12 — lecture automatique du compte, rappel depuis Orion
+
+- **Recherches** relues à chaque passage sur la page Recherche (aussi quand la page se dessine après le chargement).
+- **Bonus de formes de vie** lus sur la page « Bonus de forme de vie » (component=lfbonuses), vaisseau par vaisseau (structure, bouclier, attaque, vitesse, fret) ; envoyés au simulateur (`tbs=id:armes/bouclier/coque/fret;…`) et appliqués à chaque type de vaisseau par le moteur de combat (`bonus.perShip`).
+- Onglet « Mon compte » du tiroir : affichage seulement, plus de saisie ; liens vers les deux pages à ouvrir.
+- **↩ Rappeler** aussi sur la page Orion, onglet Missions (missions repérées par coordonnées et temps restant). Si aucune mission n'est repérée, un bouton copie un relevé de la structure de la page pour adapter la lecture.

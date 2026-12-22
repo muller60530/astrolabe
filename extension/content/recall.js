@@ -1,6 +1,6 @@
 /*
  * Rappel d'une flotte en mission d'anomalie sans passer par le menu Flotte.
- * Un bouton « ↩ Rappeler » est ajouté aux missions d'anomalie de la liste des événements. Il ouvre, dans une fenêtre
+ * Un bouton « ↩ Rappeler » est ajouté aux missions d'anomalie de la liste des événements et de la page Orion (onglet Missions). Il ouvre, dans une fenêtre
  * au-dessus du jeu, la page des mouvements de flotte du jeu, réduite à cette flotte, avec le bouton de retour du jeu mis
  * en évidence. C'est le joueur qui clique sur ce bouton : l'extension ne rappelle rien elle-même et n'envoie aucune requête.
  */
@@ -16,6 +16,7 @@
 
   // ------------------------------------------------------------ Liste des événements
   function decorate() {
+    decorateOrion();
     document.querySelectorAll('tr.eventFleet').forEach((tr) => {
       const old = tr.querySelector('.radar-recall-host');
       const icon = tr.querySelector('td.missionFleet img');
@@ -28,13 +29,84 @@
       const id = (/(\d+)/.exec(tr.id || '') || [])[1] || tr.getAttribute('data-fleet-id') || '';
       const dest = coordsIn(tr.querySelector('td.destCoords'));
       const cell = tr.querySelector('td.sendMail, td.sendProbe, td.missionFleet') || tr.lastElementChild;
-      const host = document.createElement('span');
-      host.className = 'radar-recall-host';
-      const sr = host.attachShadow({ mode: 'open' });
-      sr.innerHTML = '<style>:host{all:initial;display:inline-block;margin-left:4px;vertical-align:middle}button{font:700 10px/16px Verdana,Arial,sans-serif;color:#1A1405;background:#F5B544;border:0;border-radius:4px;padding:0 6px;cursor:pointer;white-space:nowrap}button:hover{filter:brightness(1.1)}</style><button type="button" title="Rappeler cette flotte (fenêtre des mouvements de flotte du jeu, sans quitter la page)">↩ Rappeler</button>';
-      sr.querySelector('button').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openRecall(id, dest); });
+      const host = button(id, dest);
       cell.appendChild(host);
     });
+  }
+
+  // ------------------------------------------------------------ Page Orion, onglet Missions
+  // Chaque mission en cours est repérée par ses coordonnées [g:s:p] et son compte à rebours ; le bouton se place à la fin du bloc.
+  const isOrion = () => /[?&]component=orion/i.test(location.search);
+  const CARD_RX = /mission|item|card|entry|row|fleet|orion|anomal|expedition|slot|box/i;
+  function orionCards() {
+    const root = document.querySelector('#orioncomponent, #orion, [id*="orion"], #middle, #contentWrapper') || document.body;
+    const cards = new Set();
+    // 1) Blocs qui portent un identifiant de flotte
+    root.querySelectorAll('[data-fleet-id], [data-fleetid], [data-fleet], [id^="fleet"]').forEach((el) => cards.add(el));
+    // 2) Blocs contenant des coordonnées et un temps restant
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    let n;
+    while ((n = walker.nextNode())) {
+      if (!/\d{1,2}:\d{1,3}:\d{1,2}/.test(n.nodeValue) || n.parentElement.closest('#radar-recall, .radar-recall-host, script, style, #menuTable, #planetList, #eventboxContent, #eventContent, header, #bar')) continue;
+      let el = n.parentElement;
+      for (let i = 0; i < 7 && el && el !== root; i++, el = el.parentElement) {
+        if (el.tagName === 'LI' || el.tagName === 'TR' || CARD_RX.test(el.className || '') || CARD_RX.test(el.id || '')) {
+          const txt = el.textContent || '';
+          if (/\d+\s*[hms]\b|\d{1,2}:\d{2}:\d{2}|retour|return|arriv/i.test(txt.replace(/\d{1,2}:\d{1,3}:\d{1,2}/g, ''))) { cards.add(el); break; }
+        }
+      }
+    }
+    // Garder les blocs les plus petits (pas un bloc qui en contient un autre)
+    return [...cards].filter((c) => ![...cards].some((d) => d !== c && c.contains(d)));
+  }
+  function decorateOrion() {
+    if (!isOrion()) return;
+    const cards = on ? orionCards() : [];
+    document.querySelectorAll('.radar-recall-host.orion').forEach((x) => { if (!cards.includes(x.parentElement)) x.remove(); });
+    cards.forEach((card) => {
+      if (card.querySelector(':scope > .radar-recall-host')) return;
+      const idEl = card.matches('[data-fleet-id], [data-fleetid], [data-fleet]') ? card : card.querySelector('[data-fleet-id], [data-fleetid], [data-fleet]');
+      const id = idEl ? (idEl.getAttribute('data-fleet-id') || idEl.getAttribute('data-fleetid') || idEl.getAttribute('data-fleet') || '') : ((/fleet(\d+)/.exec(card.id || '') || [])[1] || '');
+      const dest = coordsIn(card);
+      card.appendChild(button(id, dest, 'orion'));
+    });
+    diagButton(cards.length === 0);
+  }
+  function button(id, dest, extra) {
+    const host = document.createElement('span');
+    host.className = 'radar-recall-host' + (extra ? ' ' + extra : '');
+    const sr = host.attachShadow({ mode: 'open' });
+    sr.innerHTML = '<style>:host{all:initial;display:inline-block;margin:4px;vertical-align:middle}button{font:700 11px/18px Verdana,Arial,sans-serif;color:#1A1405;background:#F5B544;border:0;border-radius:4px;padding:1px 8px;cursor:pointer;white-space:nowrap}button:hover{filter:brightness(1.1)}</style><button type="button" title="Rappeler cette flotte (fenêtre des mouvements de flotte du jeu, sans quitter la page)">↩ Rappeler</button>';
+    sr.querySelector('button').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); openRecall(id, dest); });
+    return host;
+  }
+  // Rien trouvé sur la page Orion : un bouton copie un relevé de la structure de la page (balises, classes, attributs, sans texte de joueur)
+  function diagButton(show) {
+    let d = document.getElementById('radar-orion-diag');
+    if (!show) { if (d) d.remove(); return; }
+    if (d) return;
+    d = document.createElement('div');
+    d.id = 'radar-orion-diag';
+    const sr = d.attachShadow({ mode: 'open' });
+    sr.innerHTML = '<style>:host{all:initial;position:fixed;left:16px;bottom:16px;z-index:2147482000}button{font:600 12px/1.4 Inter,Arial,sans-serif;color:#E8ECF6;background:#0B1020;border:1px solid #F5B544;border-radius:10px;padding:8px 12px;cursor:pointer;max-width:340px;text-align:left}</style>'
+      + '<button type="button">Radar : je ne trouve pas les missions sur cette page. Clique pour copier un diagnostic, puis colle-le à Claude.</button>';
+    const b = sr.querySelector('button');
+    b.addEventListener('click', async () => {
+      const root = document.querySelector('#orioncomponent, #middle, #contentWrapper') || document.body;
+      const lines = [];
+      const walk = (el, depth) => {
+        if (depth > 9 || lines.length > 400 || /^(SCRIPT|STYLE|SVG|IMG)$/.test(el.tagName)) return;
+        const attrs = [...el.attributes].filter((a) => a.name !== 'style' && a.name !== 'src').map((a) => a.name + (a.name.startsWith('data-') || a.name === 'id' || a.name === 'class' || a.name === 'href' || a.name === 'ref' ? '="' + a.value.slice(0, 80) + '"' : '')).join(' ');
+        const own = [...el.childNodes].filter((x) => x.nodeType === 3).map((x) => x.nodeValue.trim()).join(' ').replace(/[A-Za-zÀ-ÿ]{3,}/g, (w) => /^(retour|return|rappel|recall|mission|anomal|orion|voyage|flotte|fleet|arriv|durée|temps)/i.test(w) ? w : 'x').slice(0, 60);
+        lines.push('  '.repeat(depth) + '<' + el.tagName.toLowerCase() + (attrs ? ' ' + attrs : '') + '>' + (own ? ' ' + own : ''));
+        [...el.children].forEach((c) => walk(c, depth + 1));
+      };
+      walk(root, 0);
+      const text = 'Radar diagnostic Orion · ' + location.search + '\n' + lines.join('\n');
+      try { await navigator.clipboard.writeText(text); b.textContent = '✓ Diagnostic copié : colle-le dans la conversation avec Claude.'; }
+      catch (e) { b.textContent = 'Copie refusée par le navigateur.'; }
+    });
+    document.body.appendChild(d);
   }
 
   // ------------------------------------------------------------ Fenêtre de rappel
@@ -65,12 +137,13 @@
       if (!doc || !doc.body) { note.textContent = 'Le jeu refuse de s\'afficher dans cette fenêtre : utilise « Ouvrir la page des flottes », la flotte y sera mise en évidence.'; return; }
       if (done) { // la page s'est rechargée après le rappel
         const t = findFleet(doc, id, dest);
-        note.textContent = !t || isReturning(t) ? '✓ Flotte rappelée. Tu peux fermer cette fenêtre.' : note.textContent;
+        note.textContent = !t || (!Array.isArray(t) && isReturning(t)) ? '✓ Flotte rappelée. Tu peux fermer cette fenêtre.' : note.textContent;
         focus(doc, t, true);
         return;
       }
       done = true;
       const t = findFleet(doc, id, dest);
+      if (Array.isArray(t)) note.textContent = t.length + ' flottes vont vers [' + dest + '] : rappelle celle que tu veux avec le bouton de retour du jeu, encadré en orange.';
       if (!t) note.textContent = 'Flotte introuvable dans la page des mouvements (déjà rappelée ou arrivée ?). Les flottes vers [' + (dest || '?') + '] sont affichées.';
       focus(doc, t, true);
     });
@@ -89,7 +162,7 @@
       if (byId) return byId;
     }
     const cands = dest ? all.filter((el) => (el.querySelector('.destinationCoords, .destCoords, .destination') || el).textContent.includes('[' + dest + ']') || (el.textContent || '').includes(dest)) : [];
-    return cands.length === 1 ? cands[0] : null;
+    return cands.length === 1 ? cands[0] : cands.length ? cands : null;
   }
   function focus(doc, target, inFrame) {
     let st = doc.getElementById('radar-recall-style');
@@ -97,8 +170,9 @@
     st.textContent = '.radar-recall-target{outline:3px solid #F5B544!important;outline-offset:2px;border-radius:6px}'
       + '.radar-recall-target .reversal, .radar-recall-target [class*="reversal"]{outline:3px solid #F5B544!important;outline-offset:2px;border-radius:4px;box-shadow:0 0 12px #F5B544}'
       + (inFrame && target ? '.fleetDetails:not(.radar-recall-target){display:none!important}' : '');
-    fleetsOf(doc).forEach((el) => el.classList.toggle('radar-recall-target', el === target));
-    if (target) target.scrollIntoView({ block: 'center' });
+    const set = Array.isArray(target) ? target : target ? [target] : [];
+    fleetsOf(doc).forEach((el) => el.classList.toggle('radar-recall-target', set.includes(el)));
+    if (set[0]) set[0].scrollIntoView({ block: 'center' });
   }
 
   // Page des mouvements ouverte depuis « Ouvrir la page des flottes »
@@ -112,5 +186,8 @@
   api.storage.local.get('inPageUI', (s) => { on = !(s && s.inPageUI && s.inPageUI.recall === false); decorate(); });
   api.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { on = (ch.inPageUI.newValue || {}).recall !== false; decorate(); } });
   let t = null;
-  new MutationObserver(() => { clearTimeout(t); t = setTimeout(decorate, 300); }).observe(document.documentElement, { childList: true, subtree: true });
+  new MutationObserver((muts) => {
+    if (muts.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n.nodeType === 1 && (n.classList.contains('radar-recall-host') || /^radar-/.test(n.id || ''))))) return;
+    clearTimeout(t); t = setTimeout(decorate, 300);
+  }).observe(document.documentElement, { childList: true, subtree: true });
 })();

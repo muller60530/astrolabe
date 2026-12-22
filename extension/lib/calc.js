@@ -343,7 +343,8 @@
       P.forEach((p, owner) => {
         for (const id in p.start) {
           const u = U[id], isDef = u[9] === 'def';
-          const b = (isDef ? p.bonus.defense : p.bonus.ships) || {};
+          // Bonus de formes de vie : par vaisseau quand le jeu les donne (page des bonus), sinon les mêmes pour tous
+          const b = (isDef ? p.bonus.defense : (p.bonus.perShip && p.bonus.perShip[id]) || p.bonus.ships) || {};
           const ex = isDef ? 0 : p.extra;
           const mult = (lvl, pct) => 1 + 0.1 * ((+lvl || 0) + ex) + (+pct || 0) / 100;
           meta.push({ id: +id, owner, n: p.start[id],

@@ -78,6 +78,8 @@
           field('Impulsion', () => P.tech.impulse, (v) => { P.tech.impulse = v; }, { max: '40' }),
           field('Propulsion hyperespace', () => P.tech.hyperspace, (v) => { P.tech.hyperspace = v; }, { max: '40' }),
           field('Vitesse (%)', () => P.speed, (v) => { P.speed = Math.min(100, Math.max(5, Math.round(v / 5) * 5 || 100)); }, { min: '5', max: '100', step: '5' })) : null,
+        P.bonus.perShip ? h('p', { class: 'small' }, T('Bonus lus dans le jeu, vaisseau par vaisseau : ils remplacent les champs ci-dessus pour les vaisseaux concernés.'), ' ',
+          h('button', { type: 'button', onclick: () => { P.bonus.perShip = null; draw(); save(); } }, T('Ne pas les utiliser'))) : null,
         h('p', { class: 'small muted' }, T('Les technologies sont des niveaux. Un bonus de formes de vie s\'ajoute en pourcentage : 230 % dans un rapport = niveau 23, ou niveau 20 + 30 %.'))),
       isPlanet ? h('div', { class: 'fields' },
         field('Métal', () => S.res.metal, (v) => { S.res.metal = v; }, { step: '1' }),
@@ -124,7 +126,7 @@
   function save() { try { localStorage.setItem(STORE, JSON.stringify(S)); } catch (e) {} }
   function fix(o) {
     const base = blankP();
-    const merge = (p) => Object.assign(blankP(), p, { tech: Object.assign({}, base.tech, p.tech || {}), bonus: { ships: Object.assign({}, base.bonus.ships, (p.bonus || {}).ships || {}), defense: Object.assign({}, base.bonus.defense, (p.bonus || {}).defense || {}) }, units: Object.assign({}, p.units || {}) });
+    const merge = (p) => Object.assign(blankP(), p, { tech: Object.assign({}, base.tech, p.tech || {}), bonus: { ships: Object.assign({}, base.bonus.ships, (p.bonus || {}).ships || {}), defense: Object.assign({}, base.bonus.defense, (p.bonus || {}).defense || {}), perShip: (p.bonus || {}).perShip || null }, units: Object.assign({}, p.units || {}) });
     o.attackers = (o.attackers || [base]).slice(0, 5).map(merge); o.defenders = (o.defenders || [base]).slice(0, 5).map(merge);
     o.res = Object.assign({ metal: 0, crystal: 0, deuterium: 0 }, o.res || {}); o.set = Object.assign({}, S.set, o.set || {}); o.wave = o.wave || 1;
     return o;
@@ -150,6 +152,12 @@
       if (p.get('tdrv')) { const [c, i, hy] = p.get('tdrv').split(',').map(Number); Object.assign(S.attackers[0].tech, { combustion: c || 0, impulse: i || 0, hyperspace: hy || 0 }); }
       if (p.get('th')) S.attackers[0].tech.hyperTech = +p.get('th') || 0;
       if (p.get('tb')) { const [w, sh, ar, cg] = p.get('tb').split(',').map(Number); Object.assign(S.attackers[0].bonus.ships, { weapons: w || 0, shield: sh || 0, armor: ar || 0, cargo: cg || 0 }); }
+      // Bonus par vaisseau lus sur la page des bonus de formes de vie : « id:armes/bouclier/coque/fret;… »
+      if (p.get('tbs')) {
+        const ps = {};
+        p.get('tbs').split(';').forEach((x) => { const [id, v] = x.split(':'); if (!/^2\d\d$/.test(id || '') || !v) return; const [w, sh, ar, cg] = v.split('/').map(Number); ps[id] = { weapons: w || 0, shield: sh || 0, armor: ar || 0, cargo: cg || 0 }; });
+        if (Object.keys(ps).length) S.attackers[0].bonus.perShip = ps;
+      }
       if (p.get('dc')) S.defenders[0].cls = ['collector', 'general', 'discoverer'].includes(p.get('dc')) ? p.get('dc') : '';
       if (p.get('lp')) S.set.plunder = [50, 75, 100].includes(+p.get('lp')) ? +p.get('lp') : 50;
       S.wave = 1;
@@ -177,7 +185,7 @@
     for (const id in p.units) {
       const u = C.UNITS[id];
       if (!u || u[9] !== 'ship') continue;
-      const mult = 1 + 0.05 * (p.tech.hyperTech || 0) + (p.bonus.ships.cargo || 0) / 100 + (p.cls === 'collector' && CARGO_SHIPS.includes(+id) ? 0.25 : 0);
+      const mult = 1 + 0.05 * (p.tech.hyperTech || 0) + ((p.bonus.perShip && p.bonus.perShip[id] ? p.bonus.perShip[id].cargo : p.bonus.ships.cargo) || 0) / 100 + (p.cls === 'collector' && CARGO_SHIPS.includes(+id) ? 0.25 : 0);
       c += u[8] * mult * p.units[id];
     }
     return Math.floor(c);

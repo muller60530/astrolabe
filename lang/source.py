@@ -9,6 +9,8 @@ import json, os
 LANGS = ['en', 'de', 'es']
 
 EXACT = {
+    'Bonus lus dans le jeu, vaisseau par vaisseau : ils remplacent les champs ci-dessus pour les vaisseaux concernés.': ('Bonuses read in the game, ship by ship: they replace the fields above for those ships.', 'Im Spiel gelesene Boni, Schiff für Schiff: Sie ersetzen die Felder oben für diese Schiffe.', 'Bonificaciones leídas en el juego, nave por nave: sustituyen los campos de arriba para esas naves.'),
+    'Ne pas les utiliser': ('Do not use them', 'Nicht verwenden', 'No usarlas'),
 'Technologie hyperespace (fret)': ('Hyperspace technology (cargo)', 'Hyperraumtechnik (Ladung)', 'Tecnología de hiperespacio (carga)'),
 'Général : +2 niveaux de recherche de combat': ('General: +2 combat research levels', 'General: +2 Stufen Kampfforschung', 'General: +2 niveles de investigación de combate'),
 'Simulations': ('Simulations', 'Simulationen', 'Simulaciones'),
