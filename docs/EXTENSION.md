@@ -45,3 +45,13 @@ Dans la fiche du store, déclarer : lecture des pages `*.ogame.gameforge.com`, e
 ## Si le jeu change sa mise en page
 
 La lecture est centralisée dans `extension/content/parse.js` (balises `<meta name="ogame-…">`, puis texte visible des messages). Le panneau garde toujours la saisie manuelle : coller le texte du rapport. Les tests sont dans `tests/parse.test.js`.
+
+
+## Alerte d'attaque (version 1.2)
+
+- **Ce qu'elle lit :** l'indicateur d'attaque en haut de la page du jeu (`#attack_alert`) et les lignes de la liste des événements (`tr.eventFleet` : type de mission, heure d'arrivée, coordonnées, classe `hostile`), déjà affichés par le jeu.
+- **Ce qu'elle fait :** notification système (clic = retour à l'onglet du jeu), son, bandeau en haut de la page, titre de l'onglet qui clignote, historique local des 50 dernières alertes.
+- **Anomalies (Projet Orion) :** les missions d'anomalie en cours sont reconnues au titre de la mission (anomalie, voyage…). Une attaque visant leurs coordonnées est signalée « sur ta flotte en anomalie ».
+- **Ce qu'elle ne fait pas :** aucune requête au jeu, aucun rechargement de page, aucun clic, aucune flotte lancée, rien envoyé à Radar Galactique. Sans onglet du jeu ouvert, pas d'alerte.
+- **Réglages :** onglet « Alertes » du panneau (attaque activée, son, espionnages en option) et bouton de test.
+- **À vérifier sur un vrai compte, après accord des ToolDev :** les sélecteurs et le titre exact des missions d'anomalie dans la langue du joueur.

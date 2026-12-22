@@ -18,7 +18,7 @@ final class ScoreRepair
     /** @param int|null $days limiter aux N derniers jours (passage automatique), null = tout l'historique */
     public function run(?int $onlyId = null, ?int $days = null): int
     {
-        $n = 0;
+        $n = $this->dedupe($days ?? 60);
         foreach ([['score_hourly', 'player_id', 'ts'], ['score_daily', 'player_id', 'day'], ['alliance_score_hourly', 'alliance_id', 'ts'], ['alliance_score_daily', 'alliance_id', 'day']] as [$t, $fk, $tc]) {
             foreach (self::COLS as $c) {
                 $cond = [];
@@ -48,6 +48,23 @@ final class ScoreRepair
             }
         }
         \Radar\Core\Log::info('séries nettoyées', ['valeurs' => $n]);
+        return $n;
+    }
+
+    /**
+     * Relevés en double dans la même heure (deux passages à quelques minutes d'écart) : on garde le plus récent,
+     * qui contient toutes les catégories.
+     */
+    public function dedupe(int $days): int
+    {
+        $n = 0;
+        foreach ([['score_hourly', 'player_id'], ['alliance_score_hourly', 'alliance_id']] as [$t, $fk]) {
+            $n += Db::run(
+                "DELETE FROM {$t} a USING {$t} b
+                 WHERE a.{$fk} = b.{$fk} AND a.ts < b.ts AND b.ts - a.ts < interval '15 minutes'
+                   AND a.ts > now() - interval '" . (int) $days . " days'"
+            )->rowCount();
+        }
         return $n;
     }
 }

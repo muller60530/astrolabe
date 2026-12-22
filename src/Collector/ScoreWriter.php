@@ -39,6 +39,9 @@ final class ScoreWriter
             $ts = time();
         }
         $tsIso = gmdate('Y-m-d H:i:00+00', $ts);
+        // Un seul relevé par heure : les fichiers d'une même heure arrivent parfois en deux passages (à :25 puis :27).
+        // Le second complète la ligne du premier au lieu d'en créer une autre.
+        $tsIso = \Radar\Core\Cache::remember("snap-{$kind}-{$uid}-" . gmdate('YmdH', $ts), 7200, fn() => $tsIso);
 
         $ids = [];
         foreach (Db::all("SELECT id, game_id FROM {$entity} WHERE universe_id = ?", [$uid]) as $r) {

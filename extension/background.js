@@ -43,6 +43,16 @@ if (api.sidePanel && api.sidePanel.setPanelBehavior) {
 // Ancienne synchronisation automatique (versions < 1.1) : supprimée.
 if (api.alarms) api.alarms.clear('journal-sync').catch(() => {});
 
+// Clic sur la notification : on ramène l'onglet du jeu au premier plan.
+const tabsForAlert = new Map();
+if (api.notifications && api.notifications.onClicked) {
+  api.notifications.onClicked.addListener((id) => {
+    const tabId = tabsForAlert.get(id);
+    if (tabId != null) api.tabs.update(tabId, { active: true }).then((t) => api.windows && api.windows.update(t.windowId, { focused: true })).catch(() => {});
+    api.notifications.clear(id);
+  });
+}
+
 api.runtime.onMessage.addListener((msg, sender, reply) => {
   (async () => {
     switch (msg.type) {
@@ -81,6 +91,26 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         if (fresh.length) {
           // Gardé dans le navigateur ; envoyé seulement par le bouton du panneau.
           await api.storage.local.set({ journal: journal.concat(fresh).slice(-2000), journalQueue: journalQueue.concat(fresh).slice(-2000) });
+        }
+        break;
+      }
+      case 'attackAlert': {
+        // Reste dans le navigateur : notification système et historique local, rien n'est envoyé.
+        const a = msg.payload;
+        const { alertLog = [] } = await api.storage.local.get('alertLog');
+        await api.storage.local.set({ alertLog: alertLog.concat([a]).slice(-50) });
+        if (api.notifications) {
+          const what = { spy: 'Espionnage', moonDestruction: 'Destruction de lune', acs: 'Attaque groupée' }[a.kind] || 'Attaque';
+          const on = { anomaly: ' sur ta flotte en anomalie', moon: ' sur ta lune', planet: ' sur ta planète' }[a.target] || '';
+          const mins = a.arrival ? Math.max(0, Math.round((a.arrival - Date.now()) / 60000)) : null;
+          api.notifications.create('rg-' + a.at, {
+            type: 'basic', iconUrl: 'icons/icon.png', priority: 2, requireInteraction: a.kind !== 'spy',
+            title: '⚠ ' + what + ' en approche' + on,
+            message: [a.dest ? '[' + a.dest + ']' + (a.destName ? ' ' + a.destName : '') : 'Regarde la liste des événements du jeu.',
+              a.arrival ? 'Arrivée ' + new Date(a.arrival).toLocaleTimeString('fr-FR') + ' (dans ' + mins + ' min)' : '',
+              a.origin ? 'Depuis [' + a.origin + ']' : ''].filter(Boolean).join('\n')
+          });
+          tabsForAlert.set('rg-' + a.at, sender.tab ? sender.tab.id : null);
         }
         break;
       }

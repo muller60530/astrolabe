@@ -23,6 +23,7 @@
     document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== name; });
     if (name === 'targets') loadTargets();
     if (name === 'journal') renderJournal();
+    if (name === 'alerts') renderAlerts();
     api.storage.local.set({ panelTab: name });
   }
   document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => tab(b.dataset.tab)));
@@ -187,6 +188,30 @@
   });
   $('s-space').addEventListener('change', () => { state.spaceId = $('s-space').value ? +$('s-space').value : null; api.storage.local.set({ spaceId: state.spaceId }); });
 
+  // ------------------------------------------------------------ Alertes d'attaque
+  const ALERT_DEFAULTS = { alerts: true, sound: true, spy: false };
+  const KIND = { spy: 'Espionnage', moonDestruction: 'Destruction de lune', acs: 'Attaque groupée', attack: 'Attaque' };
+  const TARGET = { anomaly: 'flotte en anomalie', moon: 'lune', planet: 'planète', unknown: 'cible à vérifier' };
+  async function renderAlerts() {
+    const s = await api.storage.local.get(['alertSettings', 'alertLog', 'anomalies']);
+    const a = Object.assign({}, ALERT_DEFAULTS, s.alertSettings || {});
+    $('a-on').checked = a.alerts; $('a-sound').checked = a.sound; $('a-spy').checked = a.spy;
+    const an = Object.keys(s.anomalies || {});
+    $('a-anom').textContent = an.length ? an.map((c) => '[' + c + ']').join(' · ') : 'Aucune pour l\'instant : ouvre la liste des événements du jeu pendant une mission.';
+    const log = (s.alertLog || []).slice().reverse();
+    $('a-log').innerHTML = '';
+    if (!log.length) $('a-log').appendChild(h('li', { class: 'muted' }, 'Aucune alerte.'));
+    log.slice(0, 20).forEach((x) => $('a-log').appendChild(h('li', {},
+      h('strong', {}, (KIND[x.kind] || 'Attaque') + ' · ' + (TARGET[x.target] || '')),
+      h('div', { class: 'muted' }, [new Date(x.at).toLocaleString('fr-FR'), x.dest ? '[' + x.dest + ']' : '', x.origin ? 'depuis [' + x.origin + ']' : '', x.arrival ? 'arrivée ' + new Date(x.arrival).toLocaleTimeString('fr-FR') : ''].filter(Boolean).join(' · ')))));
+  }
+  ['a-on', 'a-sound', 'a-spy'].forEach((id) => $(id).addEventListener('change', () => api.storage.local.set({ alertSettings: { alerts: $('a-on').checked, sound: $('a-sound').checked, spy: $('a-spy').checked } })));
+  $('a-test').addEventListener('click', async () => {
+    const tabs = await api.tabs.query({ url: 'https://*.ogame.gameforge.com/game/*' });
+    if (!tabs.length) { $('a-test').textContent = 'Ouvre d\'abord un onglet du jeu'; setTimeout(() => { $('a-test').textContent = 'Tester l\'alerte'; }, 2000); return; }
+    tabs.forEach((t) => api.tabs.sendMessage(t.id, { type: 'testAlert' }).catch(() => {}));
+  });
+
   // ------------------------------------------------------------ État partagé
   async function init() {
     const s = await api.storage.local.get(['context', 'selectedReport', 'lastReports', 'spaceId', 'server', 'token', 'techs', 'panelTab', 'consent']);
@@ -206,6 +231,7 @@
     if (ch.lastReports) { state.lastReports = ch.lastReports.newValue || []; renderReportList(); }
     if (ch.selectedReport) { state.selectedReport = ch.selectedReport.newValue; renderReport(); tab('report'); }
     if (ch.journal && !document.querySelector('[data-panel=journal]').hidden) renderJournal();
+    if ((ch.alertLog || ch.anomalies || ch.alertSettings) && !document.querySelector('[data-panel=alerts]').hidden) renderAlerts();
   });
   init();
 })();
