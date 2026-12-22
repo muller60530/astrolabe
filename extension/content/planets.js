@@ -19,10 +19,12 @@
   html.radar-moons-under #planetList .smallplanet .moonlink { left: 14px !important; right: auto !important; top: 46px !important; }
   html.radar-moons-big #planetList .smallplanet .moonlink img, html.radar-moons-big #planetList .smallplanet .moonlink .icon-moon { width: 26px !important; height: 26px !important; }
   html.radar-moons-hidden #planetList .smallplanet .moonlink { display: none !important; }
-  #planetList .smallplanet .radar-plres { display: block; font: 9px/11px Verdana, Arial, sans-serif; color: #7f8fa1; white-space: nowrap; margin-top: 1px; pointer-events: none; }
+  #planetList .smallplanet { position: relative; }
+  #planetList .smallplanet .radar-plres { position: absolute; z-index: 2; font: 9px/11px Verdana, Arial, sans-serif; color: #8fa0b3; white-space: nowrap; pointer-events: none;
+    background: rgba(8,12,18,.78); padding: 0 3px; border-radius: 2px; }
   #planetList .smallplanet .radar-plres b { color: #cfd8e2; font-weight: 400; }
   #planetList .smallplanet .radar-plres.old { opacity: .55; }
-  html.radar-pl-res #planetList .smallplanet { min-height: 64px; }`;
+  html.radar-pl-res #planetList .smallplanet { margin-bottom: 10px; }`;
   function style() {
     if (document.getElementById('radar-planets-css')) return;
     const st = document.createElement('style'); st.id = 'radar-planets-css'; st.textContent = CSS;
@@ -42,7 +44,11 @@
       const coords = k ? (k.textContent.match(/\d+:\d+:\d+/) || [])[0] : null;
       const d = showRes && coords ? empire.seen[coords] : null;
       if (!d) { if (line) line.remove(); return; }
-      if (!line) { line = document.createElement('span'); line.className = 'radar-plres'; (k.parentElement || sp).appendChild(line); }
+      if (!line) { line = document.createElement('span'); line.className = 'radar-plres'; sp.appendChild(line); }
+      // Juste sous les coordonnées, au même alignement : le jeu place nom et coordonnées lui-même
+      const rs = sp.getBoundingClientRect(), rk = k.getBoundingClientRect();
+      line.style.left = Math.max(0, Math.round(rk.left - rs.left)) + 'px';
+      line.style.top = Math.round(rk.bottom - rs.top + 1) + 'px';
       const old = Date.now() - (d.at || 0) > 6 * 3600e3;
       line.className = 'radar-plres' + (old ? ' old' : '');
       line.textContent = '';
