@@ -296,7 +296,7 @@
     ['planets', 'Liste des planètes', [['pl.res', 'Ressources de chaque planète sous son nom']]],
     ['anomaly', 'Anomalies', [['recall', 'Bouton Rappeler dans la liste des événements'], ['recall.orion', 'Bouton Rappeler la flotte sur la page Orion']]],
     ['empire', 'Empire et expéditions', [
-      ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
+      ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Prochaines mines les plus rentables', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
   ];
   const viewOn = (k) => state.ui[k] !== false;
   const setUI = (k, v) => { state.ui = Object.assign({}, state.ui, { [k]: v }); api.storage.local.set({ inPageUI: state.ui }); };
@@ -509,6 +509,44 @@
   }
 
   // ------------------------------------------------------------ Empire
+  // Capacité d'un entrepôt de niveau n (règle du jeu) : 5 000 × ⌊2,5 × e^(20n/33)⌋
+  const storeCap = (n) => 5000 * Math.floor(2.5 * Math.exp(20 * (+n || 0) / 33));
+  const dur = (h0) => h0 == null ? '—' : h0 <= 0 ? 'plein' : h0 < 1 ? Math.round(h0 * 60) + ' min' : h0 < 48 ? Math.floor(h0) + ' h ' + String(Math.round((h0 % 1) * 60)).padStart(2, '0') : Math.round(h0 / 24) + ' j';
+  /** Heures avant qu'un entrepôt soit plein (le plus proche des trois), ou null si inconnu. */
+  function fullIn(coords, d) {
+    const e = state.empire[host], lv = e && e.levels && e.levels[coords];
+    if (!lv || !d || !d.prod) return null;
+    let best = null;
+    [['metal', 22, 'métal'], ['crystal', 23, 'cristal'], ['deuterium', 24, 'deutérium']].forEach(([k, id, l]) => {
+      const p = d.prod[k]; if (!(p > 0)) return;
+      const elapsed = (Date.now() - (d.at || Date.now())) / 3600e3;
+      const h0 = (storeCap(lv[id]) - (d[k] + p * elapsed)) / p;
+      if (!best || h0 < best.h) best = { h: h0, res: l, cap: storeCap(lv[id]) };
+    });
+    return best;
+  }
+  // Rentabilité : coût du niveau suivant / gain de production (la production mesurée suit L × 1,1^L) ; valeurs au taux 3 : 2 : 1
+  const MSU = { metal: 1, crystal: 1.5, deuterium: 3 };
+  function minesRoi() {
+    const e = state.empire[host];
+    if (!e || !e.levels) return [];
+    const out = [];
+    for (const p of e.planets) {
+      const lv = e.levels[p.coords], d = e.seen[p.coords];
+      if (!lv || !d || !d.prod) continue;
+      [[1, 'metal', 'Mine de métal'], [2, 'crystal', 'Mine de cristal'], [3, 'deuterium', 'Synthétiseur']].forEach(([id, k, name]) => {
+        const L = +lv[id] || 0, prod = d.prod[k] || 0;
+        if (!L || !(prod > 0)) return;
+        const gL = (x) => x * Math.pow(1.1, x);
+        const gain = prod * (gL(L + 1) / gL(L) - 1);                    // par heure, dans la ressource
+        const c = BCOST[id], f = Math.pow(c[3], L);
+        const cost = c[0] * f * MSU.metal + c[1] * f * MSU.crystal + c[2] * f * MSU.deuterium;
+        const g = gain * MSU[k];
+        out.push({ coords: p.coords, name: p.name, mine: name, from: L, cost, costRaw: [c[0] * f, c[1] * f, c[2] * f], gainDay: gain * 24, days: cost / (g * 24) });
+      });
+    }
+    return out.sort((a, b) => a.days - b.days);
+  }
   function empireTab() {
     const e = state.empire[host];
     const open = h('a', { class: 'btnlike', href: location.origin + '/game/index.php?page=standalone&component=empire', target: '_blank', title: 'La page Empire du jeu : toutes tes planètes sont relevées d\'un coup' }, 'Relever avec la page Empire');
@@ -518,9 +556,11 @@
     const cell = (d, k) => h('td', { class: 'num' }, d && d[k] != null ? short(d[k]) : '—', d && d.prod && d.prod[k] ? h('div', { class: 'small muted' }, '+' + short(d.prod[k] * 24) + '/j') : null);
     const row = (label, coords, d, moon) => {
       if (d) for (const k in tot) { tot[k] += d[k] || 0; if (d.prod) prod[k] += d.prod[k] || 0; }
+      const F = !moon && viewOn('empire.full') ? fullIn(coords, d) : null;
       return h('tr', {},
         h('td', {}, h('span', { class: 'coords' }, coords + (moon ? ' L' : '')), ' ', h('span', { class: 'muted' }, label)),
         cell(d, 'metal'), cell(d, 'crystal'), cell(d, 'deuterium'),
+        viewOn('empire.full') ? h('td', { class: 'num small ' + (F && F.h < 6 ? 'down' : 'muted'), title: F ? 'Entrepôt de ' + F.res + ' (' + short(F.cap) + ') plein le plus tôt' : '' }, F ? dur(F.h) + (F.h < 48 ? ' · ' + F.res.slice(0, 3) + '.' : '') : '') : null,
         h('td', { class: 'num small muted' }, d ? ago(d.at) : 'jamais'));
     };
     for (const p of e.planets) {
@@ -528,11 +568,22 @@
       if (p.moon) body.appendChild(row('lune', p.coords, e.seen[p.coords + 'L'], true));
     }
     const all = tot.metal + tot.crystal + tot.deuterium, day = (prod.metal + prod.crystal + prod.deuterium) * 24;
+    const roi = viewOn('empire.roi') ? minesRoi().slice(0, 6) : [];
     return h('div', { style: 'display:grid;gap:6px' },
       h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap' },
         h('span', {}, h('b', {}, short(all)), ' à quai', day ? [' · ', h('b', { class: 'up' }, '+' + short(day)), ' par jour'] : '', ' · métal ' + short(tot.metal) + ' · cristal ' + short(tot.crystal) + ' · deut. ' + short(tot.deuterium)),
         open),
-      h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', { class: 'num' }, 'Métal'), h('th', { class: 'num' }, 'Cristal'), h('th', { class: 'num' }, 'Deut.'), h('th', { class: 'num' }, 'Relevé'))), body)),
+      h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', { class: 'num' }, 'Métal'), h('th', { class: 'num' }, 'Cristal'), h('th', { class: 'num' }, 'Deut.'),
+        viewOn('empire.full') ? h('th', { class: 'num', title: 'Temps avant que le premier entrepôt soit plein, à la production actuelle' }, 'Plein dans') : null, h('th', { class: 'num' }, 'Relevé'))), body)),
+      roi.length ? h('div', { style: 'display:grid;gap:4px' },
+        h('strong', { style: 'color:var(--blue);font-size:10px;text-transform:uppercase;letter-spacing:.06em' }, 'Prochaines mines les plus rentables'),
+        h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', {}, 'Mine'), h('th', { class: 'num' }, 'Coût'), h('th', { class: 'num' }, 'Gain / jour'), h('th', { class: 'num' }, 'Amortie en'))),
+          h('tbody', {}, roi.map((x, i) => h('tr', {}, h('td', {}, h('span', { class: 'coords' }, x.coords), ' ', h('span', { class: 'muted small' }, x.name)),
+            h('td', {}, x.mine + ' ', h('span', { class: 'muted' }, x.from + ' → ' + (x.from + 1))),
+            h('td', { class: 'num', title: 'métal ' + short(x.costRaw[0]) + ' · cristal ' + short(x.costRaw[1]) + ' · deutérium ' + short(x.costRaw[2]) }, short(x.costRaw[0] + x.costRaw[1] + x.costRaw[2])),
+            h('td', { class: 'num up' }, '+' + short(x.gainDay)),
+            h('td', { class: 'num' + (i === 0 ? ' up' : '') }, (Math.round(x.days * 10) / 10).toString().replace('.', ',') + ' j'))))),
+        h('span', { class: 'hint' }, 'Estimation : gain d\'après la production mesurée, taux 3 : 2 : 1, énergie non comptée.')) : null,
       h('span', { class: 'hint' }, e.imperiumAt ? 'Relevé complet par la page Empire ' + rel(e.imperiumAt) + ' ; chaque page du jeu met à jour la planète affichée.' : 'Chaque page du jeu met à jour la planète affichée ; la page Empire relève tout d\'un coup.'));
   }
 
@@ -797,6 +848,47 @@
       });
     } catch (e) { officialScores = {}; }
   }
+
+  /** InfoCompte en image (PNG) : camembert, catégories, total, indestructibles, progression ; pour Discord ou le forum. */
+  function icCanvas(I, prev) {
+    const W = 880, H = 420, k = 2;
+    const cv = document.createElement('canvas'); cv.width = W * k; cv.height = H * k;
+    const g = cv.getContext('2d'); g.scale(k, k);
+    const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#141c26'); bg.addColorStop(1, '#0a0f15');
+    g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.fillStyle = '#ff9600'; g.fillRect(0, 0, W, 4);
+    const font = (w, sz) => { g.font = w + ' ' + sz + 'px Verdana, Arial, sans-serif'; };
+    font('700', 22); g.fillStyle = '#e8ecf6'; g.fillText('InfoCompte', 28, 44);
+    const who = [meta('ogame-player-name'), meta('ogame-universe-name') || location.host.split('.')[0], new Date().toLocaleDateString('fr-FR')].filter(Boolean).join(' · ');
+    font('400', 13); g.fillStyle = '#7f8fa1'; g.fillText(who, 28, 66);
+    font('700', 26); g.fillStyle = '#ff9600'; g.textAlign = 'right'; g.fillText(short(Math.round(I.total)) + ' pts', W - 28, 46);
+    font('400', 12); g.fillStyle = '#7f8fa1'; g.fillText('dont ' + short(Math.round(I.indestructible)) + ' indestructibles', W - 28, 66); g.textAlign = 'left';
+    // Camembert
+    const cx = 150, cy = 240, R = 110, r0 = 66;
+    let a = -Math.PI / 2;
+    CATS.forEach(([key, , col]) => { const v = I.tot[key] / (I.total || 1); if (!v) return; g.beginPath(); g.moveTo(cx, cy); g.arc(cx, cy, R, a, a + v * 2 * Math.PI); g.closePath(); g.fillStyle = col; g.fill(); a += v * 2 * Math.PI; });
+    g.beginPath(); g.arc(cx, cy, r0, 0, 2 * Math.PI); g.fillStyle = '#10161f'; g.fill();
+    font('700', 18); g.fillStyle = '#e8ecf6'; g.textAlign = 'center'; g.fillText(short(Math.round(I.total)), cx, cy + 2);
+    font('400', 11); g.fillStyle = '#7f8fa1'; g.fillText('points', cx, cy + 20); g.textAlign = 'left';
+    // Catégories
+    let y = 112;
+    const x0 = 300;
+    font('700', 11); g.fillStyle = '#6f9fc8';
+    g.fillText('CATÉGORIE', x0, y); g.textAlign = 'right'; g.fillText('POINTS', x0 + 300, y); g.fillText('PART', x0 + 380, y); if (prev) g.fillText('DEPUIS ' + new Date(prev.t).toLocaleDateString('fr-FR'), W - 28, y); g.textAlign = 'left';
+    y += 12;
+    CATS.forEach(([key, label, col]) => {
+      y += 30;
+      g.fillStyle = 'rgba(127,143,161,.12)'; g.fillRect(x0, y + 9, W - 28 - x0, 1);
+      g.fillStyle = col; g.fillRect(x0, y - 11, 12, 12);
+      font('400', 15); g.fillStyle = '#cfd8e2'; g.fillText(label, x0 + 22, y);
+      g.textAlign = 'right'; font('700', 15); g.fillStyle = '#ffffff'; g.fillText(short(Math.round(I.tot[key])), x0 + 300, y);
+      font('400', 13); g.fillStyle = '#7f8fa1'; g.fillText((I.total ? (Math.round(I.tot[key] / I.total * 1000) / 10) : 0).toString().replace('.', ',') + ' %', x0 + 380, y);
+      if (prev) { const d = I.tot[key] - (prev.tot[key] || 0); if (Math.abs(d) >= 1) { g.fillStyle = d > 0 ? '#99cc00' : '#e2453c'; g.fillText((d > 0 ? '+' : '−') + short(Math.abs(Math.round(d))), W - 28, y); } }
+      g.textAlign = 'left';
+    });
+    font('400', 11); g.fillStyle = '#5d6b7a'; g.fillText('Radar Galactique · radargalactique.com · points recalculés d\'après la page Empire (1 point = 1 000 ressources)', 28, H - 18);
+    return cv;
+  }
   function infoCompteTab() {
     const I = infoCompte();
     const open = h('a', { class: 'btnlike', href: location.origin + '/game/index.php?page=standalone&component=empire', target: '_blank' }, I ? 'Relire la page Empire' : 'Ouvrir la page Empire');
@@ -835,6 +927,15 @@
         h('table', { style: 'width:auto;min-width:280px;flex:1' }, cats)),
       h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', { class: 'num' }, 'Mines'), h('th', { class: 'num' }, 'Bâtiments'), h('th', { class: 'num' }, 'Défense'), h('th', { class: 'num' }, 'Flotte'), h('th', { class: 'num' }, 'Total'))), per)),
       h('div', { class: 'filters' },
+        h('button', { title: 'Image PNG à coller dans Discord ou un forum', onclick: () => {
+          const cv = icCanvas(I, prev);
+          cv.toBlob((b) => {
+            const done = () => { copied.textContent = '✓ image copiée : colle-la dans Discord'; };
+            try { navigator.clipboard.write([new ClipboardItem({ 'image/png': b })]).then(done, () => dl(b)); } catch (e) { dl(b); }
+          }, 'image/png');
+          const dl = (b) => { const a = h('a', { href: URL.createObjectURL(b), download: 'infocompte-' + new Date().toISOString().slice(0, 10) + '.png' }); document.body.appendChild(a); a.click(); a.remove(); copied.textContent = '✓ image enregistrée'; };
+        } }, '🖼 Copier l\'image'),
+        h('button', { onclick: () => { icCanvas(I, prev).toBlob((b) => { const a = h('a', { href: URL.createObjectURL(b), download: 'infocompte-' + new Date().toISOString().slice(0, 10) + '.png' }); document.body.appendChild(a); a.click(); a.remove(); copied.textContent = '✓ image enregistrée'; }, 'image/png'); } }, 'Télécharger l\'image'),
         h('button', { onclick: () => { navigator.clipboard.writeText(bb()).then(() => { copied.textContent = '✓ copié pour le forum'; }); } }, 'Copier pour le forum'),
         h('button', { onclick: () => { const H = Object.assign({}, state.icHist); const l = (H[host] || []).filter((x) => Date.now() - x.t > 3600e3); l.push({ t: Date.now(), tot: I.tot, total: I.total }); H[host] = l.slice(-60); api.storage.local.set({ infoCompteHist: H }); copied.textContent = '✓ relevé gardé pour la progression'; } }, 'Garder ce relevé'),
         open, copied),

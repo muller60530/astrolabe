@@ -14,7 +14,7 @@
   const api = globalThis.browser || chrome;
   const C = window.RadarCalc;
   const host = location.host;
-  const st = { spyTable: [], activity: {}, acc: {}, raid: { ship: 203, margin: 10, keepDeut: 0 }, ui: {} };
+  const st = { spyTable: [], activity: {}, acc: {}, raid: { ship: 203, margin: 10, keepDeut: 0 }, ui: {}, templates: [] };
 
   // ------------------------------------------------------------ Lecture de la page
   const $ = (sel) => document.querySelector(sel);
@@ -74,8 +74,9 @@
   function lootOf(r, pct) { return C.plunder({ metal: r.metal || 0, crystal: r.crystal || 0, deuterium: r.deuterium || 0 }, Infinity, pct / 100).available; }
 
   // ------------------------------------------------------------ Actions (remplir les cases du jeu)
-  function setShips(map) {
+  function setShips(map, replaceAll) {
     const { inputs, avail } = ships();
+    if (replaceAll) for (const id in inputs) if (!(id in map) && inputs[id].value) { inputs[id].value = ''; ['input', 'keyup', 'change'].forEach((ev) => inputs[id].dispatchEvent(new Event(ev, { bubbles: true }))); }
     for (const id in map) {
       const inp = inputs[id];
       if (!inp) continue;
@@ -128,7 +129,7 @@
     const sh = ships(), tg = target(), f = flight();
     const spy = tg && !tg.debris ? lastSpy(tg.coords, tg.moon) : null;
     const pct = spy ? (spy.lootPct || (spy.honorable ? 75 : 50)) : 50;
-    const key = JSON.stringify([sh.chosen, tg, spy && spy.at, f.seconds, f.speed, st.raid, Math.floor(now() / 1000)]);
+    const key = JSON.stringify([sh.chosen, tg, spy && spy.at, f.seconds, f.speed, st.raid, st.templates, Math.floor(now() / 1000)]);
     if (key === lastKey) return;
     lastKey = key;
     const rows = [];
@@ -209,6 +210,24 @@
       rows.push(vr);
     }
 
+    // Flottes enregistrées : un clic remplit les cases ; « ＋ » enregistre la sélection actuelle
+    if (on('dispatch.templates')) {
+      const save = (list) => api.storage.local.get('fleetTemplates', (x) => { const all = (x && x.fleetTemplates) || {}; all[host] = list; api.storage.local.set({ fleetTemplates: all }); });
+      const NAMES = { 202: 'PT', 203: 'GT', 204: 'CL', 205: 'CLo', 206: 'Cr', 207: 'VB', 208: 'Colo', 209: 'Rec', 210: 'Sonde', 211: 'Bomb', 213: 'Dest', 214: 'EDLM', 215: 'Traq', 218: 'Fauch', 219: 'Écl' };
+      const desc = (m) => Object.keys(m).map((id) => m[id].toLocaleString('fr-FR') + ' ' + (NAMES[id] || id)).join(' · ');
+      const tr = el('div', { class: 'row' }, el('span', { class: 'lbl' }, 'Flottes'));
+      st.templates.forEach((t, i) => {
+        const b = el('button', { class: 'ghost', title: desc(t.ships) + ' — clic : remplir les cases ; clic droit : supprimer', onclick: () => setShips(t.ships, true) }, t.name);
+        b.addEventListener('contextmenu', (e) => { e.preventDefault(); if (confirm('Supprimer la flotte « ' + t.name + ' » ?')) save(st.templates.filter((_, j) => j !== i)); });
+        tr.append(b);
+      });
+      const n = Object.keys(sh.chosen).length;
+      put(tr, n ? el('button', { title: 'Enregistrer les vaisseaux choisis : ' + desc(sh.chosen), onclick: () => {
+        const name = (prompt('Nom de cette flotte (ex. Raid GT, Expé, Recyclage) :', '') || '').trim().slice(0, 30);
+        if (name) save(st.templates.filter((t) => t.name !== name).concat([{ name, ships: Object.assign({}, sh.chosen) }]));
+      } }, '＋ Enregistrer') : el('span', { class: 'muted' }, st.templates.length ? '' : 'Choisis des vaisseaux, puis « ＋ Enregistrer » pour les retrouver en un clic.'));
+      rows.push(tr);
+    }
     if (!rows.length) { sr.replaceChildren(); return; }
     sr.replaceChildren(el('style', {}, CSS), el('div', { class: 'bar' }, rows));
   }
@@ -217,8 +236,9 @@
   }
 
   // ------------------------------------------------------------ Données et suivi
-  api.storage.local.get(['spyTable', 'activityLog', 'myAccount', 'raidSettings', 'inPageUI'], (s) => {
+  api.storage.local.get(['spyTable', 'activityLog', 'myAccount', 'raidSettings', 'inPageUI', 'fleetTemplates'], (s) => {
     s = s || {};
+    st.templates = ((s.fleetTemplates || {})[host]) || [];
     st.spyTable = ((s.spyTable || {})[host]) || [];
     st.activity = s.activityLog || {};
     st.acc = ((s.myAccount || {})[host]) || {};
@@ -232,6 +252,7 @@
     if (ch.myAccount) st.acc = ((ch.myAccount.newValue || {})[host]) || {};
     if (ch.raidSettings) st.raid = Object.assign(st.raid, ch.raidSettings.newValue || {});
     if (ch.inPageUI) st.ui = ch.inPageUI.newValue || {};
+    if (ch.fleetTemplates) st.templates = ((ch.fleetTemplates.newValue || {})[host]) || [];
     lastKey = '';
   });
   // La page change au fil des étapes (vaisseaux, destination, chargement) : relecture régulière, peu coûteuse

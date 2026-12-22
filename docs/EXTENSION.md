@@ -151,3 +151,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 
 - **InfoCompte** (encadré dans la vue d'ensemble, sous Empire) : points recalculés d'après la page Empire du jeu (1 point = 1 000 ressources dépensées) : mines, énergie, bâtiments, recherche, flotte à quai, défense, lunes ; part de chaque catégorie (camembert), points indestructibles, détail par planète et par lune, écart avec le classement officiel, progression depuis un relevé gardé de plus de 20 h, copie BBCode pour le forum. Formes de vie : pas encore chiffrées (l'écart avec l'officiel les contient).
 - **Liste des planètes** : position des lunes (comme le jeu, à gauche, sous la planète, plus grandes, masquées) ; stocks de chaque planète sous son nom (dernier relevé, estompé après 6 h). Réglages → Liste des planètes.
+
+## Version 1.18 — image InfoCompte, entrepôts, rentabilité, flottes enregistrées
+
+- **InfoCompte en image** : PNG (camembert, catégories, total, indestructibles, progression) copié dans le presse-papiers pour Discord, ou téléchargé.
+- **Empire** : colonne « Plein dans » (premier entrepôt plein à la production actuelle ; capacité = 5 000 × ⌊2,5 × e^(20n/33)⌋), en rouge sous 6 h ; « Prochaines mines les plus rentables » (coût du niveau suivant / gain de production estimé, taux 3 : 2 : 1, énergie non comptée).
+- **Page d'envoi de flotte** : ligne « Flottes » — enregistrer la sélection sous un nom, la remettre en un clic (les autres cases sont vidées), clic droit pour supprimer.
