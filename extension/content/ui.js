@@ -410,24 +410,29 @@
   // ------------------------------------------------------------ Empire
   function empireTab() {
     const e = state.empire[host];
-    if (!e || !e.planets.length) return h('p', { class: 'muted' }, 'Ouvre une page du jeu : la liste de tes planètes est lue dans la colonne de droite du jeu.');
-    const tot = { metal: 0, crystal: 0, deuterium: 0 };
+    const open = h('a', { class: 'btnlike', href: location.origin + '/game/index.php?page=standalone&component=empire', target: '_blank', title: 'La page Empire du jeu : toutes tes planètes sont relevées d\'un coup' }, 'Relever avec la page Empire');
+    if (!e || !e.planets.length) return h('div', { style: 'display:grid;gap:6px' }, h('span', { class: 'hint' }, 'Ouvre la page Empire du jeu : toutes tes planètes sont relevées d\'un coup.'), h('div', {}, open));
+    const tot = { metal: 0, crystal: 0, deuterium: 0 }, prod = { metal: 0, crystal: 0, deuterium: 0 };
     const body = h('tbody');
+    const cell = (d, k) => h('td', { class: 'num' }, d && d[k] != null ? short(d[k]) : '—', d && d.prod && d.prod[k] ? h('div', { class: 'small muted' }, '+' + short(d.prod[k] * 24) + '/j') : null);
     const row = (label, coords, d, moon) => {
-      if (d) { tot.metal += d.metal || 0; tot.crystal += d.crystal || 0; tot.deuterium += d.deuterium || 0; }
+      if (d) for (const k in tot) { tot[k] += d[k] || 0; if (d.prod) prod[k] += d.prod[k] || 0; }
       return h('tr', {},
-        h('td', {}, h('span', { class: 'coords' }, coords + (moon ? ' L' : '')), h('div', { class: 'muted small' }, label)),
-        h('td', { class: 'num' }, d ? short(d.metal) : '—'), h('td', { class: 'num' }, d ? short(d.crystal) : '—'), h('td', { class: 'num' }, d ? short(d.deuterium) : '—'),
-        h('td', { class: 'num small muted' }, d ? ago(d.at) : 'jamais vue'));
+        h('td', {}, h('span', { class: 'coords' }, coords + (moon ? ' L' : '')), ' ', h('span', { class: 'muted' }, label)),
+        cell(d, 'metal'), cell(d, 'crystal'), cell(d, 'deuterium'),
+        h('td', { class: 'num small muted' }, d ? ago(d.at) : 'jamais'));
     };
     for (const p of e.planets) {
-      body.appendChild(row(p.name, p.coords, e.seen[p.coords], false));
-      if (p.moon) body.appendChild(row('Lune', p.coords, e.seen[p.coords + 'L'], true));
+      if (p.name || !p.moon) body.appendChild(row(p.name || '', p.coords, e.seen[p.coords], false));
+      if (p.moon) body.appendChild(row('lune', p.coords, e.seen[p.coords + 'L'], true));
     }
-    return h('div', { style: 'display:grid;gap:8px' },
-      h('div', { class: 'small' }, h('strong', {}, short(tot.metal + tot.crystal + tot.deuterium)), ' de ressources à quai · métal ' + short(tot.metal) + ' · cristal ' + short(tot.crystal) + ' · deutérium ' + short(tot.deuterium)),
-      h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', {}, 'Métal'), h('th', {}, 'Cristal'), h('th', {}, 'Deut.'), h('th', {}, 'Vu'))), body),
-      h('p', { class: 'small muted' }, 'Les ressources d\'une planète sont relevées quand tu ouvres une page du jeu sur elle. « Vu » indique depuis quand.'));
+    const all = tot.metal + tot.crystal + tot.deuterium, day = (prod.metal + prod.crystal + prod.deuterium) * 24;
+    return h('div', { style: 'display:grid;gap:6px' },
+      h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap' },
+        h('span', {}, h('b', {}, short(all)), ' à quai', day ? [' · ', h('b', { class: 'up' }, '+' + short(day)), ' par jour'] : '', ' · métal ' + short(tot.metal) + ' · cristal ' + short(tot.crystal) + ' · deut. ' + short(tot.deuterium)),
+        open),
+      h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', { class: 'num' }, 'Métal'), h('th', { class: 'num' }, 'Cristal'), h('th', { class: 'num' }, 'Deut.'), h('th', { class: 'num' }, 'Relevé'))), body)),
+      h('span', { class: 'hint' }, e.imperiumAt ? 'Relevé complet par la page Empire ' + rel(e.imperiumAt) + ' ; chaque page du jeu met à jour la planète affichée.' : 'Chaque page du jeu met à jour la planète affichée ; la page Empire relève tout d\'un coup.'));
   }
 
   // ------------------------------------------------------------ Expéditions
@@ -638,7 +643,7 @@
     const ov = viewOn('empire') && comp() === 'overview' && document.querySelector('#overviewcomponent, #inhalt, #middle .content, #middle');
     let empKpi = '';
     const e = state.empire[host];
-    if (ov && e) { let t = 0; for (const k in e.seen || {}) { const d = e.seen[k]; t += (d.metal || 0) + (d.crystal || 0) + (d.deuterium || 0); } empKpi = kpi([e.planets.length, 'planètes'], [short(t), 'à quai']); }
+    if (ov && e) { let t = 0, pr = 0; for (const k in e.seen || {}) { const d = e.seen[k]; t += (d.metal || 0) + (d.crystal || 0) + (d.deuterium || 0); if (d.prod) pr += (d.prod.metal + d.prod.crystal + d.prod.deuterium) * 24; } empKpi = kpi([e.planets.length, 'planètes'], [short(t), 'à quai'], pr ? ['+' + short(pr), 'par jour'] : null); }
     box('empire', ov, 'prepend', 'Empire', empKpi, () => empireTab());
     // Galaxie : changements et balayage
     const gx = viewOn('galaxy') && comp() === 'galaxy' && document.querySelector('#galaxyContent, #galaxytable, .galaxyTable');

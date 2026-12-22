@@ -126,3 +126,8 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Tableau des cibles : une ligne par cible, filtres en pastilles, en-tête fixe, défilement limité.
 - Accès aux réglages : petite pastille ronde (icône radar), libellé au survol ; réglages en interrupteurs et sections.
 - Raccourcis au survol d'un rapport d'espionnage : A = attaquer (page d'envoi préremplie), S = simuler.
+
+## Version 1.14 — page Empire, galaxie plus lisible
+
+- **Page Empire du jeu** (page=standalone&component=empire) : les données que le jeu écrit dans la page (createImperiumHtml) sont lues sans rien exécuter : planètes et lunes, stocks, production horaire, niveaux, vaisseaux, recherches. L'encadré Empire de la vue d'ensemble affiche stocks, production par jour et totaux ; les recherches du compte sont mises à jour au passage.
+- **Galaxie** : comparaison des pseudos tolérante (pseudos coupés « … » par le jeu, statut « (i) », rang, espaces) ; marques réduites à des icônes (✕ partie, + nouvelle, ⇄ autre joueur) avec le détail au survol ; les anciennes marques d'un système revu disparaissent si elles ne tiennent plus.

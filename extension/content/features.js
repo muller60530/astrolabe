@@ -107,6 +107,22 @@
     recordSystem(g, s);
   }
 
+  /** « LeGitan (i) 416 » → « LeGitan » ; garde « … » si le jeu a coupé le pseudo. */
+  function cleanName(t) {
+    return String(t || '').replace(/[\u00a0\u200b\u2009\u202f]/g, ' ').replace(/\s+/g, ' ').replace(/\s*\([^)]*\)\s*/g, ' ').replace(/\s+\d+\s*$/, '').replace(/\.{3}$/, '…').trim();
+  }
+  /** Même joueur ? Insensible à la casse et aux espaces ; un nom coupé (« … ») vaut s'il est le début de l'autre. */
+  function sameName(a, b) {
+    const k = (x) => String(x || '').toLowerCase().replace(/\s+/g, '');
+    const ca = /…$/.test(a), cb = /…$/.test(b);
+    const A = k(a).replace(/…$/, ''), B = k(b).replace(/…$/, '');
+    if (!A || !B) return false;
+    if (A === B) return true;
+    if (ca && B.startsWith(A)) return true;
+    if (cb && A.startsWith(B)) return true;
+    return false;
+  }
+
   /** Système parcouru : qui occupe quelle position (pour retrouver les planètes absentes de la carte publique). */
   function recordSystem(g, s) {
     const occupants = {};
@@ -115,8 +131,12 @@
       const pos = posEl ? num(posEl.textContent) : 0;
       const nameEl = row.querySelector('.cellPlayerName .playerName, .cellPlayerName > span:first-child, .cellPlayerName, .playername');
       if (!pos || !nameEl) return;
-      const name = (nameEl.childNodes[0] && nameEl.childNodes[0].nodeType === 3 ? nameEl.childNodes[0].textContent : nameEl.textContent || '')
-        .replace(/\s+/g, ' ').replace(/\(.*$/, '').trim();
+      // Nom affiché : le jeu y colle le statut « (i) », le rang, et coupe les pseudos longs (« ONIV EST U... »).
+      // Le pseudo complet est souvent dans l'infobulle : on la préfère quand elle commence comme le nom affiché.
+      const shown = cleanName(nameEl.childNodes[0] && nameEl.childNodes[0].nodeType === 3 && nameEl.childNodes[0].textContent.trim() ? nameEl.childNodes[0].textContent : nameEl.textContent || '');
+      const tipEl = row.querySelector('.cellPlayerName [data-tooltip-title], .cellPlayerName [title]');
+      const tip = tipEl ? cleanName(String(tipEl.getAttribute('data-tooltip-title') || tipEl.getAttribute('title') || '').replace(/<[^>]*>/g, ' ').split(/\n|  +/)[0]) : '';
+      const name = tip && shown && sameName(tip, shown) ? tip : shown;
       if (name) occupants[pos] = name.slice(0, 40);
     });
     api.storage.local.get(['galaxySeen', 'hunt'], (st) => {
@@ -162,7 +182,7 @@
       const was = before[pos], now = occupants[pos];
       if (was && !now) diffs.push({ pos, kind: 'gone', before: was });
       else if (!was && now) diffs.push({ pos, kind: 'new', after: now });
-      else if (was && now && was.toLowerCase() !== now.toLowerCase()) diffs.push({ pos, kind: 'changed', before: was, after: now });
+      else if (was && now && !sameName(was, now)) diffs.push({ pos, kind: 'changed', before: was, after: now });
     }
     // Marques dans la galaxie
     document.querySelectorAll('.galaxyRow, #galaxytable tr.row, #galaxyContent .row').forEach((row) => {
@@ -175,19 +195,24 @@
         mark = document.createElement('span');
         mark.className = 'radar-diff';
         const sr = mark.attachShadow({ mode: 'open' });
-        sr.innerHTML = '<style>:host{all:initial;display:inline-block;margin-left:6px;vertical-align:middle}span{font:700 10px/14px Verdana,Arial,sans-serif;padding:0 5px;border-radius:3px;white-space:nowrap;border:1px solid;display:inline-block}'
-          + '.gone{color:#ffc2ba;border-color:#f87171;background:#2a0c0c}.new{color:#6ff2b4;border-color:#34d399;background:#062417}.changed{color:#FFD58A;border-color:#F5B544;background:#2a1d05}</style><span></span>';
+        sr.innerHTML = '<style>:host{all:initial;display:inline-block;margin-left:4px;vertical-align:middle}span{display:inline-block;width:14px;height:14px;border-radius:50%;font:700 9px/14px Verdana,Arial,sans-serif;text-align:center;cursor:help;border:1px solid}'
+          + '.gone{color:#ffb3ac;border-color:#e2453c;background:#3d1110}.new{color:#c4ec5c;border-color:#99cc00;background:#273d0b}.changed{color:#ffc266;border-color:#ff9600;background:#3a2400}</style><span></span>';
         (row.querySelector('.cellPlayerName, .playername') || row.querySelector('.cellPlanetName, .planetname') || row).appendChild(mark);
       }
       const sp = mark.shadowRoot.querySelector('span');
       sp.className = d.kind;
-      sp.textContent = d.kind === 'gone' ? 'partie : ' + d.before : d.kind === 'new' ? 'nouvelle' : 'ex-' + d.before;
-      sp.title = d.kind === 'gone' ? 'Sur la carte publique, cette position était à ' + d.before + ' : planète déménagée ou détruite depuis.' : d.kind === 'new' ? 'Absente de la carte publique : planète colonisée ou déménagée ici depuis.' : 'Sur la carte publique : ' + d.before + '.';
+      sp.textContent = d.kind === 'gone' ? '✕' : d.kind === 'new' ? '+' : '⇄';
+      sp.title = 'Radar · ' + (d.kind === 'gone' ? 'sur la carte publique, cette position était à ' + d.before + ' : planète déménagée ou détruite depuis.'
+        : d.kind === 'new' ? 'planète absente de la carte publique : colonisée ou déménagée ici depuis.'
+        : 'sur la carte publique, cette planète était à ' + d.before + ' ; elle est maintenant à ' + d.after + '.');
     });
-    if (!diffs.length) return;
     const st = await api.storage.local.get('mapDiffs');
     const all = st.mapDiffs || {};
-    const list = all[host] = all[host] || [];
+    // Ce système vient d'être revu : ses anciennes marques qui ne tiennent plus (fausses alertes comprises) s'effacent
+    const sysKey = g + ':' + s + ':';
+    const before0 = (all[host] || []).length;
+    const list = all[host] = (all[host] || []).filter((x) => !x.coords.startsWith(sysKey) || diffs.some((d) => sysKey + d.pos === x.coords));
+    if (!diffs.length) { if (list.length !== before0) await api.storage.local.set({ mapDiffs: all }); return; }
     for (const d of diffs) {
       const c = g + ':' + s + ':' + d.pos;
       const i = list.findIndex((x) => x.coords === c);
@@ -217,7 +242,7 @@
     for (const pos in occupants) {
       if (!target) break;
       const c = key + ':' + pos;
-      if (occupants[pos].toLowerCase() === target && !hunt.known.includes(c) && !hunt.found.includes(c)) hunt.found.push(c);
+      if (sameName(occupants[pos], hunt.player) && !hunt.known.includes(c) && !hunt.found.includes(c)) hunt.found.push(c);
     }
     api.storage.local.set({ hunt });
     if (!bar) {
@@ -330,8 +355,79 @@
     return Object.keys(out).length ? out : null;
   }
 
+
+  // ------------------------------------------------------------ Page Empire du jeu (page=standalone&component=empire)
+  // Le jeu écrit toutes les planètes dans un script : createImperiumHtml("#mainWrapper", "#loading", {"planets":[…]}, …).
+  // On lit ce texte (rien n'est exécuté, rien n'est demandé au jeu) : stocks, production horaire, niveaux, vaisseaux, recherches.
+  function imperiumData() {
+    for (const sc of document.querySelectorAll('script')) {
+      const t = sc.textContent || '';
+      const k = t.search(/createImperiumHtml\([^{)]*\{"planets":/);
+      if (k < 0) continue;
+      const a = t.indexOf('{"planets":', k);
+      let depth = 0, str = false, end = -1;
+      for (let i = a; i < t.length; i++) {
+        const c = t[i];
+        if (str) { if (c === '\\') i++; else if (c === '"') str = false; continue; }
+        if (c === '"') str = true; else if (c === '{') depth++; else if (c === '}' && --depth === 0) { end = i; break; }
+      }
+      if (end < 0) continue;
+      try { const d = JSON.parse(t.slice(a, end + 1)); if (d && Array.isArray(d.planets)) return d; } catch (e) { /* suivant */ }
+    }
+    return null;
+  }
+  function readImperium() {
+    if (!/^empire$/i.test(component)) return;
+    const d = imperiumData();
+    if (!d || !d.planets.length) return;
+    const n = (v) => (Number.isFinite(+v) ? +v : null);
+    const planets = [], seen = {}, levels = {};
+    let research = null;
+    for (const p of d.planets) {
+      const coords = String(p.coordinates || '').replace(/[[\]\s]/g, '');
+      if (!/^\d+:\d+:\d+$/.test(coords)) continue;
+      const moon = +p.type === 3;
+      const key = coords + (moon ? 'L' : '');
+      const h = (p.production && p.production.hourly) || {};
+      seen[key] = { coords, type: moon ? 'moon' : 'planet', metal: n(p.metal), crystal: n(p.crystal), deuterium: n(p.deuterium),
+        prod: { metal: n(h[0]) || 0, crystal: n(h[1]) || 0, deuterium: n(h[2]) || 0 }, at: Date.now(), src: 'empire' };
+      const lv = {};
+      for (const k in p) if (/^\d+$/.test(k) && n(p[k]) != null) lv[k] = n(p[k]);
+      levels[key] = lv;
+      if (!research && lv[109] != null) research = lv;
+      if (moon) { const pl = planets.find((x) => x.coords === coords); if (pl) pl.moon = true; else planets.push({ id: '', name: '', coords, moon: true, moonName: p.name }); }
+      else { const pl = planets.find((x) => x.coords === coords); if (pl) Object.assign(pl, { id: String(p.id), name: p.name }); else planets.push({ id: String(p.id), name: p.name || '', coords, moon: false }); }
+    }
+    if (!planets.length) return;
+    api.storage.local.get(['empire', 'myAccount'], (st) => {
+      const all = (st && st.empire) || {};
+      const e = all[host] || { planets: [], seen: {} };
+      e.planets = planets; e.seen = Object.assign({}, e.seen, seen); e.levels = levels; e.imperiumAt = Date.now();
+      all[host] = e;
+      const set = { empire: all };
+      if (research) {
+        const acc = (st && st.myAccount) || {};
+        const me = acc[host] = acc[host] || { tech: {} };
+        me.tech = Object.assign(me.techV === 2 ? me.tech || {} : {}, { weapons: research[109], shield: research[110], armor: research[111], combustion: research[115], impulse: research[117], hyperspace: research[118], hyperTech: research[114], astrophysics: research[124] });
+        me.techAt = Date.now(); me.techV = 2;
+        set.myAccount = acc;
+      }
+      api.storage.local.set(set);
+      toast('Radar · empire relevé : ' + planets.length + ' planète' + (planets.length > 1 ? 's' : '') + ', ' + planets.filter((x) => x.moon).length + ' lune(s)' + (research ? ', recherches à jour' : ''));
+    });
+  }
+  function toast(text) {
+    const d = document.createElement('div');
+    const sr = d.attachShadow({ mode: 'open' });
+    sr.innerHTML = '<style>:host{all:initial;position:fixed;top:12px;right:12px;z-index:2147483000}div{font:700 11px/1.4 Verdana,Arial,sans-serif;color:#d9f59b;background:#16210a;border:1px solid #99cc00;border-radius:4px;padding:6px 10px;box-shadow:0 4px 14px rgba(0,0,0,.5)}</style><div></div>';
+    sr.querySelector('div').textContent = text;
+    document.body.appendChild(d);
+    setTimeout(() => d.remove(), 5000);
+  }
+
   // ------------------------------------------------------------ Démarrage et suivi des changements de page
   readEmpire();
+  readImperium();
   readAccount();
   const isGalaxy = /galaxy/i.test(component) || !!document.querySelector('#galaxy_input');
   let timer = null;
