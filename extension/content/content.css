@@ -47,3 +47,15 @@ html.radar-recall-on tr.eventFleet.radar-anomaly a.recallFleet {
 html.radar-recall-on tr.eventFleet.radar-anomaly a.recallFleet::after {
   content: "Rappeler"; color: #fff; font: 700 10px/16px Verdana, Arial, sans-serif; text-shadow: 0 1px 1px rgba(0,0,0,.5); white-space: nowrap; }
 html.radar-recall-on tr.eventFleet.radar-anomaly a.recallFleet:hover { filter: brightness(1.1); }
+
+/* Page Orion : le bouton de rappel du jeu (.recallFleetOrion), rendu visible et lisible. C'est le bouton du jeu :
+   un clic du joueur, le jeu rappelle la flotte par sa propre requête, sans fenêtre. Activé par Radar (réglages → Anomalies). */
+html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion {
+  display: inline-flex !important; visibility: visible !important; opacity: 1 !important; align-items: center; justify-content: center;
+  min-width: 78px; min-height: 40px; padding: 2px 8px; margin: 0 6px 0 0; vertical-align: middle; box-sizing: border-box; cursor: pointer;
+  border-radius: 3px; border: 1px solid #7a3d00; text-decoration: none !important;
+  background: linear-gradient(180deg, #ffb54a 0%, #ff8a00 48%, #d96a00 52%, #b85600 100%) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.6);
+  color: #fff !important; font: 700 11px/13px Verdana, Arial, sans-serif; text-shadow: 0 1px 1px rgba(0,0,0,.6); text-align: center; }
+html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:empty::after { content: "Rappeler la flotte"; white-space: normal; max-width: 70px; }
+html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover { filter: brightness(1.1); }

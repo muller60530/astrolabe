@@ -73,7 +73,14 @@
     if (!isOrion()) return;
     const cards = onOrion ? orionCards() : [];
     document.querySelectorAll('.radar-recall-host.orion').forEach((x) => { if (!cards.includes(x.__card) || !x.__card.isConnected) x.remove(); });
+    // Le jeu a son propre bouton de rappel dans les cartes de mission (.anomalyMission .recallFleetOrion) : un clic,
+    // sans fenêtre, par sa propre requête. S'il est là, on le rend visible et lisible au lieu d'ajouter le nôtre.
+    const gameBtns = [...document.querySelectorAll('#orioncomponent .anomalyMission .recallFleetOrion')];
+    document.documentElement.classList.toggle('radar-orion-recall', gameBtns.length > 0 && onOrion);
+    const withGame = new Set(gameBtns.map((b) => b.closest('.anomalyMission')));
     cards.forEach((card) => {
+      const am = card.closest('.anomalyMission') || card.querySelector('.anomalyMission');
+      if ((am && withGame.has(am)) || card.querySelector('.recallFleetOrion')) { card.querySelectorAll('.radar-recall-host.orion').forEach((x) => x.remove()); return; }
       if (card.querySelector('.radar-recall-host') || (card.parentElement && card.parentElement.querySelector(':scope > * .radar-recall-host.orion, :scope > .radar-recall-host.orion') && [...card.parentElement.querySelectorAll('.radar-recall-host.orion')].some((x) => x.__card === card))) return;
       const idEl = card.matches('[data-fleet-id], [data-fleetid], [data-fleet]') ? card : card.querySelector('[data-fleet-id], [data-fleetid], [data-fleet]');
       const id = idEl ? (idEl.getAttribute('data-fleet-id') || idEl.getAttribute('data-fleetid') || idEl.getAttribute('data-fleet') || '') : ((/fleet(\d+)/.exec(card.id || '') || [])[1] || '');
