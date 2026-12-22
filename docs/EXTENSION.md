@@ -176,3 +176,8 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Toujours sans clic sur « Envoyer la flotte » : c'est le joueur qui envoie.
 - 1.20.1 : à l'étape 2, une seule ligne posée au-dessus des vitesses (hors du flux du jeu, ne recouvre plus le briefing) : menu « ★ Mes planètes », Charger D›C›M / C›D›M / M›C›D / ✕, deutérium à garder (accepte 500k, 2M), reste sur la planète (fret manquant en infobulle), butin si rapport.
 - 1.21.0 : l'étape 2 devient un panneau dans la page, sous Retour / Envoyer (inspiré d'AntiGame) : **Chargement** (par ressource : sur la planète, chargé, » tout · › compléter le fret · 0 ; priorités D›C›M, C›D›M, M›C›D ; deutérium gardé ; GT manquants), **Dernières destinations** (notées au clic du joueur sur Envoyer, `fleetHistory`), **Mes planètes** (Planète / Lune en un clic).
+
+## Version 1.22 — envoi de flotte compact, planètes d'un joueur en galaxie
+
+- Étape 2 de l'envoi : le panneau prend la place de l'en-tête illustré (« Envoi de flottes II »), comme AntiGame, en version compacte — Chargement (» › 0 par ressource, vider, D›C›M / C›D›M / M›C›D, deutérium gardé, fret, GT manquants, butin) et onglets « Mes planètes » / « Dernières » (pastilles de coordonnées, L pour la lune). Repli sous la page si l'en-tête n'est pas trouvé.
+- Galaxie (`content/gxplayer.js`, réglage `gx.planets`) : un clic sur un pseudo ouvre en bas à gauche le bloc de ses planètes et lunes (carte publique), système affiché en orange ; clic → ce système ; ▤ → fiche complète ; le bloc reste ouvert d'un système à l'autre. Le clic du jeu n'est pas bloqué.

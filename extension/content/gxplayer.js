@@ -1,0 +1,98 @@
+/*
+ * Galaxie : un clic sur le pseudo d'un joueur affiche, en bas à gauche (comme AntiGame), le bloc de ses planètes et lunes
+ * d'après la carte publique du site. Le clic du jeu n'est pas bloqué (son infobulle s'ouvre comme d'habitude).
+ * Un clic sur une planète du bloc ouvre ce système dans la galaxie (navigation normale du jeu). Rien n'est envoyé au jeu.
+ */
+(function () {
+  'use strict';
+  if (window.__radarGxPlayer || !/[?&]component=galaxy/i.test(location.search)) return;
+  window.__radarGxPlayer = true;
+  const api = globalThis.browser || chrome;
+  const host = location.host;
+  let UI = {};
+  const on = (k) => UI[k] !== false;
+  api.storage.local.get('inPageUI', (s) => { UI = (s && s.inPageUI) || {}; });
+  api.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; if (!on('gx.planets') && hostEl) { hostEl.remove(); hostEl = null; } } });
+  const ask = (msg) => new Promise((res) => { try { api.runtime.sendMessage(msg, (r) => { void api.runtime.lastError; res(r || { ok: false }); }); } catch (e) { res({ ok: false }); } });
+  const num = (t) => { const m = String(t || '').match(/\d+/); return m ? +m[0] : 0; };
+  const cur = () => ({ g: +((document.getElementById('galaxy_input') || {}).value || 0), s: +((document.getElementById('system_input') || {}).value || 0) });
+  const sysUrl = (g, s) => location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + g + '&system=' + s;
+
+  const CSS = `
+    :host { all: initial; position: fixed; left: 10px; bottom: 10px; z-index: 9000; }
+    * { box-sizing: border-box; font-family: Verdana, Arial, sans-serif; }
+    .b { width: 172px; background: #0d131b; border: 1px solid #2b3a4a; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.6); color: #c5cfda; font-size: 11px; overflow: hidden; }
+    .hd { display: flex; align-items: center; gap: 6px; padding: 4px 6px; background: linear-gradient(#1b2633, #121a24); border-bottom: 1px solid #2b3a4a; }
+    .hd b { flex: 1; color: #fff; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .x { cursor: pointer; color: #c5cfda; background: #1a2430; border: 1px solid #34475a; border-radius: 3px; width: 18px; height: 18px; line-height: 15px; text-align: center; padding: 0; font: 12px Verdana; }
+    .x:hover { border-color: #ff9600; color: #fff; }
+    .card { cursor: pointer; color: #6f9fc8; font-size: 10px; }
+    .card:hover { color: #ff9600; }
+    .l { max-height: 320px; overflow: auto; padding: 2px 0; }
+    a { display: grid; grid-template-columns: 58px 1fr 12px; gap: 4px; align-items: center; padding: 2px 6px; color: #c5cfda; text-decoration: none; }
+    a:hover { background: #1a2430; color: #fff; }
+    a .c { color: #6f9fc8; } a.here { background: rgba(255,150,0,.12); } a.here .c { color: #ff9600; }
+    a .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .m { width: 9px; height: 9px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #e6e6e6, #6d6d6d); }
+    .ft { padding: 3px 6px; border-top: 1px solid #1f2b38; color: #7f8fa1; font-size: 10px; }`;
+  let hostEl = null, current = null;
+
+  function el(tag, attrs, ...kids) { const n = document.createElement(tag); for (const a in attrs || {}) { if (a.startsWith('on')) n.addEventListener(a.slice(2), attrs[a]); else if (attrs[a] != null) n.setAttribute(a, attrs[a]); } kids.flat().forEach((k) => k != null && k !== '' && n.append(k)); return n; }
+  function close() { if (hostEl) hostEl.remove(); hostEl = null; current = null; try { sessionStorage.removeItem('radarGxPlayer'); } catch (e) { /* */ } }
+  function draw(title, list, foot, coords) {
+    if (!hostEl) { hostEl = document.createElement('div'); hostEl.id = 'radar-gx-player'; hostEl.attachShadow({ mode: 'open' }); document.body.appendChild(hostEl); }
+    const c = cur();
+    hostEl.shadowRoot.replaceChildren(el('style', {}, CSS), el('div', { class: 'b' },
+      el('div', { class: 'hd' },
+        typeof window.RadarPlayerCard === 'function' && coords ? el('span', { class: 'card', title: 'Fiche complète du joueur (scores, activité, espionnage)', onclick: () => window.RadarPlayerCard(coords) }, '▤') : null,
+        el('b', { title: title }, title), el('button', { class: 'x', title: 'Fermer', onclick: close }, '×')),
+      list, foot ? el('div', { class: 'ft' }, foot) : null));
+    void c;
+  }
+  async function show(coords, shownName) {
+    if (!on('gx.planets')) return;
+    current = coords;
+    try { sessionStorage.setItem('radarGxPlayer', JSON.stringify({ coords, name: shownName || '' })); } catch (e) { /* */ }
+    draw(shownName || '…', el('div', { class: 'l' }, el('div', { class: 'ft' }, 'Chargement…')), null, coords);
+    const r = await ask({ type: 'api', path: '/api/v1/planetes-joueur?host=' + encodeURIComponent(host) + '&c=' + encodeURIComponent(coords) });
+    if (current !== coords) return;
+    if (!r.ok || !r.data || !r.data.player) {
+      draw(shownName || coords, el('div', { class: 'l' }), r.ok ? 'Pas sur la carte publique (planète trop récente ?).' : 'Univers non suivi par Radar Galactique.', null);
+      return;
+    }
+    const P = r.data.player, c = cur();
+    const planets = (r.data.planets || []).slice().sort((a, b) => {
+      const A = a.coords.split(':').map(Number), B = b.coords.split(':').map(Number);
+      return A[0] - B[0] || A[1] - B[1] || A[2] - B[2];
+    });
+    const list = el('div', { class: 'l' }, planets.map((p) => {
+      const [g, s] = p.coords.split(':').map(Number);
+      const here = g === c.g && s === c.s;
+      return el('a', { href: sysUrl(g, s), class: here ? 'here' : '', title: (p.name || '') + ' [' + p.coords + ']' + (p.moon ? ' · avec lune' : '') + (here ? ' · système affiché' : '') },
+        el('span', { class: 'c' }, p.coords), el('span', { class: 'n' }, p.name || ''), p.moon ? el('span', { class: 'm', title: 'Lune' + (p.moon_size ? ' (' + p.moon_size.toLocaleString('fr-FR') + ' km)' : '') }) : el('span', {}));
+    }));
+    const moons = planets.filter((p) => p.moon).length;
+    draw(P.name || shownName, list, planets.length + ' planète' + (planets.length > 1 ? 's' : '') + (moons ? ' · ' + moons + ' lune' + (moons > 1 ? 's' : '') : '') + (r.data.map_at ? ' · carte du ' + new Date(r.data.map_at).toLocaleDateString('fr-FR') : ''), coords);
+  }
+
+  // Clic sur le pseudo dans une ligne de la galaxie (le jeu garde son propre comportement)
+  document.addEventListener('click', (e) => {
+    const cell = e.target && e.target.closest && e.target.closest('.cellPlayerName, .playername');
+    if (!cell) return;
+    const row = cell.closest('.galaxyRow, tr.row, .row');
+    if (!row) return;
+    const pos = num((row.querySelector('.cellPosition, .position') || {}).textContent);
+    const c = cur();
+    if (!pos || !c.g || !c.s) return;
+    const abbr = cell.querySelector('[class*="status_abbr"], .playerName');
+    const name = (abbr ? abbr.textContent : cell.textContent || '').trim().split(/\s{2,}|\n/)[0].slice(0, 30);
+    if (!name) return;
+    show(c.g + ':' + c.s + ':' + pos, name);
+  }, true);
+  // Le bloc reste ouvert quand on change de système (la page se recharge)
+  try { const k = JSON.parse(sessionStorage.getItem('radarGxPlayer') || 'null'); if (k && k.coords) setTimeout(() => { if (on('gx.planets')) show(k.coords, k.name); }, 300); } catch (e) { /* */ }
+  // Le système affiché change : on remet en évidence les planètes de ce système
+  let lastSys = '';
+  setTimeout(() => { const c = cur(); lastSys = c.g + ':' + c.s; }, 0);
+  setInterval(() => { const c = cur(), k = c.g + ':' + c.s; if (k !== lastSys) { lastSys = k; if (current && hostEl) show(current); } }, 800);
+})();
