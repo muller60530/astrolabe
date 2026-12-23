@@ -354,13 +354,21 @@
     else {
       const grid = h('div', { class: 'tr-mgrid' });
       const res = r.resources;
-      if (res.metal || res.crystal || res.deuterium) grid.append(resBlock(r.kind === 'debris' ? 'Récolté' : r.kind === 'combat' && r.msu < 0 ? 'Butin volé' : 'Gains', res, r.msu < 0 ? 'bad' : 'good'));
+      const sv = r.shipsValue || 0, hasRes = res.metal || res.crystal || res.deuterium;
+      if (sv > 0) grid.append(stat('Gain total', short(r.msu + sv), 'good', T('ressources') + ' ' + short(r.msu) + ' + ' + T('vaisseaux') + ' ' + short(sv)));
+      if (hasRes) grid.append(resBlock(r.kind === 'debris' ? 'Récolté' : r.kind === 'combat' && r.msu < 0 ? 'Butin volé' : sv > 0 ? 'Ressources' : 'Gains', res, r.msu < 0 ? 'bad' : 'good'));
       if (r.darkmatter) grid.append(stat('Antimatière', full(r.darkmatter), 'good'));
       if (r.ships) grid.append(stat(r.kind === 'debris' ? 'Recycleurs' : 'Vaisseaux', full(r.ships)));
       if (r.lost) grid.append(stat('Pertes', short(r.lost), 'bad'));
       if (r.enemyLost) grid.append(stat('Pertes infligées', short(r.enemyLost)));
       if (r.debris) grid.append(stat('Débris créés', short(r.debris)));
       if (grid.children.length) kids.push(grid);
+      if (r.shipsFound && r.shipsFound.length) {
+        kids.push(h('div', { class: 'table-wrap' }, h('table', { class: 't tr-mships' },
+          h('caption', { class: 'l', text: T('Vaisseaux reçus') + ' — ' + T('valeur au coût de construction') }),
+          h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: T('Type') }), h('th', { class: 'num', scope: 'col', text: T('Nombre') }), h('th', { class: 'num', scope: 'col', text: T('Valeur') }))),
+          h('tbody', {}, r.shipsFound.map((x) => h('tr', {}, h('th', { scope: 'row', text: T(x.label) }), h('td', { class: 'num', text: full(x.n) }), h('td', { class: 'num', text: short(x.value) })))))));
+      }
       else kids.push(h('p', { class: 'muted', text: T('Rien de gagné ni de perdu.') }));
       if (r.kind === 'combat' && !r.hasRaw) kids.push(h('p', { class: 'muted small', text: T('Rapport ancien : le détail des flottes n\'a pas été transmis (extension antérieure à la version 1.32).') }));
     }

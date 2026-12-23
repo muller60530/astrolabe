@@ -186,3 +186,7 @@ body.tr-noscroll { overflow: hidden; }
   .tr-modal-b { padding: 12px 14px 20px; }
   .tr-units .full { display: none; } .tr-units .abbr { display: inline; }
 }
+
+/* Vaisseaux reçus (fenêtre de détail) */
+.tr-mships { margin-top: .75rem; }
+.tr-mships caption { text-align: left; padding-bottom: .35rem; font-size: .8rem; color: var(--muted, #8b93a7); }

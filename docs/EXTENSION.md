@@ -342,3 +342,4 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Messages « Récompense d'anomalie livrée » : ressources (métal, cristal, deutérium, nourriture) et vaisseaux reçus, nom de la mission et coordonnées ; lus dans le bloc caché du jeu s'il y en a un, sinon dans le texte. Nouveau type « anomaly » (migration 014).
 - Les vaisseaux reçus (récompenses, expéditions) comptent dans les gains pour leur coût (`shipsValue`).
 - Site, Suivi du compte : activités « Récompenses Orion » et « Découvertes » (cartes, histogramme, journal).
+- 1.41.1 : les vaisseaux reçus valent leur coût de construction en unités standard (1 cristal = 1,5 métal, 1 deutérium = 3 métal). Le site recalcule cette valeur lui-même (migration 015 pour les entrées déjà reçues). La fenêtre de détail montre le gain total, les ressources et le tableau des vaisseaux reçus avec leur valeur.

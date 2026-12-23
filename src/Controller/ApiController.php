@@ -243,6 +243,10 @@ final class ApiController extends Base
                     $d[$k] = is_scalar($d[$k]) ? mb_substr((string) $d[$k], 0, 40) : null;
                 }
             }
+            // Valeur des vaisseaux reçus recalculée ici (coût de construction en unités standard), sans se fier au client
+            if (isset($d['shipsFound']) && is_array($d['shipsFound'])) {
+                $d['shipsValue'] = TrackingController::shipsMsu($d['shipsFound']);
+            }
             foreach (['metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'lost', 'enemyLost', 'debris', 'size', 'depletion', 'lfExp', 'artifacts', 'food', 'shipsValue'] as $k) {
                 if (isset($d[$k])) {
                     $d[$k] = is_numeric($d[$k]) ? (int) round((float) $d[$k]) : 0;

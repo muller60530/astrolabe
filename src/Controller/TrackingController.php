@@ -282,6 +282,7 @@ final class TrackingController extends Base
             'resultLabel' => self::RESULTS[$d['result'] ?? ($r['kind'] === 'debris' ? 'harvest' : '')] ?? null,
             'side' => $d['side'] ?? null, 'note' => $d['note'] ?? null,
             'resources' => ['metal' => $m, 'crystal' => $c, 'deuterium' => $de], 'msu' => self::msu(['metal' => $m, 'crystal' => $c, 'deuterium' => $de]),
+            'shipsValue' => (float) ($d['shipsValue'] ?? 0), 'shipsFound' => self::shipList(is_array($d['shipsFound'] ?? null) ? $d['shipsFound'] : []),
             'darkmatter' => (int) ($d['darkmatter'] ?? 0), 'ships' => (int) ($d['ships'] ?? 0), 'lost' => (float) ($d['lost'] ?? 0),
             'enemyLost' => (float) ($d['enemyLost'] ?? 0), 'debris' => (float) ($d['debris'] ?? 0),
             'title' => $raw['_title'] ?? null, 'text' => $raw['_text'] ?? null, 'hasRaw' => $raw !== null, 'battle' => null,
@@ -442,6 +443,32 @@ final class TrackingController extends Base
     }
 
     /** Ressources d'une ligne en unités standard (métal). */
+    /** Vaisseaux reçus pour la fenêtre de détail : nom, nombre, valeur, du plus cher au moins cher. */
+    private static function shipList(array $ships): array
+    {
+        $out = [];
+        foreach ($ships as $id => $n) {
+            if ((int) $n > 0) {
+                $out[] = ['id' => (int) $id, 'label' => self::UNITS[(int) $id][0] ?? ('Unité ' . (int) $id), 'n' => (int) $n, 'value' => self::shipsMsu([$id => $n])];
+            }
+        }
+        usort($out, fn($a, $b) => $b['value'] <=> $a['value']);
+        return $out;
+    }
+
+    /** Valeur en unités standard des vaisseaux reçus ({id: nombre}), au coût de construction. */
+    public static function shipsMsu(array $ships): float
+    {
+        $t = 0.0;
+        foreach ($ships as $id => $n) {
+            if (isset(self::UNITS[(int) $id]) && is_numeric($n)) {
+                $u = self::UNITS[(int) $id];
+                $t += (float) $n * ($u[2] * self::RATE['metal'] + $u[3] * self::RATE['crystal'] + $u[4] * self::RATE['deuterium']);
+            }
+        }
+        return $t;
+    }
+
     public static function msu(array $r): float
     {
         return (float) $r['metal'] * self::RATE['metal'] + (float) $r['crystal'] * self::RATE['crystal'] + (float) $r['deuterium'] * self::RATE['deuterium'];

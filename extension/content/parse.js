@@ -230,7 +230,7 @@
     [/satellite/i, 212], [/destructeur|destroyer/i, 213], [/[ée]toile de la mort|death ?star/i, 214], [/traqueur|battlecruiser|interceptor/i, 215], [/foreuse|crawler/i, 217],
     [/faucheur|reaper/i, 218], [/[ée]claireur|pathfinder/i, 219]];
   const shipId = (name) => { for (const [rx, id] of SHIP_FR) if (rx.test(name)) return id; return 0; };
-  const shipsValue = (o) => { const U = root.RadarCalc && root.RadarCalc.UNITS; if (!U) return 0; let t = 0; for (const id in o) { const u = U[id]; if (u) t += o[id] * (u[1] + u[2] + u[3]); } return t; };
+  const shipsValue = (o) => { const U = root.RadarCalc && root.RadarCalc.UNITS; if (!U) return 0; let t = 0; for (const id in o) { const u = U[id]; if (u) t += o[id] * (u[1] + 1.5 * u[2] + 3 * u[3]); } return t; };
   const REWARD = /r[ée]compense d.anomalie|anomaly reward|anomalie.{0,40}(livr|deliver)/i;
   function anomalyRewardsInPage() {
     const out = [];
