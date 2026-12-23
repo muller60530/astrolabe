@@ -127,6 +127,14 @@
   a.btnlike { display: inline-flex; align-items: center; height: 22px; text-decoration: none; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 4px; padding: 0 7px; }
   a.btnlike:hover { border-color: var(--amber); }
   a.btnlike.primary { background: var(--amber); color: #16100a; border-color: var(--amber); font-weight: 700; }
+  .breakdown { display: grid; gap: 4px; margin: 0 0 6px; }
+  .bk-row { display: flex; gap: 4px; flex-wrap: wrap; align-items: stretch; }
+  .bk-h { width: 62px; flex: none; color: var(--muted); font-size: 10px; align-self: center; }
+  button.bk { flex: 1 1 0; min-width: 0; display: grid; grid-template-columns: 1fr auto; grid-template-rows: auto auto; gap: 0 4px; height: auto; padding: 3px 7px; text-align: left; border: 1px solid var(--line); border-radius: 5px; background: var(--card); cursor: pointer; }
+  button.bk .bk-l { grid-column: 1 / 3; font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  button.bk b { font-size: 13px; color: var(--ink); } button.bk .bk-v { font-size: 10px; color: var(--amber); align-self: end; }
+  button.bk.up { border-left: 3px solid var(--good, #7cd34a); } button.bk.down { border-left: 3px solid var(--bad, #e2453c); } button.bk.muted { opacity: .8; }
+  button.bk.zero { opacity: .45; } button.bk.on { border-color: var(--amber); box-shadow: 0 0 0 1px var(--amber) inset; }
   @media (max-width: 600px) { .pc-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   `;
 
@@ -146,6 +154,26 @@
     t[r.host || host] = list;
     await api.storage.local.set({ spyTable: t });
   }
+  // Catégories pour le raideur : ce que contient le rapport (ressources, flotte, défense) et son ancienneté
+  const LOW = 100000;   // butin sous lequel une cible ne vaut pas le déplacement
+  const hasFleet = (r) => (r.fleet || 0) > 0 || (r.fleetValue || 0) > 0 || hasShips(r);
+  const hasDef = (r) => (r.defense || 0) > 0 || (r.defValue || 0) > 0 || !!(r.defs && Object.keys(r.defs).length);
+  function catOf(r, loot) {
+    if (r.fleet == null && r.defense == null && !hasShips(r) && !(r.defs && Object.keys(r.defs).length)) return 'unknown';
+    const f = hasFleet(r), d = hasDef(r), rich = loot >= LOW;
+    if (f && !rich) return 'fleetOnly';
+    if (f) return 'fleet';
+    if (!rich) return 'empty';
+    return d ? 'def' : 'nude';
+  }
+  const SPYCATS = [['nude', 'Ress. seules', 'À nu : ni flotte ni défense, butin ≥ 100 k. Les cibles à piller en premier.', 'up'],
+    ['def', 'Ress. + déf.', 'Pas de flotte, mais une défense : à simuler avant d\'envoyer.', ''],
+    ['fleet', 'Ress. + flotte', 'Butin et flotte à quai : combat à prévoir (et débris).', 'down'],
+    ['fleetOnly', 'Flotte seule', 'Peu de ressources mais une flotte : cible de destruction et de recyclage.', 'down'],
+    ['empty', 'Vides', 'Ni flotte ni butin intéressant (< 100 k).', 'muted'],
+    ['unknown', 'Inconnu', 'Rapport sans le détail flotte / défense (sondes insuffisantes) : à resonder.', 'muted']];
+  const AGES = [['15m', '< 15 min', 0, 15], ['1h', '15 min – 1 h', 15, 60], ['6h', '1 – 6 h', 60, 360], ['24h', '6 – 24 h', 360, 1440], ['old', '> 24 h', 1440, Infinity]];
+  const ageMin = (r) => (Date.now() - (r.at || 0)) / 60000;
   function rows() {
     const F = state.filters;
     const from = C.parseCoords(meta('ogame-planet-coordinates') || '');
@@ -153,7 +181,9 @@
     let list = (state.spyTable[host] || []).map((r) => ({ r, loot: lootOf(r), dist: from && C.parseCoords(r.coords) ? C.distance(from, C.parseCoords(r.coords), uni) : Infinity }));
     const total = list.length;
     list = list.filter(({ r, loot }) => (!F.age || Date.now() - (r.at || 0) <= F.age * 3600e3) && (!F.hide || !r.attacked) && !r.hidden
-      && (!F.clean || (r.fleet === 0 && r.defense === 0)) && loot >= (F.min || 0));
+      && (!F.clean || (r.fleet === 0 && r.defense === 0)) && loot >= (F.min || 0)
+      && (!F.cat || catOf(r, loot) === F.cat)
+      && (!F.ageb || (() => { const a = AGES.find((x) => x[0] === F.ageb); const m = ageMin(r); return !a || (m >= a[2] && m < a[3]); })()));
     const by = { loot: (a, b) => b.loot - a.loot, age: (a, b) => (b.r.at || 0) - (a.r.at || 0), activity: (a, b) => (a.r.activity == null ? 99 : a.r.activity) - (b.r.activity == null ? 99 : b.r.activity), dist: (a, b) => a.dist - b.dist };
     list.sort(by[F.sort] || by.loot);
     return { list, total };
@@ -175,6 +205,23 @@
       chip('à nu', F.clean, () => setFilters({ clean: !F.clean }), 'Seulement les cibles sans flotte ni défense'),
       chip('masquer attaqués', F.hide, () => setFilters({ hide: !F.hide })),
       min);
+  }
+  /** Répartition des rapports (aide au raid) : par contenu et par ancienneté, nombre et butin ; un clic filtre le tableau. */
+  function breakdown() {
+    const F = state.filters;
+    const all = (state.spyTable[host] || []).filter((r) => !r.hidden && (!F.hide || !r.attacked)).map((r) => ({ r, loot: lootOf(r) }));
+    if (!all.length) return null;
+    const box = (list, key, val, label, title, cls) => {
+      const n = list.length, loot = list.reduce((t, x) => t + x.loot, 0);
+      const on = F[key] === val;
+      return h('button', { class: 'bk ' + (cls || '') + (on ? ' on' : '') + (n ? '' : ' zero'), title: title + (n ? ' — ' + fmt(C.transportersNeeded(loot, 203, 0)) + ' GT pour tout piller' : ''), onclick: () => setFilters({ [key]: on ? '' : val }) },
+        h('span', { class: 'bk-l' }, label), h('b', {}, String(n)), h('span', { class: 'bk-v' }, n ? short(loot) : '—'));
+    };
+    const inAge = (a) => all.filter(({ r }) => { const m = ageMin(r); return m >= a[2] && m < a[3]; });
+    return h('div', { class: 'breakdown' },
+      h('div', { class: 'bk-row' }, h('span', { class: 'bk-h' }, 'Contenu'), SPYCATS.map(([k, l, t, c]) => box(all.filter((x) => catOf(x.r, x.loot) === k), 'cat', k, l, t, c))),
+      h('div', { class: 'bk-row' }, h('span', { class: 'bk-h' }, 'Ancienneté'), AGES.map((a) => box(inAge(a), 'ageb', a[0], a[1], 'Rapports de ' + a[1] + (a[0] === 'old' ? ' : les ressources ont pu changer, resonde avant d\'envoyer' : ''), a[0] === 'old' ? 'muted' : ''))),
+      (F.cat || F.ageb) ? h('button', { class: 'ghost small', onclick: () => setFilters({ cat: '', ageb: '' }) }, 'Retirer ces filtres') : null);
   }
   function table(limit) {
     const { list, total } = rows();
@@ -1076,9 +1123,11 @@
     const { list: l } = rows();
     const nude = l.filter(({ r }) => r.fleet === 0 && r.defense === 0).length;
     box('inline', msg && msg.parentElement, 'before', 'Cibles', kpi([l.length, 'cible' + (l.length > 1 ? 's' : '')], [short(l.reduce((x, y) => x + y.loot, 0)), 'à piller'], nude ? [nude, 'à nu'] : null),
-      () => [filtersBar(), table(60), importBox(),
-        l.length ? h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { title: 'Retire toutes les cibles de cet univers du tableau Radar (les messages du jeu ne sont pas touchés)', onclick: async () => {
-          if (!confirm('Retirer les ' + l.length + ' cibles de cet univers du tableau Radar ? Les messages du jeu ne sont pas touchés.')) return;
+      () => [breakdown(), filtersBar(), table(60), importBox(),
+        l.length ? h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { title: 'Retire toutes les cibles de cet univers du tableau Radar (les messages du jeu ne sont pas touchés)', onclick: async (e) => {
+          // Confirmation sans boîte du navigateur : un second clic dans les 4 s
+          const b = e.currentTarget;
+          if (!b.dataset.armed) { b.dataset.armed = '1'; b.textContent = 'Confirmer : retirer les ' + l.length + ' cibles ?'; b.style.borderColor = 'var(--bad)'; setTimeout(() => { delete b.dataset.armed; b.textContent = 'Retirer toutes les cibles'; b.style.borderColor = ''; }, 4000); return; }
           const { spyTable: t = {} } = await api.storage.local.get('spyTable'); (t[host] || []).forEach((x) => { x.hidden = true; }); await api.storage.local.set({ spyTable: t });
         } }, 'Retirer toutes les cibles')) : null]);
     // Messagerie, expéditions : bilan

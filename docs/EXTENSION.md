@@ -308,3 +308,11 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - `content/movement.js` (page Mouvements, comme AntiGame E10/E11/E13) : vaisseaux et chargement (tableau caché du jeu #bl<id>) à la place de la piste animée, couleur par mission, retours assombris, nom de la cible, heure de retour si rappel maintenant, « Rappeler la dernière » actif après 0,8 s de survol.
 - `content/misc.js` : F1–F11 sauf F5 = planètes de la liste (Maj = lune) avec numéros (U32/O54) ; titre de l'onglet = prochain événement (O04) ; fiches : heure de fin (B02), boutons +10 / +100 / ×10 / 0 (B20) ; galaxie : lignes colorées selon le statut (C20-C30).
 - Galaxie → carte du site (option « Envoyer les systèmes que je parcours », coupée par défaut, accord + jeton) : planètes (identifiants du jeu), joueurs, lunes, positions vides du système affiché, une fois le chargement fini et stable 1,5 s ; `POST /api/v1/me/galaxy` : joueurs connus seulement, jamais de changement de propriétaire, positions vides → planète retirée (sauf système vu entièrement vide alors que la carte en connaît plus de 2), événements « galaxie », trace `galaxy_obs` (migration 012), priorité de 8 jours sur l'API hebdomadaire.
+
+## 1.37 — Répartition des rapports d'espionnage (aide au raid)
+
+- Encadré « Cibles » de la messagerie : au-dessus du tableau, deux rangées de cases cliquables (filtre) avec le nombre de rapports et le butin cumulé :
+  - Contenu : ressources seules (à nu, butin ≥ 100 k), ressources + défense, ressources + flotte, flotte seule (butin < 100 k, cible de destruction et recyclage), vides, flotte inconnue (à resonder) ;
+  - Ancienneté : < 15 min, 15 min – 1 h, 1 – 6 h, 6 – 24 h, > 24 h.
+  - L'infobulle donne les GT nécessaires pour tout piller dans la case.
+- « Retirer toutes les cibles » : confirmation par un second clic, plus de boîte du navigateur.
