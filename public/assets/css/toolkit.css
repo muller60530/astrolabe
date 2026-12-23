@@ -60,3 +60,6 @@
   .tk-shot-sub { width: 100%; margin-top: 0; }
 }
 @media (prefers-reduced-motion: reduce) { .tk-hero-shot img { transition: none; transform: none; } }
+
+.tk-beta { background: linear-gradient(135deg, rgba(92,200,255,.10), rgba(167,139,250,.10)), var(--card); }
+.tk-field textarea { width: 100%; font: inherit; font-size: 15px; resize: vertical; }

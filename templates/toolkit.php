@@ -31,7 +31,7 @@ $features = [
       <li>Chaque fonction s'active et se coupe une à une</li>
       <li>Rien ne part de ton navigateur sans ton accord</li>
     </ul>
-    <p class="tk-cta-row"><a class="btn primary tk-cta" href="#inscription">Être prévenu de la sortie</a>
+    <p class="tk-cta-row"><a class="btn primary tk-cta" href="#inscription">Être prévenu de la sortie</a> <a class="btn tk-cta" href="#beta">Devenir bêta-testeur</a>
       <?php if ($count >= 20): ?><span class="muted small"><?= nf($count) ?> joueurs déjà inscrits</span><?php endif; ?></p>
   </div>
   <figure class="tk-hero-shot">
@@ -93,10 +93,45 @@ $features = [
   </form>
 </section>
 
+<section class="tk-signup tk-beta card" id="beta">
+  <div class="tk-signup-txt">
+    <span class="tk-tag">Places limitées</span>
+    <h2>Deviens bêta-testeur</h2>
+    <p class="muted">Utilise l'extension avant tout le monde sur ton vrai compte et aide-nous à la peaufiner. Les candidatures sont examinées une à une : on choisit des joueurs de profils et d'univers variés.</p>
+    <ul class="tk-checks">
+      <li>Accès à la version de test avant la sortie</li>
+      <li>Ton avis compte : chaque retour est lu</li>
+      <li>Réponse par e-mail, acceptée ou non</li>
+    </ul>
+    <?php if ($done === '3'): ?>
+      <p class="tk-done">✉ Presque fini : confirme ton adresse avec le lien reçu par e-mail. Ta candidature sera ensuite examinée.</p>
+    <?php elseif ($done === '4'): ?>
+      <p class="tk-done">✓ Candidature confirmée : elle est en cours d'examen. Tu auras la réponse par e-mail.</p>
+    <?php endif; ?>
+  </div>
+  <form method="post" action="/toolkit#beta" class="tk-form"><?= csrf_field() ?>
+    <input type="hidden" name="beta" value="1">
+    <label class="tk-field"><span>Adresse e-mail</span><input type="email" name="email" required autocomplete="email" maxlength="200" placeholder="toi@exemple.fr"></label>
+    <div class="tk-row">
+      <label class="tk-field"><span>Pseudo en jeu</span><input type="text" name="pseudo" required maxlength="40" autocomplete="nickname"></label>
+      <label class="tk-field"><span>Univers et pays</span><input type="text" name="univers" required maxlength="60" placeholder="ex. Dawn (FR)"></label>
+    </div>
+    <label class="tk-field"><span>Navigateur</span>
+      <select name="navigateur"><?php foreach (TK::BROWSERS as $v => $l): ?><option value="<?= e($v) ?>"><?= e($l) ?></option><?php endforeach; ?></select></label>
+    <label class="tk-field"><span>Ta façon de jouer <em class="muted">(facultatif)</em></span>
+      <textarea name="motivation" rows="3" maxlength="600" placeholder="Raideur, mineur, expéditions, alliance… et les outils que tu utilises déjà"></textarea></label>
+    <label class="tk-hp" aria-hidden="true">Ne pas remplir <input type="text" name="site" tabindex="-1" autocomplete="off"></label>
+    <label class="check tk-consent"><input type="checkbox" name="accord" value="1" required> <span>J'accepte d'être contacté par e-mail au sujet de la bêta et de la sortie de l'extension. Je peux me désinscrire à tout moment.</span></label>
+    <button type="submit" class="primary tk-submit">Proposer ma candidature</button>
+    <p class="muted small">Candidature soumise à validation. Tes réponses servent uniquement à choisir les bêta-testeurs.</p>
+  </form>
+</section>
+
 <section class="tk-faq">
   <h2>Questions fréquentes</h2>
   <details><summary>Quand sort l'extension&nbsp;?</summary><p>Elle est en test sur de vrais comptes. Les inscrits sont prévenus en premier, dès qu'elle est publiée sur les boutiques de Chrome et de Firefox.</p></details>
   <details><summary>Est-elle autorisée par le jeu&nbsp;?</summary><p>Elle suit les règles des outils tiers d'OGame : pas d'action automatique à ta place, fonctions activables une à une, code non obscurci. Elle est soumise à la validation de l'équipe du jeu.</p></details>
   <details><summary>Faut-il un compte Radar Galactique&nbsp;?</summary><p>Non. L'extension fonctionne seule, dans ton navigateur. Le compte n'est utile que pour le suivi en ligne, que tu actives si tu le souhaites.</p></details>
+  <details><summary>Comment devenir bêta-testeur&nbsp;?</summary><p>Propose ta candidature avec le formulaire ci-dessus et confirme ton adresse. Chaque candidature est examinée ; tu reçois la réponse par e-mail, et la version de test si elle est acceptée.</p></details>
   <details><summary>Combien coûte-t-elle&nbsp;?</summary><p>Rien. Elle est gratuite et sans publicité.</p></details>
 </section>

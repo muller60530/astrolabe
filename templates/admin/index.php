@@ -8,9 +8,43 @@
   <div class="kpi"><span class="label">Base de données</span><span class="value"><?= e($stats['db_size']) ?></span></div>
   <?php $wl = \Radar\Core\Db::one("SELECT count(*) FILTER (WHERE confirmed_at IS NOT NULL) AS ok, count(*) FILTER (WHERE confirmed_at IS NULL) AS wait FROM waitlist"); ?>
   <div class="kpi"><span class="label">Avant-première extension</span><span class="value"><?= nf((int) $wl['ok']) ?></span>
-    <span class="sub"><span><?= nf((int) $wl['wait']) ?> à confirmer · <a href="/admin/toolkit.csv">export CSV</a> · <a href="/toolkit">page</a></span></span></div>
+    <span class="sub"><span><?= nf((int) $wl['wait']) ?> à confirmer · <a href="#beta">bêta</a> · <a href="/admin/toolkit.csv">CSV</a> · <a href="/toolkit">page</a></span></span></div>
 </section>
 
+
+<?php
+  $betaRows = \Radar\Core\Db::all("SELECT id, email, game_name, universe, browser, motivation, beta, beta_at, confirmed_at FROM waitlist
+      WHERE beta IS NOT NULL AND confirmed_at IS NOT NULL ORDER BY (beta = 'pending') DESC, confirmed_at DESC LIMIT 200");
+  $BS = ['pending' => ['à examiner', 'warn'], 'approved' => ['acceptée', 'good'], 'rejected' => ['refusée', 'bad']];
+?>
+<section class="card" style="margin-top:24px" id="beta">
+  <div class="card-head"><h2>Candidatures bêta-testeur (<?= count(array_filter($betaRows, fn ($r) => $r['beta'] === 'pending')) ?> à examiner)</h2><a class="small" href="/admin/toolkit.csv">Export CSV</a></div>
+  <?php if (!$betaRows): ?><p class="muted">Aucune candidature confirmée pour l'instant (page <a href="/toolkit#beta">/toolkit</a>).</p><?php else: ?>
+  <p class="muted small">Accepter ou refuser envoie un e-mail au candidat. Le message facultatif remplace le texte par défaut (pour une acceptation : lien de la version de test, marche à suivre).</p>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th scope="col">Candidat</th><th scope="col">Univers</th><th class="hide-sm" scope="col">Profil</th><th scope="col">État</th><th scope="col">Décision</th></tr></thead>
+    <tbody>
+    <?php foreach ($betaRows as $r): [$bl, $bc] = $BS[$r['beta']] ?? [$r['beta'], '']; ?>
+      <tr>
+        <td><strong><?= e((string) $r['game_name']) ?></strong><br><span class="muted small"><?= e($r['email']) ?> · <?= e((string) $r['browser']) ?></span></td>
+        <td><?= e((string) $r['universe']) ?></td>
+        <td class="hide-sm small"><?= nl2br(e((string) $r['motivation'])) ?></td>
+        <td class="<?= $bc ?>"><?= e($bl) ?><?= $r['beta_at'] ? '<br><span class="muted small">' . e(dt($r['beta_at'], 'd/m H:i')) . '</span>' : '' ?></td>
+        <td>
+          <form method="post" action="/admin/beta" class="row" style="gap:6px;flex-wrap:wrap"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
+            <input type="text" name="message" maxlength="1500" placeholder="Message (facultatif)" style="min-width:180px">
+            <input type="hidden" name="mail" value="0"><label class="check small"><input type="checkbox" name="mail" value="1" checked> e-mail</label>
+            <?php if ($r['beta'] !== 'approved'): ?><button type="submit" name="decision" value="approved" class="small primary">Accepter</button><?php endif; ?>
+            <?php if ($r['beta'] !== 'rejected'): ?><button type="submit" name="decision" value="rejected" class="small">Refuser</button><?php endif; ?>
+            <?php if ($r['beta'] !== 'pending'): ?><button type="submit" name="decision" value="pending" class="small ghost" title="Remettre à examiner, sans e-mail">↺</button><?php endif; ?>
+          </form>
+        </td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table></div>
+  <?php endif; ?>
+</section>
 
 <section class="card" style="margin-top:24px" id="menus">
   <div class="card-head"><h2>Menus du site</h2></div>

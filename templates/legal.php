@@ -21,6 +21,7 @@
 <section class="card" style="margin-top:16px">
   <h2>Avant-première de l'extension</h2>
   <p>Sur la page <a href="/toolkit">Extension</a>, tu peux laisser ton adresse e-mail (et, si tu veux, ton navigateur et ton univers) pour être prévenu de la sortie de l'extension. L'adresse n'est gardée qu'après un clic sur le lien de confirmation ; sans confirmation, elle est effacée sous 7 jours. Elle sert uniquement à l'annonce de sortie, n'est ni vendue ni transmise, et chaque e-mail contient un lien qui l'efface immédiatement.</p>
+  <p>Une candidature de bêta-testeur ajoute ton pseudo, ton univers et, si tu le donnes, ta façon de jouer. Ces réponses servent uniquement à choisir les bêta-testeurs ; la décision t'est envoyée par e-mail, et le même lien de désinscription efface tout.</p>
 </section>
 
 <section class="card">
