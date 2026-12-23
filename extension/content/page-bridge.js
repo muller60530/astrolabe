@@ -27,11 +27,10 @@ document.addEventListener('radar:spy:count', () => {
 });
 
 /*
- * Page d'envoi de flotte : les réglages préparés dans le panneau Radar (étape 1) sont appliqués par les fonctions du jeu
- * elles-mêmes, au bon moment — c'est-à-dire une fois que le jeu a vérifié la cible et sait quelles missions sont possibles
- * (sinon il ignore la mission choisie). Mission : selectMission ; vitesse : la barre du jeu ; ressources : updateMetal…
- * Rien n'est envoyé : le joueur clique sur « Envoyer la flotte ». À l'envoi, on note la mission utilisée pour la proposer
- * la fois suivante.
+ * Page d'envoi de flotte, façon AntiGame : le panneau Radar agit directement sur le formulaire du jeu
+ * (fleetDispatcher) — cible, mission, vitesse, chargement — par les fonctions du jeu, comme les clics du joueur,
+ * et affiche ce que le jeu en a retenu. Rien n'est envoyé : « Envoyer la flotte » reste le clic du joueur.
+ * À l'envoi, la mission utilisée est notée pour être proposée la fois suivante vers ce genre de cible.
  */
 (function () {
   'use strict';
@@ -39,50 +38,99 @@ document.addEventListener('radar:spy:count', () => {
   const FD = window.FleetDispatcher;
   if (typeof FD !== 'function') return;
   window.__radarFleetBridge = true;
-  let plan = null, ajaxSeen = false;
   const fd = () => window.fleetDispatcher;
+  const $ = window.jQuery;
   const tell = (name, o) => document.dispatchEvent(new CustomEvent(name, { detail: JSON.stringify(o) }));
+  const MISSIONS = [15, 7, 8, 3, 4, 6, 5, 1, 2, 9, 14, 16];
+  let prefs = { last: {} }, ajaxDone = false, autoDone = '';
+  let want = null;                 // chargement demandé par le joueur à l'étape 1 (le jeu le remet à 0 au passage à l'étape 2)
 
-  function apply() {
-    const d = fd();
-    if (!d || !plan || plan.done || d.currentPage !== 'fleet2') return;
-    // Mission : seulement quand la vérification de cible est revenue (le jeu connaît alors les missions possibles)
-    if (plan.mission) {
-      if (!ajaxSeen) return;
-      if (d.isMissionAvailable(plan.mission)) { if (d.mission !== plan.mission) d.selectMission(plan.mission); }
-      else tell('radar:fd:note', { mission: plan.mission, ok: false });
-    }
-    // Vitesse : la barre du jeu (elle met aussi à jour l'état du jeu)
-    const bar = window.jQuery && window.jQuery('#speedPercentage').data('percentageBarInstance');
-    if (plan.speed && bar && +d.speedPercent !== plan.speed / 10) bar.setValue(plan.speed / 10);
-    // Ressources : comme si le joueur les tapait (le jeu borne au fret et garde la consommation)
-    if (plan.res && d.isCargoAllowed && d.isCargoAllowed()) {
-      [['metal', 'updateMetal'], ['crystal', 'updateCrystal'], ['deuterium', 'updateDeuterium']].forEach(([k, fn]) => {
-        const n = Math.max(0, Math.floor(+plan.res[k] || 0)), el = document.getElementById(k);
-        if (n && el && typeof d[fn] === 'function') { el.value = String(n); d[fn](); }
-      });
-      d.refresh();
-    }
-    plan.done = true;
-    tell('radar:fd:applied', { mission: d.mission, speed: d.speedPercent });
+  function state() {
+    const d = fd(); if (!d) return null;
+    const avail = {};
+    MISSIONS.forEach((m) => { try { avail[m] = !!d.isMissionAvailable(m); } catch (e) { avail[m] = false; } });
+    const num = (f) => { try { const v = f(); return isFinite(v) ? v : 0; } catch (e) { return 0; } };
+    return {
+      page: d.currentPage, mission: d.mission || 0, speed: +d.speedPercent || 10, avail, ajax: ajaxDone,
+      target: Object.assign({}, d.targetPlanet), cargo: { metal: d.cargoMetal || 0, crystal: d.cargoCrystal || 0, deuterium: d.cargoDeuterium || 0 },
+      cap: num(() => d.getCargoCapacity()), free: num(() => d.getFreeCargoSpace()), fuel: num(() => d.getConsumption()), dur: num(() => d.getDuration()),
+      ships: num(() => d.getTotalNumberOfShipsSelected()), cargoOk: (() => { try { return !!d.isCargoAllowed(); } catch (e) { return false; } })()
+    };
+  }
+  let tmr = null;
+  const push = () => { clearTimeout(tmr); tmr = setTimeout(() => { const st = state(); if (st) tell('radar:fd:state', st); }, 40); };
+
+  // Mission proposée : la dernière utilisée vers ce genre de cible, si le joueur n'en a pas choisi et si elle est possible
+  function catOf(t, d) {
+    if (+t.position === 16) return 'expe';
+    if (+t.type === 2) return 'debris';
+    const own = (d.planets || []).some((x) => +x.galaxy === +t.galaxy && +x.system === +t.system && +x.position === +t.position && +x.type === +t.type);
+    return own ? (+t.type === 3 ? 'ownMoon' : 'own') : 'other';
+  }
+  window.__radarFleetDebug = () => ({ prefs, ajaxDone, autoDone, want });
+  function autoMission() {
+    const d = fd(); if (!d || !ajaxDone || d.mission) return;
+    const t = d.targetPlanet || {}, key = [t.galaxy, t.system, t.position, t.type].join(':');
+    if (autoDone === key) return;
+    autoDone = key;
+    const m = prefs.last[catOf(t, d)];
+    if (m && d.isMissionAvailable(m)) d.selectMission(m);
   }
   const wrap = (name, after) => {
-    const orig = FD.prototype[name];
-    if (typeof orig !== 'function') return;
-    FD.prototype[name] = function () { const r = orig.apply(this, arguments); try { after.call(this, arguments); } catch (e) { /* jeu prioritaire */ } return r; };
+    const orig = FD.prototype[name]; if (typeof orig !== 'function') return;
+    FD.prototype[name] = function () { const r = orig.apply(this, arguments); try { after.call(this, arguments); } catch (e) { /* le jeu passe avant */ } return r; };
   };
-  wrap('refreshDataAfterAjax', function () { ajaxSeen = true; setTimeout(apply, 0); });
-  wrap('switchToPage', function (args) { if (args[0] === 'fleet2' && plan) { plan.done = false; setTimeout(apply, 0); } });
-  // À l'envoi par le joueur : la mission utilisée, pour la proposer la prochaine fois vers ce genre de cible
+  /** Remet le chargement demandé si le jeu l'a remis à 0 (passage à l'étape 2, nouvelle vérification de cible). */
+  function keepCargo() {
+    const d = fd(); if (!d || !want || !d.isCargoAllowed()) return;
+    const now = (d.cargoMetal || 0) + (d.cargoCrystal || 0) + (d.cargoDeuterium || 0);
+    if (now) return;
+    if (want.all) { d.selectMaxAll(); d.refresh(); return; }
+    [['metal', 'updateMetal'], ['crystal', 'updateCrystal'], ['deuterium', 'updateDeuterium']].forEach(([k, fn]) => { if (want[k]) { $('#' + k).val(want[k]); d[fn](); } });
+    d.refresh();
+  }
+  wrap('refreshDataAfterAjax', function () { ajaxDone = true; setTimeout(() => { autoMission(); keepCargo(); push(); }, 0); });
+  wrap('refresh', push);
+  wrap('switchToPage', function (a) { if (a[0] === 'fleet2') setTimeout(() => { autoMission(); keepCargo(); push(); }, 0); else push(); });
   const sub = FD.prototype.submitFleet2;
   FD.prototype.submitFleet2 = function () {
-    try { tell('radar:fd:sent', { mission: this.mission, target: this.targetPlanet, inhabited: this.targetInhabited, playerId: this.targetPlayerId }); } catch (e) { /* */ }
+    try { const t = this.targetPlanet || {}; if (this.mission) tell('radar:fd:sent', { mission: this.mission, cat: catOf(t, this) }); } catch (e) { /* */ }
     return sub.apply(this, arguments);
   };
-  document.addEventListener('radar:fd:plan', (e) => {
-    let p = null; try { p = JSON.parse(e.detail); } catch (x) { return; }
-    plan = p ? Object.assign(p, { done: false }) : null;
-    setTimeout(apply, 0);
+
+  // Commandes du panneau Radar (clics du joueur)
+  document.addEventListener('radar:fd:cmd', (e) => {
+    let c = {}; try { c = JSON.parse(e.detail); } catch (x) { return; }
+    if (c.op === 'prefs') { prefs = Object.assign({ last: {} }, c.prefs || {}); setTimeout(() => { autoMission(); push(); }, 0); return; }
+    const d = fd(); if (!d) return;
+    const int = (x, lo, hi) => { x = Math.floor(+x); return isFinite(x) ? Math.min(hi, Math.max(lo, x)) : lo; };
+    try {
+      if (c.op === 'target') {
+        $('#galaxy').val(int(c.g, 1, 99)); $('#system').val(int(c.s, 1, 999)); $('#position').val(int(c.p, 1, 17));
+        if ([1, 2, 3].includes(+c.type)) d.targetPlanet.type = +c.type;
+        autoDone = ''; ajaxDone = false;
+        d.updateTarget(); d.refresh();
+      }
+      if (c.op === 'mission') {
+        const m = +c.m;
+        if (m === d.mission) { d.mission = 0; d.refresh(); }
+        else if (d.isMissionAvailable(m)) d.selectMission(m);
+      }
+      if (c.op === 'speed') {
+        const v = int(c.v, 1, 10), bar = $ && $('#speedPercentage').data('percentageBarInstance');
+        if (bar) bar.setValue(v); else { d.setFleetPercent(v); d.refresh(); }
+      }
+      if (c.op === 'cargo') {
+        const fn = { metal: 'updateMetal', crystal: 'updateCrystal', deuterium: 'updateDeuterium' }[c.k];
+        if (fn) { const v = Math.max(0, Math.floor(+c.v || 0)); want = Object.assign({}, want && !want.all ? want : {}, { [c.k]: v }); $('#' + c.k).val(v); d[fn](); d.refresh(); }
+      }
+      if (c.op === 'max') want = c.k === 'all' ? { all: true } : Object.assign({}, want && !want.all ? want : {}, { [c.k]: 1e15 });
+      if (c.op === 'max') { const fn = { metal: 'selectMaxMetal', crystal: 'selectMaxCrystal', deuterium: 'selectMaxDeuterium', all: 'selectMaxAll' }[c.k]; if (fn && d[fn]) { d[fn](); d.refresh(); } }
+      if (c.op === 'zero') { want = null; d.resetCargo(); d.refresh(); }
+      if (c.op === 'ships') { for (const id in c.ships) d.selectShip(+id, int(c.ships[id], 0, 1e9)); d.refresh(); if (d.refreshFleet1) d.refreshFleet1(); }
+    } catch (x) { /* le jeu passe avant */ }
+    push();
   });
   tell('radar:fd:ready', {});
+  push();
 })();
