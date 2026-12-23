@@ -323,3 +323,11 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Nouvelle catégorie « Formes de vie » (bâtiments et recherches de chaque planète), absente avant : c'était l'écart principal.
 - Flotte = points officiels − tout le reste (vaisseaux à quai et en vol), comme l'original ; la flotte à quai de la page Empire n'est plus qu'un repère (colonne « À quai »). Sans points officiels, repli sur la flotte à quai, signalé.
 - Indestructibles = total − bâtiments des lunes − flotte − défense, comme l'original.
+
+## 1.39 — Journal lu dans les données du jeu (comme OGame Tracker)
+
+- Champs relevés dans l'extension OGame Tracker (code fourni par Stéphane) : messages de type 25 (combat), 32 (exploitation de débris), 41 (expédition), 61 (découverte de forme de vie).
+- Expédition : `data-raw-expeditionresult` (resources, darkMatter, fleet, delay, early, nothing, pirates, aliens, item, trader, lostFleet), `size`, `depletion`, `resourcesgained` (dont darkMatter), `technologiesgained` (vaisseaux trouvés par type), `itemsgained`, `navigation` (retard / avance).
+- Exploitation de débris : `data-raw-recycledresources`, `targetcoordinates` (position 16 = débris d'expédition).
+- Combat : vaisseaux perdus par type = `destroyedTotal` de mes flottes au dernier tour (`data-raw-combatrounds`) ; combat d'expédition (position 16) ; combat d'espionnage (attaquant = sondes seules).
+- Découverte de forme de vie : `discoverytype`, `lifeform`, `lifeformgainedexperience`, `artifactsfound`, `artifactssize`, `lifeformalreadyowned` ; nouveau type de journal « discovery » (migration 013).

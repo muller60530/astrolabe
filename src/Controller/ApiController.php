@@ -210,7 +210,7 @@ final class ApiController extends Base
         // Pas de dates dans le futur (horloge du navigateur) : au plus maintenant + 1 h
         $n = 0;
         foreach ($entries as $e) {
-            if (!is_array($e) || !in_array($e['kind'] ?? '', ['expedition', 'combat', 'debris'], true)) {
+            if (!is_array($e) || !in_array($e['kind'] ?? '', ['expedition', 'combat', 'debris', 'discovery'], true)) {
                 continue;
             }
             $cid = mb_substr((string) ($e['id'] ?? ''), 0, 80);
@@ -219,8 +219,31 @@ final class ApiController extends Base
                 continue;
             }
             $uid = isset($e['host']) ? Db::value('SELECT id FROM universe WHERE host = ?', [(string) $e['host']]) : null;
-            $d = array_intersect_key((array) ($e['data'] ?? []), array_flip(['result', 'side', 'metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'coords', 'lost', 'enemyLost', 'debris', 'note']));
-            foreach (['metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'lost', 'enemyLost', 'debris'] as $k) {
+            $d = array_intersect_key((array) ($e['data'] ?? []), array_flip(['result', 'side', 'metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'coords', 'lost', 'enemyLost', 'debris', 'note',
+                'type', 'size', 'depletion', 'item', 'nav', 'shipsFound', 'shipsLost', 'expedition', 'espionage', 'lifeform', 'lfExp', 'artifacts', 'artifactsSize', 'known']));
+            // Vaisseaux par type (trouvés en expédition, perdus au combat) : { identifiant : nombre }
+            foreach (['shipsFound', 'shipsLost'] as $k) {
+                if (isset($d[$k])) {
+                    $m = [];
+                    foreach ((array) $d[$k] as $id => $n) {
+                        if (ctype_digit((string) $id) && (int) $id >= 200 && (int) $id < 600 && is_numeric($n) && (int) $n > 0) {
+                            $m[(string) (int) $id] = (int) $n;
+                        }
+                    }
+                    $d[$k] = $m;
+                }
+            }
+            foreach (['expedition', 'espionage', 'known'] as $k) {
+                if (isset($d[$k])) {
+                    $d[$k] = (bool) $d[$k];
+                }
+            }
+            foreach (['type', 'nav', 'lifeform', 'artifactsSize', 'item'] as $k) {
+                if (isset($d[$k])) {
+                    $d[$k] = is_scalar($d[$k]) ? mb_substr((string) $d[$k], 0, 40) : null;
+                }
+            }
+            foreach (['metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'lost', 'enemyLost', 'debris', 'size', 'depletion', 'lfExp', 'artifacts'] as $k) {
                 if (isset($d[$k])) {
                     $d[$k] = is_numeric($d[$k]) ? (int) round((float) $d[$k]) : 0;
                 }
