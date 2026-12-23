@@ -6,10 +6,12 @@ namespace Radar\Controller;
 use Radar\Core\Db;
 use Radar\Core\Request;
 use Radar\Core\Response;
+use Radar\Core\Session;
 
 /**
  * Suivi du compte : synthèse du journal envoyé par l'extension (combats, recyclages, expéditions).
- * Gains et pertes par activité, rentabilité en unités standard, évolution des points, journal détaillé.
+ * Indicateurs comparés à la période précédente, répartitions (anneaux), histogramme par jour,
+ * évolution des points, records, adversaires et journal détaillé (détail d'un rapport en JSON pour la fenêtre modale).
  */
 final class TrackingController extends Base
 {
@@ -17,6 +19,32 @@ final class TrackingController extends Base
     public const RATE = ['metal' => 1.0, 'crystal' => 1.5, 'deuterium' => 3.0];
     public const PERIODS = ['1' => '24 h', '7' => '7 jours', '30' => '30 jours', '90' => '90 jours', '0' => 'Tout'];
     public const KINDS = ['combat' => 'Combats', 'debris' => 'Recyclages', 'expedition' => 'Expéditions'];
+    /** Libellés des résultats (combat et expédition). */
+    public const RESULTS = ['win' => 'Victoire', 'loss' => 'Défaite', 'draw' => 'Match nul', 'resources' => 'Ressources', 'ships' => 'Vaisseaux',
+        'darkmatter' => 'Antimatière', 'combat' => 'Pirates / aliens', 'delay' => 'Retard', 'lost' => 'Flotte perdue', 'nothing' => 'Rien trouvé', 'harvest' => 'Récolte'];
+    /** Tris du journal : clé d'URL => expression SQL. */
+    public const SORTS = ['date' => 'happened_at', 'gain' => 'msu', 'pertes' => 'lost'];
+    public const PER_PAGE = 25;
+    /** Unités : id => [nom, abréviation, métal, cristal, deutérium] (coûts de RadarCalc.UNITS). */
+    public const UNITS = [
+        202 => ['Petit transporteur', 'PT', 2000, 2000, 0], 203 => ['Grand transporteur', 'GT', 6000, 6000, 0],
+        204 => ['Chasseur léger', 'CLé', 3000, 1000, 0], 205 => ['Chasseur lourd', 'CLo', 6000, 4000, 0],
+        206 => ['Croiseur', 'Cro', 20000, 7000, 2000], 207 => ['Vaisseau de bataille', 'VB', 45000, 15000, 0],
+        208 => ['Vaisseau de colonisation', 'VC', 10000, 20000, 10000], 209 => ['Recycleur', 'Rec', 10000, 6000, 2000],
+        210 => ['Sonde d\'espionnage', 'Sonde', 0, 1000, 0], 211 => ['Bombardier', 'Bomb', 50000, 25000, 15000],
+        212 => ['Satellite solaire', 'Sat', 0, 2000, 500], 213 => ['Destructeur', 'Dest', 60000, 50000, 15000],
+        214 => ['Étoile de la mort', 'EDLM', 5000000, 4000000, 1000000], 215 => ['Traqueur', 'Traq', 30000, 40000, 15000],
+        217 => ['Foreuse', 'For', 2000, 2000, 1000], 218 => ['Faucheur', 'Fau', 85000, 55000, 20000], 219 => ['Éclaireur', 'Écl', 8000, 15000, 8000],
+        401 => ['Lanceur de missiles', 'LM', 2000, 0, 0], 402 => ['Artillerie laser légère', 'ALé', 1500, 500, 0],
+        403 => ['Artillerie laser lourde', 'ALo', 6000, 2000, 0], 404 => ['Canon de Gauss', 'Gauss', 20000, 15000, 2000],
+        405 => ['Artillerie à ions', 'Ions', 5000, 3000, 0], 406 => ['Lanceur de plasma', 'Plasma', 50000, 50000, 30000],
+        407 => ['Petit bouclier', 'PB', 10000, 10000, 0], 408 => ['Grand bouclier', 'GB', 50000, 50000, 0],
+        502 => ['Missile d\'interception', 'MI', 8000, 0, 2000], 503 => ['Missile interplanétaire', 'MIP', 12500, 2500, 10000],
+    ];
+
+    /** Valeur d'une ligne en unités standard, en SQL (gains signés : le butin volé est négatif). */
+    private const MSU = "(coalesce((data->>'metal')::numeric,0) + 1.5 * coalesce((data->>'crystal')::numeric,0) + 3 * coalesce((data->>'deuterium')::numeric,0))";
+    private const LOST = "coalesce((data->>'lost')::numeric,0)";
 
     public function show(Request $req): Response
     {
@@ -24,7 +52,8 @@ final class TrackingController extends Base
         $uidUser = (int) $user['id'];
         $days = (string) $req->get('jours', '30');
         $days = isset(self::PERIODS[$days]) ? $days : '30';
-        $since = $days === '0' ? '1970-01-01' : gmdate('c', time() - (int) $days * 86400);
+        $now = time();
+        $since = $days === '0' ? '1970-01-01T00:00:00Z' : gmdate('c', $now - (int) $days * 86400);
 
         // Univers où le joueur a du journal ; le plus récent par défaut
         $universes = Db::all(
@@ -33,82 +62,382 @@ final class TrackingController extends Base
             [$uidUser]
         );
         $uni = $req->get('univers') !== null && $req->get('univers') !== '' ? (int) $req->get('univers') : (int) ($universes[0]['id'] ?? 0);
-        $where = 'user_id = ? AND happened_at >= ?' . ($uni ? ' AND universe_id = ?' : '');
-        $args = $uni ? [$uidUser, $since, $uni] : [$uidUser, $since];
+        $base = 'user_id = ?' . ($uni ? ' AND universe_id = ?' : '');
+        $bargs = $uni ? [$uidUser, $uni] : [$uidUser];
+        $where = $base . ' AND happened_at >= ?';
+        $args = [...$bargs, $since];
 
-        // Totaux par activité
-        $sum = "coalesce(sum((data->>'metal')::bigint),0) AS metal, coalesce(sum((data->>'crystal')::bigint),0) AS crystal, coalesce(sum((data->>'deuterium')::bigint),0) AS deuterium,
-                coalesce(sum((data->>'darkmatter')::bigint),0) AS darkmatter, coalesce(sum((data->>'lost')::bigint),0) AS lost, coalesce(sum((data->>'enemyLost')::bigint),0) AS enemy_lost,
-                coalesce(sum((data->>'ships')::bigint),0) AS ships, coalesce(sum((data->>'debris')::bigint),0) AS debris";
-        $by = [];
-        foreach (Db::all("SELECT kind, count(*) AS n, $sum,
+        // --- Totaux par activité (et période précédente, pour les variations) ---
+        $agg = "count(*) AS n,
+                coalesce(sum(greatest(" . self::MSU . ", 0)), 0) AS gain, coalesce(sum(greatest(-" . self::MSU . ", 0)), 0) AS stolen,
+                coalesce(sum(" . self::LOST . "), 0) AS lost,
+                coalesce(sum(greatest((data->>'metal')::numeric, 0)), 0) AS metal, coalesce(sum(greatest((data->>'crystal')::numeric, 0)), 0) AS crystal,
+                coalesce(sum(greatest((data->>'deuterium')::numeric, 0)), 0) AS deuterium,
+                coalesce(sum((data->>'darkmatter')::bigint), 0) AS darkmatter, coalesce(sum((data->>'enemyLost')::numeric), 0) AS enemy_lost,
+                coalesce(sum((data->>'ships')::bigint), 0) AS ships, coalesce(sum((data->>'debris')::numeric), 0) AS debris,
                 count(*) FILTER (WHERE data->>'result' = 'win') AS wins, count(*) FILTER (WHERE data->>'result' = 'loss') AS losses,
-                count(*) FILTER (WHERE data->>'result' = 'lost') AS expe_lost, count(*) FILTER (WHERE data->>'result' = 'nothing') AS expe_nothing
-                FROM journal_entry WHERE $where GROUP BY kind", $args) as $r) {
+                count(*) FILTER (WHERE data->>'result' = 'draw') AS draws,
+                count(*) FILTER (WHERE data->>'side' = 'attacker') AS attacks, count(*) FILTER (WHERE data->>'side' = 'defender') AS defenses";
+        $by = [];
+        foreach (Db::all("SELECT kind, $agg FROM journal_entry WHERE $where GROUP BY kind", $args) as $r) {
             $by[$r['kind']] = $r;
         }
+        $zero = ['n' => 0, 'gain' => 0, 'stolen' => 0, 'lost' => 0, 'metal' => 0, 'crystal' => 0, 'deuterium' => 0, 'darkmatter' => 0, 'enemy_lost' => 0,
+            'ships' => 0, 'debris' => 0, 'wins' => 0, 'losses' => 0, 'draws' => 0, 'attacks' => 0, 'defenses' => 0];
         foreach (array_keys(self::KINDS) as $k) {
-            $by[$k] ??= ['kind' => $k, 'n' => 0, 'metal' => 0, 'crystal' => 0, 'deuterium' => 0, 'darkmatter' => 0, 'lost' => 0, 'enemy_lost' => 0, 'ships' => 0, 'debris' => 0, 'wins' => 0, 'losses' => 0, 'expe_lost' => 0, 'expe_nothing' => 0];
-            $r = &$by[$k];
-            $r['gain_msu'] = self::msu($r);
-            $r['net_msu'] = $r['gain_msu'] - (float) $r['lost'];
-            unset($r);
+            $by[$k] = array_map('floatval', array_intersect_key(($by[$k] ?? []) + $zero, $zero));
+            $by[$k]['net'] = $by[$k]['gain'] - $by[$k]['stolen'] - $by[$k]['lost'];
+        }
+        $tot = self::totals($by);
+
+        $prev = null;
+        if ($days !== '0') {
+            $p = Db::one("SELECT $agg FROM journal_entry WHERE $base AND happened_at >= ? AND happened_at < ?",
+                [...$bargs, gmdate('c', $now - 2 * (int) $days * 86400), $since]);
+            if ($p && (int) $p['n'] > 0) {
+                $p = array_map('floatval', array_intersect_key($p, $zero));
+                $prev = ['n' => $p['n'], 'gain' => $p['gain'], 'loss' => $p['lost'] + $p['stolen'], 'net' => $p['gain'] - $p['stolen'] - $p['lost'], 'darkmatter' => $p['darkmatter'],
+                    'winrate' => $p['wins'] + $p['losses'] + $p['draws'] > 0 ? $p['wins'] / ($p['wins'] + $p['losses'] + $p['draws']) * 100 : null];
+            }
         }
 
-        // Par jour (net en unités standard), pour le graphique
-        $daily = Db::all(
-            "SELECT (happened_at AT TIME ZONE 'Europe/Paris')::date AS day, kind, $sum FROM journal_entry WHERE $where GROUP BY 1, 2 ORDER BY 1",
-            $args
-        );
-        $days_ = [];
-        foreach ($daily as $r) {
-            $d = (string) $r['day'];
-            $days_[$d] ??= ['combat' => 0.0, 'debris' => 0.0, 'expedition' => 0.0, 'lost' => 0.0];
-            $days_[$d][$r['kind']] += self::msu($r);
-            $days_[$d]['lost'] += (float) $r['lost'];
+        // --- Résultats d'expédition ---
+        $expe = [];
+        foreach (Db::all("SELECT data->>'result' AS r, count(*) AS n, coalesce(sum(greatest(" . self::MSU . ", 0)), 0) AS gain
+                          FROM journal_entry WHERE $where AND kind = 'expedition' GROUP BY 1 ORDER BY 2 DESC", $args) as $r) {
+            $expe[] = ['key' => (string) $r['r'], 'label' => self::RESULTS[$r['r']] ?? (string) $r['r'], 'n' => (int) $r['n'], 'gain' => (float) $r['gain']];
         }
 
-        // Évolution du compte : joueur relié par l'identifiant du jeu envoyé avec le journal
+        // --- Série temporelle : par heure sur 24 h, sinon par jour (heure de Paris), jours vides compris ---
+        $hourly = $days === '1';
+        $bucket = $hourly ? "date_trunc('hour', happened_at AT TIME ZONE 'Europe/Paris')" : "(happened_at AT TIME ZONE 'Europe/Paris')::date";
+        $series = [];
+        $rows = Db::all("SELECT to_char($bucket, " . ($hourly ? "'YYYY-MM-DD\"T\"HH24'" : "'YYYY-MM-DD'") . ") AS t, kind,
+                coalesce(sum(greatest(" . self::MSU . ", 0)), 0) AS gain, coalesce(sum(greatest(-" . self::MSU . ", 0)) + sum(" . self::LOST . "), 0) AS loss, count(*) AS n
+                FROM journal_entry WHERE $where GROUP BY 1, 2 ORDER BY 1", $args);
+        if ($rows) {
+            $tz = new \DateTimeZone('Europe/Paris');
+            $first = $days === '0' ? new \DateTimeImmutable($rows[0]['t'] . ($hourly ? ':00' : ''), $tz) : (new \DateTimeImmutable('@' . ($now - (int) $days * 86400)))->setTimezone($tz);
+            $end = (new \DateTimeImmutable('@' . $now))->setTimezone($tz);
+            $step = $hourly ? 'PT1H' : 'P1D';
+            $fmt = $hourly ? 'Y-m-d\TH' : 'Y-m-d';
+            for ($d = $first; $d->format($fmt) <= $end->format($fmt); $d = $d->add(new \DateInterval($step))) {
+                $series[$d->format($fmt)] = ['t' => $d->format($fmt), 'combat' => 0.0, 'debris' => 0.0, 'expedition' => 0.0, 'loss' => 0.0, 'n' => 0];
+            }
+            foreach ($rows as $r) {
+                $s = &$series[$r['t']];
+                $s ??= ['t' => $r['t'], 'combat' => 0.0, 'debris' => 0.0, 'expedition' => 0.0, 'loss' => 0.0, 'n' => 0];
+                $s[$r['kind']] += (float) $r['gain'];
+                $s['loss'] += (float) $r['loss'];
+                $s['n'] += (int) $r['n'];
+                unset($s);
+            }
+            ksort($series);
+        }
+        $activeDays = count(array_filter($series, fn($s) => $s['n'] > 0));
+
+        // --- Pertes par type d'unité (données complètes des combats) ---
+        $lostUnits = [];
+        $estimated = false;
+        $withRaw = 0;
+        foreach (Db::all("SELECT data->>'side' AS side, game_player_id, raw->'fleets' AS fleets, raw->'result'->'totalValueOfUnitsLost' AS tv, raw->'combatrounds' AS rounds
+                          FROM journal_entry WHERE $where AND kind = 'combat' AND raw->'fleets' IS NOT NULL", $args) as $r) {
+            $b = self::battle(json_decode((string) $r['fleets'], true) ?: [], ['totalValueOfUnitsLost' => json_decode((string) $r['tv'], true) ?: []], (string) $r['side'], (int) $r['game_player_id'], json_decode((string) $r['rounds'], true) ?: []);
+            $withRaw++;
+            $estimated = $estimated || $b['estimated'];
+            foreach ($b['sides'] as $s) {
+                foreach ($s['fleets'] as $f) {
+                    if (!$f['me']) {
+                        continue;
+                    }
+                    foreach ($f['units'] as $u) {
+                        if ($u['lost'] > 0) {
+                            $lostUnits[$u['id']] ??= ['id' => $u['id'], 'label' => $u['name'], 'n' => 0, 'value' => 0.0];
+                            $lostUnits[$u['id']]['n'] += $u['lost'];
+                            $lostUnits[$u['id']]['value'] += $u['lostValue'];
+                        }
+                    }
+                }
+            }
+        }
+        usort($lostUnits, fn($a, $b) => $b['value'] <=> $a['value']);
+
+        // --- Adversaires les plus fréquents ---
+        $foes = Db::all("SELECT data->>'note' AS name, count(*) AS n, count(*) FILTER (WHERE data->>'result' = 'win') AS wins,
+                count(*) FILTER (WHERE data->>'side' = 'defender') AS defenses, coalesce(sum(" . self::MSU . "), 0) AS gain, coalesce(sum(" . self::LOST . "), 0) AS lost,
+                max(happened_at) AS last FROM journal_entry WHERE $where AND kind = 'combat' AND coalesce(data->>'note', '') <> ''
+                GROUP BY 1 ORDER BY count(*) DESC, 5 DESC LIMIT 8", $args);
+
+        // --- Records de la période ---
+        $rec = fn(string $cond, string $order) => Db::one("SELECT id, kind, happened_at, data, " . self::MSU . " AS msu, " . self::LOST . " AS lost
+                FROM journal_entry WHERE $where AND $cond ORDER BY $order LIMIT 1", $args);
+        $records = array_filter([
+            'raid' => $rec("kind = 'combat' AND " . self::MSU . " > 0", 'msu DESC'),
+            'expe' => $rec("kind = 'expedition' AND " . self::MSU . " > 0", 'msu DESC'),
+            'debris' => $rec("kind = 'debris'", 'msu DESC'),
+            'loss' => $rec('(' . self::LOST . ' > 0 OR ' . self::MSU . ' < 0)', '(' . self::LOST . ' - least(' . self::MSU . ', 0)) DESC'),
+        ]);
+        foreach ($records as &$r) {
+            $r['data'] = json_decode((string) $r['data'], true) ?: [];
+        }
+        unset($r);
+
+        // --- Évolution du compte : compte relié (account_link), sinon joueur envoyé avec le journal ---
         $player = null;
         $scores = [];
         if ($uni) {
-            $gid = Db::value('SELECT game_player_id FROM journal_entry WHERE user_id = ? AND universe_id = ? AND game_player_id IS NOT NULL ORDER BY happened_at DESC LIMIT 1', [$uidUser, $uni]);
+            $gid = Db::value('SELECT game_player_id FROM account_link WHERE user_id = ? AND universe_id = ?', [$uidUser, $uni])
+                ?: Db::value('SELECT game_player_id FROM journal_entry WHERE user_id = ? AND universe_id = ? AND game_player_id IS NOT NULL ORDER BY happened_at DESC LIMIT 1', [$uidUser, $uni]);
             if ($gid) {
                 $player = Db::one('SELECT p.id, p.name, p.universe_id FROM player p WHERE p.universe_id = ? AND p.game_id = ?', [$uni, (int) $gid]);
                 if ($player) {
                     $scores = Db::all(
                         'SELECT day, total, economy, research, military, r_total FROM score_daily WHERE player_id = ? AND day >= ?::date ORDER BY day',
-                        [(int) $player['id'], $days === '0' ? '1970-01-01' : gmdate('Y-m-d', time() - max(7, (int) $days) * 86400)]
+                        [(int) $player['id'], $days === '0' ? '1970-01-01' : gmdate('Y-m-d', $now - max(7, (int) $days) * 86400)]
                     );
                 }
             }
         }
 
-        // Journal détaillé
+        // --- Journal détaillé : filtres, tri, pagination ---
         $kind = (string) $req->get('type', '');
-        $q = trim((string) $req->get('q', ''));
-        $jw = $where . (isset(self::KINDS[$kind]) ? ' AND kind = ?' : '') . ($q !== '' ? " AND (data->>'coords' ILIKE ? OR data->>'note' ILIKE ?)" : '');
+        $kind = isset(self::KINDS[$kind]) ? $kind : '';
+        $res = (string) $req->get('resultat', '');
+        $res = isset(self::RESULTS[$res]) ? $res : '';
+        $q = trim($req->str('q', '', 60));
+        $sort = (string) $req->get('tri', 'date');
+        $sort = isset(self::SORTS[$sort]) ? $sort : 'date';
+        $dir = $req->get('ordre') === 'asc' ? 'asc' : 'desc';
+        $jw = $where . ($kind ? ' AND kind = ?' : '') . ($res ? " AND data->>'result' = ?" : '') . ($q !== '' ? " AND (data->>'coords' ILIKE ? OR data->>'note' ILIKE ?)" : '');
         $ja = $args;
-        if (isset(self::KINDS[$kind])) {
+        if ($kind) {
             $ja[] = $kind;
         }
-        if ($q !== '') {
-            $ja[] = '%' . $q . '%';
-            $ja[] = '%' . $q . '%';
+        if ($res) {
+            $ja[] = $res;
         }
-        $page = max(1, $req->int('page', 1));
+        if ($q !== '') {
+            $like = '%' . addcslashes($q, '%_\\') . '%';
+            array_push($ja, $like, $like);
+        }
         $total = (int) Db::value("SELECT count(*) FROM journal_entry WHERE $jw", $ja);
-        $rows = Db::all("SELECT kind, happened_at, data FROM journal_entry WHERE $jw ORDER BY happened_at DESC LIMIT 100 OFFSET " . (($page - 1) * 100), $ja);
-        foreach ($rows as &$r) {
+        $pages = max(1, (int) ceil($total / self::PER_PAGE));
+        $page = min($pages, max(1, $req->int('page', 1)));
+        $order = self::SORTS[$sort] . ' ' . $dir . ($sort !== 'date' ? ', happened_at DESC' : '');
+        $journal = Db::all("SELECT id, kind, happened_at, data, raw IS NOT NULL AS has_raw, " . self::MSU . " AS msu, " . self::LOST . " AS lost
+                FROM journal_entry WHERE $jw ORDER BY $order, id DESC LIMIT " . self::PER_PAGE . ' OFFSET ' . (($page - 1) * self::PER_PAGE), $ja);
+        foreach ($journal as &$r) {
             $r['data'] = json_decode((string) $r['data'], true) ?: [];
         }
         unset($r);
 
+        // Données des graphiques (lues par tracking.js)
+        $chart = [
+            'hourly' => $hourly,
+            'kinds' => self::KINDS,
+            'series' => array_values($series),
+            'donuts' => [
+                'activity' => array_map(fn($k) => ['key' => $k, 'label' => self::KINDS[$k], 'value' => $by[$k]['gain'], 'sub' => (int) $by[$k]['n'] . ' rapport(s)'], array_keys(self::KINDS)),
+                'resources' => [
+                    ['key' => 'metal', 'label' => 'Métal', 'value' => $tot['metal'], 'qty' => $tot['metal']],
+                    ['key' => 'crystal', 'label' => 'Cristal', 'value' => $tot['crystal'] * 1.5, 'qty' => $tot['crystal']],
+                    ['key' => 'deuterium', 'label' => 'Deutérium', 'value' => $tot['deuterium'] * 3, 'qty' => $tot['deuterium']],
+                ],
+                'expedition' => array_map(fn($e) => ['key' => $e['key'], 'label' => $e['label'], 'value' => $e['n'], 'sub' => $e['gain'] > 0 ? $e['gain'] : null], $expe),
+                'units' => self::foldOther(array_map(fn($u) => ['key' => (string) $u['id'], 'label' => $u['label'], 'value' => $u['value'], 'qty' => $u['n']], $lostUnits), 6),
+            ],
+            'scores' => array_map(fn($s) => ['t' => (string) $s['day'], 'v' => (int) $s['total'], 'r' => (int) $s['r_total']], $scores),
+        ];
+
         return $this->page('account/tracking', [
             'title' => 'Suivi du compte', 'user' => $user, 'days' => $days, 'uni' => $uni, 'universes' => $universes,
-            'by' => $by, 'daily' => $days_, 'player' => $player, 'scores' => $scores,
-            'rows' => $rows, 'total' => $total, 'page' => $page, 'kind' => $kind, 'q' => $q,
+            'by' => $by, 'tot' => $tot, 'prev' => $prev, 'expe' => $expe, 'activeDays' => $activeDays, 'lostUnits' => $lostUnits,
+            'estimated' => $estimated, 'withRaw' => $withRaw, 'foes' => $foes, 'records' => $records, 'player' => $player, 'scores' => $scores, 'chart' => $chart,
+            'rows' => $journal, 'total' => $total, 'page' => $page, 'pages' => $pages, 'kind' => $kind, 'res' => $res, 'q' => $q, 'sort' => $sort, 'dir' => $dir,
         ]);
+    }
+
+    /** Détail d'un rapport (JSON) pour la fenêtre modale : uniquement les rapports de l'utilisateur connecté. */
+    public function report(Request $req): Response
+    {
+        $user = Session::user();
+        if (!$user) {
+            return Response::json(['error' => 'auth'], 401);
+        }
+        $r = Db::one('SELECT id, kind, universe_id, happened_at, data, raw, game_player_id FROM journal_entry WHERE id = ? AND user_id = ?',
+            [(int) ($req->params['id'] ?? 0), (int) $user['id']]);
+        if (!$r) {
+            return Response::json(['error' => 'not_found'], 404);
+        }
+        $d = json_decode((string) $r['data'], true) ?: [];
+        $raw = $r['raw'] !== null ? (json_decode((string) $r['raw'], true) ?: []) : null;
+        $m = (float) ($d['metal'] ?? 0);
+        $c = (float) ($d['crystal'] ?? 0);
+        $de = (float) ($d['deuterium'] ?? 0);
+        $out = [
+            'id' => (int) $r['id'], 'kind' => $r['kind'], 'kindLabel' => self::KINDS[$r['kind']] ?? $r['kind'],
+            'when' => dt($r['happened_at'], 'd/m/Y à H:i'), 'coords' => (string) ($d['coords'] ?? ($raw['coords'] ?? '')),
+            'coordsUrl' => null, 'result' => $d['result'] ?? ($r['kind'] === 'debris' ? 'harvest' : null),
+            'resultLabel' => self::RESULTS[$d['result'] ?? ($r['kind'] === 'debris' ? 'harvest' : '')] ?? null,
+            'side' => $d['side'] ?? null, 'note' => $d['note'] ?? null,
+            'resources' => ['metal' => $m, 'crystal' => $c, 'deuterium' => $de], 'msu' => self::msu(['metal' => $m, 'crystal' => $c, 'deuterium' => $de]),
+            'darkmatter' => (int) ($d['darkmatter'] ?? 0), 'ships' => (int) ($d['ships'] ?? 0), 'lost' => (float) ($d['lost'] ?? 0),
+            'enemyLost' => (float) ($d['enemyLost'] ?? 0), 'debris' => (float) ($d['debris'] ?? 0),
+            'title' => $raw['_title'] ?? null, 'text' => $raw['_text'] ?? null, 'hasRaw' => $raw !== null, 'battle' => null,
+        ];
+        if (preg_match('/^(\d+):(\d+):(\d+)$/', $out['coords'], $mm) && $r['universe_id']) {
+            $out['coordsUrl'] = ub((int) $r['universe_id'], '/galaxie/' . (int) $mm[1] . '/' . (int) $mm[2]) . '#p=' . (int) $mm[2] . '-' . (int) $mm[3];
+        }
+        if ($r['kind'] === 'combat' && $raw && isset($raw['fleets'])) {
+            $res = is_array($raw['result'] ?? null) ? $raw['result'] : [];
+            $out['battle'] = self::battle(is_array($raw['fleets']) ? $raw['fleets'] : [], $res, (string) ($d['side'] ?? ''), (int) $r['game_player_id'], is_array($raw['combatrounds'] ?? null) ? $raw['combatrounds'] : []);
+            // Le texte d'un rapport de combat n'apporte rien de plus que le tableau
+            $out['text'] = null;
+        }
+        return Response::json($out);
+    }
+
+    /**
+     * Rapport de combat (données data-raw-* du jeu) → camps, flottes et unités, butin, débris, lune.
+     * Le reste par type est lu s'il existe (remainingAmount, amountAfter…) ; sinon, les pertes de chaque camp
+     * sont réparties à proportion de la valeur engagée (estimation signalée).
+     */
+    public static function battle(array $fleets, array $res, string $mySide = '', int $myId = 0, array $rounds = []): array
+    {
+        // Pertes réelles par flotte et par type : « destroyedTotal » au dernier tour (data-raw-combatrounds, relevé dans OGame Tracker)
+        $destroyed = [];
+        $last = $rounds ? end($rounds) : null;
+        foreach ((array) ($last['fleets'] ?? []) as $rf) {
+            foreach ((array) ($rf['technologies'] ?? []) as $t) {
+                if (isset($t['technologyId'], $t['destroyedTotal'])) {
+                    $destroyed[(string) ($rf['fleetId'] ?? '')][(int) $t['technologyId']] = (float) $t['destroyedTotal'];
+                }
+            }
+        }
+        $pick = function (array $x, array $keys): ?float {
+            foreach ($keys as $k) {
+                if (isset($x[$k]) && is_numeric($x[$k])) {
+                    return (float) $x[$k];
+                }
+            }
+            return null;
+        };
+        $value = fn(int $id, float $n) => isset(self::UNITS[$id]) ? $n * (self::UNITS[$id][2] + self::UNITS[$id][3] + self::UNITS[$id][4]) : 0.0;
+        $lostValue = [];
+        foreach ((array) ($res['totalValueOfUnitsLost'] ?? []) as $x) {
+            if (is_array($x) && in_array($x['side'] ?? '', ['attacker', 'defender'], true)) {
+                $lostValue[$x['side']] = (float) ($x['value'] ?? 0);
+            }
+        }
+        $sides = ['attacker' => ['side' => 'attacker', 'fleets' => [], 'engaged' => 0.0, 'lostValue' => $lostValue['attacker'] ?? null, 'estimated' => false],
+                  'defender' => ['side' => 'defender', 'fleets' => [], 'engaged' => 0.0, 'lostValue' => $lostValue['defender'] ?? null, 'estimated' => false]];
+        foreach ($fleets as $f) {
+            if (!is_array($f) || !isset($sides[$f['side'] ?? ''])) {
+                continue;
+            }
+            $pl = is_array($f['player'] ?? null) ? $f['player'] : [];
+            $pid = (int) ($pl['id'] ?? 0);
+            $co = $f['spaceObject']['coordinates'] ?? null;
+            $coords = is_string($co) ? $co : (is_array($co) && isset($co['galaxy']) ? $co['galaxy'] . ':' . $co['system'] . ':' . $co['position'] : null);
+            $units = [];
+            $known = true;
+            foreach ((array) ($f['combatTechnologies'] ?? []) as $t) {
+                $id = (int) ($t['technologyId'] ?? 0);
+                $n = (float) ($t['amount'] ?? 0);
+                if (!$id || $n <= 0) {
+                    continue;
+                }
+                $left = $pick($t, ['remainingAmount', 'amountAfter', 'remaining', 'survived']);
+                $lost = $destroyed[(string) ($f['fleetId'] ?? '')][$id] ?? $pick($t, ['lostAmount', 'amountLost', 'lost', 'destroyed']);
+                $left = $left ?? ($lost !== null ? max(0.0, $n - $lost) : null);
+                $known = $known && $left !== null;
+                $units[$id] = ['id' => $id, 'name' => self::UNITS[$id][0] ?? ('Unité ' . $id), 'short' => self::UNITS[$id][1] ?? (string) $id,
+                    'defense' => $id >= 400, 'start' => ($units[$id]['start'] ?? 0) + $n, 'left' => $left === null ? null : ($units[$id]['left'] ?? 0) + $left];
+            }
+            $me = $myId ? $pid === $myId : ($mySide !== '' && $f['side'] === $mySide);
+            $sides[$f['side']]['fleets'][] = ['name' => (string) ($pl['name'] ?? $f['playerName'] ?? ''), 'playerId' => $pid ?: null, 'me' => $me,
+                'alliance' => (string) ($f['alliance']['tag'] ?? ''), 'coords' => $coords, 'units' => array_values($units), 'known' => $known];
+        }
+        // Pertes inconnues par type : estimation à proportion de la valeur engagée du camp
+        $estimated = false;
+        foreach ($sides as $k => &$s) {
+            $engaged = 0.0;
+            foreach ($s['fleets'] as $f) {
+                foreach ($f['units'] as $u) {
+                    $engaged += $value($u['id'], $u['start']);
+                }
+            }
+            $s['engaged'] = $engaged;
+            $lv = $s['lostValue'];
+            $ratio = $lv === null ? null : ($lv <= 0 ? 0.0 : ($engaged > 0 && $lv >= $engaged * 0.995 ? 1.0 : ($engaged > 0 ? $lv / $engaged : null)));
+            foreach ($s['fleets'] as &$f) {
+                foreach ($f['units'] as &$u) {
+                    if ($u['left'] === null && $ratio !== null) {
+                        $u['left'] = round($u['start'] * (1 - $ratio));
+                        if ($ratio > 0 && $ratio < 1) {
+                            $s['estimated'] = $estimated = true;
+                        }
+                    }
+                    $u['lost'] = $u['left'] === null ? 0 : max(0, $u['start'] - $u['left']);
+                    $u['lostValue'] = $value($u['id'], $u['lost']);
+                }
+                unset($u);
+            }
+            unset($f);
+        }
+        unset($s);
+        $rs = function ($list, string $key): array {
+            $o = ['metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 0.0];
+            foreach ((array) $list as $x) {
+                if (is_array($x) && isset($o[$x['resource'] ?? ''])) {
+                    $o[$x['resource']] += (float) ($x[$key] ?? 0);
+                }
+            }
+            return $o;
+        };
+        $w = (string) ($res['winner'] ?? '');
+        $moon = is_array($res['moonCreation'] ?? null) ? $res['moonCreation'] : null;
+        return [
+            'winner' => in_array($w, ['attacker', 'defender'], true) ? $w : (in_array($w, ['none', 'draw'], true) ? 'draw' : null),
+            'rounds' => is_array($res['combatRounds'] ?? null) ? count($res['combatRounds']) : (int) ($res['rounds'] ?? 0),
+            'mySide' => $mySide ?: null,
+            'sides' => array_values($sides),
+            'loot' => isset($res['loot']) ? $rs($res['loot']['resources'] ?? [], 'amount') : null,
+            'lootPct' => isset($res['loot']['percentage']) ? (float) $res['loot']['percentage'] : null,
+            'debris' => isset($res['debris']) ? $rs($res['debris']['resources'] ?? [], 'total') : null,
+            'moonChance' => $moon ? (float) ($moon['chance'] ?? 0) : null,
+            'moonCreated' => $moon ? (bool) ($moon['created'] ?? $moon['moonCreated'] ?? false) : false,
+            'estimated' => $estimated,
+        ];
+    }
+
+    /** Totaux toutes activités. */
+    private static function totals(array $by): array
+    {
+        $t = ['n' => 0.0, 'gain' => 0.0, 'stolen' => 0.0, 'lost' => 0.0, 'metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 0.0, 'darkmatter' => 0.0];
+        foreach ($by as $r) {
+            foreach ($t as $k => $_) {
+                $t[$k] += $r[$k];
+            }
+        }
+        $t['loss'] = $t['lost'] + $t['stolen'];
+        $t['net'] = $t['gain'] - $t['loss'];
+        $c = $by['combat'];
+        $fights = $c['wins'] + $c['losses'] + $c['draws'];
+        $t['winrate'] = $fights > 0 ? $c['wins'] / $fights * 100 : null;
+        return $t;
+    }
+
+    /** Garde les $keep premières parts d'un anneau et regroupe le reste dans « Autres ». */
+    private static function foldOther(array $items, int $keep): array
+    {
+        if (count($items) <= $keep + 1) {
+            return $items;
+        }
+        $rest = array_slice($items, $keep);
+        $out = array_slice($items, 0, $keep);
+        $out[] = ['key' => 'other', 'label' => 'Autres (' . count($rest) . ' types)', 'value' => array_sum(array_column($rest, 'value')), 'qty' => array_sum(array_column($rest, 'qty'))];
+        return $out;
     }
 
     /** Ressources d'une ligne en unités standard (métal). */

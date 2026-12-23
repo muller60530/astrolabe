@@ -51,6 +51,7 @@ $r->post('/deconnexion', [Auth::class, 'logout']);
 // Compte
 $r->get('/compte', [Acc::class, 'show']);
 $r->get('/compte/suivi', [Track::class, 'show']);
+$r->get('/compte/suivi/rapport/{id:\d+}', [Track::class, 'report']);
 $r->post('/compte/profil', [Acc::class, 'updateProfile']);
 $r->post('/compte/canaux', [Acc::class, 'addChannel']);
 $r->post("/compte/canaux/$id/tester", [Acc::class, 'testChannel']);

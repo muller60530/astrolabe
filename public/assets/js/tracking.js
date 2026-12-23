@@ -1,0 +1,403 @@
+/*
+ * Suivi du compte (/compte/suivi) : anneaux de répartition, histogramme gains/pertes avec net cumulé,
+ * évolution des points et fenêtre modale du détail d'un rapport. SVG et JavaScript sans dépendance.
+ * Données : <script type="application/json" id="tr-data"> (le CSP interdit les scripts en ligne).
+ */
+(function () {
+  'use strict';
+  const LOC = document.documentElement.lang || 'fr';
+  const NS = 'http://www.w3.org/2000/svg';
+  const T = (x) => (window.T ? window.T(x) : x);
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const svgEl = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
+  const h = (tag, attrs, ...kids) => {
+    const n = document.createElement(tag);
+    for (const k in (attrs || {})) { if (k === 'class') n.className = attrs[k]; else if (k === 'text') n.textContent = attrs[k]; else if (attrs[k] !== null && attrs[k] !== undefined) n.setAttribute(k, attrs[k]); }
+    kids.flat().forEach((c) => { if (c !== null && c !== undefined && c !== false) n.append(c instanceof Node ? c : document.createTextNode(String(c))); });
+    return n;
+  };
+  const short = (v) => {
+    const a = Math.abs(v), s = v < 0 ? '−' : '';
+    if (a >= 1e9) return s + (a / 1e9).toLocaleString(LOC, { maximumFractionDigits: 2 }) + ' Md';
+    if (a >= 1e6) return s + (a / 1e6).toLocaleString(LOC, { maximumFractionDigits: 2 }) + ' M';
+    if (a >= 1e4) return s + Math.round(a / 1e3).toLocaleString(LOC) + ' k';
+    return s + Math.round(a).toLocaleString(LOC);
+  };
+  const full = (v) => Math.round(v).toLocaleString(LOC);
+  const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + short(Math.abs(v));
+  const pct = (v) => v.toLocaleString(LOC, { maximumFractionDigits: v < 10 ? 1 : 0 }) + ' %';
+
+  // Couleurs par entité (palette catégorielle validée sur fond sombre ; jamais réattribuées selon le rang)
+  const COLORS = {
+    combat: '#e76624', debris: '#00a888', expedition: '#338ced', loss: '#eb6263', net: '#ECEFF6',
+    metal: '#9887ef', crystal: '#e24d8b', deuterium: '#d28e05',
+    resources: '#338ced', ships: '#e76624', darkmatter: '#9887ef', combat_x: '#e24d8b', delay: '#d28e05', lost: '#eb6263', nothing: '#5B6580'
+  };
+  const SEQ = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef'];
+  const colorFor = (chart, key, i) => {
+    if (key === 'other') return '#5B6580';
+    if (chart === 'expedition') return key === 'combat' ? COLORS.combat_x : (COLORS[key] || SEQ[i % SEQ.length]);
+    if (chart === 'units') return SEQ[i % SEQ.length];
+    return COLORS[key] || SEQ[i % SEQ.length];
+  };
+
+  let data = {};
+  try { data = JSON.parse(($('#tr-data') || {}).textContent || '{}'); } catch (e) { data = {}; }
+
+  // Envoi automatique des listes du formulaire
+  $$('[data-autosubmit]').forEach((s) => s.addEventListener('change', () => s.form && s.form.submit()));
+
+  // ------------------------------------------------------------ Anneaux
+  function donut(box) {
+    const name = box.dataset.donut, unit = box.dataset.unit;
+    const items = ((data.donuts || {})[name] || []).filter((x) => x.value > 0);
+    box.innerHTML = '';
+    if (!items.length) { box.append(h('p', { class: 'muted tr-nodata', text: T('Pas de données sur la période.') })); return; }
+    const total = items.reduce((t, x) => t + x.value, 0);
+    const fmtV = (v) => unit === 'count' ? full(v) : short(v);
+    const S = 180, R = 84, r = 56, C = S / 2;
+    const wrap = h('div', { class: 'tr-donut' });
+    const svg = svgEl('svg', { viewBox: `0 0 ${S} ${S}`, class: 'tr-donut-svg', role: 'img', 'aria-label': box.closest('.card').querySelector('h2').textContent });
+    const center = svgEl('g', { class: 'tr-donut-c' }, null);
+    const cv = svgEl('text', { x: C, y: C + 2, 'text-anchor': 'middle', class: 'v' }, center);
+    const cl = svgEl('text', { x: C, y: C + 20, 'text-anchor': 'middle', class: 'l' }, center);
+    const setCenter = (v, l) => { cv.textContent = v; cl.textContent = l; };
+    const reset = () => setCenter(fmtV(total), unit === 'count' ? T('rapports') : T('au total'));
+    const paths = [];
+    let a0 = -Math.PI / 2;
+    const pt = (a, rad) => [C + rad * Math.cos(a), C + rad * Math.sin(a)];
+    items.forEach((x, i) => {
+      const frac = x.value / total, a1 = a0 + frac * Math.PI * 2;
+      let p;
+      if (frac >= 0.9999) {
+        p = svgEl('g', {}, svg);
+        svgEl('circle', { cx: C, cy: C, r: (R + r) / 2, fill: 'none', stroke: colorFor(name, x.key, i), 'stroke-width': R - r }, p);
+      } else {
+        const large = a1 - a0 > Math.PI ? 1 : 0;
+        const [x0, y0] = pt(a0, R), [x1, y1] = pt(a1, R), [x2, y2] = pt(a1, r), [x3, y3] = pt(a0, r);
+        p = svgEl('path', { d: `M${x0} ${y0}A${R} ${R} 0 ${large} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${large} 0 ${x3} ${y3}Z`, fill: colorFor(name, x.key, i), class: 'seg' }, svg);
+      }
+      paths.push(p);
+      a0 = a1;
+    });
+    svg.appendChild(center);
+    reset();
+    const legend = h('ul', { class: 'tr-dlegend' });
+    const focus = (i) => {
+      paths.forEach((p, j) => p.classList.toggle('dim', i !== null && j !== i));
+      $$('li', legend).forEach((li, j) => li.classList.toggle('on', i === j));
+      if (i === null) reset(); else setCenter(pct(items[i].value / total * 100), items[i].label);
+    };
+    items.forEach((x, i) => {
+      const extra = x.qty !== undefined && unit !== 'count' && name !== 'activity'
+        ? (name === 'units' ? full(x.qty) + ' ' + T('unités') : short(x.qty) + ' ' + T('brut')) : (x.sub ? (typeof x.sub === 'number' ? '+' + short(x.sub) : x.sub) : '');
+      const li = h('li', { tabindex: '0' },
+        h('i', { class: 'sw', style: 'background:' + colorFor(name, x.key, i) }),
+        h('span', { class: 'n', title: x.label }, h('span', { text: x.label }), extra ? h('small', { class: 'muted' }, extra) : null),
+        h('span', { class: 'v' }, fmtV(x.value)),
+        h('span', { class: 'p' }, pct(x.value / total * 100)));
+      li.addEventListener('mouseenter', () => focus(i)); li.addEventListener('focus', () => focus(i));
+      li.addEventListener('mouseleave', () => focus(null)); li.addEventListener('blur', () => focus(null));
+      legend.append(li);
+      paths[i].addEventListener('mouseenter', () => focus(i)); paths[i].addEventListener('mouseleave', () => focus(null));
+      svgEl('title', {}, paths[i]).textContent = x.label + ' : ' + fmtV(x.value) + ' (' + pct(x.value / total * 100) + ')';
+    });
+    wrap.append(svg, legend);
+    box.append(wrap);
+  }
+
+  // ------------------------------------------------------------ Graduations
+  function niceTicks(min, max, n) {
+    if (min === max) { min -= 1; max += 1; }
+    const step0 = (max - min) / n, mag = Math.pow(10, Math.floor(Math.log10(step0)));
+    const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= step0) || step0;
+    const out = [];
+    for (let v = Math.floor(min / step) * step; v <= Math.ceil(max / step) * step + step / 2; v += step) out.push(Math.abs(v) < step / 1e6 ? 0 : v);
+    return out;
+  }
+  const dateOf = (t) => new Date(t.length === 10 ? t + 'T12:00:00' : t + ':00:00');
+  const labelOf = (t, hourly, long) => hourly
+    ? dateOf(t).toLocaleString(LOC, long ? { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' } : { hour: '2-digit', minute: '2-digit' })
+    : dateOf(t).toLocaleDateString(LOC, long ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'short' });
+
+  // Infobulle partagée par les graphiques
+  function popup(wrap) {
+    const p = h('div', { class: 'chart-pop', hidden: '' });
+    wrap.append(p);
+    return {
+      show(x, nodes) {
+        p.replaceChildren(...nodes); p.hidden = false;
+        const w = wrap.clientWidth, pw = p.offsetWidth;
+        p.style.left = Math.max(0, Math.min(w - pw, x > w / 2 ? x - pw - 14 : x + 14)) + 'px';
+      },
+      hide() { p.hidden = true; }
+    };
+  }
+  const popRow = (color, name, value, cls) => h('div', {}, color ? h('i', { class: 'sw', style: 'background:' + color }) : h('i', { class: 'sw none' }), h('span', { class: 'n', text: name }), h('span', { class: 'v ' + (cls || ''), text: value }));
+
+  // ------------------------------------------------------------ Histogramme + net cumulé (deux panneaux, même axe du temps)
+  function bars(box) {
+    const S = data.series || [];
+    box.innerHTML = '';
+    if (!S.length || !S.some((d) => d.n > 0)) { box.append(h('p', { class: 'muted tr-nodata', text: T('Pas de rapport sur la période.') })); return; }
+    const kinds = ['combat', 'debris', 'expedition'];
+    const W = Math.max(320, Math.round(box.clientWidth || 760)), narrow = W < 560;
+    const L = narrow ? 44 : 58, R = 10, H1 = narrow ? 200 : 250, GAP = 26, H2 = narrow ? 80 : 96, B = 22;
+    const H = H1 + GAP + H2 + B;
+    const maxG = Math.max(1, ...S.map((d) => kinds.reduce((t, k) => t + d[k], 0)));
+    const maxL = Math.max(0, ...S.map((d) => d.loss));
+    const ticks = niceTicks(-maxL, maxG, narrow ? 3 : 4);
+    const y0 = ticks[0], y1 = ticks[ticks.length - 1];
+    const Y = (v) => 8 + (1 - (v - y0) / (y1 - y0 || 1)) * (H1 - 8);
+    const n = S.length, band = (W - L - R) / n, bw = Math.max(1, Math.min(28, band * 0.72));
+    const X = (i) => L + i * band + band / 2;
+    let cum = 0;
+    const cums = S.map((d) => (cum += kinds.reduce((t, k) => t + d[k], 0) - d.loss));
+    const ct = niceTicks(Math.min(0, ...cums), Math.max(0, ...cums), 2);
+    const Yc = (v) => H1 + GAP + 6 + (1 - (v - ct[0]) / (ct[ct.length - 1] - ct[0] || 1)) * (H2 - 10);
+
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart tr-bars', role: 'img',
+      'aria-label': T('Gains et pertes par période, net cumulé') + ' : ' + signed(cums[cums.length - 1]) });
+    const g = svgEl('g', { class: 'grid' }, svg);
+    ticks.forEach((v) => {
+      svgEl('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: v === 0 ? 'zero' : '' }, g);
+      svgEl('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, g).textContent = short(v);
+    });
+    // Barres : gains empilés au-dessus de zéro (2 px d'écart entre segments si la place le permet), pertes en dessous
+    const gap = bw >= 6 ? 1 : 0;
+    S.forEach((d, i) => {
+      let y = Y(0);
+      kinds.forEach((k) => {
+        if (d[k] <= 0) return;
+        const hh = Y(0) - Y(d[k]);
+        const top = y - hh;
+        svgEl('rect', { x: X(i) - bw / 2, y: top + gap, width: bw, height: Math.max(0.8, hh - gap), rx: Math.min(2, bw / 4), fill: COLORS[k] }, svg);
+        y = top;
+      });
+      if (d.loss > 0) svgEl('rect', { x: X(i) - bw / 2, y: Y(0) + gap, width: bw, height: Math.max(0.8, Y(-d.loss) - Y(0) - gap), rx: Math.min(2, bw / 4), fill: COLORS.loss }, svg);
+    });
+    // Panneau du net cumulé (sa propre échelle, sous l'histogramme)
+    const g2 = svgEl('g', { class: 'grid' }, svg);
+    svgEl('text', { x: L, y: H1 + GAP - 4, class: 'ttl' }, g2).textContent = T('Net cumulé');
+    ct.forEach((v) => {
+      svgEl('line', { x1: L, x2: W - R, y1: Yc(v), y2: Yc(v), class: v === 0 ? 'zero' : '' }, g2);
+      svgEl('text', { x: L - 6, y: Yc(v) + 4, 'text-anchor': 'end' }, g2).textContent = short(v);
+    });
+    const pts = cums.map((v, i) => [X(i), Yc(v)]);
+    const line = 'M' + pts.map((p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join('L');
+    svgEl('path', { d: line + `L${X(n - 1)} ${Yc(0)}L${X(0)} ${Yc(0)}Z`, class: 'tr-cum-area' + (cums[n - 1] < 0 ? ' neg' : '') }, svg);
+    svgEl('path', { d: line, class: 'tr-cum-line' }, svg);
+    const last = svgEl('text', { x: Math.min(X(n - 1), W - R - 2), y: Yc(cums[n - 1]) - 8, 'text-anchor': 'end', class: 'vlabel' }, svg);
+    last.textContent = signed(cums[n - 1]);
+    // Étiquettes du temps : 6 à 10 selon la largeur, jamais deux fois la même
+    const every = Math.max(1, Math.ceil(n / (narrow ? 4 : 10)));
+    S.forEach((d, i) => {
+      if (i % every !== 0 && i !== n - 1) return;
+      if (i !== n - 1 && n - 1 - i < every * 0.6) return;
+      svgEl('text', { x: X(i), y: H - 6, 'text-anchor': i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle', class: 'xl' }, svg).textContent = labelOf(d.t, data.hourly, false);
+    });
+    // Survol : colonne entière, ligne verticale sur les deux panneaux
+    const hl = svgEl('rect', { y: 0, height: H - B, class: 'tr-hl', visibility: 'hidden' }, svg);
+    const dot = svgEl('circle', { r: 4, class: 'tr-cum-dot', visibility: 'hidden' }, svg);
+    box.append(svg);
+    const pop = popup(box);
+    const pick = (e) => {
+      const rect = svg.getBoundingClientRect();
+      const x = (e.clientX - rect.left) / rect.width * W;
+      const i = Math.max(0, Math.min(n - 1, Math.floor((x - L) / band)));
+      const d = S[i], gain = kinds.reduce((t, k) => t + d[k], 0);
+      hl.setAttribute('x', X(i) - band / 2); hl.setAttribute('width', band); hl.setAttribute('visibility', 'visible');
+      dot.setAttribute('cx', X(i)); dot.setAttribute('cy', Yc(cums[i])); dot.setAttribute('visibility', 'visible');
+      const nodes = [h('strong', { text: labelOf(d.t, data.hourly, true) })];
+      if (!d.n) nodes.push(h('div', { class: 'muted', text: T('Aucun rapport') }));
+      kinds.forEach((k) => { if (d[k] > 0) nodes.push(popRow(COLORS[k], T(data.kinds[k]), '+' + short(d[k]))); });
+      if (d.loss > 0) nodes.push(popRow(COLORS.loss, T('Pertes'), '−' + short(d.loss)));
+      if (d.n) nodes.push(h('hr'), popRow(null, T('Net') + ' (' + d.n + ' ' + T('rapports') + ')', signed(gain - d.loss), gain - d.loss >= 0 ? 'good' : 'bad'));
+      nodes.push(popRow(COLORS.net, T('Net cumulé'), signed(cums[i]), cums[i] >= 0 ? 'good' : 'bad'));
+      pop.show((X(i) / W) * rect.width, nodes);
+    };
+    svg.addEventListener('mousemove', pick);
+    svg.addEventListener('click', pick);
+    svg.addEventListener('mouseleave', () => { hl.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); pop.hide(); });
+  }
+
+  // ------------------------------------------------------------ Points du compte
+  function scores(box) {
+    const S = data.scores || [];
+    box.innerHTML = '';
+    if (S.length < 2) return;
+    const W = Math.max(300, Math.round(box.clientWidth || 600)), H = W < 560 ? 170 : 230, L = 52, R = 12, Tp = 12, B = 22;
+    const vs = S.map((s) => s.v);
+    const ticks = niceTicks(Math.min(...vs), Math.max(...vs), 3);
+    const Y = (v) => Tp + (1 - (v - ticks[0]) / (ticks[ticks.length - 1] - ticks[0] || 1)) * (H - Tp - B);
+    const X = (i) => L + (S.length === 1 ? 0.5 : i / (S.length - 1)) * (W - L - R);
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart tr-score', role: 'img', 'aria-label': T('Points de') + ' ' + full(vs[0]) + ' ' + T('à') + ' ' + full(vs[vs.length - 1]) });
+    const g = svgEl('g', { class: 'grid' }, svg);
+    ticks.forEach((v) => { svgEl('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v) }, g); svgEl('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, g).textContent = short(v); });
+    const xy = S.map((s, i) => [X(i), Y(s.v)]);
+    const d = window.RGSmooth ? window.RGSmooth(xy) : 'M' + xy.map((p) => p.join(' ')).join('L');
+    svgEl('path', { d: d + `L${X(S.length - 1)} ${H - B}L${X(0)} ${H - B}Z`, class: 'area' }, svg);
+    svgEl('path', { d, class: 'line' }, svg);
+    [0, S.length - 1].forEach((i) => svgEl('text', { x: X(i), y: H - 6, 'text-anchor': i ? 'end' : 'start' }, svg).textContent = labelOf(S[i].t, false, false));
+    const hv = svgEl('line', { y1: Tp, y2: H - B, class: 'hover-line', visibility: 'hidden' }, svg);
+    const dot = svgEl('circle', { r: 4.5, class: 'dot', visibility: 'hidden' }, svg);
+    box.append(svg);
+    const pop = popup(box);
+    svg.addEventListener('mousemove', (e) => {
+      const rect = svg.getBoundingClientRect(), x = (e.clientX - rect.left) / rect.width * W;
+      const i = Math.max(0, Math.min(S.length - 1, Math.round((x - L) / ((W - L - R) / Math.max(1, S.length - 1)))));
+      hv.setAttribute('x1', X(i)); hv.setAttribute('x2', X(i)); hv.setAttribute('visibility', 'visible');
+      dot.setAttribute('cx', X(i)); dot.setAttribute('cy', Y(S[i].v)); dot.setAttribute('visibility', 'visible');
+      const step = i > 0 ? S[i].v - S[i - 1].v : null;
+      pop.show(X(i) / W * rect.width, [h('strong', { text: labelOf(S[i].t, false, true) }),
+        popRow(null, T('Points'), full(S[i].v)), step !== null ? popRow(null, T('Sur la journée'), (step >= 0 ? '+' : '−') + full(Math.abs(step)), step >= 0 ? 'good' : 'bad') : null,
+        S[i].r ? popRow(null, T('Rang'), '#' + full(S[i].r)) : null].filter(Boolean));
+    });
+    svg.addEventListener('mouseleave', () => { hv.setAttribute('visibility', 'hidden'); dot.setAttribute('visibility', 'hidden'); pop.hide(); });
+  }
+
+  // Dessin, et redessin à la largeur quand la fenêtre change
+  const drawAll = () => { $$('[data-donut]').forEach(donut); $$('[data-bars]').forEach(bars); $$('[data-scores]').forEach(scores); };
+  drawAll();
+  let rw = window.innerWidth, timer = null;
+  window.addEventListener('resize', () => {
+    if (Math.abs(window.innerWidth - rw) < 30) return;
+    rw = window.innerWidth; clearTimeout(timer);
+    timer = setTimeout(() => { $$('[data-bars]').forEach(bars); $$('[data-scores]').forEach(scores); }, 150);
+  });
+
+  // ------------------------------------------------------------ Fenêtre modale : détail d'un rapport
+  const back = $('[data-modal]');
+  if (!back) return;
+  const box = $('.tr-modal', back), body = $('[data-modal-body]', back), title = $('#trm-title', back);
+  let opener = null, current = 0;
+  const RES = { metal: 'Métal', crystal: 'Cristal', deuterium: 'Deutérium' };
+
+  const close = () => {
+    if (back.hidden) return;
+    back.hidden = true; document.body.classList.remove('tr-noscroll'); current = 0;
+    if (opener && opener.focus) opener.focus();
+  };
+  const trap = (e) => {
+    if (back.hidden) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key !== 'Tab') return;
+    const f = $$('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])', box).filter((x) => x.offsetParent !== null);
+    if (!f.length) return;
+    const first = f[0], lastF = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement === box)) { e.preventDefault(); lastF.focus(); }
+    else if (!e.shiftKey && document.activeElement === lastF) { e.preventDefault(); first.focus(); }
+  };
+  document.addEventListener('keydown', trap);
+  back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
+  $$('[data-close]', back).forEach((b) => b.addEventListener('click', close));
+
+  // Pavé de ressources (métal, cristal, deutérium) avec total en unités standard
+  const resBlock = (label, r, cls) => {
+    const tot = (r.metal || 0) + 1.5 * (r.crystal || 0) + 3 * (r.deuterium || 0);
+    return h('div', { class: 'tr-mres ' + (cls || '') },
+      h('span', { class: 'l', text: T(label) }),
+      h('span', { class: 'v', text: short(Math.abs(tot)) }),
+      h('span', { class: 's' }, ['metal', 'crystal', 'deuterium'].filter((k) => r[k]).map((k) => h('span', {}, h('i', { class: 'sw', style: 'background:' + COLORS[k] }), T(RES[k]) + ' ' + short(Math.abs(r[k]))))));
+  };
+  const stat = (label, value, cls, sub) => h('div', { class: 'tr-mres ' + (cls || '') }, h('span', { class: 'l', text: T(label) }), h('span', { class: 'v', text: value }), sub ? h('span', { class: 's', text: sub }) : null);
+  const SIDE = { attacker: 'Attaquant', defender: 'Défenseur' };
+
+  function renderBattle(b, r) {
+    const out = [];
+    const mine = b.mySide, won = b.winner === 'draw' ? null : b.winner === mine;
+    out.push(h('div', { class: 'tr-mchips' },
+      h('span', { class: 'chip ' + (b.winner === 'draw' ? 'warn' : won ? 'good' : 'bad'), text: b.winner === 'draw' ? T('Match nul') : won ? T('Victoire') : T('Défaite') }),
+      mine ? h('span', { class: 'chip', text: mine === 'attacker' ? T('Tu attaquais') : T('Tu défendais') }) : null,
+      b.rounds ? h('span', { class: 'chip muted', text: b.rounds + ' ' + T('tour(s)') }) : null,
+      b.moonChance !== null ? h('span', { class: 'chip ' + (b.moonCreated ? 'good' : 'muted'), text: (b.moonCreated ? T('Lune créée') : T('Chance de lune')) + ' ' + b.moonChance + ' %' }) : null));
+    const grid = h('div', { class: 'tr-mgrid' });
+    if (b.loot && (b.loot.metal || b.loot.crystal || b.loot.deuterium)) grid.append(resBlock(mine === 'defender' ? 'Butin volé' : 'Butin' + (b.lootPct ? ' (' + b.lootPct + ' %)' : ''), b.loot, mine === 'defender' ? 'bad' : 'good'));
+    if (b.debris && (b.debris.metal || b.debris.crystal || b.debris.deuterium)) grid.append(resBlock('Champ de débris', b.debris));
+    b.sides.forEach((s) => { if (s.lostValue !== null) grid.append(stat('Pertes ' + (s.side === mine ? '(toi)' : '(adversaire)'), short(s.lostValue), s.side === mine && s.lostValue > 0 ? 'bad' : '', T('sur') + ' ' + short(s.engaged) + ' ' + T('engagés'))); });
+    out.push(grid);
+    const sides = h('div', { class: 'tr-msides' });
+    b.sides.forEach((s) => {
+      const col = h('div', { class: 'tr-mside ' + (s.side === mine ? 'me' : '') }, h('h3', {}, T(SIDE[s.side]), b.winner === s.side ? h('span', { class: 'chip good', text: T('vainqueur') }) : null));
+      if (!s.fleets.length) col.append(h('p', { class: 'muted small', text: T('Pas de flotte dans le rapport.') }));
+      s.fleets.forEach((f) => {
+        col.append(h('div', { class: 'tr-mfleet' },
+          h('strong', { text: (f.name || T('Inconnu')) + (f.alliance ? ' [' + f.alliance + ']' : '') }), f.me ? h('span', { class: 'chip ally', text: T('toi') }) : null,
+          f.coords ? h('span', { class: 'muted small', text: f.coords }) : null));
+        if (!f.units.length) { col.append(h('p', { class: 'muted small', text: T('Aucune unité (ou détail non transmis).') })); return; }
+        const tb = h('tbody');
+        f.units.forEach((u) => tb.append(h('tr', { class: u.defense ? 'def' : '' },
+          h('th', { scope: 'row', title: T(u.name) }, h('span', { class: 'full', text: T(u.name) }), h('span', { class: 'abbr', text: u.short })),
+          h('td', { class: 'num', text: full(u.start) }),
+          h('td', { class: 'num ' + (u.lost ? 'bad' : 'muted'), text: u.left === null ? '?' : u.lost ? '−' + full(u.lost) : '0' }),
+          h('td', { class: 'num', text: u.left === null ? '?' : full(u.left) }))));
+        col.append(h('div', { class: 'table-wrap' }, h('table', { class: 't tr-units' },
+          h('thead', {}, h('tr', {}, h('th', { scope: 'col', text: T('Unité') }), h('th', { scope: 'col', class: 'num', text: T('Engagées') }), h('th', { scope: 'col', class: 'num', text: T('Perdues') }), h('th', { scope: 'col', class: 'num', text: T('Restantes') }))),
+          tb)));
+      });
+      if (s.estimated) col.append(h('p', { class: 'muted small', text: T('Pertes par type estimées à proportion : le rapport ne donne que leur valeur totale.') }));
+      sides.append(col);
+    });
+    out.push(sides);
+    return out;
+  }
+
+  function render(r) {
+    const kids = [];
+    title.textContent = T(r.kindLabel) + (r.resultLabel ? ' · ' + T(r.resultLabel) : '');
+    kids.push(h('p', { class: 'tr-mmeta muted' },
+      h('span', { text: r.when }),
+      r.coords ? (r.coordsUrl ? h('a', { href: r.coordsUrl, text: '[' + r.coords + ']' }) : h('span', { text: '[' + r.coords + ']' })) : null,
+      r.note ? h('span', {}, T(r.kind === 'combat' ? 'contre' : 'note') + ' ', h('strong', { text: r.note })) : null));
+    if (r.battle) kids.push(...renderBattle(r.battle, r));
+    else {
+      const grid = h('div', { class: 'tr-mgrid' });
+      const res = r.resources;
+      if (res.metal || res.crystal || res.deuterium) grid.append(resBlock(r.kind === 'debris' ? 'Récolté' : r.kind === 'combat' && r.msu < 0 ? 'Butin volé' : 'Gains', res, r.msu < 0 ? 'bad' : 'good'));
+      if (r.darkmatter) grid.append(stat('Antimatière', full(r.darkmatter), 'good'));
+      if (r.ships) grid.append(stat(r.kind === 'debris' ? 'Recycleurs' : 'Vaisseaux', full(r.ships)));
+      if (r.lost) grid.append(stat('Pertes', short(r.lost), 'bad'));
+      if (r.enemyLost) grid.append(stat('Pertes infligées', short(r.enemyLost)));
+      if (r.debris) grid.append(stat('Débris créés', short(r.debris)));
+      if (grid.children.length) kids.push(grid);
+      else kids.push(h('p', { class: 'muted', text: T('Rien de gagné ni de perdu.') }));
+      if (r.kind === 'combat' && !r.hasRaw) kids.push(h('p', { class: 'muted small', text: T('Rapport ancien : le détail des flottes n\'a pas été transmis (extension antérieure à la version 1.32).') }));
+    }
+    if (r.text) {
+      // Le texte commence par le titre (date + objet) : on ne le répète pas
+      let txt = r.text;
+      if (r.title && txt.indexOf(r.title) === 0) txt = txt.slice(r.title.length).trim();
+      if (txt) kids.push(h('div', { class: 'tr-mtext' }, h('span', { class: 'l', text: T('Message du jeu') }), h('blockquote', { text: txt })));
+    }
+    body.replaceChildren(...kids);
+  }
+
+  async function open(id, from) {
+    opener = from || document.activeElement;
+    current = id;
+    title.textContent = T('Détail du rapport');
+    body.replaceChildren(h('p', { class: 'muted', text: T('Chargement…') }));
+    back.hidden = false; document.body.classList.add('tr-noscroll');
+    box.focus();
+    try {
+      const res = await fetch('/compte/suivi/rapport/' + id, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+      if (!res.ok) throw new Error(res.status === 401 ? T('Session expirée : recharge la page.') : T('Rapport introuvable.'));
+      const r = await res.json();
+      if (current !== id) return;
+      render(r);
+      const c = $('[data-close]', back); if (c) c.focus();
+    } catch (e) {
+      body.replaceChildren(h('p', { class: 'bad', text: e.message || T('Impossible de charger le rapport.') }));
+    }
+  }
+  // Ouverture : bouton « Détail », clic sur la ligne (hors liens), records
+  document.addEventListener('click', (e) => {
+    const t = e.target.closest && e.target.closest('[data-report]');
+    if (!t || back.contains(t)) return;
+    if (e.target.closest('a') || (e.target.closest('button') && !e.target.closest('button[data-report]'))) return;
+    e.preventDefault();
+    const btn = t.matches('button') ? t : $('button[data-report]', t);
+    open(+t.dataset.report, btn || t);
+  });
+})();

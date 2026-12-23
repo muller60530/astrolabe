@@ -1,148 +1,294 @@
 <?php
 use Radar\Controller\TrackingController as T;
-/** @var array $by @var array $daily @var array $rows */
-$net = array_sum(array_map(fn($r) => $r['net_msu'], $by));
-$gain = array_sum(array_map(fn($r) => $r['gain_msu'], $by));
-$lost = array_sum(array_map(fn($r) => (float) $r['lost'], $by));
-$qs = fn(array $o = []) => '/compte/suivi?' . http_build_query(array_filter(array_merge(['jours' => $days, 'univers' => $uni ?: null, 'type' => $kind ?: null, 'q' => $q ?: null], $o), fn($v) => $v !== null && $v !== ''));
+/**
+ * Suivi du compte. Graphiques dessinés par assets/js/tracking.js à partir de #tr-data (pas de script en ligne : CSP).
+ * @var array $by @var array $tot @var ?array $prev @var array $chart @var array $rows
+ */
+$qs = fn(array $o = []) => '/compte/suivi?' . http_build_query(array_filter(array_merge(
+    ['univers' => $uni ?: null, 'jours' => $days, 'type' => $kind ?: null, 'resultat' => $res ?: null, 'q' => $q !== '' ? $q : null,
+     'tri' => $sort !== 'date' ? $sort : null, 'ordre' => $dir !== 'desc' ? $dir : null], $o), fn($v) => $v !== null && $v !== ''));
 $sign = fn(float $v) => ($v > 0 ? '+' : ($v < 0 ? '−' : '')) . short(abs($v));
-$res = fn(array $d) => implode(' · ', array_filter([
-    !empty($d['metal']) ? 'M ' . ($d['metal'] < 0 ? '−' : '') . short(abs((int) $d['metal'])) : '',
-    !empty($d['crystal']) ? 'C ' . ($d['crystal'] < 0 ? '−' : '') . short(abs((int) $d['crystal'])) : '',
-    !empty($d['deuterium']) ? 'D ' . ($d['deuterium'] < 0 ? '−' : '') . short(abs((int) $d['deuterium'])) : '',
-]));
-$labels = ['win' => 'Victoire', 'loss' => 'Défaite', 'draw' => 'Nul', 'resources' => 'Ressources', 'ships' => 'Vaisseaux', 'darkmatter' => 'Antimatière', 'combat' => 'Combat (pirates)', 'delay' => 'Retard', 'lost' => 'Flotte perdue', 'nothing' => 'Rien'];
+// Variation par rapport à la période précédente (même durée, juste avant)
+$delta = function (?float $now, ?float $before, bool $lowerIsBetter = false, bool $points = false): string {
+    if ($now === null || $before === null) {
+        return '';
+    }
+    if ($points) {
+        $d = $now - $before;
+        $txt = ($d > 0 ? '▲ ' : ($d < 0 ? '▼ ' : '= ')) . nf(abs($d), 0) . ' pt';
+    } elseif ($before == 0.0) {
+        return '';
+    } else {
+        $d = ($now - $before) / abs($before) * 100;
+        $txt = ($d > 0 ? '▲ ' : ($d < 0 ? '▼ ' : '= ')) . nf(abs($d), abs($d) < 10 ? 1 : 0) . ' %';
+    }
+    $good = $lowerIsBetter ? $d < 0 : $d > 0;
+    return '<span class="tr-delta ' . ($d == 0 ? '' : ($good ? 'good' : 'bad')) . '" title="Par rapport à la période précédente">' . e($txt) . '</span>';
+};
+$kindChip = fn(string $k) => '<span class="tr-kind k-' . e($k) . '" title="' . e(T::KINDS[$k] ?? $k) . '"><span class="tr-kind-t">' . e(T::KINDS[$k] ?? $k) . '</span></span>';
+$resClass = fn(string $k, ?string $r) => in_array($r, ['loss', 'lost'], true) ? 'bad' : (in_array($r, ['win', 'resources', 'ships', 'darkmatter'], true) || $k === 'debris' ? 'good' : ($r === 'combat' || $r === 'draw' ? 'warn' : 'muted'));
+$uniName = '';
+foreach ($universes as $x) {
+    if ((int) $x['id'] === $uni) {
+        $uniName = $x['name'] ?: ($x['host'] ?: 'Univers inconnu');
+    }
+}
+$periodLabel = $days === '0' ? 'depuis le début' : 'sur ' . T::PERIODS[$days];
 ?>
-<div class="head"><div><h1>Suivi du compte</h1>
-  <div class="meta"><span>Rapports de combat, recyclages et expéditions envoyés par l'extension</span><span><a href="/compte">Mon compte</a></span></div></div>
-  <form method="get" action="/compte/suivi" class="row">
-    <?php if (count($universes) > 1): ?><label class="sr" for="tr-u">Univers</label><select id="tr-u" name="univers" class="small" onchange="this.form.submit()">
-      <?php foreach ($universes as $x): ?><option value="<?= (int) $x['id'] ?>"<?= (int) $x['id'] === $uni ? ' selected' : '' ?>><?= e($x['name'] ?: ($x['host'] ?: 'Univers inconnu')) ?></option><?php endforeach; ?>
-    </select><?php else: ?><input type="hidden" name="univers" value="<?= (int) $uni ?>"><?php endif; ?>
+<div class="head tr-head">
+  <div>
+    <h1>Suivi du compte</h1>
+    <div class="meta">
+      <?php if ($player): ?><span>Joueur <strong><?= e($player['name']) ?></strong></span><?php endif; ?>
+      <?php if ($uniName !== ''): ?><span>Univers <strong><?= e($uniName) ?></strong></span><?php endif; ?>
+      <span>Combats, recyclages et expéditions envoyés par l'extension</span>
+      <span><a href="/compte">Mon compte</a></span>
+    </div>
+  </div>
+  <?php if ($universes): ?>
+  <form method="get" action="/compte/suivi" class="tr-period">
+    <?php if (count($universes) > 1): ?>
+      <label class="tr-uni"><span class="sr">Univers</span>
+        <select name="univers" class="small" data-autosubmit>
+          <?php foreach ($universes as $x): ?><option value="<?= (int) $x['id'] ?>"<?= (int) $x['id'] === $uni ? ' selected' : '' ?>><?= e($x['name'] ?: ($x['host'] ?: 'Univers inconnu')) ?> · <?= nf((int) $x['n']) ?> rapports</option><?php endforeach; ?>
+        </select></label>
+    <?php else: ?><input type="hidden" name="univers" value="<?= (int) $uni ?>"><?php endif; ?>
     <div class="tabs" role="group" aria-label="Période">
-      <?php foreach (T::PERIODS as $k => $l): ?><button type="submit" name="jours" value="<?= e((string) $k) ?>"<?= (string) $k === $days ? ' aria-pressed="true"' : '' ?>><?= e($l) ?></button><?php endforeach; ?>
+      <?php foreach (T::PERIODS as $k => $l): ?><button type="submit" name="jours" value="<?= e((string) $k) ?>" aria-pressed="<?= (string) $k === $days ? 'true' : 'false' ?>"><?= e($l) ?></button><?php endforeach; ?>
     </div>
   </form>
+  <?php endif; ?>
 </div>
 
 <?php if (!$universes): ?>
-<section class="card">
-  <h2>Rien pour l'instant</h2>
-  <p>Le suivi se remplit avec l'extension Radar Galactique Companion :</p>
-  <ol>
-    <li>dans « Mon compte », crée un jeton d'extension et colle-le dans les réglages de l'extension ;</li>
-    <li>coche « J'autorise ces envois », puis « Envoi automatique du journal » ;</li>
-    <li>ouvre tes messages dans le jeu (combats, recyclages, expéditions) : chaque rapport affiché arrive ici.</li>
-  </ol>
+<section class="card tr-empty">
+  <div class="tr-empty-ill" aria-hidden="true"><svg viewBox="0 0 64 64" width="64" height="64" fill="none" stroke="currentColor" stroke-width="2"><circle cx="32" cy="32" r="26"/><circle cx="32" cy="32" r="12"/><path d="M32 6v52M6 32h52"/><circle cx="44" cy="22" r="3" fill="currentColor"/></svg></div>
+  <div>
+    <h2>Ton suivi est encore vide</h2>
+    <p class="muted">Cette page dresse le bilan de tes raids, recyclages et expéditions : gains, pertes, rentabilité par jour, adversaires, détail de chaque rapport. Elle se remplit toute seule avec l'extension <strong>Radar Galactique Companion</strong>.</p>
+    <ol class="tr-steps">
+      <li><strong>Crée un jeton d'extension</strong> dans <a href="/compte">Mon compte</a>, puis colle-le dans les réglages de l'extension.</li>
+      <li>Dans l'extension, coche <strong>« J'autorise ces envois »</strong> puis <strong>« Envoi automatique du journal »</strong>.</li>
+      <li><strong>Ouvre tes messages dans le jeu</strong> (onglets combats, recyclages, expéditions) : chaque rapport affiché arrive ici en quelques secondes.</li>
+    </ol>
+    <p><a class="btn primary" href="/compte">Créer un jeton</a></p>
+  </div>
 </section>
 <?php else: ?>
 
-<section class="grid tr-kpis" aria-label="Résumé">
-  <div class="kpi"><span class="label">Bilan net</span><span class="value <?= $net >= 0 ? 'good' : 'bad' ?>"><?= e($sign($net)) ?></span><span class="sub"><span>unités standard (métal)</span></span></div>
-  <div class="kpi"><span class="label">Gains</span><span class="value good"><?= e(short($gain)) ?></span><span class="sub"><span>butins, récoltes, expéditions</span></span></div>
-  <div class="kpi"><span class="label">Pertes</span><span class="value bad"><?= e(short($lost)) ?></span><span class="sub"><span>valeur des unités perdues au combat</span></span></div>
-  <div class="kpi"><span class="label">Antimatière</span><span class="value"><?= e(short((float) $by['expedition']['darkmatter'])) ?></span><span class="sub"><span>trouvée en expédition</span></span></div>
-</section>
-
-<section class="card">
-  <h2>Gains et pertes par activité</h2>
-  <table class="t">
-    <thead><tr><th scope="col">Activité</th><th class="num" scope="col">Rapports</th><th class="num" scope="col">Métal</th><th class="num" scope="col">Cristal</th><th class="num" scope="col">Deutérium</th><th class="num" scope="col">Pertes</th><th class="num" scope="col">Net (USM)</th><th scope="col">Détail</th></tr></thead>
-    <tbody>
-    <?php foreach (T::KINDS as $k => $l): $r = $by[$k]; ?>
-      <tr>
-        <th scope="row"><a href="<?= e($qs(['type' => $k, 'page' => null])) ?>#journal"><?= e($l) ?></a></th>
-        <td class="num"><?= nf((int) $r['n']) ?></td>
-        <td class="num"><?= e(nfs((int) $r['metal'])) ?></td><td class="num"><?= e(nfs((int) $r['crystal'])) ?></td><td class="num"><?= e(nfs((int) $r['deuterium'])) ?></td>
-        <td class="num"><?= (int) $r['lost'] ? nf((int) $r['lost']) : '—' ?></td>
-        <td class="num <?= $r['net_msu'] >= 0 ? 'good' : 'bad' ?>"><b><?= e($sign((float) $r['net_msu'])) ?></b></td>
-        <td class="small muted"><?php if ($k === 'combat'): ?><?= nf((int) $r['wins']) ?> victoire(s), <?= nf((int) $r['losses']) ?> défaite(s)<?= (int) $r['enemy_lost'] ? ' · pertes infligées ' . e(short((float) $r['enemy_lost'])) : '' ?><?= (int) $r['debris'] ? ' · débris créés ' . e(short((float) $r['debris'])) : '' ?>
-          <?php elseif ($k === 'debris'): ?><?= (int) $r['ships'] ? nf((int) $r['ships']) . ' recycleurs envoyés' : '' ?>
-          <?php else: ?><?= (int) $r['ships'] ? nf((int) $r['ships']) . ' vaisseaux trouvés · ' : '' ?><?= nf((int) $r['expe_nothing']) ?> sans rien · <?= nf((int) $r['expe_lost']) ?> flotte(s) perdue(s)<?php endif; ?></td>
-      </tr>
-    <?php endforeach; ?>
-    </tbody>
-  </table>
-  <p class="muted small">Unités standard : 1 cristal = 1,5 métal, 1 deutérium = 3 métal. Le butin pris par un attaquant quand tu défends compte en négatif.</p>
-</section>
-
-<section class="card">
-  <h2>Rentabilité par jour</h2>
-  <?php if (!$daily): ?><p class="muted">Pas de rapport sur la période.</p><?php else:
-    $max = 1.0; foreach ($daily as $d) { $max = max($max, $d['combat'] + $d['debris'] + $d['expedition'], $d['lost']); }
-    $n = count($daily); $W = 760; $H = 200; $bw = max(4, min(36, ($W - 40) / $n - 4)); $mid = 120; $sc = ($mid - 10) / $max; $sc2 = ($H - $mid - 10) / $max; $i = 0; ?>
-  <svg class="tr-chart" viewBox="0 0 <?= $W ?> <?= $H + 18 ?>" role="img" aria-label="Gains et pertes par jour">
-    <line x1="30" x2="<?= $W ?>" y1="<?= $mid ?>" y2="<?= $mid ?>" class="axis"/>
-    <?php foreach ($daily as $day => $d): $x = 34 + $i * (($W - 40) / $n); $y = $mid;
-      foreach (['expedition', 'debris', 'combat'] as $k): $v = max(0.0, $d[$k]); if (!$v) continue; $h = $v * $sc; $y -= $h; ?>
-      <rect x="<?= round($x, 1) ?>" y="<?= round($y, 1) ?>" width="<?= round($bw, 1) ?>" height="<?= round($h, 1) ?>" class="b-<?= $k ?>"><title><?= e(date('d/m', strtotime($day))) ?> · <?= e(T::KINDS[$k]) ?> <?= e(short($v)) ?></title></rect>
-      <?php endforeach; if ($d['lost'] > 0): ?>
-      <rect x="<?= round($x, 1) ?>" y="<?= $mid ?>" width="<?= round($bw, 1) ?>" height="<?= round($d['lost'] * $sc2, 1) ?>" class="b-lost"><title><?= e(date('d/m', strtotime($day))) ?> · pertes <?= e(short($d['lost'])) ?></title></rect>
-      <?php endif; if ($n <= 31 || $i % (int) ceil($n / 15) === 0): ?><text x="<?= round($x + $bw / 2, 1) ?>" y="<?= $H + 14 ?>" class="lbl"><?= e(date('d/m', strtotime($day))) ?></text><?php endif; $i++; ?>
-    <?php endforeach; ?>
-  </svg>
-  <div class="tr-legend small"><span><i class="b-expedition"></i>Expéditions</span><span><i class="b-debris"></i>Recyclages</span><span><i class="b-combat"></i>Butins</span><span><i class="b-lost"></i>Pertes</span></div>
-  <?php endif; ?>
-</section>
-
-<section class="card">
-  <h2>Évolution du compte</h2>
-  <?php if (!$player): ?>
-    <p class="muted">Le joueur n'est pas encore relié : il le sera au prochain rapport envoyé par l'extension 1.31 ou plus récente.</p>
-  <?php elseif (!$scores): ?>
-    <p class="muted">Pas encore de points relevés pour <?= e($player['name']) ?> sur la période.</p>
-  <?php else: $f = $scores[0]; $l = $scores[count($scores) - 1]; ?>
-    <div class="grid tr-kpis">
-      <?php foreach (['total' => 'Points', 'economy' => 'Économie', 'research' => 'Recherche', 'military' => 'Militaire'] as $c => $lb): $dv = (int) $l[$c] - (int) $f[$c]; ?>
-      <div class="kpi"><span class="label"><?= e($lb) ?></span><span class="value"><?= e(short((int) $l[$c])) ?></span><span class="sub"><span class="<?= $dv >= 0 ? 'good' : 'bad' ?>"><?= e($sign((float) $dv)) ?></span></span></div>
-      <?php endforeach; ?>
-      <div class="kpi"><span class="label">Rang</span><span class="value"><?= nf((int) $l['r_total']) ?></span><span class="sub"><?php $dr = (int) $f['r_total'] - (int) $l['r_total']; ?><span class="<?= $dr >= 0 ? 'good' : 'bad' ?>"><?= $dr > 0 ? '▲ ' . $dr : ($dr < 0 ? '▼ ' . -$dr : '=') ?></span></span></div>
-    </div>
-    <p class="small"><a href="<?= e(ub((int) $player['universe_id'], '/joueur/' . (int) $player['id'])) ?>">Graphique détaillé de <?= e($player['name']) ?></a></p>
-  <?php endif; ?>
-</section>
-
-<section class="card" id="journal">
-  <div class="card-head"><h2>Journal détaillé <span class="muted small"><?= nf($total) ?> rapport(s)</span></h2>
-    <form method="get" action="/compte/suivi#journal" class="tr-filter">
-      <input type="hidden" name="jours" value="<?= e($days) ?>"><input type="hidden" name="univers" value="<?= (int) $uni ?>">
-      <select name="type" class="small"><option value="">Tout</option><?php foreach (T::KINDS as $k => $l): ?><option value="<?= $k ?>"<?= $k === $kind ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?></select>
-      <input type="search" name="q" value="<?= e($q) ?>" placeholder="Coordonnées ou adversaire" class="small">
-      <button type="submit" class="small">Filtrer</button>
-    </form></div>
-  <table class="t">
-    <thead><tr><th scope="col">Date</th><th scope="col">Type</th><th scope="col">Résultat</th><th scope="col">Lieu</th><th scope="col">Ressources</th><th class="num" scope="col">Pertes</th><th scope="col">Note</th></tr></thead>
-    <tbody>
-    <?php foreach ($rows as $r): $d = $r['data']; $v = T::msu(['metal' => $d['metal'] ?? 0, 'crystal' => $d['crystal'] ?? 0, 'deuterium' => $d['deuterium'] ?? 0]); ?>
-      <tr>
-        <td class="small"><?= e(dt($r['happened_at'], 'd/m H:i')) ?></td>
-        <td><?= e(T::KINDS[$r['kind']] ?? $r['kind']) ?></td>
-        <td class="<?= in_array($d['result'] ?? '', ['loss', 'lost'], true) ? 'bad' : (in_array($d['result'] ?? '', ['win', 'resources', 'ships', 'darkmatter'], true) || $r['kind'] === 'debris' ? 'good' : '') ?>"><?= e($r['kind'] === 'debris' ? 'Récolte' : ($labels[$d['result'] ?? ''] ?? ($d['result'] ?? ''))) ?></td>
-        <td class="small"><?= !empty($d['coords']) && $uni && preg_match('/^(\d+):(\d+):(\d+)$/', (string) $d['coords'], $m) ? coords_link($uni, (int) $m[1], (int) $m[2], (int) $m[3]) : e($d['coords'] ?? '') ?></td>
-        <td class="small <?= $v < 0 ? 'bad' : '' ?>"><?= e($res($d)) ?><?= !empty($d['darkmatter']) ? ' · AM ' . e(short((int) $d['darkmatter'])) : '' ?><?= $r['kind'] === 'expedition' && !empty($d['ships']) ? ' · ' . nf((int) $d['ships']) . ' vaisseaux' : '' ?></td>
-        <td class="num small"><?= !empty($d['lost']) ? e(short((int) $d['lost'])) : '' ?></td>
-        <td class="small muted"><?= e($d['note'] ?? '') ?></td>
-      </tr>
-    <?php endforeach; ?>
-    <?php if (!$rows): ?><tr><td colspan="7" class="muted">Aucun rapport pour ces filtres.</td></tr><?php endif; ?>
-    </tbody>
-  </table>
-  <?php if ($total > 100): ?><div class="row" style="margin-top:10px">
-    <?php if ($page > 1): ?><a class="btn small" href="<?= e($qs(['page' => $page - 1])) ?>#journal">← Plus récents</a><?php endif; ?>
-    <span class="muted small">Page <?= $page ?> / <?= (int) ceil($total / 100) ?></span>
-    <?php if ($page * 100 < $total): ?><a class="btn small" href="<?= e($qs(['page' => $page + 1])) ?>#journal">Plus anciens →</a><?php endif; ?>
-  </div><?php endif; ?>
-</section>
+<?php if ((int) $tot['n'] === 0): ?>
+  <div class="flash info" role="status">Aucun rapport <?= e($periodLabel) ?>. <a href="<?= e($qs(['jours' => '0', 'page' => null])) ?>">Voir tout l'historique</a>.</div>
 <?php endif; ?>
 
-<style>
-.tr-kpis { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); margin-bottom: 18px; }
-.tr-chart { width: 100%; height: auto; max-height: 260px; }
-.tr-filter { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.tr-filter select, .tr-filter input, .tr-filter button { width: auto; margin: 0; }
-.tr-filter input[type=search] { min-width: 220px; }
-.tr-chart .axis { stroke: var(--line, #2a3440); }
-.tr-chart .lbl { font-size: 10px; fill: var(--muted, #8b98a5); text-anchor: middle; }
-.b-expedition { fill: #4f9de0; background: #4f9de0; } .b-debris { fill: #3cb98c; background: #3cb98c; } .b-combat { fill: #e5a43b; background: #e5a43b; } .b-lost { fill: #d4574b; background: #d4574b; }
-.tr-legend { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 6px; } .tr-legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
-</style>
+<!-- Indicateurs -->
+<section class="grid tr-kpis" aria-label="Résumé <?= e($periodLabel) ?>">
+  <div class="kpi tr-kpi-main"><span class="label">Bilan net</span>
+    <span class="value <?= $tot['net'] >= 0 ? 'good' : 'bad' ?>"><?= e($sign($tot['net'])) ?></span>
+    <span class="sub"><span>unités standard <?= e($periodLabel) ?></span><?= $delta($tot['net'], $prev['net'] ?? null) ?></span></div>
+  <div class="kpi"><span class="label">Gains</span><span class="value"><?= e(short($tot['gain'])) ?></span>
+    <span class="sub"><span><?= $activeDays ? e(short($tot['gain'] / max(1, $activeDays))) . ' par jour actif' : 'butins, récoltes, trouvailles' ?></span><?= $delta($tot['gain'], $prev['gain'] ?? null) ?></span></div>
+  <div class="kpi"><span class="label">Pertes</span><span class="value"><?= e(short($tot['loss'])) ?></span>
+    <span class="sub"><span><?= $tot['stolen'] > 0 ? 'dont ' . e(short($tot['stolen'])) . ' de butin volé' : 'unités détruites' ?></span><?= $delta($tot['loss'], $prev['loss'] ?? null, true) ?></span></div>
+  <div class="kpi"><span class="label">Rentabilité</span><span class="value"><?= $tot['loss'] > 0 ? nf($tot['gain'] / $tot['loss'], 1) . ' ×' : '—' ?></span>
+    <span class="sub"><span>gains pour 1 de pertes</span></span></div>
+  <div class="kpi"><span class="label">Victoires</span><span class="value"><?= $tot['winrate'] !== null ? nf($tot['winrate'], 0) . ' %' : '—' ?></span>
+    <span class="sub"><span><?= nf((int) $by['combat']['wins']) ?> / <?= nf((int) ($by['combat']['wins'] + $by['combat']['losses'] + $by['combat']['draws'])) ?> combats</span><?= $delta($tot['winrate'], $prev['winrate'] ?? null, false, true) ?></span></div>
+  <div class="kpi"><span class="label">Rapports</span><span class="value"><?= nf((int) $tot['n']) ?></span>
+    <span class="sub"><span><?= nf($activeDays) ?> <?= $chart['hourly'] ? 'heure(s)' : 'jour(s)' ?> d'activité<?= $tot['darkmatter'] > 0 ? ' · AM ' . e(short($tot['darkmatter'])) : '' ?></span><?= $delta($tot['n'], $prev['n'] ?? null) ?></span></div>
+</section>
+
+<!-- Par activité -->
+<section class="tr-acts" aria-label="Bilan par activité">
+  <?php foreach (T::KINDS as $k => $l): $r = $by[$k]; ?>
+  <a class="card tr-act k-<?= $k ?>" href="<?= e($qs(['type' => $k, 'resultat' => null, 'page' => null])) ?>#journal" title="Voir les <?= e(mb_strtolower($l)) ?> dans le journal">
+    <div class="tr-act-h"><span class="tr-dot" aria-hidden="true"></span><h2><?= e($l) ?></h2><span class="muted small"><?= nf((int) $r['n']) ?> rapport(s)</span></div>
+    <div class="tr-act-net <?= $r['net'] >= 0 ? 'good' : 'bad' ?>"><?= e($sign($r['net'])) ?> <small class="muted">net</small></div>
+    <dl class="tr-act-dl">
+      <div><dt>Gains</dt><dd><?= e(short($r['gain'])) ?></dd></div>
+      <?php if ($k === 'combat'): ?>
+        <div><dt>Pertes</dt><dd><?= e(short($r['lost'] + $r['stolen'])) ?></dd></div>
+        <div><dt>Bilan</dt><dd><?= nf((int) $r['wins']) ?> V · <?= nf((int) $r['losses']) ?> D<?= $r['draws'] ? ' · ' . nf((int) $r['draws']) . ' N' : '' ?></dd></div>
+        <div><dt>Infligé</dt><dd><?= e(short($r['enemy_lost'])) ?></dd></div>
+      <?php elseif ($k === 'debris'): ?>
+        <div><dt>Recycleurs</dt><dd><?= nf((int) $r['ships']) ?></dd></div>
+        <div><dt>Moyenne</dt><dd><?= $r['n'] ? e(short($r['gain'] / $r['n'])) : '—' ?></dd></div>
+        <div><dt>Débris créés</dt><dd><?= e(short($by['combat']['debris'])) ?></dd></div>
+      <?php else: ?>
+        <div><dt>Pertes</dt><dd><?= e(short($r['lost'])) ?></dd></div>
+        <div><dt>Antimatière</dt><dd><?= e(short($r['darkmatter'])) ?></dd></div>
+        <div><dt>Vaisseaux</dt><dd><?= nf((int) $r['ships']) ?></dd></div>
+      <?php endif; ?>
+    </dl>
+  </a>
+  <?php endforeach; ?>
+</section>
+
+<!-- Histogramme -->
+<section class="card tr-hist">
+  <div class="card-head">
+    <h2>Gains et pertes <?= $chart['hourly'] ? 'par heure' : 'par jour' ?></h2>
+    <ul class="tr-legend small" aria-label="Légende">
+      <?php foreach (T::KINDS as $k => $l): ?><li><i class="sw k-<?= $k ?>"></i><?= e($l) ?></li><?php endforeach; ?>
+      <li><i class="sw k-loss"></i>Pertes</li><li><i class="sw k-net"></i>Net cumulé</li>
+    </ul>
+  </div>
+  <div class="chart-wrap" data-bars><p class="muted">Chargement du graphique…</p></div>
+  <p class="muted small tr-note">En unités standard : 1 cristal = 1,5 métal, 1 deutérium = 3 métal. Les pertes comptent la valeur des unités détruites et le butin pris chez toi.</p>
+</section>
+
+<!-- Répartitions -->
+<section class="tr-donuts" aria-label="Répartitions">
+  <div class="card"><h2>Gains par activité</h2><div data-donut="activity" data-unit="msu"></div></div>
+  <div class="card"><h2>Gains par ressource</h2><div data-donut="resources" data-unit="msu"></div></div>
+  <div class="card"><h2>Résultats d'expédition</h2><div data-donut="expedition" data-unit="count"></div></div>
+  <div class="card"><h2>Unités perdues au combat</h2><div data-donut="units" data-unit="msu"></div>
+    <?php if ($estimated): ?><p class="muted small tr-note">Certains rapports ne donnent que la valeur totale des pertes : le détail par type est alors estimé à proportion.</p><?php endif; ?>
+    <?php if ($by['combat']['n'] > $withRaw && $by['combat']['n'] > 0): ?><p class="muted small tr-note"><?= nf((int) $by['combat']['n'] - $withRaw) ?> combat(s) ancien(s) sans détail des flottes.</p><?php endif; ?>
+  </div>
+</section>
+
+<div class="tr-cols">
+  <!-- Évolution du compte -->
+  <section class="card">
+    <div class="card-head"><h2>Évolution du compte</h2><?php if ($player): ?><a class="small" href="<?= e(ub((int) $player['universe_id'], '/joueur/' . (int) $player['id'])) ?>">Fiche de <?= e($player['name']) ?> →</a><?php endif; ?></div>
+    <?php if (!$player): ?>
+      <p class="muted">Ton joueur n'est pas encore relié : il le sera au prochain rapport envoyé par l'extension (version 1.31 ou plus récente).</p>
+    <?php elseif (count($scores) < 2): ?>
+      <p class="muted">Pas encore assez de relevés de points pour <?= e($player['name']) ?> sur la période.</p>
+    <?php else: $f = $scores[0]; $l = $scores[count($scores) - 1]; ?>
+      <div class="tr-score-kpis">
+        <?php foreach (['total' => 'Points', 'economy' => 'Économie', 'research' => 'Recherche', 'military' => 'Militaire'] as $c => $lb): $dv = (int) $l[$c] - (int) $f[$c]; ?>
+        <div><span class="l"><?= e($lb) ?></span><span class="v"><?= e(short((int) $l[$c])) ?></span><span class="s <?= $dv > 0 ? 'good' : ($dv < 0 ? 'bad' : '') ?>"><?= e($sign((float) $dv)) ?></span></div>
+        <?php endforeach; $dr = (int) $f['r_total'] - (int) $l['r_total']; ?>
+        <div><span class="l">Rang</span><span class="v"><?= nf((int) $l['r_total']) ?></span><span class="s <?= $dr > 0 ? 'good' : ($dr < 0 ? 'bad' : '') ?>"><?= $dr > 0 ? '▲ ' . $dr : ($dr < 0 ? '▼ ' . -$dr : 'stable') ?></span></div>
+      </div>
+      <div class="chart-wrap" data-scores></div>
+    <?php endif; ?>
+  </section>
+
+  <!-- Records et adversaires -->
+  <section class="card">
+    <h2>Faits marquants</h2>
+    <?php if (!$records): ?><p class="muted">Rien à signaler sur la période.</p><?php else: ?>
+    <ul class="tr-records">
+      <?php foreach (['raid' => 'Meilleur raid', 'expe' => 'Meilleure expédition', 'debris' => 'Plus gros recyclage', 'loss' => 'Plus lourde perte'] as $k => $lb): if (empty($records[$k])) continue; $r = $records[$k]; $loss = $k === 'loss'; ?>
+      <li><button type="button" class="tr-rec" data-report="<?= (int) $r['id'] ?>">
+        <span class="tr-rec-l"><?= e($lb) ?></span>
+        <span class="tr-rec-v <?= $loss ? 'bad' : 'good' ?>"><?= e($loss ? '−' . short((float) $r['lost'] - min(0.0, (float) $r['msu'])) : '+' . short((float) $r['msu'])) ?></span>
+        <span class="tr-rec-s muted small"><?= e(dt($r['happened_at'], 'd/m H:i')) ?> · <?= e($r['data']['coords'] ?? '') ?><?= !empty($r['data']['note']) ? ' · ' . e($r['data']['note']) : '' ?></span>
+      </button></li>
+      <?php endforeach; ?>
+    </ul>
+    <?php endif; ?>
+    <?php if ($foes): ?>
+    <h3 class="tr-sub">Adversaires</h3>
+    <div class="table-wrap"><table class="t tr-foes">
+      <thead><tr><th scope="col">Joueur</th><th class="num" scope="col">Combats</th><th class="num hide-sm" scope="col">Victoires</th><th class="num" scope="col">Net</th></tr></thead>
+      <tbody>
+      <?php foreach ($foes as $fo): $fn = (float) $fo['gain'] - (float) $fo['lost']; ?>
+        <tr><th scope="row"><a href="<?= e($qs(['type' => 'combat', 'q' => $fo['name'], 'resultat' => null, 'page' => null])) ?>#journal"><?= e($fo['name']) ?></a><?= (int) $fo['defenses'] ? ' <span class="chip bad" title="Combats où tu défendais">' . (int) $fo['defenses'] . ' en défense</span>' : '' ?></th>
+          <td class="num"><?= nf((int) $fo['n']) ?></td><td class="num hide-sm"><?= nf((int) $fo['wins'] / max(1, (int) $fo['n']) * 100) ?> %</td>
+          <td class="num <?= $fn >= 0 ? 'good' : 'bad' ?>"><?= e($sign($fn)) ?></td></tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table></div>
+    <?php endif; ?>
+  </section>
+</div>
+
+<!-- Journal détaillé -->
+<section class="card" id="journal">
+  <div class="card-head">
+    <h2>Journal détaillé <span class="muted small"><?= nf($total) ?> rapport(s)</span></h2>
+  </div>
+  <form method="get" action="/compte/suivi#journal" class="tr-filter" role="search" aria-label="Filtrer le journal">
+    <input type="hidden" name="jours" value="<?= e($days) ?>"><input type="hidden" name="univers" value="<?= (int) $uni ?>">
+    <div class="tabs" role="group" aria-label="Type de rapport">
+      <a href="<?= e($qs(['type' => null, 'resultat' => null, 'page' => null])) ?>#journal" class="<?= $kind === '' ? 'on' : '' ?>">Tout</a>
+      <?php foreach (T::KINDS as $k => $l): ?><a href="<?= e($qs(['type' => $k, 'resultat' => null, 'page' => null])) ?>#journal" class="<?= $kind === $k ? 'on' : '' ?>"><?= e($l) ?> <span class="tr-count"><?= nf((int) $by[$k]['n']) ?></span></a><?php endforeach; ?>
+    </div>
+    <?php if ($kind): ?><input type="hidden" name="type" value="<?= e($kind) ?>"><?php endif; ?>
+    <div class="tr-filter-row">
+      <?php if ($kind !== 'debris'): ?>
+      <label><span class="sr">Résultat</span><select name="resultat" class="small" data-autosubmit>
+        <option value="">Tous les résultats</option>
+        <?php foreach (T::RESULTS as $k => $l): if ($k === 'harvest' || ($kind === 'combat' && !in_array($k, ['win', 'loss', 'draw'], true)) || ($kind === 'expedition' && in_array($k, ['win', 'loss', 'draw'], true))) continue; ?>
+          <option value="<?= $k ?>"<?= $res === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
+      </select></label>
+      <?php endif; ?>
+      <label class="tr-q"><span class="sr">Coordonnées ou adversaire</span><input type="search" name="q" value="<?= e($q) ?>" placeholder="Coordonnées ou adversaire" class="small"></label>
+      <label><span class="sr">Trier par</span><select name="tri" class="small" data-autosubmit>
+        <?php foreach (['date' => 'Plus récents', 'gain' => 'Gains', 'pertes' => 'Pertes'] as $k => $l): ?><option value="<?= $k ?>"<?= $sort === $k ? ' selected' : '' ?>><?= e($l) ?></option><?php endforeach; ?>
+      </select></label>
+      <input type="hidden" name="ordre" value="<?= e($dir) ?>">
+      <button type="submit" class="small">Filtrer</button>
+      <?php if ($res || $q !== '' || $sort !== 'date'): ?><a class="small" href="<?= e($qs(['resultat' => null, 'q' => null, 'tri' => null, 'ordre' => null, 'page' => null])) ?>#journal">Effacer les filtres</a><?php endif; ?>
+    </div>
+  </form>
+
+  <?php if (!$rows): ?>
+    <p class="muted tr-none">Aucun rapport pour ces filtres.</p>
+  <?php else: ?>
+  <div class="table-wrap">
+  <table class="t tr-journal">
+    <thead><tr>
+      <?php
+      $th = function (string $key, string $label, string $cls = '') use ($sort, $dir, $qs) {
+          $on = $sort === $key;
+          $next = $on && $dir === 'desc' ? 'asc' : 'desc';
+          return '<th scope="col" class="' . $cls . '"' . ($on ? ' aria-sort="' . ($dir === 'asc' ? 'ascending' : 'descending') . '"' : '') . '><a href="' . e($qs(['tri' => $key, 'ordre' => $next, 'page' => null])) . '#journal">'
+              . e($label) . ($on ? ($dir === 'asc' ? ' ↑' : ' ↓') : '') . '</a></th>';
+      };
+      echo $th('date', 'Date');
+      ?>
+      <th scope="col">Type</th><th scope="col">Résultat</th><th scope="col">Lieu</th><th scope="col" class="hide-sm">Adversaire / détail</th>
+      <?= $th('gain', 'Gains', 'num') ?><?= $th('pertes', 'Pertes', 'num') ?><th scope="col"><span class="sr">Détail</span></th>
+    </tr></thead>
+    <tbody>
+    <?php foreach ($rows as $r): $d = $r['data']; $rk = $r['kind'] === 'debris' ? 'harvest' : ($d['result'] ?? ''); $msu = (float) $r['msu']; ?>
+      <tr class="tr-row" data-report="<?= (int) $r['id'] ?>">
+        <td class="small nowrap"><?= e(dt($r['happened_at'], 'd/m H:i')) ?></td>
+        <td><?= $kindChip($r['kind']) ?></td>
+        <td><span class="chip <?= $resClass($r['kind'], $d['result'] ?? null) ?>"><?= e(T::RESULTS[$rk] ?? ($rk ?: '—')) ?></span><?= ($d['side'] ?? '') === 'defender' ? ' <span class="muted small" title="Tu défendais">déf.</span>' : '' ?></td>
+        <td class="small"><?= !empty($d['coords']) && $uni && preg_match('/^(\d+):(\d+):(\d+)$/', (string) $d['coords'], $m) ? coords_link($uni, (int) $m[1], (int) $m[2], (int) $m[3]) : e($d['coords'] ?? '') ?></td>
+        <td class="small muted hide-sm"><?php
+            if ($r['kind'] === 'combat') {
+                echo e($d['note'] ?? '');
+            } elseif ($r['kind'] === 'debris') {
+                echo !empty($d['ships']) ? nf((int) $d['ships']) . ' recycleurs' : '';
+            } else {
+                echo e(implode(' · ', array_filter([!empty($d['darkmatter']) ? 'AM ' . short((int) $d['darkmatter']) : '', !empty($d['ships']) ? nf((int) $d['ships']) . ' vaisseaux' : ''])));
+            } ?></td>
+        <td class="num <?= $msu > 0 || !empty($d['darkmatter']) ? 'good' : ($msu < 0 ? 'bad' : 'muted') ?>"><?= $msu != 0.0 ? e($sign($msu)) : (!empty($d['darkmatter']) ? 'AM +' . e(short((int) $d['darkmatter'])) : '—') ?></td>
+        <td class="num <?= (float) $r['lost'] > 0 ? 'bad' : 'muted' ?>"><?= (float) $r['lost'] > 0 ? e(short((float) $r['lost'])) : '—' ?></td>
+        <td class="num"><button type="button" class="small tr-open" data-report="<?= (int) $r['id'] ?>" aria-label="Détail du rapport du <?= e(dt($r['happened_at'], 'd/m H:i')) ?>">Détail</button></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table>
+  </div>
+  <?php if ($pages > 1): ?>
+  <nav class="pager tr-pager" aria-label="Pages du journal">
+    <?php if ($page > 1): ?><a class="btn small" href="<?= e($qs(['page' => 1])) ?>#journal" aria-label="Première page">«</a><a class="btn small" href="<?= e($qs(['page' => $page - 1])) ?>#journal">← Précédente</a><?php endif; ?>
+    <span class="muted small">Page <?= $page ?> sur <?= $pages ?> · <?= nf(($page - 1) * T::PER_PAGE + 1) ?>–<?= nf(min($total, $page * T::PER_PAGE)) ?></span>
+    <?php if ($page < $pages): ?><a class="btn small" href="<?= e($qs(['page' => $page + 1])) ?>#journal">Suivante →</a><a class="btn small" href="<?= e($qs(['page' => $pages])) ?>#journal" aria-label="Dernière page">»</a><?php endif; ?>
+  </nav>
+  <?php endif; ?>
+  <?php endif; ?>
+</section>
+
+<!-- Fenêtre modale du détail d'un rapport (remplie par tracking.js) -->
+<div class="rg-modal-back tr-modal-back" data-modal hidden>
+  <div class="rg-modal tr-modal" role="dialog" aria-modal="true" aria-labelledby="trm-title" tabindex="-1">
+    <div class="tr-modal-h">
+      <h2 id="trm-title">Détail du rapport</h2>
+      <button type="button" class="tr-close" data-close aria-label="Fermer">×</button>
+    </div>
+    <div class="tr-modal-b" data-modal-body aria-live="polite"></div>
+  </div>
+</div>
+
+<script type="application/json" id="tr-data"><?= json_encode($chart, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT) ?></script>
+<?php endif; ?>
+<link rel="stylesheet" href="<?= asset('css/tracking.css') ?>">
+<script src="<?= asset('js/tracking.js') ?>" defer></script>
