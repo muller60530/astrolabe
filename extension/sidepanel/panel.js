@@ -258,10 +258,19 @@
     if (!/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(server)) { $('s-status').textContent = 'Adresse invalide (https obligatoire).'; return; }
     if (/^http:\/\//.test(server) && api.permissions) { await api.permissions.request({ origins: [server + '/*'] }).catch(() => false); }
     await api.storage.local.set({ server, token: $('s-token').value.trim() });
+    lockAuto();
     state.server = server;
     loadSpaces(); loadUniverse();
   });
-  $('s-consent').addEventListener('change', () => { api.storage.local.set({ consent: $('s-consent').checked }); $('s-auto').disabled = !$('s-consent').checked; });
+  // L'envoi automatique ne se coche qu'avec l'accord ET un jeton enregistré ; sans eux, il est décoché et rien ne part
+  async function lockAuto() {
+    const { token = '' } = await api.storage.local.get('token');
+    const ok = $('s-consent').checked && !!token;
+    $('s-auto').disabled = !ok;
+    if (!ok && $('s-auto').checked) { $('s-auto').checked = false; await api.storage.local.set({ autoJournal: false }); }
+    $('s-auto-why').textContent = ok ? '' : !token ? 'Enregistre d\'abord ton jeton (ci-dessus).' : 'Coche d\'abord « J\'autorise ces envois ».';
+  }
+  $('s-consent').addEventListener('change', async () => { await api.storage.local.set({ consent: $('s-consent').checked }); lockAuto(); });
   $('s-auto').addEventListener('change', async () => {
     await api.storage.local.set({ autoJournal: $('s-auto').checked });
     // Ce qui attend déjà part tout de suite
@@ -328,7 +337,7 @@
     if (s.spyFilters) { $('sp-age').value = String(s.spyFilters.age); $('sp-sort').value = s.spyFilters.sort; $('sp-clean').checked = !!s.spyFilters.clean; $('sp-hide').checked = s.spyFilters.hide !== false; $('sp-min').value = s.spyFilters.minText || ''; Object.assign(SP, s.spyFilters); }
     $('s-consent').checked = !!s.consent;
     const a = await api.storage.local.get(['autoJournal', 'journalAuto']);
-    $('s-auto').checked = !!a.autoJournal; $('s-auto').disabled = !s.consent;
+    $('s-auto').checked = !!a.autoJournal; lockAuto();
     showAuto(a.journalAuto, a.autoJournal);
     $('j-site').href = (s.server || 'https://radargalactique.com').replace(/\/$/, '') + '/compte/suivi';
     Object.assign(state, { context: s.context || null, selectedReport: s.selectedReport || null, lastReports: s.lastReports || [], spaceId: s.spaceId || null });

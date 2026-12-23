@@ -190,7 +190,7 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
           // Gardé dans le navigateur ; envoyé par le bouton du panneau, ou tout de suite si l'envoi automatique est activé.
           await api.storage.local.set({ journal: journal.concat(fresh).slice(-2000), journalQueue: journalQueue.concat(fresh).slice(-2000) });
           const st = await settings();
-          if (st.consent && st.autoJournal && st.token) {
+          if (st.consent === true && st.autoJournal === true && /^rg_[a-f0-9]{48}$/.test(st.token || '')) {
             pushJournal().then((n) => api.storage.local.set({ journalAuto: { at: Date.now(), sent: n, ok: true } }))
               .catch((e) => api.storage.local.set({ journalAuto: { at: Date.now(), ok: false, error: String(e.message || e) } }));
           }
