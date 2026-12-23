@@ -165,6 +165,22 @@
         if (on('costs.time')) out.push(el('div', { class: 'r', title: 'Délai si on attend la production de cette planète (relevés Radar)' }, el('span', {}, 'Production'), el('span', {}, r.wait != null ? dur(r.wait) : el('span', { class: 'mu' }, 'inconnue'))));
       } else out.push(el('div', { class: 'ok' }, '✓ Tout est sur la planète'));
       if (d.unit && r.maxUnits != null) out.push(el('div', { class: 'r' }, el('span', {}, 'Constructibles'), el('span', {}, full(r.maxUnits))));
+      // Satellites solaires : combien pour combler l'énergie manquante (production d'un satellite lue dans la fiche : « (+45) »)
+      if (d.id === 212) {
+        const en = document.getElementById('resources_energy');
+        const energy = en ? (en.hasAttribute('data-raw') ? +en.getAttribute('data-raw') : num(en.textContent)) : null;
+        const m = /\(\s*\+\s*([\d.\s\u00a0\u202f]+)\)/.exec(d.box.textContent || '');
+        const per = m ? num(m[1]) : 0;
+        if (energy != null && per > 0) {
+          if (energy < 0) {
+            const need = Math.ceil(-energy / per);
+            const inp = d.amtEl;
+            out.push(el('div', { class: 'r', title: 'Énergie manquante : ' + full(-energy) + ' ; un satellite produit ' + full(per) + ' ici' },
+              el('span', {}, 'Énergie'), el('span', {}, el('span', { style: 'color:#e2453c' }, '−' + full(-energy)), ' → ', el('b', {}, full(need) + ' sat.'))));
+            if (inp) out.push(el('button', { title: 'Mettre ' + full(need) + ' dans la case du jeu (tu cliques ensuite sur Construire)', onclick: () => { inp.value = String(need); ['input', 'keyup', 'change'].forEach((ev) => inp.dispatchEvent(new Event(ev, { bubbles: true }))); } }, 'Mettre ' + full(need) + ' satellites'));
+          } else out.push(el('div', { class: 'r ok', title: 'Un satellite produit ' + full(per) + ' ici' }, el('span', {}, 'Énergie'), el('span', {}, '+' + full(energy) + ' ✓')));
+        }
+      }
     }
     hostEl.shadowRoot.replaceChildren(el('style', {}, CSS), el('div', { class: 'b' + (minimized ? ' min' : '') }, out));
   }
