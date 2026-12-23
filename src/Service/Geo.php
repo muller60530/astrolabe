@@ -153,14 +153,49 @@ final class Geo
             $pdo->exec('DROP TABLE geo_ip_new');
             throw new \RuntimeException("base DB-IP incomplète ($n plages)");
         }
-        Db::transaction(function () use ($pdo) {
-            $pdo->exec('CREATE INDEX geo_ip_new_from ON geo_ip_new (ip_from)');
-            $pdo->exec('DROP TABLE geo_ip');
-            $pdo->exec('ALTER TABLE geo_ip_new RENAME TO geo_ip');
-            $pdo->exec('ALTER INDEX geo_ip_new_from RENAME TO geo_ip_from');
-        });
-        Log::info('base des pays mise à jour', ['plages' => $n]);
+        $merged = self::swapIn('geo_ip_new');
+        Log::info('base des pays mise à jour', ['plages' => $n, 'apres_fusion' => $merged]);
         return $n;
+    }
+
+    /** Requête de fusion : plages contiguës du même pays réunies (la recherche donne le même pays, la table est bien plus petite). */
+    private const MERGE = "SELECT min(ip_from) AS ip_from, max(ip_to) AS ip_to, cc FROM (
+          SELECT ip_from, ip_to, cc, sum(brk) OVER (ORDER BY ip_from) AS grp FROM (
+            SELECT ip_from, ip_to, cc,
+              CASE WHEN ip_from = inet '0.0.0.0' OR ip_from = inet '::' THEN 1
+                   WHEN cc = lag(cc) OVER w AND lag(ip_to) OVER w = ip_from - 1 THEN 0 ELSE 1 END AS brk
+            FROM %s WINDOW w AS (ORDER BY ip_from)) a) b
+        GROUP BY grp, cc";
+
+    /** Remplace geo_ip par la version fusionnée de $src (table chargée ou geo_ip elle-même). Renvoie le nombre de plages. */
+    private static function swapIn(string $src): int
+    {
+        $pdo = Db::pdo();
+        $pdo->exec('DROP TABLE IF EXISTS geo_ip_m');
+        $pdo->exec('CREATE TABLE geo_ip_m (LIKE geo_ip INCLUDING DEFAULTS)');
+        $pdo->exec('INSERT INTO geo_ip_m (ip_from, ip_to, cc) ' . sprintf(self::MERGE, $src) . ' ORDER BY 1');
+        $n = (int) Db::value('SELECT count(*) FROM geo_ip_m');
+        Db::transaction(function () use ($pdo, $src) {
+            $pdo->exec('CREATE INDEX geo_ip_m_from ON geo_ip_m (ip_from)');
+            if ($src !== 'geo_ip') {
+                $pdo->exec("DROP TABLE $src");
+            }
+            $pdo->exec('DROP TABLE geo_ip');
+            $pdo->exec('ALTER TABLE geo_ip_m RENAME TO geo_ip');
+            $pdo->exec('ALTER INDEX geo_ip_m_from RENAME TO geo_ip_from');
+        });
+        $pdo->exec('ANALYZE geo_ip');
+        return $n;
+    }
+
+    /** Compacte la table actuelle sans la retélécharger (php bin/radar geo:compact). */
+    public static function compact(): array
+    {
+        $before = (int) Db::value('SELECT count(*) FROM geo_ip');
+        if ($before === 0) {
+            return ['avant' => 0, 'apres' => 0];
+        }
+        return ['avant' => $before, 'apres' => self::swapIn('geo_ip')];
     }
 
     private static function save(array $state): void

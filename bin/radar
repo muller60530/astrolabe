@@ -109,6 +109,11 @@ try {
             out((new Notifier())->sendPending() . ' notification(s) envoyée(s).');
             break;
 
+        case 'geo:compact':
+            // Fusionne les plages contiguës du même pays dans la table des pays par adresse IP
+            out(json_encode(\Radar\Service\Geo::compact(), JSON_UNESCAPED_UNICODE));
+            break;
+
         case 'db:size':
             // Où va la place : php bin/radar db:size
             $r = \Radar\Service\Storage::report();

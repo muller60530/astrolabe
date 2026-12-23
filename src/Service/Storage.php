@@ -24,7 +24,10 @@ final class Storage
         );
         $hyper = [];
         if (Db::value("SELECT 1 FROM pg_extension WHERE extname = 'timescaledb'")) {
-            foreach (['score_hourly', 'alliance_score_hourly'] as $h) {
+            foreach (['score_hourly', 'alliance_score_hourly', 'score_daily', 'alliance_score_daily'] as $h) {
+                if (!Db::value('SELECT 1 FROM timescaledb_information.hypertables WHERE hypertable_name = ?', [$h])) {
+                    continue;
+                }
                 try {
                     $sz = Db::one("SELECT * FROM hypertable_detailed_size(?)", [$h]);
                     $cs = Db::one("SELECT * FROM hypertable_compression_stats(?)", [$h]);
