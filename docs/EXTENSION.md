@@ -336,3 +336,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 
 - Chaque message suivi (combat, recyclage, expédition, découverte) porte une étiquette : « ✓ Radar » envoyé, « ⏳ Radar » en attente, « ✗ Radar » échec, « • Radar » gardé dans le navigateur (envoi coupé). Le service worker garde les 5 000 derniers identifiants envoyés (`journalSent`).
 - Message envoyé : bouton 🗑 qui clique la commande de suppression du jeu de ce message ; au-dessus de la liste, « Supprimer les N messages déjà envoyés à Radar » (second clic pour confirmer, suppressions une par une, 350 ms d'écart). Rien n'est supprimé sans clic du joueur.
+
+## 1.41 — Récompenses d'anomalie (Orion) dans le journal
+
+- Messages « Récompense d'anomalie livrée » : ressources (métal, cristal, deutérium, nourriture) et vaisseaux reçus, nom de la mission et coordonnées ; lus dans le bloc caché du jeu s'il y en a un, sinon dans le texte. Nouveau type « anomaly » (migration 014).
+- Les vaisseaux reçus (récompenses, expéditions) comptent dans les gains pour leur coût (`shipsValue`).
+- Site, Suivi du compte : activités « Récompenses Orion » et « Découvertes » (cartes, histogramme, journal).

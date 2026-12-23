@@ -18,9 +18,9 @@ final class TrackingController extends Base
     /** Valeur en métal : 1 cristal = 1,5 métal, 1 deutérium = 3 métal (taux 3:2:1). */
     public const RATE = ['metal' => 1.0, 'crystal' => 1.5, 'deuterium' => 3.0];
     public const PERIODS = ['1' => '24 h', '7' => '7 jours', '30' => '30 jours', '90' => '90 jours', '0' => 'Tout'];
-    public const KINDS = ['combat' => 'Combats', 'debris' => 'Recyclages', 'expedition' => 'Expéditions'];
+    public const KINDS = ['combat' => 'Combats', 'debris' => 'Recyclages', 'expedition' => 'Expéditions', 'anomaly' => 'Récompenses Orion', 'discovery' => 'Découvertes'];
     /** Libellés des résultats (combat et expédition). */
-    public const RESULTS = ['win' => 'Victoire', 'loss' => 'Défaite', 'draw' => 'Match nul', 'resources' => 'Ressources', 'ships' => 'Vaisseaux',
+    public const RESULTS = ['reward' => 'Récompense', 'win' => 'Victoire', 'loss' => 'Défaite', 'draw' => 'Match nul', 'resources' => 'Ressources', 'ships' => 'Vaisseaux',
         'darkmatter' => 'Antimatière', 'combat' => 'Pirates / aliens', 'delay' => 'Retard', 'lost' => 'Flotte perdue', 'nothing' => 'Rien trouvé', 'harvest' => 'Récolte'];
     /** Tris du journal : clé d'URL => expression SQL. */
     public const SORTS = ['date' => 'happened_at', 'gain' => 'msu', 'pertes' => 'lost'];
@@ -43,7 +43,8 @@ final class TrackingController extends Base
     ];
 
     /** Valeur d'une ligne en unités standard, en SQL (gains signés : le butin volé est négatif). */
-    private const MSU = "(coalesce((data->>'metal')::numeric,0) + 1.5 * coalesce((data->>'crystal')::numeric,0) + 3 * coalesce((data->>'deuterium')::numeric,0))";
+    // Gains en unités standard ; les vaisseaux reçus (expéditions, récompenses d'anomalie) comptent pour leur coût
+    private const MSU = "(coalesce((data->>'metal')::numeric,0) + 1.5 * coalesce((data->>'crystal')::numeric,0) + 3 * coalesce((data->>'deuterium')::numeric,0) + coalesce((data->>'shipsValue')::numeric,0))";
     private const LOST = "coalesce((data->>'lost')::numeric,0)";
 
     public function show(Request $req): Response
@@ -122,11 +123,11 @@ final class TrackingController extends Base
             $step = $hourly ? 'PT1H' : 'P1D';
             $fmt = $hourly ? 'Y-m-d\TH' : 'Y-m-d';
             for ($d = $first; $d->format($fmt) <= $end->format($fmt); $d = $d->add(new \DateInterval($step))) {
-                $series[$d->format($fmt)] = ['t' => $d->format($fmt), 'combat' => 0.0, 'debris' => 0.0, 'expedition' => 0.0, 'loss' => 0.0, 'n' => 0];
+                $series[$d->format($fmt)] = ['t' => $d->format($fmt), 'combat' => 0.0, 'debris' => 0.0, 'expedition' => 0.0, 'anomaly' => 0.0, 'discovery' => 0.0, 'loss' => 0.0, 'n' => 0];
             }
             foreach ($rows as $r) {
                 $s = &$series[$r['t']];
-                $s ??= ['t' => $r['t'], 'combat' => 0.0, 'debris' => 0.0, 'expedition' => 0.0, 'loss' => 0.0, 'n' => 0];
+                $s ??= ['t' => $r['t'], 'combat' => 0.0, 'debris' => 0.0, 'expedition' => 0.0, 'anomaly' => 0.0, 'discovery' => 0.0, 'loss' => 0.0, 'n' => 0];
                 $s[$r['kind']] += (float) $r['gain'];
                 $s['loss'] += (float) $r['loss'];
                 $s['n'] += (int) $r['n'];

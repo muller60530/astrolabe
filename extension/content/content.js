@@ -131,7 +131,7 @@
     if (reports.length) send('reports', reports.map((r) => Object.assign({}, r, { el: undefined })));
     combats();
     // Journal du compte : expéditions, combats, recyclages lus dans les messages affichés
-    const entries = [].concat(P.expeditionsInPage(), P.combatsInPage ? P.combatsInPage() : [], P.recyclesInPage ? P.recyclesInPage() : [], P.discoveriesInPage ? P.discoveriesInPage() : []);
+    const entries = [].concat(P.expeditionsInPage(), P.combatsInPage ? P.combatsInPage() : [], P.recyclesInPage ? P.recyclesInPage() : [], P.discoveriesInPage ? P.discoveriesInPage() : [], P.anomalyRewardsInPage ? P.anomalyRewardsInPage() : []);
     if (entries.length) send('journal', entries);
     syncBadges(entries);
   }

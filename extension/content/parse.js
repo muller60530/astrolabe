@@ -224,12 +224,62 @@
     });
     return out;
   }
+  /** Récompense d'anomalie livrée (missions Orion) : ressources et vaisseaux reçus — bloc caché du jeu s'il existe, sinon le texte. */
+  const SHIP_FR = [[/petit transporteur|small cargo/i, 202], [/grand transporteur|large cargo/i, 203], [/chasseur l[ée]ger|light fighter/i, 204], [/chasseur lourd|heavy fighter/i, 205],
+    [/croiseur|cruiser/i, 206], [/vaisseau de bataille|battleship/i, 207], [/colonis/i, 208], [/recycleur|recycler/i, 209], [/sonde|probe/i, 210], [/bombardier|bomber/i, 211],
+    [/satellite/i, 212], [/destructeur|destroyer/i, 213], [/[ée]toile de la mort|death ?star/i, 214], [/traqueur|battlecruiser|interceptor/i, 215], [/foreuse|crawler/i, 217],
+    [/faucheur|reaper/i, 218], [/[ée]claireur|pathfinder/i, 219]];
+  const shipId = (name) => { for (const [rx, id] of SHIP_FR) if (rx.test(name)) return id; return 0; };
+  const shipsValue = (o) => { const U = root.RadarCalc && root.RadarCalc.UNITS; if (!U) return 0; let t = 0; for (const id in o) { const u = U[id]; if (u) t += o[id] * (u[1] + u[2] + u[3]); } return t; };
+  const REWARD = /r[ée]compense d.anomalie|anomaly reward|anomalie.{0,40}(livr|deliver)/i;
+  function anomalyRewardsInPage() {
+    const out = [];
+    document.querySelectorAll('[data-msg-id]').forEach((el) => {
+      const t = (el.innerText || el.textContent || '').replace(/\u00a0/g, ' ');
+      if (!REWARD.test(t) || el.querySelector('.rawMessageData[data-raw-messagetype="25"], .rawMessageData[data-raw-expeditionresult]')) return;
+      const res = { metal: 0, crystal: 0, deuterium: 0, food: 0 }, ships = {};
+      // Données cachées du jeu si présentes (ressources / vaisseaux en JSON)
+      const rw = el.querySelector('.rawMessageData');
+      let fromRaw = false;
+      if (rw) for (const at of rw.attributes) {
+        if (!/^data-raw-/.test(at.name) || !/^[[{]/.test(at.value)) continue;
+        let v; try { v = JSON.parse(at.value); } catch (e) { continue; }
+        const walk = (o) => { if (!o || typeof o !== 'object') return; for (const k in o) { const x = o[k];
+          if (/^(metal|crystal|deuterium|food)$/i.test(k) && Number.isFinite(+x)) { res[k.toLowerCase()] += +x; fromRaw = true; }
+          else if (/^2\d\d$/.test(k)) { const n = +(x && x.amount != null ? x.amount : x) || 0; if (n) { ships[k] = (ships[k] || 0) + n; fromRaw = true; } }
+          else if (typeof x === 'object') walk(x); } };
+        walk(v);
+      }
+      if (!fromRaw) {
+        // Texte : « Métal 32.546.656 Cristal 13.591.242 … Chasseur léger 631 … » après « Récompense reçue »
+        const tail = t.slice(Math.max(0, t.search(/r[ée]compense re[çc]ue|reward received|r[ée]compense/i)));
+        const re = /([A-Za-zÀ-ÿ'`’ -]{3,30}?)\s*:?\s+([\d.,]+)(?=\s|$)/g;
+        let m;
+        while ((m = re.exec(tail))) {
+          const name = m[1].trim(), n = num(m[2]);
+          if (!n) continue;
+          if (/^m[ée]tal|^metal/i.test(name)) res.metal += n; else if (/cristal|crystal/i.test(name)) res.crystal += n;
+          else if (/deut/i.test(name)) res.deuterium += n; else if (/nourrit|food/i.test(name)) res.food += n;
+          else { const id = shipId(name); if (id) ships[id] = (ships[id] || 0) + n; }
+        }
+      }
+      if (!res.metal && !res.crystal && !res.deuterium && !Object.keys(ships).length) return;
+      const mission = (/mission d.anomalie\s*[^\w\[]*([^\[]{2,40}?)\s*\[/i.exec(t) || [])[1] || '';
+      const co = /\[(\d+):(\d+):(\d+)\]/.exec(t);
+      const ts = rw ? +rw.getAttribute('data-raw-timestamp') || 0 : 0;
+      out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'anomaly', at: ts || msgTime(el), host: location.host, pid: meta('ogame-player-id') || null, raw: rawOf(el),
+        data: { result: 'reward', metal: res.metal, crystal: res.crystal, deuterium: res.deuterium, food: res.food, shipsFound: ships,
+          ships: Object.values(ships).reduce((a, b) => a + b, 0), shipsValue: shipsValue(ships), note: mission.trim().slice(0, 60), coords: co ? co[1] + ':' + co[2] + ':' + co[3] : '' } });
+    });
+    return out;
+  }
   function expeditionsInPage() {
     const out = [];
     document.querySelectorAll('[data-msg-id] .rawMessageData[data-raw-expeditionresult]').forEach((rw) => {
       const el = rw.closest('[data-msg-id]');
       const ts = +rw.getAttribute('data-raw-timestamp') || 0;
-      out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'expedition', at: ts || msgTime(el), host: location.host, pid: meta('ogame-player-id') || null, raw: rawOf(el), data: expeditionFromRaw(rw) });
+      const d = expeditionFromRaw(rw); d.shipsValue = shipsValue(d.shipsFound || {});
+      out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'expedition', at: ts || msgTime(el), host: location.host, pid: meta('ogame-player-id') || null, raw: rawOf(el), data: d });
     });
     const seen = new Set(out.map((x) => x.id));
     document.querySelectorAll('[data-msg-id]').forEach((el) => {
@@ -341,5 +391,5 @@
     return out;
   }
 
-  root.RadarParse = { num, meta, context, spyReportFromText, spyReportFromRaw, spyReportsFromBulkText, spyReportsInPage, expeditionFromText, expeditionsInPage, combatsInPage, recyclesInPage, discoveriesInPage };
+  root.RadarParse = { num, meta, context, spyReportFromText, spyReportFromRaw, spyReportsFromBulkText, spyReportsInPage, expeditionFromText, expeditionsInPage, combatsInPage, recyclesInPage, discoveriesInPage, anomalyRewardsInPage };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

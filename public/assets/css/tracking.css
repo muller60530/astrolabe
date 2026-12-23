@@ -1,7 +1,7 @@
 /* Suivi du compte (/compte/suivi) — complète app.css */
 
 /* Couleurs des activités (mêmes valeurs que tracking.js) */
-.k-combat { --c: #e76624; } .k-debris { --c: #00a888; } .k-expedition { --c: #338ced; } .k-loss { --c: #eb6263; } .k-net { --c: #ECEFF6; }
+.k-combat { --c: #e76624; } .k-debris { --c: #00a888; } .k-expedition { --c: #338ced; } .k-anomaly { --c: #c9a227; } .k-discovery { --c: #a78bfa; } .k-loss { --c: #eb6263; } .k-net { --c: #ECEFF6; }
 
 /* En-tête : univers et période */
 .tr-head { align-items: flex-end; }

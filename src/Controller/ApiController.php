@@ -210,7 +210,7 @@ final class ApiController extends Base
         // Pas de dates dans le futur (horloge du navigateur) : au plus maintenant + 1 h
         $n = 0;
         foreach ($entries as $e) {
-            if (!is_array($e) || !in_array($e['kind'] ?? '', ['expedition', 'combat', 'debris', 'discovery'], true)) {
+            if (!is_array($e) || !in_array($e['kind'] ?? '', ['expedition', 'combat', 'debris', 'discovery', 'anomaly'], true)) {
                 continue;
             }
             $cid = mb_substr((string) ($e['id'] ?? ''), 0, 80);
@@ -220,7 +220,7 @@ final class ApiController extends Base
             }
             $uid = isset($e['host']) ? Db::value('SELECT id FROM universe WHERE host = ?', [(string) $e['host']]) : null;
             $d = array_intersect_key((array) ($e['data'] ?? []), array_flip(['result', 'side', 'metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'coords', 'lost', 'enemyLost', 'debris', 'note',
-                'type', 'size', 'depletion', 'item', 'nav', 'shipsFound', 'shipsLost', 'expedition', 'espionage', 'lifeform', 'lfExp', 'artifacts', 'artifactsSize', 'known']));
+                'type', 'size', 'depletion', 'item', 'nav', 'shipsFound', 'shipsLost', 'expedition', 'espionage', 'lifeform', 'lfExp', 'artifacts', 'artifactsSize', 'known', 'food', 'shipsValue']));
             // Vaisseaux par type (trouvés en expédition, perdus au combat) : { identifiant : nombre }
             foreach (['shipsFound', 'shipsLost'] as $k) {
                 if (isset($d[$k])) {
@@ -243,7 +243,7 @@ final class ApiController extends Base
                     $d[$k] = is_scalar($d[$k]) ? mb_substr((string) $d[$k], 0, 40) : null;
                 }
             }
-            foreach (['metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'lost', 'enemyLost', 'debris', 'size', 'depletion', 'lfExp', 'artifacts'] as $k) {
+            foreach (['metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'lost', 'enemyLost', 'debris', 'size', 'depletion', 'lfExp', 'artifacts', 'food', 'shipsValue'] as $k) {
                 if (isset($d[$k])) {
                     $d[$k] = is_numeric($d[$k]) ? (int) round((float) $d[$k]) : 0;
                 }

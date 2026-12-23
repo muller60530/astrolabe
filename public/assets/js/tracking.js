@@ -30,7 +30,7 @@
 
   // Couleurs par entité (palette catégorielle validée sur fond sombre ; jamais réattribuées selon le rang)
   const COLORS = {
-    combat: '#e76624', debris: '#00a888', expedition: '#338ced', loss: '#eb6263', net: '#ECEFF6',
+    combat: '#e76624', debris: '#00a888', expedition: '#338ced', anomaly: '#c9a227', discovery: '#a78bfa', loss: '#eb6263', net: '#ECEFF6',
     metal: '#9887ef', crystal: '#e24d8b', deuterium: '#d28e05',
     resources: '#338ced', ships: '#e76624', darkmatter: '#9887ef', combat_x: '#e24d8b', delay: '#d28e05', lost: '#eb6263', nothing: '#5B6580'
   };
@@ -141,7 +141,7 @@
     const S = data.series || [];
     box.innerHTML = '';
     if (!S.length || !S.some((d) => d.n > 0)) { box.append(h('p', { class: 'muted tr-nodata', text: T('Pas de rapport sur la période.') })); return; }
-    const kinds = ['combat', 'debris', 'expedition'];
+    const kinds = ['combat', 'debris', 'expedition', 'anomaly', 'discovery'];
     const W = Math.max(320, Math.round(box.clientWidth || 760)), narrow = W < 560;
     const L = narrow ? 44 : 58, R = 10, H1 = narrow ? 200 : 250, GAP = 26, H2 = narrow ? 80 : 96, B = 22;
     const H = H1 + GAP + H2 + B;

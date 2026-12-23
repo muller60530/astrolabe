@@ -26,7 +26,7 @@ $delta = function (?float $now, ?float $before, bool $lowerIsBetter = false, boo
     return '<span class="tr-delta ' . ($d == 0 ? '' : ($good ? 'good' : 'bad')) . '" title="Par rapport à la période précédente">' . e($txt) . '</span>';
 };
 $kindChip = fn(string $k) => '<span class="tr-kind k-' . e($k) . '" title="' . e(T::KINDS[$k] ?? $k) . '"><span class="tr-kind-t">' . e(T::KINDS[$k] ?? $k) . '</span></span>';
-$resClass = fn(string $k, ?string $r) => in_array($r, ['loss', 'lost'], true) ? 'bad' : (in_array($r, ['win', 'resources', 'ships', 'darkmatter'], true) || $k === 'debris' ? 'good' : ($r === 'combat' || $r === 'draw' ? 'warn' : 'muted'));
+$resClass = fn(string $k, ?string $r) => in_array($r, ['loss', 'lost'], true) ? 'bad' : (in_array($r, ['win', 'resources', 'ships', 'darkmatter', 'reward'], true) || $k === 'debris' || $k === 'anomaly' ? 'good' : ($r === 'combat' || $r === 'draw' ? 'warn' : 'muted'));
 $uniName = '';
 foreach ($universes as $x) {
     if ((int) $x['id'] === $uni) {
@@ -113,6 +113,11 @@ $periodLabel = $days === '0' ? 'depuis le début' : 'sur ' . T::PERIODS[$days];
         <div><dt>Recycleurs</dt><dd><?= nf((int) $r['ships']) ?></dd></div>
         <div><dt>Moyenne</dt><dd><?= $r['n'] ? e(short($r['gain'] / $r['n'])) : '—' ?></dd></div>
         <div><dt>Débris créés</dt><dd><?= e(short($by['combat']['debris'])) ?></dd></div>
+      <?php elseif ($k === 'anomaly'): ?>
+        <div><dt>Ressources</dt><dd><?= e(short($r['metal'] + $r['crystal'] + $r['deuterium'])) ?></dd></div>
+        <div><dt>Vaisseaux</dt><dd><?= nf((int) $r['ships']) ?></dd></div>
+      <?php elseif ($k === 'discovery'): ?>
+        <div><dt>Découvertes</dt><dd><?= nf((int) $r['n']) ?></dd></div>
       <?php else: ?>
         <div><dt>Pertes</dt><dd><?= e(short($r['lost'])) ?></dd></div>
         <div><dt>Antimatière</dt><dd><?= e(short($r['darkmatter'])) ?></dd></div>
