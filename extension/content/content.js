@@ -7,6 +7,7 @@
   const P = window.RadarParse;
   if (!P || window.__radarCompanion) return;
   window.__radarCompanion = true;
+  const api = globalThis.browser || chrome;
 
   const send = (type, payload, done) => {
     try { chrome.runtime.sendMessage({ type, payload }, (res) => { void chrome.runtime.lastError; if (done) done(res || { ok: false }); }); }
@@ -132,8 +133,66 @@
     // Journal du compte : expéditions, combats, recyclages lus dans les messages affichés
     const entries = [].concat(P.expeditionsInPage(), P.combatsInPage ? P.combatsInPage() : [], P.recyclesInPage ? P.recyclesInPage() : [], P.discoveriesInPage ? P.discoveriesInPage() : []);
     if (entries.length) send('journal', entries);
+    syncBadges(entries);
   }
 
+
+  // ------------------------------------------------------------ État d'envoi vers Radar Galactique sur chaque message suivi
+  // ⏳ en attente · ✓ envoyé · ✗ échec ; bouton 🗑 = clic sur la commande de suppression du jeu (après envoi) ;
+  // en haut de la liste : « Supprimer les N messages déjà envoyés » (un clic du joueur, la commande du jeu pour chacun).
+  const DEL = /delete|trash|refuse|remove|supprim|effacer|lösch|borrar|elimina|cancella/i;
+  const delOf = (el) => [...el.querySelectorAll('a, button, span, div[class*="icon"], [role="button"]')].find((n) => n.offsetParent !== null && !n.closest('.radar-sync')
+    && DEL.test([n.className, n.title, n.getAttribute('aria-label'), n.getAttribute('data-tooltip-title'), n.getAttribute('data-message-action'), n.getAttribute('data-action')].join(' ')));
+  let lastEntries = [];
+  function syncBadges(entries) {
+    lastEntries = entries || lastEntries;
+    api.storage.local.get(['journalSent', 'journalQueue', 'journalAuto', 'consent', 'autoJournal', 'token'], (st) => {
+      const sent = new Set(st.journalSent || []), queued = new Set((st.journalQueue || []).map((e) => e.id));
+      const failed = st.journalAuto && st.journalAuto.ok === false;
+      const active = st.consent && st.token;
+      const deletable = [];
+      lastEntries.forEach((e) => {
+        const mid = String(e.id).split(':').pop();
+        const el = document.querySelector('[data-msg-id="' + CSS.escape(mid) + '"]'); if (!el) return;
+        const state = sent.has(e.id) ? 'ok' : queued.has(e.id) ? (failed ? 'err' : 'wait') : 'local';
+        let b = el.querySelector(':scope .radar-sync');
+        if (!b) {
+          b = document.createElement('span'); b.className = 'radar-sync';
+          const ic = document.createElement('span'); ic.className = 'rs-i';
+          const del = document.createElement('button'); del.type = 'button'; del.className = 'rs-del'; del.textContent = '🗑'; del.title = 'Supprimer ce message (commande de suppression du jeu)';
+          del.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); const d = delOf(el); if (d) d.click(); });
+          b.append(ic, del);
+          const head = el.querySelector('.msgHead, .msg_head, .msgHeadContent, .msgTitle') || el;
+          head.append(b);
+        }
+        b.dataset.state = state;
+        b.querySelector('.rs-i').textContent = { ok: '✓ Radar', wait: '⏳ Radar', err: '✗ Radar', local: '• Radar' }[state];
+        b.querySelector('.rs-i').title = { ok: 'Envoyé à Radar Galactique (suivi du compte)', wait: 'En attente d\'envoi vers Radar Galactique', err: 'Envoi échoué : ' + ((st.journalAuto || {}).error || ''), local: active ? 'Gardé dans le navigateur : envoi automatique coupé (Alt+R › Radar Galactique en ligne)' : 'Gardé dans le navigateur : pas de jeton ou envoi non autorisé' }[state];
+        b.querySelector('.rs-del').hidden = state !== 'ok' || !delOf(el);
+        if (state === 'ok' && delOf(el)) deletable.push(el);
+      });
+      // Bouton groupé au-dessus de la liste
+      const first = lastEntries.map((e) => document.querySelector('[data-msg-id="' + CSS.escape(String(e.id).split(':').pop()) + '"]')).find(Boolean);
+      let bar = document.getElementById('radar-sync-bar');
+      if (!deletable.length || !first) { if (bar) bar.remove(); return; }
+      if (!bar) {
+        bar = document.createElement('div'); bar.id = 'radar-sync-bar';
+        const btn = document.createElement('button'); btn.type = 'button';
+        btn.addEventListener('click', () => {
+          if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Confirmer : supprimer ' + btn.dataset.n + ' message(s) ?'; setTimeout(() => { delete btn.dataset.armed; syncBadges(); }, 4000); return; }
+          delete btn.dataset.armed;
+          const list = [...document.querySelectorAll('.radar-sync[data-state="ok"]')].map((x) => x.closest('[data-msg-id]')).filter(Boolean);
+          list.forEach((el, i) => setTimeout(() => { const d = delOf(el); if (d && el.isConnected) d.click(); }, i * 350));   // un par un, au rythme d'un clic
+        });
+        bar.append(btn);
+        first.parentElement.insertBefore(bar, first);
+      }
+      const btn = bar.querySelector('button');
+      btn.dataset.n = String(deletable.length);
+      if (!btn.dataset.armed) btn.textContent = '🗑 Supprimer les ' + deletable.length + ' message(s) déjà envoyés à Radar';
+    });
+  }
+  api.storage.onChanged.addListener((ch) => { if ((ch.journalSent || ch.journalQueue || ch.journalAuto) && lastEntries.length) syncBadges(); });
 
   // ------------------------------------------------------------ Rapports de combat : verdict lisible et « Convertir »
   // Le bloc caché du rapport (data-raw-fleets / data-raw-result) donne camps, vaisseaux engagés, vainqueur, butin, débris, valeur des pertes.

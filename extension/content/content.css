@@ -148,3 +148,14 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 #galaxyContent .galaxyRow.radar-st-noob { background-color: rgba(160, 160, 160, .08) !important; }
 #galaxyContent .galaxyRow.radar-st-outlaw { background-color: rgba(179, 157, 219, .12) !important; }
 #galaxyContent .galaxyRow.radar-st-banned { background-color: rgba(0, 0, 0, .35) !important; }
+
+/* État d'envoi vers Radar Galactique sur chaque message suivi (content.js) */
+.radar-sync { display: inline-flex; align-items: center; gap: 4px; margin-left: 8px; font: 10px Verdana, Arial, sans-serif; vertical-align: middle; }
+.radar-sync .rs-i { padding: 1px 5px; border-radius: 3px; border: 1px solid #34475a; color: #8c9eaa; background: #141c25; white-space: nowrap; }
+.radar-sync[data-state="ok"] .rs-i { color: #7cd34a; border-color: #2f5a1f; }
+.radar-sync[data-state="wait"] .rs-i { color: #f2c14e; border-color: #6b5520; }
+.radar-sync[data-state="err"] .rs-i { color: #ff7a6b; border-color: #6b2a22; }
+.radar-sync .rs-del { height: 17px; padding: 0 4px; border: 1px solid #6b2a22; border-radius: 3px; background: #2a0c0c; color: #ffb3a8; font-size: 10px; cursor: pointer; }
+#radar-sync-bar { margin: 4px 0 6px; text-align: right; }
+#radar-sync-bar button { height: 22px; padding: 0 10px; border: 1px solid #6b2a22; border-radius: 3px; background: linear-gradient(#5a1d16, #2a0c0c); color: #ffd2cc; font: 11px Verdana, Arial, sans-serif; cursor: pointer; }
+#radar-sync-bar button[data-armed] { background: #b3261e; color: #fff; }

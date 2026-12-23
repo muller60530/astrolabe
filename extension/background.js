@@ -33,9 +33,12 @@ async function pushJournal() {
   let sent = 0;
   // Par lots de 25 (données complètes des rapports : quelques dizaines de ko chacun)
   for (let rest = journalQueue; rest.length; rest = rest.slice(25)) {
-    await call('/api/v1/me/journal', { method: 'POST', body: { entries: rest.slice(0, 25) } });
-    sent += Math.min(25, rest.length);
-    await api.storage.local.set({ journalQueue: rest.slice(25) });
+    const batch = rest.slice(0, 25);
+    await call('/api/v1/me/journal', { method: 'POST', body: { entries: batch } });
+    sent += batch.length;
+    // Identifiants envoyés : icône « envoyé » sur chaque message du jeu (5 000 derniers)
+    const { journalSent = [] } = await api.storage.local.get('journalSent');
+    await api.storage.local.set({ journalQueue: rest.slice(25), journalSent: journalSent.concat(batch.map((e) => e.id)).slice(-5000) });
   }
   return sent;
 }

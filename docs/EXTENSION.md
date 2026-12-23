@@ -331,3 +331,8 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Exploitation de débris : `data-raw-recycledresources`, `targetcoordinates` (position 16 = débris d'expédition).
 - Combat : vaisseaux perdus par type = `destroyedTotal` de mes flottes au dernier tour (`data-raw-combatrounds`) ; combat d'expédition (position 16) ; combat d'espionnage (attaquant = sondes seules).
 - Découverte de forme de vie : `discoverytype`, `lifeform`, `lifeformgainedexperience`, `artifactsfound`, `artifactssize`, `lifeformalreadyowned` ; nouveau type de journal « discovery » (migration 013).
+
+## 1.40 — État d'envoi sur chaque message, suppression après envoi
+
+- Chaque message suivi (combat, recyclage, expédition, découverte) porte une étiquette : « ✓ Radar » envoyé, « ⏳ Radar » en attente, « ✗ Radar » échec, « • Radar » gardé dans le navigateur (envoi coupé). Le service worker garde les 5 000 derniers identifiants envoyés (`journalSent`).
+- Message envoyé : bouton 🗑 qui clique la commande de suppression du jeu de ce message ; au-dessus de la liste, « Supprimer les N messages déjà envoyés à Radar » (second clic pour confirmer, suppressions une par une, 350 ms d'écart). Rien n'est supprimé sans clic du joueur.
