@@ -16,6 +16,7 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
   <div>
     <div class="title-row">
       <h1><?= e($p['name']) ?></h1>
+      <button type="button" class="chip share-link" data-copy="<?= e(\Radar\Core\Config::appUrl() . strtok((string) ($_SERVER['REQUEST_URI'] ?? ''), '?#')) ?>" title="Copier le lien de cette fiche">🔗 Copier le lien</button>
       <?php if ($p['alliance_id']): ?><a class="chip ally" href="<?= $b ?>/alliance/<?= (int) $p['alliance_id'] ?>" translate="no">[<?= e($p['alliance_tag']) ?>] <?= e($p['alliance_name']) ?></a><?php endif; ?>
       <span class="chip <?= $sc ?>"><?= $sl ?></span>
       <?php if ($p['deleted_at']): ?><span class="chip bad">Compte supprimé</span><?php endif; ?>

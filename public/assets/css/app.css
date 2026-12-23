@@ -884,3 +884,4 @@ html, body { overflow-x: clip; }
 
 /* Menu masqué par l'administration : visible des seuls administrateurs */
 .nav a.menu-off { opacity: .5; text-decoration: line-through; }
+.chip.share-link { cursor: pointer; border: 1px solid var(--line, #2a3442); background: transparent; color: inherit; font: inherit; }

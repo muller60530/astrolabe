@@ -55,9 +55,11 @@
   // Copier un texte au clic
   $$('[data-copy]').forEach((el) => {
     el.style.cursor = 'copy';
-    el.title = 'Cliquer pour copier';
+    if (!el.title) el.title = 'Cliquer pour copier';
     el.addEventListener('click', () => {
-      navigator.clipboard && navigator.clipboard.writeText(el.textContent.trim()).then(() => {
+      // data-copy="…" : copie cette valeur (lien) ; vide : copie le texte de l'élément
+      const val = el.getAttribute('data-copy') || el.textContent.trim();
+      navigator.clipboard && navigator.clipboard.writeText(val).then(() => {
         const old = el.textContent; el.textContent = 'Copié !'; setTimeout(() => { el.textContent = old; }, 1200);
       });
     });

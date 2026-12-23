@@ -10,6 +10,7 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
   <div>
     <div class="title-row">
       <h1>[<?= e($a['tag']) ?>] <?= e($a['name']) ?></h1>
+      <button type="button" class="chip share-link" data-copy="<?= e(\Radar\Core\Config::appUrl() . strtok((string) ($_SERVER['REQUEST_URI'] ?? ''), '?#')) ?>" title="Copier le lien de cette fiche">🔗 Copier le lien</button>
       <?php if ($a['open'] !== null): ?><span class="chip <?= $a['open'] ? 'good' : 'muted' ?>">Recrutement <?= $a['open'] ? 'ouvert' : 'fermé' ?></span><?php endif; ?>
       <?php if ($a['deleted_at']): ?><span class="chip bad">Dissoute</span><?php endif; ?>
     </div>
