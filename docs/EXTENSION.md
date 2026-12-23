@@ -241,3 +241,11 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Demande explicite de Stéphane, comme pour les sondes : « ♻ Recycler (N) » sous un rapport de combat envoie N recycleurs (nombre calculé avec le fret du compte) vers le champ de débris, par la fonction du jeu `sendShipsWithPopup(8, g, s, p, 2, N)` — celle de « Exploiter » dans la bulle d'un champ de débris en galaxie ; le message du jeu confirme. Le pont (`content/page-bridge.js`) n'accepte que la mission 8 vers un champ de débris, nombres bornés.
 - Si la fonction du jeu manque, la fenêtre de la galaxie s'ouvre comme avant. Réglage « ♻ envoie les recycleurs directement » (`combat.recycleDirect`), activé.
 - Demande de tolérance mise à jour (deux envois en un clic : sondes et recyclage).
+
+## 1.29 — Envoi de flotte aligné sur AntiGame
+
+- Mission choisie d'office quand le joueur n'en a pas choisi (règles AntiGame F51-F54, X26-X27) : position 16 → Expédition ; que des sondes → Espionner (une seule sonde → Attaquer ; vers soi → Stationner) ; que des recycleurs → Exploiter, et la cible passe au champ de débris ; vers ses propres coordonnées → dernière mission utilisée, sinon Stationner ; ailleurs → dernière mission utilisée, sinon Attaquer si vaisseaux de combat, Transporter sinon. Jamais si le jeu dit la mission impossible, jamais par-dessus un choix du joueur ou une mission donnée par le lien. La proposition attend la réponse du jeu à la vérification de la cible.
+- Raccourcis de destination sous les vaisseaux (F40 / FL2) : derniers vols (12 gardés, réglable) et mes planètes / lunes ; un clic remplit la destination.
+- Vaisseaux restants sur les images (F02), en rouge si on en demande plus que disponibles.
+- Flèches ↑ ↓ dans les champs de vaisseaux et de coordonnées : ±1, Maj ±10, Ctrl ±100 (u301).
+- Réglages : fleet.short, fleet.remain, fleet.arrows.

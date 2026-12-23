@@ -80,13 +80,35 @@ document.addEventListener('radar:spy:count', () => {
     return own ? (+t.type === 3 ? 'ownMoon' : 'own') : 'other';
   }
   window.__radarFleetDebug = () => ({ prefs, ajaxDone, autoDone, want });
+  // Mission choisie d'office quand le joueur n'en a pas choisi, avec les règles d'AntiGame (F51-F54, X26-X27),
+  // puis la dernière mission utilisée vers ce genre de cible. Seulement si le jeu dit la mission possible.
+  const COMBAT = [204, 205, 206, 207, 211, 213, 214, 215, 218];
+  let userPicked = /[?&]mission=[1-9]/.test(location.search);   // mission donnée par le lien (espionnage, attaque préremplie…)
+  function proposal(d) {
+    const t = d.targetPlanet || {}, ships = d.shipsToSend || [];
+    const total = ships.reduce((a, x) => a + (+x.number || 0), 0);
+    const only = (id) => total > 0 && ships.every((x) => +x.id === id);
+    const cat = catOf(t, d), own = cat === 'own' || cat === 'ownMoon';
+    if (+t.position === 16) return { m: 15 };
+    if (only(210)) return { m: own ? 4 : total === 1 ? 1 : 6 };
+    if (only(209)) return { m: 8, type: 2 };
+    if (+t.type === 2) return { m: 8 };
+    if (own) return { m: prefs.last[cat] || 4 };
+    const combat = ships.some((x) => COMBAT.includes(+x.id) && +x.number > 0);
+    return { m: prefs.last.other || (combat ? 1 : 3) };
+  }
   function autoMission() {
-    const d = fd(); if (!d || !ajaxDone || d.mission) return;
-    const t = d.targetPlanet || {}, key = [t.galaxy, t.system, t.position, t.type].join(':');
+    const d = fd(); if (!d || !ajaxDone || userPicked || !d.hasShipsSelected || !d.hasShipsSelected()) return;
+    const t = d.targetPlanet || {}, key = [t.galaxy, t.system, t.position, t.type, JSON.stringify(d.shipsToSend)].join(':');
     if (autoDone === key) return;
     autoDone = key;
-    const m = prefs.last[catOf(t, d)];
-    if (m && d.isMissionAvailable(m)) d.selectMission(m);
+    const p = proposal(d);
+    if (p.type && +t.type !== p.type) {           // que des recycleurs : la cible devient le champ de débris (le jeu revérifie)
+      d.targetPlanet.type = p.type; d.refreshTarget && d.refreshTarget(); ajaxDone = false; autoDone = '';
+      d.updateTarget(false); if (!d.loading) d.fetchTargetPlayerData();
+      return;
+    }
+    if (p.m && d.isMissionAvailable(p.m) && d.mission !== p.m) d.selectMission(p.m);
   }
   const wrap = (name, after) => {
     const orig = FD.prototype[name]; if (typeof orig !== 'function') return;
@@ -115,10 +137,14 @@ document.addEventListener('radar:spy:count', () => {
   ['selectShip', 'selectShips', 'resetShips', 'selectMaxShips', 'selectAllShips', 'selectStandardFleet', 'selectExpeditionFleet'].forEach((n) => wrap(n, () => { clearTimeout(shipTmr); shipTmr = setTimeout(recheck, 700); }));
   wrap('refreshDataAfterAjax', function () { ajaxDone = true; setTimeout(() => { autoMission(); keepCargo(); push(); }, 0); });
   wrap('refresh', push);
+  // Nouvelle vérification de la cible : on attend sa réponse avant de proposer une mission
+  wrap('fetchTargetPlayerData', function () { ajaxDone = false; });
+  // Clic du joueur sur une icône de mission du jeu : son choix l'emporte
+  document.addEventListener('click', (e) => { if (e.isTrusted && e.target && e.target.closest && e.target.closest('#missions li a')) userPicked = true; }, true);
   wrap('switchToPage', function (a) { if (a[0] === 'fleet2') setTimeout(() => { autoMission(); keepCargo(); push(); }, 0); else push(); });
   const sub = FD.prototype.submitFleet2;
   FD.prototype.submitFleet2 = function () {
-    try { const t = this.targetPlanet || {}; if (this.mission) tell('radar:fd:sent', { mission: this.mission, cat: catOf(t, this) }); } catch (e) { /* */ }
+    try { const t = this.targetPlanet || {}; if (this.mission) tell('radar:fd:sent', { mission: this.mission, cat: catOf(t, this), g: +t.galaxy, s: +t.system, p: +t.position, type: +t.type, name: t.name || '' }); } catch (e) { /* */ }
     return sub.apply(this, arguments);
   };
 
@@ -138,6 +164,7 @@ document.addEventListener('radar:spy:count', () => {
       }
       if (c.op === 'mission') {
         const m = +c.m;
+        userPicked = true;
         if (m === d.mission) { d.mission = 0; d.refresh(); }
         else if (d.isMissionAvailable(m)) d.selectMission(m);
       }

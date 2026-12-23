@@ -86,7 +86,8 @@
   let S = null;
   const cmd = (o) => document.dispatchEvent(new CustomEvent('radar:fd:cmd', { detail: JSON.stringify(o) }));
   document.addEventListener('radar:fd:state', (e) => { try { S = JSON.parse(e.detail); } catch (x) { return; } tick(); });
-  let lastMissions = {};
+  let lastMissions = {}, recent = [];
+  api.storage.local.get('fleetRecent', (x) => { recent = (((x || {}).fleetRecent) || {})[host] || []; });
   const sendPrefs = () => cmd({ op: 'prefs', prefs: { last: lastMissions } });
   api.storage.local.get('fleetLastMission', (x) => { lastMissions = (((x || {}).fleetLastMission) || {})[host] || {}; sendPrefs(); });
   document.addEventListener('radar:fd:ready', sendPrefs);
@@ -94,6 +95,11 @@
     let d = {}; try { d = JSON.parse(e.detail); } catch (x) { return; }
     if (!d.mission || !d.cat) return;
     lastMissions[d.cat] = d.mission;
+    if (d.g && d.s && d.p) {
+      const k = [d.g, d.s, d.p, d.type].join(':');
+      recent = [{ g: d.g, s: d.s, p: d.p, type: d.type, m: d.mission, name: d.name }].concat(recent.filter((r) => [r.g, r.s, r.p, r.type].join(':') !== k)).slice(0, 12);
+      api.storage.local.get('fleetRecent', (x) => { const all = (x && x.fleetRecent) || {}; all[host] = recent; api.storage.local.set({ fleetRecent: all }); });
+    }
     api.storage.local.get('fleetLastMission', (x) => { const all = (x && x.fleetLastMission) || {}; all[host] = lastMissions; api.storage.local.set({ fleetLastMission: all }); });
   });
 
@@ -242,11 +248,71 @@
     });
   }
 
+
+  // ------------------------------------------------------------ Raccourcis sous les vaisseaux (AntiGame F40 / FL2) : derniers vols et mes planètes
+  // Un clic remplit la destination (et le genre planète / lune / débris) ; la mission se choisit ensuite d'office.
+  const TYL = { 1: '', 2: ' D', 3: ' L' };
+  function shortcuts() {
+    let bar = document.getElementById('radar-fleet-short');
+    const anchor = $('#fleet1 #allornone') || $('#fleet1 #technologies');
+    if (step2() || !on('fleet.short') || !anchor || !S) { if (bar) bar.remove(); return; }
+    const t = S.target || {}, cur = [t.galaxy, t.system, t.position, t.type].join(':');
+    const key = JSON.stringify([cur, recent, G.planets.length]);
+    if (bar && bar.dataset.k === key) return;
+    if (!bar) { bar = document.createElement("div"); bar.id = "radar-fleet-short"; anchor.before(bar); }
+    bar.dataset.k = key;
+    const chip = (r, label, title) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.className = 'rfs-c' + ([r.g, r.s, r.p, r.type].join(':') === cur ? ' on' : '') + (r.type === 3 ? ' moon' : r.type === 2 ? ' df' : '');
+      b.textContent = label; b.title = title;
+      b.addEventListener('click', () => cmd({ op: 'target', g: r.g, s: r.s, p: r.p, type: r.type || 1 }));
+      return b;
+    };
+    const row = (lbl, items) => { const d = document.createElement('div'); d.className = 'rfs-r'; const l = document.createElement('span'); l.className = 'rfs-l'; l.textContent = lbl; d.append(l, ...items); return d; };
+    const own = (r) => G.planets.find((x) => x.galaxy === r.g && x.system === r.s && x.position === r.p && x.type === r.type);
+    const rec = recent.slice(0, +(UI['fleet.shortN'] || 8)).map((r) => { const o = own(r); return chip(r, (o ? o.name + ' ' : '') + '[' + r.g + ':' + r.s + ':' + r.p + ']' + TYL[r.type || 1], (MNAME[r.m] || '') + (r.name && !o ? ' — ' + r.name : '')); });
+    const cp = G.current || {};
+    const mine = G.planets.filter((x) => !(x.galaxy === cp.galaxy && x.system === cp.system && x.position === cp.position && x.type === cp.type))
+      .map((x) => chip({ g: x.galaxy, s: x.system, p: x.position, type: x.type }, x.type === 3 ? '☾' : x.galaxy + ':' + x.system + ':' + x.position, x.name + ' [' + x.galaxy + ':' + x.system + ':' + x.position + ']' + (x.type === 3 ? ' (lune)' : '')));
+    bar.replaceChildren(...(rec.length ? [row('Derniers vols', rec)] : []), row('Mes planètes', mine));
+  }
+
+  // Vaisseaux restants sur les images (AntiGame F02) : vert = il en reste, rouge = plus que disponible
+  function remaining() {
+    if (!on('fleet.remain')) return;
+    const s = shipInputs();
+    for (const id in s) {
+      const li = document.querySelector('#technologies li.technology[data-technology="' + id + '"]'); if (!li) continue;
+      let r = li.querySelector('.radar-remain');
+      if (!s[id].n) { if (r) r.remove(); continue; }
+      if (!r) { r = document.createElement('span'); r.className = 'radar-remain'; (li.querySelector('.icon') || li).append(r); }
+      const left = s[id].avail - s[id].n;
+      r.textContent = left >= 0 ? fmt(left) : '−' + fmt(-left); r.classList.toggle('neg', left < 0);
+      r.title = left >= 0 ? 'Restent sur la planète' : 'Plus que disponible';
+    }
+  }
+
+  // Flèches dans les champs de vaisseaux et de destination (AntiGame u301) : ±1, Maj ±10, Ctrl ±100, Maj+Ctrl ±1000
+  document.addEventListener('keydown', (e) => {
+    if (!on('fleet.arrows') || (e.key !== 'ArrowUp' && e.key !== 'ArrowDown')) return;
+    const path = e.composedPath ? e.composedPath() : [e.target], inp = path[0];
+    if (!inp || inp.tagName !== 'INPUT') return;
+    const ship = inp.closest && inp.closest('#technologies li.technology'), coord = /^(galaxy|system|position)$/.test(inp.id || '') ? inp : null;
+    const inPanel = hostEl && path.includes(hostEl) && /^[gsp]$/.test(inp.getAttribute('data-k') || '');
+    if (!ship && !coord && !inPanel) return;
+    const step = (e.shiftKey ? 10 : 1) * (e.ctrlKey || e.metaKey ? 100 : 1) * (e.key === 'ArrowUp' ? 1 : -1);
+    let v = Math.max(0, num(inp.value) + step);
+    if (ship) { const a = ship.querySelector('.amount[data-value]'); if (a) v = Math.min(v, +a.getAttribute('data-value') || 0); setVal(inp, v); }
+    else { v = Math.max(1, v); inp.value = String(v); inp.dispatchEvent(new Event('change')); if (coord) fire(inp); }
+    e.preventDefault();
+  }, true);
+
   // ------------------------------------------------------------ Boucle
   function tick() {
     if (!G.ships || !Object.keys(G.ships).length) readPage();
     if (step2()) { if (hostEl) { hostEl.remove(); hostEl = null; } numberMissions(); }
     else render1();
+    try { shortcuts(); remaining(); } catch (e) { /* jamais gêner la page */ }
   }
   api.storage.local.get('inPageUI', (s) => { UI = (s && s.inPageUI) || {}; readPage(); tick(); });
   api.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; lastKey = ''; tick(); } });

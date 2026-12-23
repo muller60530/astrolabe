@@ -62,3 +62,15 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
   color: #fff; font: 700 11px/12px Verdana, Arial, sans-serif; text-shadow: 0 1px 1px rgba(0,0,0,.6); }
 .radar-orion-recall-btn small { font-weight: 400; font-size: 10px; }
 .radar-orion-recall-btn:hover { filter: brightness(1.1); }
+
+/* Raccourcis de destination sous les vaisseaux (fleet.js) */
+#radar-fleet-short { margin: 6px 4px 8px; display: grid; gap: 4px; font: 11px Verdana, Arial, sans-serif; }
+#radar-fleet-short .rfs-r { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+#radar-fleet-short .rfs-l { color: #6f9fc8; width: 92px; flex: none; }
+#radar-fleet-short .rfs-c { height: 19px; padding: 0 6px; border: 1px solid #34475a; border-radius: 3px; background: #1a2430; color: #b9c6d4; cursor: pointer; font: 11px Verdana, Arial, sans-serif; }
+#radar-fleet-short .rfs-c.moon { color: #c3c9d1; background: #262b33; }
+#radar-fleet-short .rfs-c.df { color: #e0c48a; }
+#radar-fleet-short .rfs-c:hover { border-color: #ff9600; color: #fff; }
+#radar-fleet-short .rfs-c.on { border-color: #ff9600; color: #fff; background: #3a2a10; }
+#technologies li.technology .radar-remain { position: absolute; left: 3px; top: 2px; font: 700 10px Verdana, Arial, sans-serif; color: #7cd34a; text-shadow: 0 0 2px #000, 0 0 2px #000; pointer-events: none; z-index: 2; }
+#technologies li.technology .radar-remain.neg { color: #ff5a4c; }
