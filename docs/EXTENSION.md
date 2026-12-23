@@ -316,3 +316,10 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
   - Ancienneté : < 15 min, 15 min – 1 h, 1 – 6 h, 6 – 24 h, > 24 h.
   - L'infobulle donne les GT nécessaires pour tout piller dans la case.
 - « Retirer toutes les cibles » : confirmation par un second clic, plus de boîte du navigateur.
+
+## 1.38 — InfoCompte recalculé comme l'original
+
+- Repris d'InfoCompte 12 (script utilisateur, code fourni par Stéphane) : coût d'un niveau = tronc(base × facteurⁿ⁻¹ × n pour les formes de vie), additionné niveau par niveau ; table des 155 bâtiments et recherches (dont formes de vie) reprise telle quelle.
+- Nouvelle catégorie « Formes de vie » (bâtiments et recherches de chaque planète), absente avant : c'était l'écart principal.
+- Flotte = points officiels − tout le reste (vaisseaux à quai et en vol), comme l'original ; la flotte à quai de la page Empire n'est plus qu'un repère (colonne « À quai »). Sans points officiels, repli sur la flotte à quai, signalé.
+- Indestructibles = total − bâtiments des lunes − flotte − défense, comme l'original.

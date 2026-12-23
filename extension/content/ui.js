@@ -923,47 +923,65 @@
 
 
   // ------------------------------------------------------------ InfoCompte : points du compte par catégorie, planète et lune
-  // Coûts du jeu : [métal, cristal, deutérium, facteur] du niveau 1 ; coût cumulé jusqu'au niveau n = base × (fⁿ − 1) / (f − 1).
-  const BCOST = { 1: [60, 15, 0, 1.5], 2: [48, 24, 0, 1.6], 3: [225, 75, 0, 1.5], 4: [75, 30, 0, 1.5], 12: [900, 360, 180, 1.8], 14: [400, 120, 200, 2], 15: [1e6, 5e5, 1e5, 2],
-    21: [400, 200, 100, 2], 22: [1000, 0, 0, 2], 23: [1000, 500, 0, 2], 24: [1000, 1000, 0, 2], 31: [200, 400, 200, 2], 33: [0, 50000, 100000, 2], 34: [20000, 40000, 0, 2],
-    36: [200, 0, 50, 5], 41: [20000, 40000, 20000, 2], 42: [20000, 40000, 20000, 2], 43: [2e6, 4e6, 2e6, 2], 44: [20000, 20000, 1000, 2] };
-  const RCOST = { 106: [200, 1000, 200, 2], 108: [0, 400, 600, 2], 109: [800, 200, 0, 2], 110: [200, 600, 0, 2], 111: [1000, 0, 0, 2], 113: [0, 800, 400, 2], 114: [0, 4000, 2000, 2],
-    115: [400, 0, 600, 2], 117: [2000, 4000, 600, 2], 118: [10000, 20000, 6000, 2], 120: [200, 100, 0, 2], 121: [1000, 300, 100, 2], 122: [2000, 4000, 1000, 2],
-    123: [240000, 400000, 160000, 2], 124: [4000, 8000, 4000, 1.75] };
+  // Repris d'InfoCompte 12 (Vulca, benneb, The Stubbs) :
+  //  - coût d'un niveau = tronc(base × facteurⁿ⁻¹ × (n pour les formes de vie)), additionné du niveau 1 au niveau atteint ; points = ressources / 1000 ;
+  //  - bâtiments et recherches des formes de vie comptés (catégorie à part) ;
+  //  - flotte = points officiels − tout le reste (les flottes en vol ne sont pas sur la page Empire) ;
+  //  - indestructibles = total − bâtiments des lunes − flotte − défense.
+  let officialScores = null;
+  const UPG = {1:[60,15,0,1.5],2:[48,24,0,1.6],3:[225,75,0,1.5],4:[75,30,0,1.5],12:[900,360,180,1.8],14:[400,120,200,2],15:[1e+06,500000,100000,2],21:[400,200,100,2],22:[1000,0,0,2],23:[1000,500,0,2],24:[1000,1000,0,2],31:[200,400,200,2],33:[0,50000,100000,2],34:[20000,40000,0,2],36:[200,0,50,5],41:[20000,40000,20000,2],42:[20000,40000,20000,2],43:[2e+06,4e+06,2e+06,2],44:[20000,20000,1000,2],106:[200,1000,200,2],108:[0,400,600,2],109:[800,200,0,2],110:[200,600,0,2],111:[1000,0,0,2],113:[0,800,400,2],114:[0,4000,2000,2],115:[400,0,600,2],117:[2000,4000,600,2],118:[10000,20000,6000,2],120:[200,100,0,2],121:[1000,300,100,2],122:[2000,4000,1000,2],123:[240000,400000,160000,2],124:[4000,8000,4000,1.75],199:[0,0,0,3],11101:[7,2,0,1.2],11102:[5,2,0,1.23],11103:[20000,25000,10000,1.3],11104:[5000,3200,1500,1.7],11105:[50000,40000,50000,1.7],11106:[9000,6000,3000,1.5],11107:[25000,13000,7000,1.09],11108:[50000,25000,15000,1.5],11109:[75000,20000,25000,1.09],11110:[150000,30000,15000,1.12],11111:[80000,35000,60000,1.5],11112:[250000,125000,125000,1.2],11201:[5000,2500,500,1.3],11202:[7000,10000,5000,1.5],11203:[15000,10000,5000,1.3],11204:[20000,15000,7500,1.3],11205:[25000,20000,10000,1.2],11206:[35000,25000,15000,1.5],11207:[70000,40000,20000,1.3],11208:[80000,50000,20000,1.5],11209:[320000,240000,100000,1.5],11210:[320000,240000,100000,1.5],11211:[120000,30000,25000,1.5],11212:[100000,40000,30000,1.3],11213:[200000,100000,100000,1.3],11214:[160000,120000,50000,1.5],11215:[160000,120000,50000,1.5],11216:[320000,240000,100000,1.5],11217:[300000,180000,120000,1.5],11218:[500000,300000,200000,1.3],12101:[9,3,0,1.2],12102:[7,2,0,1.2],12103:[40000,10000,15000,1.3],12104:[5000,3800,1000,1.7],12105:[50000,40000,50000,1.65],12106:[10000,8000,1000,1.4],12107:[20000,15000,10000,1.2],12108:[50000,35000,15000,1.5],12109:[85000,44000,25000,1.4],12110:[120000,50000,20000,1.4],12111:[250000,150000,100000,1.8],12112:[250000,125000,125000,1.5],12201:[10000,6000,1000,1.5],12202:[7500,12500,5000,1.5],12203:[15000,10000,5000,1.5],12204:[20000,15000,7500,1.3],12205:[25000,20000,10000,1.5],12206:[50000,50000,20000,1.5],12207:[70000,40000,20000,1.5],12208:[160000,120000,50000,1.5],12209:[75000,55000,25000,1.5],12210:[85000,40000,35000,1.5],12211:[120000,30000,25000,1.5],12212:[100000,40000,30000,1.5],12213:[200000,100000,100000,1.2],12214:[220000,110000,110000,1.3],12215:[240000,120000,120000,1.3],12216:[250000,250000,250000,1.4],12217:[500000,300000,200000,1.5],12218:[300000,180000,120000,1.7],13101:[6,2,0,1.21],13102:[5,2,0,1.18],13103:[30000,20000,10000,1.3],13104:[5000,3800,1000,1.8],13105:[50000,40000,50000,1.8],13106:[7500,7000,1000,1.3],13107:[35000,15000,10000,1.5],13108:[50000,20000,30000,1.07],13109:[100000,10000,3000,1.14],13110:[100000,40000,20000,1.5],13111:[55000,50000,30000,1.5],13112:[250000,125000,125000,1.4],13201:[10000,6000,1000,1.5],13202:[7500,12500,5000,1.3],13203:[15000,10000,5000,1.5],13204:[20000,15000,7500,1.3],13205:[160000,120000,50000,1.5],13206:[50000,50000,20000,1.5],13207:[70000,40000,20000,1.3],13208:[160000,120000,50000,1.5],13209:[160000,120000,50000,1.5],13210:[85000,40000,35000,1.2],13211:[120000,30000,25000,1.3],13212:[160000,120000,50000,1.5],13213:[200000,100000,100000,1.5],13214:[160000,120000,50000,1.5],13215:[320000,240000,100000,1.5],13216:[320000,240000,100000,1.5],13217:[500000,300000,200000,1.5],13218:[300000,180000,120000,1.7],14101:[4,3,0,1.21],14102:[6,3,0,1.21],14103:[20000,15000,15000,1.3],14104:[7500,5000,800,1.8],14105:[60000,30000,50000,1.8],14106:[8500,5000,3000,1.25],14107:[15000,15000,5000,1.2],14108:[75000,25000,30000,1.05],14109:[87500,25000,30000,1.2],14110:[150000,30000,30000,1.5],14111:[75000,50000,55000,1.2],14112:[500000,250000,250000,1.4],14201:[10000,6000,1000,1.5],14202:[7500,12500,5000,1.5],14203:[15000,10000,5000,1.5],14204:[20000,15000,7500,1.5],14205:[25000,20000,10000,1.5],14206:[50000,50000,20000,1.3],14207:[70000,40000,20000,1.5],14208:[80000,50000,20000,1.2],14209:[320000,240000,100000,1.5],14210:[85000,40000,35000,1.2],14211:[120000,30000,25000,1.5],14212:[100000,40000,30000,1.5],14213:[200000,100000,100000,1.5],14214:[160000,120000,50000,1.5],14215:[240000,120000,120000,1.5],14216:[320000,240000,100000,1.5],14217:[500000,300000,200000,1.5],14218:[300000,180000,120000,1.7]};
   const MISSILES = { 502: [8000, 0, 2000], 503: [12500, 2500, 10000] };
-  const cumul = (c, n) => { n = +n || 0; if (n <= 0 || !c) return 0; const f = c[3]; return (c[0] + c[1] + c[2]) * (f === 1 ? n : (Math.pow(f, n) - 1) / (f - 1)); };
+  const lvCost = (id, n) => {
+    const c = UPG[id]; n = +n || 0; if (!c || n <= 0) return 0;
+    const lf = id > 10000; let t = 0;
+    for (let L = 1; L <= n; L++) { const m = Math.pow(c[3], L - 1) * (lf ? L : 1); t += Math.trunc(c[0] * m) + Math.trunc(c[1] * m) + Math.trunc(c[2] * m); }
+    return t;
+  };
   const unitCost = (id) => { const u = C.UNITS[id]; return u ? u[1] + u[2] + u[3] : MISSILES[id] ? MISSILES[id][0] + MISSILES[id][1] + MISSILES[id][2] : 0; };
-  const CATS = [['mines', 'Mines', '#ff9600'], ['energy', 'Énergie', '#e8d14a'], ['buildings', 'Bâtiments', '#6f9fc8'], ['research', 'Recherche', '#a78bfa'],
-    ['fleet', 'Flotte à quai', '#e2453c'], ['defense', 'Défense', '#99cc00'], ['moons', 'Lunes', '#9aa4bd']];
+  const RESEARCH = [106, 108, 109, 110, 111, 113, 114, 115, 117, 118, 120, 121, 122, 123, 124, 199];
+  const DEFENCES = [401, 402, 403, 404, 405, 406, 407, 408, 502, 503];
+  const CATS = [['mines', 'Mines', '#ff9600'], ['energy', 'Énergie', '#e8d14a'], ['buildings', 'Bâtiments', '#6f9fc8'], ['lifeforms', 'Formes de vie', '#2dd4bf'], ['research', 'Recherche', '#a78bfa'],
+    ['fleet', 'Flotte', '#e2453c'], ['defense', 'Défense', '#99cc00'], ['moons', 'Lunes', '#9aa4bd']];
   function infoCompte() {
     const e = state.empire[host];
     if (!e || !e.levels) return null;
-    const tot = { mines: 0, energy: 0, buildings: 0, research: 0, fleet: 0, defense: 0, moons: 0 };
+    loadOfficial();
+    const tot = { mines: 0, energy: 0, buildings: 0, lifeforms: 0, research: 0, fleet: 0, defense: 0, moons: 0 };
     const rows = [];
-    let research = null, lf = 0;
+    let research = null, lfLv = 0, docked = 0;
     for (const key in e.levels) {
       const lv = e.levels[key], moon = /L$/.test(key);
-      const r = { key, coords: key.replace(/L$/, ''), moon, name: '', mines: 0, energy: 0, buildings: 0, fleet: 0, defense: 0 };
+      const r = { key, coords: key.replace(/L$/, ''), moon, name: '', mines: 0, energy: 0, buildings: 0, lifeforms: 0, fleet: 0, defense: 0 };
       const p = e.planets.find((x) => x.coords === r.coords); r.name = moon ? 'lune' : (p && p.name) || '';
       for (const id in lv) {
         const n = +lv[id], i = +id;
-        if (BCOST[i]) { const v = cumul(BCOST[i], n); if (moon) r.buildings += v; else if (i <= 3) r.mines += v; else if (i === 4 || i === 12) r.energy += v; else r.buildings += v; }
-        else if (i >= 202 && i <= 219) r.fleet += n * unitCost(i);
-        else if ((i >= 401 && i <= 408) || i === 502 || i === 503) r.defense += n * unitCost(i);
-        else if (i >= 11000 && n > 0) lf += n;
-        if (RCOST[i] && !research) research = lv;
+        if (!n) continue;
+        if (i <= 3) r.mines += lvCost(i, n);
+        else if (i === 4 || i === 12) r.energy += lvCost(i, n);
+        else if (i < 100) r.buildings += lvCost(i, n);
+        else if (i > 10000) { r.lifeforms += lvCost(i, n); lfLv += n; }
+        else if (DEFENCES.includes(i)) r.defense += n * unitCost(i);
+        else if (i >= 202 && i <= 219) { const v = n * unitCost(i); r.fleet += v; docked += v; }
+        if (RESEARCH.includes(i) && !research) research = lv;
       }
-      if (moon) tot.moons += r.buildings; else { tot.mines += r.mines; tot.energy += r.energy; tot.buildings += r.buildings; }
-      tot.fleet += r.fleet; tot.defense += r.defense;
+      if (moon) tot.moons += r.buildings + r.energy; else { tot.mines += r.mines; tot.energy += r.energy; tot.buildings += r.buildings; }
+      tot.lifeforms += r.lifeforms; tot.defense += r.defense;
       rows.push(r);
     }
-    if (research) for (const id in RCOST) tot.research += cumul(RCOST[id], research[id]);
+    if (research) for (const id of RESEARCH) tot.research += lvCost(id, research[id]);
     for (const k in tot) tot[k] /= 1000;   // points = ressources dépensées / 1000
-    rows.forEach((r) => { ['mines', 'energy', 'buildings', 'fleet', 'defense'].forEach((k) => { r[k] /= 1000; }); r.total = r.mines + r.energy + r.buildings + r.fleet + r.defense; });
+    docked /= 1000;
+    rows.forEach((r) => { ['mines', 'energy', 'buildings', 'lifeforms', 'fleet', 'defense'].forEach((k) => { r[k] /= 1000; }); r.total = r.mines + r.energy + r.buildings + r.lifeforms + r.fleet + r.defense; });
     rows.sort((a, b) => a.coords.localeCompare(b.coords, 'fr', { numeric: true }) || (a.moon - b.moon));
-    const total = Object.values(tot).reduce((a, b) => a + b, 0);
+    // Flotte : points officiels − tout le reste (comme InfoCompte) ; à défaut, la flotte à quai lue sur la page Empire
+    const off = officialScores && !officialScores.loading && officialScores.total ? +officialScores.total.points : null;
+    const rest = tot.mines + tot.energy + tot.buildings + tot.lifeforms + tot.research + tot.defense + tot.moons;
+    const fleetFromOfficial = off != null && off > 0;
+    tot.fleet = fleetFromOfficial ? Math.max(0, off - rest) : docked;
+    const total = fleetFromOfficial ? off : rest + tot.fleet;
     const hasPlanets = rows.some((r) => !r.moon), hasMoons = rows.some((r) => r.moon);
-    return { tot, total, rows, lfLevels: lf, at: e.imperiumAt, indestructible: tot.mines + tot.energy + tot.buildings + tot.research + tot.moons,
+    return { tot, total, rows, lfLevels: lfLv, at: e.imperiumAt, docked, fleetFromOfficial, official: off,
+      indestructible: total - tot.moons - tot.fleet - tot.defense,
       missing: !hasPlanets ? 'planets' : (!hasMoons && e.planets.some((x) => x.moon)) ? 'moons' : null };
   }
   function donut(parts, size) {
@@ -981,7 +999,6 @@
     }
     return svg;
   }
-  let officialScores = null;
   function loadOfficial() {
     if (officialScores) return;
     officialScores = { loading: true };
@@ -1051,12 +1068,14 @@
     const cats = h('tbody', {}, CATS.map(([k, l, col]) => h('tr', {},
       h('td', {}, h('span', { style: 'display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:' + col }), l),
       h('td', { class: 'num' }, h('b', {}, pts(I.tot[k]))), h('td', { class: 'num muted' }, pct(I.tot[k])), h('td', { class: 'num small' }, delta(k)))),
-      h('tr', {}, h('td', {}, h('b', {}, 'Total calculé')), h('td', { class: 'num' }, h('b', {}, pts(I.total))), h('td', {}), h('td', { class: 'num small' }, delta('total'))),
+      h('tr', {}, h('td', {}, h('b', {}, I.fleetFromOfficial ? 'Total (officiel)' : 'Total calculé')), h('td', { class: 'num' }, h('b', {}, pts(I.total))), h('td', {}), h('td', { class: 'num small' }, delta('total'))),
       h('tr', {}, h('td', { class: 'muted' }, 'Indestructibles'), h('td', { class: 'num muted' }, pts(I.indestructible)), h('td', { class: 'num muted' }, pct(I.indestructible)), h('td', {})),
-      off != null ? h('tr', {}, h('td', { class: 'muted', title: 'Classement public du jeu (Radar Galactique). L\'écart vient surtout des formes de vie, des flottes en vol et des constructions en cours.' }, 'Officiel · écart'), h('td', { class: 'num muted' }, pts(off)), h('td', { class: 'num small muted', colspan: '2' }, (off - I.total >= 0 ? '+' : '−') + short(Math.abs(Math.round(off - I.total))) + (I.lfLevels ? ' (formes de vie…)' : ''))) : null);
+      h('tr', {}, h('td', { class: 'muted small', colspan: '4', style: 'white-space:normal' }, I.fleetFromOfficial
+        ? 'Flotte = points officiels − tout le reste (vaisseaux à quai et en vol, comme InfoCompte). À quai sur la page Empire : ' + pts(I.docked) + '.'
+        : 'Points officiels pas encore connus : la flotte comptée est celle à quai sur la page Empire, sans les flottes en vol.')));
     const per = h('tbody', {}, I.rows.map((r) => h('tr', {},
       h('td', {}, h('span', { class: 'coords' }, r.coords + (r.moon ? ' L' : '')), ' ', h('span', { class: 'muted small' }, r.name)),
-      h('td', { class: 'num' }, r.moon ? '' : pts(r.mines)), h('td', { class: 'num' }, pts(r.buildings + r.energy)), h('td', { class: 'num' }, pts(r.defense)), h('td', { class: 'num' }, pts(r.fleet)), h('td', { class: 'num' }, h('b', {}, pts(r.total))))));
+      h('td', { class: 'num' }, r.moon ? '' : pts(r.mines)), h('td', { class: 'num' }, pts(r.buildings + r.energy)), h('td', { class: 'num' }, r.moon ? '' : pts(r.lifeforms)), h('td', { class: 'num' }, pts(r.defense)), h('td', { class: 'num', title: 'Vaisseaux à quai' }, pts(r.fleet)), h('td', { class: 'num' }, h('b', {}, pts(r.total))))));
     const bb = () => {
       const lines = ['[b]InfoCompte · ' + (meta('ogame-player-name') || '') + '[/b] (' + new Date().toLocaleDateString('fr-FR') + ')'];
       CATS.forEach(([k, l, col]) => lines.push('[color=' + col + ']' + l + '[/color] : [b]' + Math.round(I.tot[k]).toLocaleString('fr-FR') + '[/b] (' + pct(I.tot[k]) + ')'));
@@ -1072,7 +1091,7 @@
       h('div', { style: 'display:flex;gap:14px;align-items:center;flex-wrap:wrap' },
         donut(CATS.map(([k, l, col]) => [k, I.tot[k], col, l]), 96),
         h('table', { style: 'width:auto;min-width:280px;flex:1' }, cats)),
-      h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', { class: 'num' }, 'Mines'), h('th', { class: 'num' }, 'Bâtiments'), h('th', { class: 'num' }, 'Défense'), h('th', { class: 'num' }, 'Flotte'), h('th', { class: 'num' }, 'Total'))), per)),
+      h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', { class: 'num' }, 'Mines'), h('th', { class: 'num' }, 'Bâtiments'), h('th', { class: 'num' }, 'Formes de vie'), h('th', { class: 'num' }, 'Défense'), h('th', { class: 'num' }, 'À quai'), h('th', { class: 'num' }, 'Total'))), per)),
       h('div', { class: 'filters' },
         h('button', { title: 'Image PNG à coller dans Discord ou un forum', onclick: () => {
           const cv = icCanvas(I, prev);
