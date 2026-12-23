@@ -343,3 +343,4 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Les vaisseaux reçus (récompenses, expéditions) comptent dans les gains pour leur coût (`shipsValue`).
 - Site, Suivi du compte : activités « Récompenses Orion » et « Découvertes » (cartes, histogramme, journal).
 - 1.41.1 : les vaisseaux reçus valent leur coût de construction en unités standard (1 cristal = 1,5 métal, 1 deutérium = 3 métal). Le site recalcule cette valeur lui-même (migration 015 pour les entrées déjà reçues). La fenêtre de détail montre le gain total, les ressources et le tableau des vaisseaux reçus avec leur valeur.
+- 1.41.2 : après une suppression par le bouton groupé (ou du dernier message visible avec 🗑), la rubrique est rechargée en relançant l'onglet actif ; si le jeu ne la remplace pas, la page est rechargée.

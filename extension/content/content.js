@@ -143,6 +143,25 @@
   const DEL = /delete|trash|refuse|remove|supprim|effacer|lösch|borrar|elimina|cancella/i;
   const delOf = (el) => [...el.querySelectorAll('a, button, span, div[class*="icon"], [role="button"]')].find((n) => n.offsetParent !== null && !n.closest('.radar-sync')
     && DEL.test([n.className, n.title, n.getAttribute('aria-label'), n.getAttribute('data-tooltip-title'), n.getAttribute('data-message-action'), n.getAttribute('data-action')].join(' ')));
+  // Après une suppression, le jeu retire les messages sans recharger la liste : on relance l'onglet actif
+  // (comme un clic du joueur sur l'onglet), et si la liste n'a pas été remplacée, on recharge la page.
+  let refreshT = 0;
+  function refreshMessages(delay) {
+    clearTimeout(refreshT);
+    refreshT = setTimeout(() => {
+      const holder = document.querySelector('#messages .messagesHolder, #messagewrapper .messagesHolder, .messagesHolder');
+      const tab = document.querySelector('#messages .tabsWrapper .innerTabItem.active[data-subtab-id], .tabsWrapper .innerTabItem.active[data-subtab-id], .tabsWrapper .innerTabItem.active');
+      if (!holder || !tab) { location.reload(); return; }
+      holder.dataset.radarOld = '1';
+      for (const m of holder.querySelectorAll('[data-msg-id]')) m.dataset.radarOld = '1';
+      tab.click();
+      setTimeout(() => {
+        const h = document.querySelector('#messages .messagesHolder, #messagewrapper .messagesHolder, .messagesHolder');
+        const fresh = h && (!h.dataset.radarOld || h.querySelector('[data-msg-id]:not([data-radar-old])') || /aucun|no messages|keine/i.test(h.textContent || ''));
+        if (!fresh) location.reload();
+      }, 2500);
+    }, delay);
+  }
   let lastEntries = [];
   function syncBadges(entries) {
     lastEntries = entries || lastEntries;
@@ -160,7 +179,9 @@
           b = document.createElement('span'); b.className = 'radar-sync';
           const ic = document.createElement('span'); ic.className = 'rs-i';
           const del = document.createElement('button'); del.type = 'button'; del.className = 'rs-del'; del.textContent = '🗑'; del.title = 'Supprimer ce message (commande de suppression du jeu)';
-          del.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); const d = delOf(el); if (d) d.click(); });
+          del.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); const d = delOf(el); if (!d) return; d.click();
+            // Plus aucun message visible après celui-ci : la liste est vide, on la recharge
+            setTimeout(() => { if (![...document.querySelectorAll('[data-msg-id]')].some((m) => m.offsetParent !== null)) refreshMessages(0); }, 900); });
           b.append(ic, del);
           const head = el.querySelector('.msgHead, .msg_head, .msgHeadContent, .msgTitle') || el;
           head.append(b);
@@ -183,6 +204,8 @@
           delete btn.dataset.armed;
           const list = [...document.querySelectorAll('.radar-sync[data-state="ok"]')].map((x) => x.closest('[data-msg-id]')).filter(Boolean);
           list.forEach((el, i) => setTimeout(() => { const d = delOf(el); if (d && el.isConnected) d.click(); }, i * 350));   // un par un, au rythme d'un clic
+          btn.disabled = true; btn.textContent = 'Suppression en cours…';
+          refreshMessages(list.length * 350 + 1200);   // puis rechargement du contenu de la rubrique
         });
         bar.append(btn);
         first.parentElement.insertBefore(bar, first);
