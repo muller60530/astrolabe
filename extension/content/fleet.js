@@ -86,6 +86,24 @@
   let S = null;
   // Réserve par planète (comme OGLight) : ressources et vaisseaux à laisser sur place, gardée dans le navigateur
   let RESV = {}, resEdit = false;
+  // Modèles de flotte (expéditions, raids…) : vaisseaux par type ; « expé » vise la position 16 du système de la planète
+  let TPL = {};
+  const myTpl = () => TPL[location.host] || [];
+  function saveTpl(list) { TPL = Object.assign({}, TPL, { [location.host]: list.slice(0, 6) }); api.storage.local.set({ fleetTemplates: TPL }); lastKey = ''; tick(); }
+  function applyTpl(t) {
+    const si = shipInputs(), r = on('fleet.reserve') ? myRes() : null, ships = {};
+    for (const id in si) {
+      if (!si[id].inp || si[id].inp.disabled) continue;
+      const free = Math.max(0, si[id].avail - (r && r.ships ? +r.ships[id] || 0 : 0));
+      ships[id] = Math.min(+t.ships[id] || 0, free);
+    }
+    cmd({ op: 'ships', ships });
+    if (t.expe) {
+      const c = (document.querySelector('meta[name="ogame-planet-coordinates"]') || {}).content || '';
+      const m = /^(\d+):(\d+):\d+$/.exec(c);
+      if (m) setTimeout(() => { cmd({ op: 'target', g: +m[1], s: +m[2], p: 16, type: 1 }); setTimeout(() => cmd({ op: 'mission', m: 15 }), 900); }, 250);
+    }
+  }
   const pidNow = () => { const m = document.querySelector('meta[name="ogame-planet-id"]'); return m ? m.getAttribute('content') : ''; };
   const myRes = () => ((RESV[location.host] || {})[pidNow()]) || null;
   function saveRes(r) {
@@ -180,7 +198,10 @@
     .tr button { width: 42px; font-weight: 700; } .tr b { color: #fff; font-weight: 400; text-align: right; } .tr .d { color: #7f8fa1; text-align: right; }
     .hint { color: #7f8fa1; font-size: 10px; }
     .resv { display: grid; gap: 4px; padding: 4px 0; border-top: 1px solid rgba(255,255,255,.08); }
-    .resv input { width: 100%; flex: 1; min-width: 0; box-sizing: border-box; }`;
+    .resv input { width: 100%; flex: 1; min-width: 0; box-sizing: border-box; }
+    .tpls { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; padding: 3px 0; border-top: 1px solid rgba(255,255,255,.08); }
+    .tpls .lb { margin-right: 4px; } .tpls select { flex: 1; min-width: 0; max-width: 130px; background: #0d1219; color: #b9c6d4; border: 1px solid #2a3442; font-size: 10px; }
+    .tpls button[disabled] { opacity: .4; cursor: default; } .tpls .tpl { width: auto; padding: 0 6px; white-space: nowrap; }`;
   let hostEl = null, lastKey = '';
   function header1() { const h = $('#fleet1 #planet') || $('#fleet1 .planet-header'); return visible(h) ? h : null; }
   function el(tag, attrs, ...kids) { const n = document.createElement(tag); for (const a in attrs || {}) { if (a.startsWith('on')) n.addEventListener(a.slice(2), attrs[a]); else if (attrs[a] != null) n.setAttribute(a, attrs[a]); } kids.flat(Infinity).forEach((k) => k != null && k !== false && k !== '' && n.append(k.nodeType ? k : String(k))); return n; }
@@ -194,10 +215,10 @@
     const planet = { metal: resOn('metal'), crystal: resOn('crystal'), deuterium: resOn('deuterium') };
     const shipsNow = shipInputs();
     const R0 = on('fleet.reserve') ? myRes() : null;
-    const key = JSON.stringify([S, planet, Object.keys(shipsNow).map((k) => shipsNow[k].n), R0, resEdit]);
+    const key = JSON.stringify([S, planet, Object.keys(shipsNow).map((k) => shipsNow[k].n), R0, resEdit, myTpl(), COL[location.host] || '']);
     if (!hostEl || !hostEl.isConnected) {
       if (getComputedStyle(hd).position === 'static') hd.style.position = 'relative';
-      hd.style.minHeight = '214px';
+      hd.style.minHeight = '272px';   // place pour la réserve, les modèles et la collecte
       hostEl = document.createElement('div'); hostEl.id = 'radar-fleet'; hostEl.attachShadow({ mode: 'open' }); hd.append(hostEl); lastKey = '';
     }
     if (key === lastKey) return;
@@ -228,6 +249,8 @@
         R0 && R0.res && Object.values(R0.res).some(Boolean) ? el('button', { class: 'o', title: 'Tout charger sauf la réserve de la planète', onclick: () => { for (const k of R) cmd({ op: 'cargo', k, v: Math.max(0, planet[k] - (+R0.res[k] || 0)) }); } }, '»R') : null,
         !S.cargoOk ? el('span', { class: 'mn' }, 'choisis une mission pour charger') : null),
       on('fleet.reserve') ? reserveRow(R0, shipsNow) : null,
+      on('fleet.templates') ? tplRow(shipsNow) : null,
+      on('fleet.collect') ? collectRow(planet) : null,
       el('div', { class: 'sp' }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => el('button', { class: S.speed === v ? 'on' : '', onclick: () => cmd({ op: 'speed', v }) }, String(v * 10)))),
       el('div', { class: 'kv' }, el('span', { class: 'lb' }, 'Conso.'), el('b', { class: S.fuel > planet.deuterium ? 'red' : '' }, S.ships ? fmt(S.fuel) : '—')),
       el('div', { class: 'kv' }, el('span', { class: 'lb' }, 'Durée'), el('b', {}, S.ships && S.dur ? hms(S.dur) : '—')));
@@ -274,6 +297,68 @@
         el('button', { class: 'o', title: 'Enregistrer les ressources à garder', onclick: () => { saveRes({ res: res(), ships: cur.ships || {} }); resEdit = false; } }, 'OK'),
         el('button', { class: 'o', title: 'Les vaisseaux choisis en ce moment deviennent la réserve de vaisseaux', onclick: () => saveRes({ res: res(), ships: picked() }) }, 'Vaiss.'),
         el('button', { class: 'r', title: 'Vider la réserve de cette planète', onclick: () => { saveRes(null); resEdit = false; } }, 'Vider')));
+  }
+  /** Collecte guidée (comme OGLight) : choisir la planète de destination une fois ; sur chaque planète,
+   *  « Préparer » choisit les transporteurs, la cible, la mission Transport et charge tout (sauf la réserve) ;
+   *  le joueur envoie lui-même, puis « Suivante ▸ » ouvre l'envoi de flotte de la planète suivante. */
+  let COL = {};
+  function collectRow(planet) {
+    const dest = COL[location.host] || '';
+    const key = (x) => [x.galaxy, x.system, x.position, x.type].join(':');
+    const sel = el('select', { title: 'Planète qui reçoit la collecte' }, el('option', { value: '' }, 'Collecte vers…'),
+      (G.planets || []).map((x) => el('option', Object.assign({ value: key(x) }, key(x) === dest ? { selected: 'selected' } : {}), (x.type === 3 ? '☾ ' : '') + x.name + ' [' + [x.galaxy, x.system, x.position].join(':') + ']')));
+    sel.addEventListener('change', () => { COL = Object.assign({}, COL, { [location.host]: sel.value }); api.storage.local.set({ collectDest: COL }); lastKey = ''; tick(); });
+    sel.addEventListener('keydown', (e) => e.stopPropagation());
+    const cur = G.current ? key(G.current) : '';
+    const prep = el('button', { class: 'o', title: 'Transporteurs, cible, mission Transport et tout le chargement (réserve gardée). Tu envoies toi-même.', onclick: () => prepareCollect(dest, planet) }, 'Préparer');
+    if (!dest || dest === cur) prep.setAttribute('disabled', 'disabled');
+    const next = el('button', { class: 'r', title: 'Envoi de flotte de la planète suivante de la liste', onclick: nextPlanet }, 'Suivante ▸');
+    return el('div', { class: 'tpls' }, sel, prep, next, dest && dest === cur ? el('span', { class: 'mn' }, 'planète de destination') : null);
+  }
+  function prepareCollect(dest, planet) {
+    const [g, sy, po, ty] = dest.split(':').map(Number);
+    const r = on('fleet.reserve') ? myRes() : null;
+    const keep = (k) => (r && r.res ? +r.res[k] || 0 : 0);
+    let need = ['metal', 'crystal', 'deuterium'].reduce((a, k) => a + Math.max(0, planet[k] - keep(k)), 0);
+    const si = shipInputs(), ships = {};
+    const pref = UI['collect.ship'] === '202' ? [202, 203, 219] : [203, 202, 219];
+    for (const id of pref) {
+      const x = si[id], cap = G.ships[id] && +G.ships[id].baseCargoCapacity;
+      if (!x || !cap || need <= 0) continue;
+      const free = Math.max(0, x.avail - (r && r.ships ? +r.ships[id] || 0 : 0));
+      const n = Math.min(free, Math.ceil(need * 1.03 / cap));      // 3 % de marge pour le carburant
+      if (n > 0) { ships[id] = n; need -= n * cap; }
+    }
+    if (!Object.keys(ships).length) return;
+    cmd({ op: 'ships', ships });
+    setTimeout(() => cmd({ op: 'target', g, s: sy, p: po, type: ty }), 250);
+    setTimeout(() => cmd({ op: 'mission', m: 3 }), 1100);
+    setTimeout(() => cmd({ op: 'max', k: 'all' }), 1600);
+    setTimeout(() => { if (r && r.res) for (const k of ['metal', 'crystal', 'deuterium']) if (keep(k) && S && S.cargo[k] > planet[k] - keep(k)) cmd({ op: 'cargo', k, v: Math.max(0, planet[k] - keep(k)) }); }, 2100);
+  }
+  function nextPlanet() {
+    const list = [...document.querySelectorAll('#planetList .smallplanet')];
+    const i = list.findIndex((n) => n.classList.contains('hightlightPlanet') || n.classList.contains('hightlightMoon'));
+    const nx = list[(i + 1) % list.length];
+    const id = nx && (/planet-(\d+)/.exec(nx.id) || [])[1];
+    if (id) location.href = location.pathname + '?page=ingame&component=fleetdispatch&cp=' + id;
+  }
+
+  /** Modèles : un bouton par modèle (clic = choisir ces vaisseaux ; expé = cible :16 et mission Expédition), « + » enregistre la sélection. */
+  function tplRow(shipsNow) {
+    const picked = () => { const o = {}; for (const id in shipsNow) { const n = num(shipsNow[id].inp && shipsNow[id].inp.value); if (n > 0) o[id] = n; } return o; };
+    const list = myTpl();
+    const btns = list.map((t, i) => {
+      const b = el('button', { class: 'o tpl', title: (t.expe ? 'Expédition : vaisseaux + cible [système:16] + mission Expédition' : 'Choisir ces vaisseaux') + '\n' +
+        Object.keys(t.ships).map((id) => (G.ships[id] && G.ships[id].name ? G.ships[id].name : id) + ' : ' + t.ships[id].toLocaleString('fr-FR')).join('\n') + '\nClic droit : supprimer', onclick: () => applyTpl(t) }, (t.expe ? '🌌 ' : '') + t.name);
+      b.addEventListener('contextmenu', (e) => { e.preventDefault(); const l = list.slice(); l.splice(i, 1); saveTpl(l); });
+      return b;
+    });
+    const add = (expe) => el('button', { class: 'r', title: expe ? 'Enregistrer les vaisseaux choisis comme modèle d\'expédition' : 'Enregistrer les vaisseaux choisis comme modèle', onclick: () => {
+      const sh = picked(); if (!Object.keys(sh).length || list.length >= 6) return;
+      saveTpl(list.concat([{ name: expe ? 'Expé ' + (list.filter((x) => x.expe).length + 1) : 'Flotte ' + (list.filter((x) => !x.expe).length + 1), ships: sh, expe }]));
+    } }, expe ? '+🌌' : '+');
+    return el('div', { class: 'tpls' }, el('span', { class: 'lb' }, 'Modèles'), btns, list.length < 6 ? [add(true), add(false)] : null);
   }
   const fmtS = (n) => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n);
 
@@ -397,8 +482,8 @@
     else render1();
     try { shortcuts(); remaining(); } catch (e) { /* jamais gêner la page */ }
   }
-  api.storage.local.get(['inPageUI', 'fleetReserve'], (s) => { UI = (s && s.inPageUI) || {}; RESV = (s && s.fleetReserve) || {}; readPage(); tick(); });
-  api.storage.onChanged.addListener((ch) => { if (ch.fleetReserve) { RESV = ch.fleetReserve.newValue || {}; lastKey = ''; } if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; lastKey = ''; } if (ch.inPageUI || ch.fleetReserve) tick(); });
+  api.storage.local.get(['inPageUI', 'fleetReserve', 'fleetTemplates', 'collectDest'], (s) => { UI = (s && s.inPageUI) || {}; RESV = (s && s.fleetReserve) || {}; TPL = (s && s.fleetTemplates) || {}; COL = (s && s.collectDest) || {}; readPage(); tick(); });
+  api.storage.onChanged.addListener((ch) => { if (ch.fleetReserve) { RESV = ch.fleetReserve.newValue || {}; lastKey = ''; } if (ch.fleetTemplates) { TPL = ch.fleetTemplates.newValue || {}; lastKey = ''; tick(); } if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; lastKey = ''; } if (ch.inPageUI || ch.fleetReserve) tick(); });
   document.addEventListener('input', (e) => { if (e.target && e.target.closest && e.target.closest('#technologies')) setTimeout(tick, 60); }, true);
   setInterval(tick, 1000);
   // Touches 1 à 0 aussi à l'étape 1 (hors saisie) : la mission est choisie dans le jeu

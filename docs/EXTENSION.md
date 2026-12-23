@@ -370,3 +370,8 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 - **Réserve** (réglage `fleet.reserve`, panneau d'envoi façon AntiGame, ligne « Réserve ⚙ ») : ressources à garder et vaisseaux à laisser sur la planète (« Vaiss. » prend les vaisseaux choisis en ce moment). « Tous les vaisseaux » du jeu laisse la réserve de vaisseaux ; « toutes les ressources » (étape 2) et le bouton « »R » du panneau laissent la réserve de ressources. Gardée dans le navigateur, par planète.
 - **Envois rapides** (sondes, recycleurs, depuis la galaxie, la fiche joueur ou un rapport) : la réponse du jeu (« miniFleet ») met à jour le compteur d'emplacements de la galaxie, les sondes et recycleurs restants ; le compteur passe en rouge quand tous les emplacements sont pris (page-bridge.js, monde MAIN).
+
+## 1.45 — Expédition guidée (modèles de flotte) et collecte guidée
+
+- **Modèles de flotte** (réglage `fleet.templates`) : « +🌌 » enregistre les vaisseaux choisis comme modèle d'expédition, « + » comme modèle simple (6 au plus, clic droit pour supprimer). Un clic sur un modèle choisit ces vaisseaux (dans la limite des disponibles, réserve déduite) ; pour une expédition, il vise aussi [galaxie:système:16] de la planète et choisit la mission Expédition. Le joueur envoie lui-même.
+- **Collecte guidée** (réglage `fleet.collect`, transporteur préféré `collect.ship`) : planète de destination choisie une fois ; « Préparer » choisit les transporteurs nécessaires (3 % de marge), la cible, la mission Transport et charge tout (réserve gardée) ; « Suivante ▸ » ouvre l'envoi de flotte de la planète suivante de la liste. Aucun envoi automatique.
