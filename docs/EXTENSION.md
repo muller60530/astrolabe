@@ -215,3 +215,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - 1.25.1 : alertes corrigées — l'hostilité est lue sur le span du compteur (td.countDown span.hostile) et sur le titre « Flotte ennemie | … » (data-tooltip-title), format réel du jeu ; auparavant aucune ligne n'était reconnue hostile (ni espionnage ni attaque). Le résumé du haut de page (« X hostiles », type du prochain événement), rafraîchi par le jeu sans rechargement, déclenche aussi l'alerte ; relecture toutes les 15 s.
 - 1.25.2 : espionnage direct — nombre de sondes relu au moment du clic ; réglage Radar vide = nombre des options du jeu (spionageAmount de la page Galaxie, comme l'icône d'espionnage du jeu).
 - 1.25.3 : bouton « Copier le relevé des alertes » (tiroir → Alertes) : réglages, lignes d'événements telles que Radar les lit (mission, hostile, titre), compteurs, résumé du haut de page.
+
+## Version 1.26 — envoi de flotte par les fonctions du jeu, mission retenue
+
+- Le report à l'étape 2 ne remplit plus le formulaire « à la main » (ça se faisait écraser par la vérification de cible du jeu). `content/page-bridge.js` se branche sur `FleetDispatcher.prototype.refreshDataAfterAjax` et `switchToPage` : une fois la cible vérifiée (missions possibles connues), il appelle `selectMission`, la barre de vitesse du jeu (`percentageBarInstance.setValue`) et `updateMetal / updateCrystal / updateDeuterium`. Mission impossible vers la cible : message sous les missions.
+- Mission retenue : à l'envoi par le joueur (`submitFleet2` observé, pas déclenché), la mission est notée par genre de cible — tes planètes, tes lunes, champ de débris, expédition (position 16), autre — et proposée d'office la fois suivante (`fleetLastMission`). Choisir une mission dans le panneau l'emporte.
+- Testé sur la vraie page du joueur avec une réponse de vérification de cible simulée et retardée : mission, vitesse, chargement et cible appliqués ; mission proposée à la visite suivante.

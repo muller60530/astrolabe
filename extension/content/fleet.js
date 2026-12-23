@@ -92,7 +92,7 @@
     if (!P || q.get('galaxy')) {
       const t = G.target || G.current || {};
       P = { g: +q.get('galaxy') || t.galaxy || 0, s: +q.get('system') || t.system || 0, p: +q.get('position') || t.position || 0, type: +q.get('type') || t.type || 1,
-        mission: +q.get('mission') || G.mission0 || 0, res: { metal: 0, crystal: 0, deuterium: 0 }, speed: 100 };
+        mission: +q.get('mission') || G.mission0 || 0, res: { metal: 0, crystal: 0, deuterium: 0 }, speed: 100, missionByUser: !!+q.get('mission') };
     }
   }
   const save = () => { try { sessionStorage.setItem(PKEY(), JSON.stringify(P)); } catch (e) { /* */ } };
@@ -203,7 +203,7 @@
     if (fa && fa.tagName === 'INPUT') return;                            // pas de redessin pendant la saisie
     lastKey = key;
     const act = hostEl.shadowRoot.activeElement && hostEl.shadowRoot.activeElement.dataset.k;
-    const upd = () => { save(); syncTarget(); render1(); };
+    const upd = () => { defaultMission(); save(); syncTarget(); postPlan(); render1(); };
     const totalRes = planet.metal + planet.crystal + planet.deuterium;
     const setRes = (k, v) => { P.res[k] = Math.max(0, Math.floor(v)); upd(); };
     const avail = (k) => k === 'deuterium' ? deutAvail : planet[k];
@@ -234,7 +234,7 @@
       el('div', { class: 'kv' }, el('span', { class: 'lb' }, 'Conso.'), el('b', { class: F.fuel > planet.deuterium ? 'red' : '' }, F.dur ? fmt(F.fuel) : '—')),
       el('div', { class: 'kv' }, el('span', { class: 'lb' }, 'Durée'), el('b', {}, F.dur ? hms(F.dur) : '—')));
 
-    const mis = el('div', { class: 'mi' }, MISSIONS.map(([id, l, c]) => el('button', { class: P.mission === id ? 'on' : '', style: 'border-bottom-color:' + c, onclick: () => { P.mission = P.mission === id ? 0 : id; upd(); } }, l)));
+    const mis = el('div', { class: 'mi' }, MISSIONS.map(([id, l, c]) => el('button', { class: P.mission === id ? 'on' : '', title: P.mission === id && P.missionAuto ? 'Proposée : ta dernière mission vers ce genre de cible' : null, style: 'border-bottom-color:' + c, onclick: () => { P.mission = P.mission === id ? 0 : id; P.missionByUser = true; P.missionAuto = false; upd(); } }, l)));
     const rs = el('div', { class: 'rs' }, R.map((k) => el('div', { class: 'rc' },
       el('div', { class: 'rh' }, el('span', { class: 'dot', style: 'background:' + COL[k] }), L[k]),
       el('div', { class: 'ra', title: 'Sur la planète' + (k === 'deuterium' ? ' (disponible après la consommation du vol : ' + fmt(deutAvail) + ')' : '') }, fmt(planet[k])),
@@ -256,51 +256,44 @@
   }
 
   // ------------------------------------------------------------ Étape 2 : report dans le formulaire du jeu
-  let applied = false;
-  function apply2() {
-    if (applied || !P || !(P.g && P.s && P.p) || !on('fleet.agr')) return;
-    applied = true;
-    const g = $('#galaxy'), s = $('#system'), p = $('#position');
-    const same = g && +g.value === P.g && +s.value === P.s && +p.value === P.p;
-    if (!same) { setVal(g, P.g); setVal(s, P.s); setVal(p, P.p); }
-    const tb = $(P.type === 3 ? '#mbutton' : P.type === 2 ? '#dbutton' : '#pbutton');
-    if (tb && !/selected/.test(tb.className)) tb.click();
-    // Ordre du jeu : la vitesse tout de suite ; la mission dès que le jeu l'a rendue possible (il vérifie d'abord la cible) ;
-    // les ressources seulement une fois une mission choisie (sans mission, le jeu ne sait pas calculer la cargaison).
-    pendingRes = R3.some((k) => +P.res[k] > 0);
-    let tries = 0;
-    const wait = () => {
-      if (!step2()) return;
-      const li = P.mission ? $('#missions #button' + P.mission) : null;
-      if (li && !li.classList.contains('off')) { const a = $('#missionButton' + P.mission); if (a && !a.classList.contains('selected')) a.click(); return; }
-      if (P.mission && tries++ < 40) setTimeout(wait, 150);
-    };
-    setTimeout(() => { setSpeed(P.speed); wait(); }, 300);
+  // ------------------------------------------------------------ Étape 2 : par les fonctions du jeu (content/page-bridge.js)
+  // Le panneau transmet ses réglages au pont ; le pont les applique avec selectMission, la barre de vitesse et updateMetal…
+  // une fois la cible vérifiée par le jeu. La mission utilisée à l'envoi est retenue par genre de cible.
+  let lastPlanSent = '';
+  function postPlan() {
+    if (!P || !on('fleet.agr')) return;
+    const msg = JSON.stringify({ mission: P.mission || 0, speed: P.speed || 100, res: P.res });
+    if (msg === lastPlanSent) return;
+    lastPlanSent = msg;
+    document.dispatchEvent(new CustomEvent('radar:fd:plan', { detail: msg }));
   }
-  const R3 = ['metal', 'crystal', 'deuterium'];
-  let pendingRes = false;
-  function loadRes() {
-    const F = fleetCalc();
-    const fuelNow = num(($('#consumption') || {}).textContent) || F.fuel;
-    let left = num(($('#maxresources') || {}).textContent) || F.cap;
-    [['metal', resOn('metal')], ['crystal', resOn('crystal')], ['deuterium', Math.max(0, resOn('deuterium') - fuelNow)]].forEach(([k, av]) => {
-      const n = Math.max(0, Math.min(+P.res[k] || 0, av, left)); left -= n; setVal($('#' + k), Math.floor(n));
-    });
+  document.addEventListener('radar:fd:ready', () => { lastPlanSent = ''; postPlan(); });
+  let note = '';
+  document.addEventListener('radar:fd:note', (e) => { let d = {}; try { d = JSON.parse(e.detail); } catch (x) { /* */ } if (d.ok === false) { note = 'Mission « ' + ((MISSIONS.find((m) => m[0] === d.mission) || [0, d.mission])[1]) + ' » impossible vers cette cible.'; showNote(); } });
+  function showNote() {
+    let n = document.getElementById('radar-fleet-note');
+    if (!note) { if (n) n.remove(); return; }
+    const anchor = $('#missions'); if (!anchor) return;
+    if (!n) { n = document.createElement('div'); n.id = 'radar-fleet-note'; n.style.cssText = 'color:#ffc266;font:11px Verdana,Arial,sans-serif;text-align:center;margin:4px 0'; anchor.after(n); }
+    n.textContent = note;
   }
-  /** Les ressources préparées partent dans le formulaire dès qu'une mission est choisie (par Radar ou par le joueur). */
-  function resWhenMission() {
-    if (!pendingRes || !step2()) return;
-    const sel = $('#missions a.selected');
-    if (!sel) return;
-    pendingRes = false;
-    setTimeout(loadRes, 150);
-  }
-  /** Barre de vitesse du jeu : elle suit la souris ; on lui passe un mouvement au-dessus du palier voulu. */
-  function setSpeed(pct) {
-    const bar = $('#speedPercentage'), st = bar && bar.querySelector('.step[data-step="' + (pct / 10) + '"]');
-    if (!st || st.classList.contains('selected')) return;
-    const r = st.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
-    ['mousemove', 'mouseup'].forEach((t) => bar.dispatchEvent(new MouseEvent(t, { bubbles: true, clientX: x, clientY: y, view: window })));
+  // Mission retenue par genre de cible : tes planètes / tes lunes, champ de débris, expédition (position 16), autre joueur ou case vide
+  const cat = (g, s0, p, type) => p === 16 ? 'expe' : type === 2 ? 'debris' : G.planets.some((x) => x.galaxy === g && x.system === s0 && x.position === p && x.type === type) ? (type === 3 ? 'ownMoon' : 'own') : 'other';
+  let lastMissions = {};
+  api.storage.local.get('fleetLastMission', (x) => { lastMissions = (((x || {}).fleetLastMission) || {})[host] || {}; defaultMission(); });
+  document.addEventListener('radar:fd:sent', (e) => {
+    let d = {}; try { d = JSON.parse(e.detail); } catch (x) { return; }
+    const t = d.target || {};
+    if (!d.mission || !t.galaxy) return;
+    lastMissions[cat(+t.galaxy, +t.system, +t.position, +t.type)] = d.mission;
+    api.storage.local.get('fleetLastMission', (x) => { const all = (x && x.fleetLastMission) || {}; all[host] = lastMissions; api.storage.local.set({ fleetLastMission: all }); });
+    try { sessionStorage.removeItem(PKEY()); } catch (x) { /* */ }
+  });
+  /** Sans mission choisie : celle utilisée la dernière fois vers ce genre de cible (Radar le note quand tu envoies). */
+  function defaultMission() {
+    if (!P || P.missionByUser || !(P.g && P.s && P.p)) return;
+    const m = lastMissions[cat(P.g, P.s, P.p, P.type)] || 0;
+    if (m && P.mission !== m) { P.mission = m; P.missionAuto = true; save(); lastKey = ''; }
   }
   // Touches 1 à 0 : missions dans l'ordre d'AntiGame (Expédition, Coloniser, Exploiter, Transporter, Stationner, Espionner, Stationner chez un allié, Attaquer, Attaque groupée, Détruire)
   const KEYS = [15, 7, 8, 3, 4, 6, 5, 1, 2, 9];
@@ -323,13 +316,13 @@
   function tick() {
     if (!G.ships || !Object.keys(G.ships).length) readPage();
     if (!P) loadPlan();
-    if (step2()) { if (hostEl) { hostEl.remove(); hostEl = null; } apply2(); numberMissions(); resWhenMission(); }
-    else { applied = false; render1(); }
+    postPlan();
+    if (step2()) { if (hostEl) { hostEl.remove(); hostEl = null; } numberMissions(); showNote(); }
+    else { note = ''; render1(); }
   }
   api.storage.local.get('inPageUI', (s) => { UI = (s && s.inPageUI) || {}; readPage(); loadPlan(); tick(); });
   api.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; lastKey = ''; tick(); } });
   document.addEventListener('input', (e) => { if (e.target && e.target.closest && e.target.closest('#technologies')) setTimeout(tick, 30); }, true);
   document.addEventListener('click', () => setTimeout(tick, 120), true);
-  setInterval(() => { if (pendingRes) resWhenMission(); }, 200);
   setInterval(tick, 1000);
 })();
