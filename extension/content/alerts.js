@@ -145,7 +145,9 @@
       if (!/anomalyMission|missionsWrapper|component=orion/.test(html)) return;   // session expirée : page de connexion
       const doc = new DOMParser().parseFromString(html, 'text/html');
       scanOrion(doc, t0);
-      lastPoll = { at: t0, missions: doc.querySelectorAll('.anomalyMission').length, threats: threats.length };
+      const attacked = doc.querySelectorAll('.anomalyMission.hasIncomingAttack, .anomalyMission .enemyAlert').length;
+      lastPoll = { at: t0, missions: doc.querySelectorAll('.anomalyMission').length, attacked, enemyRows: doc.querySelectorAll('.fleetEventRow.enemy').length, threats: threats.length, size: html.length };
+      console.info('[Radar Galactique] Orion relu : ' + lastPoll.missions + ' mission(s), ' + attacked + ' attaquée(s), ' + threats.length + ' menace(s)' + (threats.length ? ' — ' + threats.map((t) => t.name + ' ' + (t.arrival ? new Date(t.arrival).toLocaleTimeString('fr-FR') : '')).join(', ') : ''));
       orionThreatsEverywhere();
     } catch (e) { /* réseau : on réessaiera au prochain tour */ }
   }
@@ -297,7 +299,7 @@
     return {
       version: api.runtime.getManifest().version, page: page.get('page'), component: page.get('component'),
       reglages: Object.assign({}, S),
-      surveillanceOrion: { derniere: lastPoll ? new Date(lastPoll.at).toLocaleTimeString('fr-FR') : null, missions: lastPoll && lastPoll.missions, menaces: threats.map((t) => ({ mission: t.name, type: t.kind, arrivee: t.arrival ? new Date(t.arrival).toLocaleTimeString('fr-FR') : '', vaisseaux: t.ships })) },
+      surveillanceOrion: { derniere: lastPoll ? new Date(lastPoll.at).toLocaleTimeString('fr-FR') : null, missions: lastPoll && lastPoll.missions, attaquees: lastPoll && lastPoll.attacked, lignesEnnemies: lastPoll && lastPoll.enemyRows, taillePage: lastPoll && lastPoll.size, menaces: threats.map((t) => ({ mission: t.name, type: t.kind, arrivee: t.arrival ? new Date(t.arrival).toLocaleTimeString('fr-FR') : '', vaisseaux: t.ships })) },
       lu: [...document.querySelectorAll('tr.eventFleet')].slice(0, 15).map(readRow).map((r) => ({ mission: r.mission, hostile: r.hostile, retour: r.returning, titre: r.title.slice(0, 60), dest: r.dest, arrivee: r.arrival ? new Date(r.arrival).toLocaleTimeString('fr-FR') : '' })),
       resume: box ? { visible: box.offsetParent !== null, texte: (box.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200), html: (box.innerHTML || '').replace(/\s+/g, ' ').slice(0, 600) } : null,
       orion: [...document.querySelectorAll('.anomalyMission')].slice(0, 12).map((c) => ({ cls: c.className, nom: ((c.querySelector('.missionNameText') || {}).textContent || '').trim(), alerte: !!c.querySelector('.enemyAlert'), reste: (c.querySelector('.enemyAlert') || { getAttribute: () => '' }).getAttribute('data-leftover') })),
