@@ -982,7 +982,10 @@
     rows.forEach((r) => { ['mines', 'energy', 'buildings', 'lifeforms', 'lfBuildings', 'lfResearch', 'orion', 'fleet', 'defense'].forEach((k) => { r[k] /= 1000; }); r.total = r.mines + r.energy + r.buildings + r.lifeforms + r.orion + r.fleet + r.defense; });
     rows.sort((a, b) => a.coords.localeCompare(b.coords, 'fr', { numeric: true }) || (a.moon - b.moon));
     // Flotte : points officiels − tout le reste (comme InfoCompte) ; à défaut, la flotte à quai lue sur la page Empire
-    const off = officialScores && !officialScores.loading && officialScores.total ? +officialScores.total.points : null;
+    // Points officiels : ceux lus dans le jeu (vue générale) s'ils datent de moins de 24 h, sinon ceux de l'API publique via le site
+    const gs = (state.myScore || {})[host];
+    const offApi = officialScores && !officialScores.loading && officialScores.total ? +officialScores.total.points : null;
+    const off = gs && gs.points > 0 && Date.now() - gs.at < 86400e3 ? gs.points : offApi;
     const rest = tot.mines + tot.energy + tot.buildings + tot.lfBuildings + tot.lfResearch + tot.research + tot.orion + tot.defense + tot.moons;
     const fleetFromOfficial = off != null && off > 0;
     tot.fleet = fleetFromOfficial ? Math.max(0, off - rest) : docked;
@@ -1006,6 +1009,18 @@
       svg.appendChild(ci); off += v / sum * c;
     }
     return svg;
+  }
+  /** Points du joueur affichés par le jeu (vue générale, « 709.123.456 (Place 12 sur 4.321) ») : plus frais que l'API publique. */
+  function readMyScore() {
+    const el = document.querySelector('#scoreContentField, #highscoreContentField');
+    if (!el) return;
+    const m = /^\s*([\d.,\s\u00a0\u202f]+)/.exec(el.textContent || '');
+    const pts = m ? +m[1].replace(/[^\d]/g, '') : 0;
+    if (!pts) return;
+    const cur = (state.myScore || {})[host];
+    if (cur && cur.points === pts && Date.now() - cur.at < 600e3) return;
+    state.myScore = Object.assign({}, state.myScore, { [host]: { points: pts, at: Date.now() } });
+    api.storage.local.set({ myScore: state.myScore });
   }
   function loadOfficial() {
     if (officialScores) return;
@@ -1072,7 +1087,7 @@
     const hist = (state.icHist || {})[host] || [];
     const prev = hist.slice().reverse().find((x) => Date.now() - x.t > 20 * 3600e3) || null;
     const delta = (k) => { if (!prev) return null; const d = (k === 'total' ? I.total : I.tot[k]) - (k === 'total' ? prev.total : prev.tot[k] || 0); return Math.abs(d) < 1 ? null : h('span', { class: d > 0 ? 'up' : 'down' }, (d > 0 ? '+' : '−') + short(Math.abs(Math.round(d)))); };
-    const off = officialScores && !officialScores.loading && officialScores.total ? officialScores.total.points : null;
+    const off = I.official;
     const cats = h('tbody', {}, CATS.map(([k, l, col]) => h('tr', {},
       h('td', {}, h('span', { style: 'display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:' + col }), l),
       h('td', { class: 'num' }, h('b', {}, pts(I.tot[k]))), h('td', { class: 'num muted' }, pct(I.tot[k])), h('td', { class: 'num small' }, delta(k)))),
@@ -1169,6 +1184,7 @@
     const e = state.empire[host];
     if (ov && e) { let t = 0, pr = 0; for (const k in e.seen || {}) { const d = e.seen[k]; t += (d.metal || 0) + (d.crystal || 0) + (d.deuterium || 0); if (d.prod) pr += (d.prod.metal + d.prod.crystal + d.prod.deuterium) * 24; } empKpi = kpi([e.planets.length, 'planètes'], [short(t), 'à quai'], pr ? ['+' + short(pr), 'par jour'] : null); }
     box('empire', ov, 'prepend', 'Empire', empKpi, () => empireTab());
+    if (ov) readMyScore();
     const ic = viewOn('infocompte') && ov ? infoCompte() : null;
     // Envoi au site (réglage « icSync », coupé par défaut) : seulement une fois les points officiels connus
     if (ic && ic.fleetFromOfficial) send('infoCompte', { host, pid: meta('ogame-player-id'), at: e && e.imperiumAt ? e.imperiumAt : Date.now(),
@@ -1185,9 +1201,10 @@
   let t = null;
   function renderAll() { wrap.dataset.theme = state.theme; renderDrawer(); renderViews(); }
   const later = () => { clearTimeout(t); t = setTimeout(renderAll, 250); };
-  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist'], (s) => {
+  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist', 'myScore'], (s) => {
     s = s || {};
     state.icHist = s.infoCompteHist || {};
+    state.myScore = s.myScore || {};
     state.mapCompare = !!s.mapCompare; state.mapDiffs = s.mapDiffs || {};
     state.account = s.myAccount || {};
     // Fusion : une donnée arrivée entre-temps par onChanged ne doit pas être écrasée par une lecture plus ancienne.
