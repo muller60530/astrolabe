@@ -336,6 +336,94 @@ final class ApiController extends Base
         return Response::json(['stored' => count($seen), 'removed' => $gone, 'events' => count($events)]);
     }
 
+    /**
+     * Système vu en galaxie par l'extension (option du joueur) : met à jour la carte sans attendre l'API hebdomadaire.
+     * Garde-fous : joueurs déjà connus seulement, une planète ne change jamais de propriétaire par ce biais,
+     * une position vue vide retire la planète que la carte y plaçait (abandon, déménagement).
+     */
+    public function galaxyPush(Request $req): Response
+    {
+        $u = $this->me($req, true);
+        if ($r = $this->limit($req, 'galaxy:' . (int) $u['id'], 900, 3600)) {
+            return $r;
+        }
+        $j = $req->json();
+        $uni = Db::one('SELECT id, galaxies, systems FROM universe WHERE host = ?', [(string) ($j['host'] ?? '')]);
+        $g = (int) ($j['g'] ?? 0);
+        $s = (int) ($j['s'] ?? 0);
+        if (!$uni || $g < 1 || $g > (int) $uni['galaxies'] || $s < 1 || $s > (int) $uni['systems']) {
+            return Response::json(['error' => 'Système invalide.'], 422);
+        }
+        $uid = (int) $uni['id'];
+        $rows = array_slice((array) ($j['positions'] ?? []), 0, 15);
+        $seenPos = [];
+        $events = [];
+        $n = 0;
+        foreach ($rows as $p) {
+            $pos = (int) ($p['p'] ?? 0);
+            $pg = is_numeric($p['planetId'] ?? null) ? (int) $p['planetId'] : 0;
+            $plg = is_numeric($p['playerId'] ?? null) ? (int) $p['playerId'] : 0;
+            if ($pos < 1 || $pos > 15 || $pg <= 0 || $plg <= 0) {
+                continue;
+            }
+            $seenPos[$pos] = true;
+            $player = Db::one('SELECT id FROM player WHERE universe_id = ? AND game_id = ?', [$uid, $plg]);
+            if (!$player) {
+                continue;   // joueur pas encore dans l'API : il arrivera avec elle
+            }
+            $pid = (int) $player['id'];
+            $name = mb_substr(trim((string) ($p['name'] ?? '')), 0, 40);
+            $moonId = is_numeric($p['moonId'] ?? null) ? (int) $p['moonId'] : null;
+            $old = Db::one('SELECT id, player_id, galaxy, system, position, moon_game_id, deleted_at FROM planet WHERE universe_id = ? AND game_id = ?', [$uid, $pg]);
+            if ($old && $old['player_id'] !== null && (int) $old['player_id'] !== $pid) {
+                continue;   // jamais de changement de propriétaire par ce biais
+            }
+            $id = (int) Db::value(
+                'INSERT INTO planet (universe_id, game_id, player_id, name, galaxy, system, position, moon_game_id, ext_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, now())
+                 ON CONFLICT (universe_id, game_id) DO UPDATE SET player_id = EXCLUDED.player_id, name = CASE WHEN EXCLUDED.name <> \'\' THEN EXCLUDED.name ELSE planet.name END,
+                   galaxy = EXCLUDED.galaxy, system = EXCLUDED.system, position = EXCLUDED.position, moon_game_id = EXCLUDED.moon_game_id,
+                   last_seen = now(), deleted_at = NULL, ext_seen_at = now()
+                 RETURNING id',
+                [$uid, $pg, $pid, $name, $g, $s, $pos, $moonId]
+            );
+            $n++;
+            $coords = "$g:$s:$pos";
+            $refs = ['player_id' => $pid, 'planet_id' => $id];
+            if (!$old || $old['deleted_at'] !== null) {
+                $events[] = ['type' => 'planet_new', 'refs' => $refs, 'data' => ['coords' => $coords, 'name' => $name, 'source' => 'galaxie']];
+            } else {
+                $oc = $old['galaxy'] . ':' . $old['system'] . ':' . $old['position'];
+                if ($oc !== $coords) {
+                    $events[] = ['type' => 'planet_relocated', 'refs' => $refs, 'data' => ['from' => $oc, 'to' => $coords, 'source' => 'galaxie']];
+                }
+                if ($old['moon_game_id'] === null && $moonId) {
+                    $events[] = ['type' => 'moon_new', 'refs' => $refs, 'data' => ['coords' => $coords, 'source' => 'galaxie']];
+                } elseif ($old['moon_game_id'] !== null && !$moonId && !empty($p['moonChecked'])) {
+                    $events[] = ['type' => 'moon_destroyed', 'refs' => $refs, 'data' => ['coords' => $coords, 'source' => 'galaxie']];
+                }
+            }
+        }
+        // Positions vues vides : la planète que la carte y plaçait n'y est plus (abandon, déménagement)
+        $removed = 0;
+        $alive = Db::all('SELECT id, player_id, position FROM planet WHERE universe_id = ? AND galaxy = ? AND system = ? AND deleted_at IS NULL', [$uid, $g, $s]);
+        // Système entièrement vide alors que la carte en connaît plusieurs : sans doute vu pendant le chargement, rien n'est retiré
+        if (!$seenPos && count($alive) > 2) {
+            $alive = [];
+        }
+        foreach ($alive as $old) {
+            $pos = (int) $old['position'];
+            if (isset($seenPos[$pos]) || !in_array($pos, array_map('intval', (array) ($j['empty'] ?? [])), true)) {
+                continue;
+            }
+            Db::run('UPDATE planet SET deleted_at = now(), ext_seen_at = now() WHERE id = ?', [(int) $old['id']]);
+            $events[] = ['type' => 'planet_destroyed', 'refs' => ['player_id' => $old['player_id'] !== null ? (int) $old['player_id'] : null, 'planet_id' => (int) $old['id']], 'data' => ['coords' => "$g:$s:$pos", 'source' => 'galaxie']];
+            $removed++;
+        }
+        Db::run('INSERT INTO galaxy_obs (universe_id, galaxy, system, user_id, planets) VALUES (?, ?, ?, ?, ?) ON CONFLICT (universe_id, galaxy, system) DO UPDATE SET user_id = EXCLUDED.user_id, seen_at = now(), planets = EXCLUDED.planets', [$uid, $g, $s, (int) $u['id'], $n]);
+        (new \Radar\Collector\EventWriter())->write($uid, $events);
+        return Response::json(['stored' => $n, 'removed' => $removed, 'events' => count($events)]);
+    }
+
     public function journalList(Request $req): Response
     {
         $u = $this->me($req);

@@ -319,6 +319,12 @@
     ['events', 'Liste des événements', [
       ['ev.details', 'Vaisseaux et chargement sous chaque flotte'], ['ev.abbr', 'Abréviations des vaisseaux (PT, GT, VB…)', 'ev.details'],
       ['ev.colors', 'Couleur par mission, retours assombris'], ['ev.summary', 'Résumé : mes flottes, vaisseaux, ressources en vol'], ['ev.recallLast', 'Bouton « Rappeler la dernière »']]],
+    ['movement', 'Mouvements de flotte', [
+      ['mv.details', 'Vaisseaux et chargement à la place de la piste animée'], ['mv.abbr', 'Abréviations des vaisseaux', 'mv.details'], ['mv.colors', 'Couleur par mission, retours assombris'],
+      ['mv.target', 'Nom de la cible après la mission'], ['mv.reversal', 'Heure de retour si rappel maintenant'], ['mv.recallLast', 'Bouton « Rappeler la dernière » (actif après 0,8 s de survol)']]],
+    ['misc', 'Raccourcis et fiches', [
+      ['keys.planets', 'Touches F1 à F11 (sauf F5) : planètes de la liste, Maj : lune'], ['title.next', 'Titre de l\'onglet : prochain événement'],
+      ['detail.end', 'Fiches : heure de fin de construction'], ['detail.amount', 'Fiches : boutons +10, +100, ×10 pour la quantité'], ['gx.status', 'Galaxie : lignes colorées selon le statut du joueur']]],
     ['anomaly', 'Anomalies', [['recall', 'Bouton Rappeler dans la liste des événements'], ['recall.orion', 'Bouton Rappeler la flotte sur la page Orion']]],
     ['empire', 'Empire et expéditions', [
       ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Prochaines mines les plus rentables', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
@@ -366,7 +372,7 @@
   function onlineBox() {
     const box = h('div', { style: 'display:grid;gap:8px' });
     (async () => {
-      const st = await api.storage.local.get(['server', 'token', 'consent', 'autoJournal', 'journalAuto', 'journalQueue', 'planetsSync', 'planetsSyncState']);
+      const st = await api.storage.local.get(['server', 'token', 'consent', 'autoJournal', 'journalAuto', 'journalQueue', 'planetsSync', 'planetsSyncState', 'gxSync', 'gxSyncState']);
       const server = (st.server || 'https://radargalactique.com').replace(/\/$/, '');
       const tok = h('input', { type: 'password', autocomplete: 'off', placeholder: 'rg_…', value: st.token || '', style: 'width:100%' });
       const status = h('div', { class: 'small' });
@@ -376,12 +382,17 @@
       const ps = st.planetsSyncState;
       const pstate = h('div', { class: 'small muted' }, ps ? (ps.ok ? 'Planètes envoyées ' + new Date(ps.at).toLocaleString('fr-FR') + ' (' + (ps.stored || 0) + ')' + (ps.note ? ' — ' + ps.note : '') : 'Planètes : échec — ' + ps.error) : '');
       psync.addEventListener('change', async () => { await api.storage.local.set({ planetsSync: psync.checked, planetsSent: {} }); });
+      const gsync = h('input', { type: 'checkbox', class: 'sw' }); gsync.checked = !!st.gxSync;
+      const gs = st.gxSyncState;
+      const gstate = h('div', { class: 'small muted' }, gs ? (gs.ok ? (gs.systems || 0) + ' système(s) envoyé(s), dernier [' + gs.last + '] ' + new Date(gs.at).toLocaleTimeString('fr-FR') : 'Galaxie : échec — ' + gs.error) : '');
+      gsync.addEventListener('change', async () => { await api.storage.local.set({ gxSync: gsync.checked }); });
       const why = h('div', { class: 'small', style: 'color:#ff8a7a' });
       const last = h('div', { class: 'small muted' });
       const lock = async () => {
         const { token = '' } = await api.storage.local.get('token');
         const ok = consent.checked && /^rg_[a-f0-9]{48}$/.test(token);
-        auto.disabled = !ok; psync.disabled = !ok;
+        auto.disabled = !ok; psync.disabled = !ok; gsync.disabled = !ok;
+        if (!ok && gsync.checked) { gsync.checked = false; await api.storage.local.set({ gxSync: false }); }
         if (!ok && auto.checked) { auto.checked = false; await api.storage.local.set({ autoJournal: false }); }
         if (!ok && psync.checked) { psync.checked = false; await api.storage.local.set({ planetsSync: false }); }
         why.textContent = ok ? '' : !token ? 'Enregistre d\'abord ton jeton.' : !/^rg_[a-f0-9]{48}$/.test(token) ? 'Ce jeton n\'a pas le bon format (rg_ suivi de 48 caractères).' : 'Coche d\'abord « J\'autorise les envois ».';
@@ -408,6 +419,8 @@
         h('label', { class: 'row sub' }, auto, 'Envoi automatique du journal : combats, recyclages et expéditions que j\'affiche dans mes messages'),
         h('label', { class: 'row sub' }, psync, 'Envoyer la position de mes planètes et lunes (met à jour la carte du site sans attendre l\'API du jeu)'),
         pstate,
+        h('label', { class: 'row sub' }, gsync, 'Envoyer les systèmes que je parcours en galaxie (planètes, lunes, positions libérées) pour tenir la carte du site à jour'),
+        gstate,
         why, last,
         h('div', { class: 'small muted' }, 'Coupé par défaut : sans jeton et sans les deux cases, rien n\'est envoyé. Rien n\'est lu en arrière-plan.'),
         h('a', { class: 'btnlike', href: server + '/compte/suivi', target: '_blank', rel: 'noopener' }, 'Voir le suivi de mon compte'));

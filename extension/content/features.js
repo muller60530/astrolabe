@@ -128,7 +128,7 @@
       });
       if (changed) { act[host] = log; api.storage.local.set({ activityLog: act }); }
     });
-    try { debrisCells(g, s); ranks(); } catch (e) { /* jamais gêner la galaxie */ }
+    try { debrisCells(g, s); ranks(); observeSystem(g, s); } catch (e) { /* jamais gêner la galaxie */ }
     recordSystem(g, s);
   }
 
@@ -222,6 +222,39 @@
     e.preventDefault(); e.stopPropagation();
     document.dispatchEvent(new CustomEvent('radar:gx:nav', { detail: JSON.stringify({ op }) }));
   }, true);
+
+  // ------------------------------------------------------------ Carte du site : système vu (option « gxSync », coupée par défaut)
+  // Planètes, joueurs (identifiants du jeu), lunes et positions vides du système affiché ; envoyé par le service worker
+  // seulement avec l'accord, l'option et un jeton (voir background.js).
+  function observeSystem(g, s) {
+    const rows = [...document.querySelectorAll('#galaxyContent .galaxyRow[id^="galaxyRow"]')];
+    if (rows.length < 15) return;
+    const me = meta('ogame-player-id');
+    const positions = [], empty = [];
+    rows.forEach((row) => {
+      const pos = num(row.id); if (!pos || pos > 15) return;
+      const mp = row.querySelector('.cellPlanet .microplanet[data-planet-id]');
+      if (!mp) { if (!row.querySelector('.cellPlanet *')) empty.push(pos); return; }
+      const pl = row.querySelector('.cellPlayerName span.playerName[rel^="player"]');
+      const playerId = pl ? num(pl.getAttribute('rel')) : (row.querySelector('.cellPlayerName .ownPlayerRow') ? +me : 0);
+      const nm = row.querySelector('.cellPlanetName span') || row.querySelector('.cellPlanetName');
+      const moon = row.querySelector('.cellMoon .micromoon[data-moon-id]');
+      positions.push({ p: pos, planetId: +mp.getAttribute('data-planet-id'), playerId, name: nm ? [...nm.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim() : '',
+        moonId: moon && !moon.classList.contains('moon_c') ? +moon.getAttribute('data-moon-id') : null, moonChecked: true });
+    });
+    if (positions.length + empty.length < 15) return;   // système pas encore complet à l'écran
+    // Le jeu vide les lignes puis les remplit : on n'envoie qu'un système affiché, chargement fini et stable 1,5 s
+    const ld = document.getElementById('galaxyLoading');
+    if (ld && ld.offsetParent !== null) return;
+    const key = g + ':' + s + '|' + JSON.stringify([positions, empty]);
+    clearTimeout(observeSystem.t);
+    observeSystem.t = setTimeout(() => {
+      const gIn = document.querySelector('#galaxy_input'), sIn = document.querySelector('#system_input');
+      if (!gIn || +gIn.value !== g || +sIn.value !== s || observeSystem.k === key) return;
+      observeSystem.k = key;
+      send('galaxySystem', { host, g, s, positions, empty });
+    }, 1500);
+  }
 
   /** « LeGitan (i) 416 » → « LeGitan » ; garde « … » si le jeu a coupé le pseudo. */
   function cleanName(t) {

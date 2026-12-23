@@ -202,6 +202,24 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         }
         break;
       }
+      case 'galaxySystem': {
+        // Système vu en galaxie → carte du site : accord, option « gxSync » et jeton requis ; un même système au plus
+        // une fois par 10 min s'il n'a pas changé.
+        const st = await settings();
+        const { gxSync = false, gxSent = {} } = await api.storage.local.get(['gxSync', 'gxSent']);
+        if (!(st.consent === true && gxSync === true && /^rg_[a-f0-9]{48}$/.test(st.token || ''))) break;
+        const p = msg.payload || {};
+        const key = p.host + ':' + p.g + ':' + p.s, sig = JSON.stringify([p.positions, p.empty]);
+        const last = gxSent[key];
+        if (last && last.sig === sig && Date.now() - last.at < 10 * 60e3) break;
+        gxSent[key] = { sig, at: Date.now() };
+        const keys = Object.keys(gxSent); if (keys.length > 3000) keys.sort((a, b) => gxSent[a].at - gxSent[b].at).slice(0, 1000).forEach((k) => delete gxSent[k]);
+        await api.storage.local.set({ gxSent });
+        call('/api/v1/me/galaxy', { method: 'POST', body: p })
+          .then((r) => api.storage.local.get('gxSyncState').then((x) => { const c = (x.gxSyncState || {}); api.storage.local.set({ gxSyncState: { at: Date.now(), ok: true, systems: (c.systems || 0) + 1, last: p.g + ':' + p.s } }); }))
+          .catch((e) => { delete gxSent[key]; api.storage.local.set({ gxSent, gxSyncState: { at: Date.now(), ok: false, error: String(e.message || e) } }); });
+        break;
+      }
       case 'myPlanets': {
         // Position de mes planètes pour la carte : seulement avec l'accord, le réglage et un jeton ; au plus une fois
         // par 6 h, ou tout de suite si la liste a changé (nouvelle colonie, déménagement, lune).

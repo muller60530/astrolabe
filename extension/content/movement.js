@@ -1,0 +1,128 @@
+/*
+ * Page « Mouvements de flotte » (component=movement), comme AntiGame (E10 / E11 / E13) :
+ *  - détail de chaque flotte (vaisseaux, chargement) lu dans le tableau caché du jeu (#bl<id>, même contenu que l'infobulle),
+ *    affiché à la place de la piste animée ;
+ *  - couleur par mission, retours assombris ;
+ *  - « Retour si rappel maintenant » : heure d'arrivée si on rappelait la flotte à l'instant (aller en cours) ;
+ *  - nom de la cible après la mission ;
+ *  - « Rappeler la dernière » à côté des compteurs de flottes (lien de rappel du jeu de la dernière flotte envoyée),
+ *    actif après 0,8 s de survol comme AntiGame, pour éviter un clic par erreur.
+ * Lecture de la page ; le rappel est un clic du joueur sur le lien du jeu.
+ */
+(function () {
+  'use strict';
+  if (window.__radarMovement || !/[?&]component=movement/.test(location.search)) return;
+  window.__radarMovement = true;
+  const api = globalThis.browser || chrome;
+  let UI = {};
+  const on = (k) => UI[k] !== false;
+  const num = (t) => +String(t || '').replace(/[^\d]/g, '') || 0;
+  const short = (n) => n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace('.', ',') + ' Md' : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n);
+  const COL = { 1: '#e2453c', 2: '#ff7a4d', 3: '#5aa7e8', 4: '#7cc24a', 5: '#b39ddb', 6: '#f2c14e', 7: '#4dd0e1', 8: '#c49a6c', 9: '#ff1744', 13: '#26c6da', 14: '#26c6da', 15: '#9575cd', 18: '#90a4ae' };
+  const ABBR = [[/petit transporteur|small cargo/i, 'PT'], [/grand transporteur|large cargo/i, 'GT'], [/chasseur léger|light fighter/i, 'CLé'], [/chasseur lourd|heavy fighter/i, 'CLo'],
+    [/croiseur|cruiser/i, 'CR'], [/vaisseau de bataille|battleship/i, 'VB'], [/traqueur|battlecruiser|interceptor/i, 'TR'], [/bombardier|bomber/i, 'BB'], [/destructeur|destroyer/i, 'DEST'],
+    [/étoile de la mort|death ?star/i, 'EDLM'], [/faucheur|reaper/i, 'FAU'], [/éclaireur|pathfinder/i, 'ECL'], [/recycleur|recycler/i, 'REC'], [/sonde|probe/i, 'SE'], [/colonis/i, 'VC']];
+  const abbr = (n) => { for (const [rx, a] of ABBR) if (rx.test(n)) return a; return n; };
+  const tipText = (el) => el ? (el.getAttribute('data-tooltip-title') || el.getAttribute('title') || '') : '';
+  /** « …| 23.12.2026<br>14:12:01 » → Date (heure du jeu, prise comme heure locale) */
+  const tipDate = (t) => { const m = /(\d{2})\.(\d{2})\.(\d{4})\D+(\d{2}):(\d{2}):(\d{2})/.exec(String(t).replace(/<br\s*\/?>/gi, ' ')); return m ? new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6]) : null; };
+
+  /** Tableau de détail du jeu (même contenu que l'infobulle « Détails des flottes ») → vaisseaux et chargement */
+  function details(fleet, id) {
+    let table = document.getElementById('bl' + id);
+    if (!table) {
+      const t = fleet.querySelector('[data-tooltip-title*="fleetinfo"], .tooltipHTML[title*="fleetinfo"]');
+      if (t) table = new DOMParser().parseFromString(tipText(t), 'text/html').querySelector('table');
+    }
+    if (!table) return null;
+    const ships = [], cargo = {};
+    let part = 'ships';
+    table.querySelectorAll('tr').forEach((r) => {
+      const th = r.querySelector('th');
+      if (th) { part = /charg|cargo|ladung|carga|carico/i.test(th.textContent) ? 'cargo' : 'ships'; return; }
+      const cells = r.querySelectorAll('td'); if (cells.length < 2) return;
+      const name = (cells[0].textContent || '').replace(/:\s*$/, '').trim(), v = num((r.querySelector('td.value') || cells[cells.length - 1]).textContent);
+      if (!name || !v) return;
+      if (part === 'cargo') { const k = /m[ée]tal|metal/i.test(name) ? 'M' : /cristal|crystal|kristall/i.test(name) ? 'C' : /deut/i.test(name) ? 'D' : /nourrit|food/i.test(name) ? 'N' : null; if (k) cargo[k] = (cargo[k] || 0) + v; }
+      else ships.push([name, v]);
+    });
+    return { ships, cargo };
+  }
+
+  function decorate() {
+    const fleets = [...document.querySelectorAll('.fleetDetails[id^="fleet"]')];
+    if (!fleets.length) return;
+    let lastId = 0, lastEl = null;
+    fleets.forEach((f) => {
+      const id = num(f.id), m = +f.getAttribute('data-mission-type') || 0;
+      const back = f.getAttribute('data-return-flight') === '1' || f.getAttribute('data-return-flight') === 'true';
+      if (on('mv.colors')) { f.style.setProperty('--rg-mv', COL[m] || '#6f9fc8'); f.classList.add('radar-mv-col'); } else f.classList.remove('radar-mv-col');
+      f.classList.toggle('radar-mv-back', on('mv.colors') && back);
+      if (!back && id > lastId && f.querySelector('.reversal .icon_link, .reversal a')) { lastId = id; lastEl = f; }
+      // Détail des vaisseaux et du chargement
+      let box = f.querySelector('.radar-mv-detail');
+      const d = on('mv.details') ? details(f, id) : null;
+      if (!d || (!d.ships.length && !Object.keys(d.cargo).length)) { if (box) box.remove(); f.classList.remove('radar-mv-hasdetail'); }
+      else if (!box) {
+        box = document.createElement('div'); box.className = 'radar-mv-detail';
+        const s = document.createElement('div'); s.className = 'rg-s'; s.textContent = d.ships.map(([n, v]) => v.toLocaleString('fr-FR') + ' ' + (on('mv.abbr') ? abbr(n) : n)).join(' · ');
+        const c = document.createElement('div'); c.className = 'rg-c'; c.textContent = ['M', 'C', 'D', 'N'].filter((k) => d.cargo[k]).map((k) => k + ' ' + short(d.cargo[k])).join('  ') || 'sans chargement';
+        box.append(s, c);
+        const route = f.querySelector('.starStreak .route') || f.querySelector('.starStreak');
+        if (route && route.parentNode) route.parentNode.insertBefore(box, route); else f.append(box);
+        f.classList.add('radar-mv-hasdetail');
+      }
+      // Nom de la cible après la mission
+      if (on('mv.target') && !f.querySelector('.radar-mv-target')) {
+        const dc = f.querySelector('.destinationCoords');
+        const name = dc ? tipText(dc.querySelector('[data-tooltip-title], [title]') || dc).replace(/<[^>]+>/g, ' ').split('|')[0].trim() : '';
+        const mis = f.querySelector('.mission');
+        if (name && mis && name.length < 60) { const sp = document.createElement('span'); sp.className = 'radar-mv-target'; sp.textContent = name; mis.after(sp); }
+      }
+      // Retour si on rappelait maintenant (aller en cours) : arrivée = maintenant + temps déjà parcouru
+      if (on('mv.reversal') && !back && !f.querySelector('.radar-mv-rev')) {
+        const dep = tipDate(tipText(f.querySelector('.starStreak .origin img, .starStreak .origin [data-tooltip-title], .origin img')));
+        if (dep) { const sp = document.createElement('span'); sp.className = 'radar-mv-rev'; sp.dataset.dep = String(dep.getTime()); sp.title = 'Heure de retour si tu rappelles la flotte maintenant'; f.append(sp); }
+      }
+    });
+    // « Rappeler la dernière »
+    let btn = document.getElementById('radar-mv-recall');
+    const slots = document.querySelector('.fleetStatus .fleetSlots') || document.querySelector('.fleetStatus');
+    if (!on('mv.recallLast') || !lastEl || !slots) { if (btn) btn.remove(); }
+    else {
+      if (!btn) {
+        btn = document.createElement('a'); btn.id = 'radar-mv-recall'; btn.href = 'javascript:void(0)';
+        let tm = null;
+        btn.addEventListener('mouseenter', () => { tm = setTimeout(() => btn.classList.add('ready'), 800); });
+        btn.addEventListener('mouseleave', () => { clearTimeout(tm); btn.classList.remove('ready'); });
+        btn.addEventListener('click', (e) => {
+          e.preventDefault();
+          if (!btn.classList.contains('ready')) return;
+          const f = document.getElementById('fleet' + btn.dataset.id);
+          const a = f && f.querySelector('.reversal .icon_link, .reversal a');
+          if (a) a.click();
+        });
+        slots.after(btn);
+      }
+      btn.dataset.id = String(lastId);
+      const dest = ((lastEl.querySelector('.destinationCoords') || {}).textContent || '').trim();
+      btn.textContent = '↩ Rappeler la dernière ' + dest;
+      btn.title = 'Laisse la souris dessus un instant, puis clique : rappelle la dernière flotte envoyée (lien de rappel du jeu).';
+    }
+  }
+  // Horloge des heures de retour en cas de rappel
+  setInterval(() => {
+    document.querySelectorAll('.radar-mv-rev').forEach((sp) => {
+      const t = new Date(2 * Date.now() - +sp.dataset.dep);
+      sp.textContent = 'retour si rappel : ' + t.toLocaleTimeString('fr-FR') + (t.toDateString() !== new Date().toDateString() ? ' (' + t.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit' }) + ')' : '');
+    });
+  }, 500);
+
+  api.storage.local.get('inPageUI', (s) => { UI = (s && s.inPageUI) || {}; decorate(); });
+  api.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; document.querySelectorAll('.radar-mv-detail, .radar-mv-target, .radar-mv-rev').forEach((x) => x.remove()); decorate(); } });
+  let t = null;
+  new MutationObserver((muts) => {
+    if (muts.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n.nodeType !== 1 || /radar-mv/.test(n.className || '') || n.id === 'radar-mv-recall'))) return;
+    clearTimeout(t); t = setTimeout(decorate, 300);
+  }).observe(document.body, { childList: true, subtree: true });
+})();

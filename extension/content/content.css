@@ -123,3 +123,28 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 #radar-ev-summary i { color: #6f9fc8; font-style: normal; } #radar-ev-summary b { color: #fff; font-weight: 400; } #radar-ev-summary b.res { color: #d7c38a; }
 #radar-ev-recall { margin: 2px 0 2px 2px; height: 20px; padding: 0 8px; border: 1px solid #6b3a12; border-radius: 3px; background: linear-gradient(#c75d00, #8a3d00); color: #fff; font: 11px Verdana, Arial, sans-serif; cursor: pointer; }
 #radar-ev-recall:disabled { opacity: .45; cursor: default; }
+
+/* Mouvements de flotte (movement.js, comme AntiGame E10/E11/E13) */
+.fleetDetails.radar-mv-col { box-shadow: inset 3px 0 0 var(--rg-mv); }
+.fleetDetails.radar-mv-back { opacity: .62; }
+.fleetDetails.radar-mv-hasdetail .starStreak .route { display: none !important; }
+.fleetDetails .radar-mv-detail { position: relative; z-index: 2; display: flex; justify-content: space-between; gap: 10px; padding: 6px 10px; margin: 0 4px; min-height: 30px; font: 11px/15px Verdana, Arial, sans-serif; color: #c9d4de; background: color-mix(in srgb, var(--rg-mv, #6f9fc8) 10%, rgba(13,16,20,.85)); border-radius: 4px; }
+.fleetDetails .radar-mv-detail .rg-c { color: #d7c38a; white-space: nowrap; }
+.fleetDetails .radar-mv-target { margin-left: 6px; font: 11px Verdana, Arial, sans-serif; color: #8c9eaa; }
+.fleetDetails .radar-mv-rev { position: absolute; right: 10px; bottom: 4px; font: 10px Verdana, Arial, sans-serif; color: #f2c14e; }
+#radar-mv-recall { display: inline-block; margin-left: 12px; padding: 1px 8px; border: 1px solid #6b3a12; border-radius: 3px; color: #c7a27a !important; font: 11px Verdana, Arial, sans-serif; text-decoration: none !important; opacity: .7; }
+#radar-mv-recall.ready { opacity: 1; color: #fff !important; background: linear-gradient(#c75d00, #8a3d00); }
+/* Petites fonctions (misc.js) */
+#planetList .smallplanet { position: relative; }
+#planetList .radar-fkey { position: absolute; left: -2px; top: 2px; font: 9px Verdana, Arial, sans-serif; color: #6f7f8f; pointer-events: none; }
+#technologydetails .radar-endtime { margin: 2px 0 4px; font: 11px Verdana, Arial, sans-serif; color: #99cc00; }
+#technologydetails .radar-amtbar { display: inline-flex; gap: 2px; margin-left: 4px; vertical-align: middle; }
+#technologydetails .radar-amtbar button { height: 20px; padding: 0 5px; border: 1px solid #34475a; border-radius: 3px; background: #1a2430; color: #b9c6d4; font: 10px Verdana, Arial, sans-serif; cursor: pointer; }
+#technologydetails .radar-amtbar button:hover { border-color: #ff9600; color: #fff; }
+#galaxyContent .galaxyRow.radar-st-inactive, #galaxyContent .galaxyRow.radar-st-longinactive { background-color: rgba(124, 194, 74, .10) !important; }
+#galaxyContent .galaxyRow.radar-st-vacation { background-color: rgba(90, 167, 232, .10) !important; }
+#galaxyContent .galaxyRow.radar-st-honorableTarget { background-color: rgba(242, 193, 78, .12) !important; }
+#galaxyContent .galaxyRow.radar-st-strong { background-color: rgba(226, 69, 60, .10) !important; }
+#galaxyContent .galaxyRow.radar-st-noob { background-color: rgba(160, 160, 160, .08) !important; }
+#galaxyContent .galaxyRow.radar-st-outlaw { background-color: rgba(179, 157, 219, .12) !important; }
+#galaxyContent .galaxyRow.radar-st-banned { background-color: rgba(0, 0, 0, .35) !important; }

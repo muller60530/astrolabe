@@ -302,3 +302,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - `content/events.js` : sous chaque flotte, vaisseaux et chargement lus dans l'infobulle « Détails des flottes » du jeu (E34), abréviations PT / GT / VB… (E02) ; couleur par mission et retours assombris (CM0 / CM3) ; résumé au-dessus de la liste : mes flottes, vaisseaux, ressources en vol (E01) ; bouton « Rappeler la dernière » (E13 / E17) qui clique le lien de rappel du jeu de la flotte au numéro le plus élevé, actif après 3 s.
 - Réglages : section « Liste des événements » (ev.details, ev.abbr, ev.colors, ev.summary, ev.recallLast).
 - Vérifié sur la page Orion réelle (21 flottes).
+
+## 1.36 — Mouvements de flotte, raccourcis, fiches, galaxie vers la carte
+
+- `content/movement.js` (page Mouvements, comme AntiGame E10/E11/E13) : vaisseaux et chargement (tableau caché du jeu #bl<id>) à la place de la piste animée, couleur par mission, retours assombris, nom de la cible, heure de retour si rappel maintenant, « Rappeler la dernière » actif après 0,8 s de survol.
+- `content/misc.js` : F1–F11 sauf F5 = planètes de la liste (Maj = lune) avec numéros (U32/O54) ; titre de l'onglet = prochain événement (O04) ; fiches : heure de fin (B02), boutons +10 / +100 / ×10 / 0 (B20) ; galaxie : lignes colorées selon le statut (C20-C30).
+- Galaxie → carte du site (option « Envoyer les systèmes que je parcours », coupée par défaut, accord + jeton) : planètes (identifiants du jeu), joueurs, lunes, positions vides du système affiché, une fois le chargement fini et stable 1,5 s ; `POST /api/v1/me/galaxy` : joueurs connus seulement, jamais de changement de propriétaire, positions vides → planète retirée (sauf système vu entièrement vide alors que la carte en connaît plus de 2), événements « galaxie », trace `galaxy_obs` (migration 012), priorité de 8 jours sur l'API hebdomadaire.
