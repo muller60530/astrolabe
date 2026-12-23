@@ -109,6 +109,19 @@ try {
             out((new Notifier())->sendPending() . ' notification(s) envoyée(s).');
             break;
 
+        case 'db:size':
+            // Où va la place : php bin/radar db:size
+            $r = \Radar\Service\Storage::report();
+            $H = [\Radar\Service\Storage::class, 'human'];
+            echo 'Base : ' . $H($r['db']) . ' · ' . $r['universes'] . ' univers actifs · ' . $r['players'] . " joueurs\n";
+            foreach ($r['tables'] as $t) {
+                printf("%-26s %10s  (données %s, index %s, toast %s)  ~%s lignes, %s mortes\n", $t['name'], $H($t['total']), $H($t['data']), $H($t['idx']), $H($t['toast']), number_format((float) $t['rows'], 0, ',', ' '), number_format((float) $t['dead'], 0, ',', ' '));
+            }
+            foreach ($r['hyper'] as $h => $x) {
+                echo "$h : " . (isset($x['error']) ? $x['error'] : $H($x['size']) . " · {$x['compressed']}/{$x['chunks']} morceaux compressés · " . ($x['before'] ? $H($x['before']) . ' → ' . $H($x['after']) : 'rien de compressé') . ' · compression après ' . ($x['policy'] ?? '—')) . "\n";
+            }
+            break;
+
         case 'maintenance':
             out(json_encode((new Maintenance())->run(), JSON_UNESCAPED_UNICODE));
             break;

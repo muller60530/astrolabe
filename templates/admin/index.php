@@ -46,6 +46,32 @@
   <?php endif; ?>
 </section>
 
+<?php $st = \Radar\Service\Storage::report(); $H = [\Radar\Service\Storage::class, 'human']; ?>
+<section class="card" style="margin-top:24px" id="stockage">
+  <div class="card-head"><h2>Stockage : <?= e($H($st['db'])) ?></h2><span class="muted small"><?= nf($st['universes']) ?> univers actifs · <?= nf($st['players']) ?> joueurs suivis</span></div>
+  <?php if ($st['hyper']): ?>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th scope="col">Historique (TimescaleDB)</th><th class="num" scope="col">Taille</th><th class="num" scope="col">Morceaux compressés</th><th class="num" scope="col">Compression</th><th class="num" scope="col">Compressé après</th></tr></thead>
+    <tbody><?php foreach ($st['hyper'] as $h => $x): ?>
+      <tr><th scope="row"><?= e($h) ?></th>
+        <?php if (isset($x['error'])): ?><td colspan="4" class="muted small"><?= e($x['error']) ?></td>
+        <?php else: ?><td class="num"><?= e($H($x['size'])) ?></td><td class="num"><?= (int) $x['compressed'] ?> / <?= (int) $x['chunks'] ?></td>
+          <td class="num"><?= $x['before'] ? e($H($x['before'])) . ' → ' . e($H($x['after'])) . ' (÷' . nf($x['before'] / max(1, $x['after']), 1) . ')' : '—' ?></td><td class="num"><?= e((string) ($x['policy'] ?? '—')) ?></td><?php endif; ?></tr>
+    <?php endforeach; ?></tbody>
+  </table></div>
+  <?php endif; ?>
+  <details style="margin-top:10px"><summary>Tables les plus lourdes</summary>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th scope="col">Table</th><th class="num" scope="col">Total</th><th class="num hide-sm" scope="col">Données</th><th class="num hide-sm" scope="col">Index</th><th class="num" scope="col">Lignes (env.)</th><th class="num hide-sm" scope="col">Lignes mortes</th></tr></thead>
+    <tbody><?php foreach ($st['tables'] as $t): ?>
+      <tr><th scope="row"><?= e($t['name']) ?></th><td class="num"><?= e($H($t['total'])) ?></td><td class="num hide-sm"><?= e($H($t['data'] + $t['toast'])) ?></td><td class="num hide-sm"><?= e($H($t['idx'])) ?></td>
+        <td class="num"><?= nf((int) $t['rows']) ?></td><td class="num hide-sm<?= $t['dead'] > max(10000, $t['rows'] * .2) ? ' warn' : '' ?>"><?= nf((int) $t['dead']) ?></td></tr>
+    <?php endforeach; ?></tbody>
+  </table></div>
+  <p class="muted small">Les historiques TimescaleDB sont rangés en morceaux à part : leur taille est dans le tableau du haut, pas ici. Même chiffres en ligne de commande : <code>php bin/radar db:size</code>.</p>
+  </details>
+</section>
+
 <section class="card" style="margin-top:24px" id="menus">
   <div class="card-head"><h2>Menus du site</h2></div>
   <p class="muted small">Un menu décoché disparaît de la navigation pour tout le monde (haut de page et barre du bas sur mobile). Ses pages restent joignables par leur adresse ; dans ton menu d'administrateur, il reste visible et marqué « masqué ».</p>
