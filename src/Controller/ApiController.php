@@ -207,6 +207,7 @@ final class ApiController extends Base
             return $r;
         }
         $entries = array_slice((array) ($req->json()['entries'] ?? []), 0, 500);
+        // Pas de dates dans le futur (horloge du navigateur) : au plus maintenant + 1 h
         $n = 0;
         foreach ($entries as $e) {
             if (!is_array($e) || !in_array($e['kind'] ?? '', ['expedition', 'combat', 'debris'], true)) {
@@ -214,17 +215,29 @@ final class ApiController extends Base
             }
             $cid = mb_substr((string) ($e['id'] ?? ''), 0, 80);
             $at = (int) ($e['at'] ?? 0);
-            if ($cid === '' || $at <= 0) {
+            if ($cid === '' || $at <= 0 || $at > time() + 3600) {
                 continue;
             }
             $uid = isset($e['host']) ? Db::value('SELECT id FROM universe WHERE host = ?', [(string) $e['host']]) : null;
-            $data = json_encode(array_intersect_key((array) ($e['data'] ?? []), array_flip(['result', 'metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'coords', 'lost', 'note'])), JSON_UNESCAPED_UNICODE);
+            $d = array_intersect_key((array) ($e['data'] ?? []), array_flip(['result', 'side', 'metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'coords', 'lost', 'enemyLost', 'debris', 'note']));
+            foreach (['metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'lost', 'enemyLost', 'debris'] as $k) {
+                if (isset($d[$k])) {
+                    $d[$k] = is_numeric($d[$k]) ? (int) round((float) $d[$k]) : 0;
+                }
+            }
+            foreach (['result', 'side', 'coords', 'note'] as $k) {
+                if (isset($d[$k])) {
+                    $d[$k] = mb_substr((string) $d[$k], 0, 80);
+                }
+            }
+            $data = json_encode($d, JSON_UNESCAPED_UNICODE);
+            $pid = isset($e['pid']) && is_numeric($e['pid']) ? (int) $e['pid'] : null;
             if (strlen((string) $data) > 4000) {
                 continue;
             }
             $n += Db::run(
-                'INSERT INTO journal_entry (user_id, universe_id, client_id, kind, happened_at, data) VALUES (?, ?, ?, ?, to_timestamp(?), CAST(? AS jsonb)) ON CONFLICT (user_id, client_id) DO NOTHING',
-                [(int) $u['id'], $uid ? (int) $uid : null, $cid, $e['kind'], $at, $data]
+                'INSERT INTO journal_entry (user_id, universe_id, client_id, kind, happened_at, data, game_player_id) VALUES (?, ?, ?, ?, to_timestamp(?), CAST(? AS jsonb), ?) ON CONFLICT (user_id, client_id) DO NOTHING',
+                [(int) $u['id'], $uid ? (int) $uid : null, $cid, $e['kind'], $at, $data, $pid]
             )->rowCount();
         }
         return Response::json(['stored' => $n]);

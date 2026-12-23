@@ -73,6 +73,7 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
 <section class="card" id="extension">
   <h2>Extension Companion</h2>
   <p class="muted small">Crée un jeton et colle-le dans les réglages de l'extension. Il donne accès à ton journal, tes espaces et le partage de rapports ; jamais à ton compte de jeu.</p>
+  <p><a class="btn small" href="/compte/suivi">Suivi du compte : combats, recyclages, expéditions →</a></p>
   <?php if ($newToken): ?>
     <div class="flash ok" role="status">Nouveau jeton (affiché une seule fois) :<br><code data-copy><?= e($newToken) ?></code></div>
   <?php endif; ?>

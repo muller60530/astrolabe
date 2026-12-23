@@ -58,7 +58,8 @@ Only the bar described in 6.2, appended at the bottom of each opened spy report.
 
 **11. Data Handling / Privacy**
 - Stored locally (browser storage): settings, the last 20 spy reports read, the expedition journal.
-- Sent externally: nothing by default. The player must tick "I allow these uploads" in Settings (the panel lists exactly what each button sends), then click each time: "Add to targets" (one spy report → the chosen alliance space), "Share" (one spy report → share link), "Send my journal" (expedition dates and results → the player's account). No automatic or background upload.
+- Sent externally: nothing by default. The player must tick "I allow these uploads" in Settings (the panel lists exactly what each button sends), then click each time: "Add to targets" (one spy report → the chosen alliance space), "Share" (one spy report → share link), "Send my journal" (combat, debris-harvest and expedition report results → the player's own account).
+- One opt-in exception (off by default, a second checkbox under the first): "Automatic journal upload". When on, the combat, harvest and expedition reports the player opens in his messages are sent to his own Radar Galactique account as soon as they are displayed, with his personal token, so his account tracking page stays up to date. Nothing is read in the background: only messages the player displays; no request is made to the game.
 - Never read or sent: private messages, session tokens or cookies, login times, fleet movements, the player's own fleet.
 - No analytics, no telemetry, no ads. Data can be deleted from the website account page.
 

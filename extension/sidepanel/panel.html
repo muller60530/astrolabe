@@ -64,12 +64,14 @@
   </section>
 
   <section data-panel="journal" hidden>
-    <h3>Expéditions, 7 derniers jours</h3>
+    <h3>Journal du compte, 7 derniers jours</h3>
     <div id="j-kpi" class="kpis"></div>
     <ul id="j-list" class="list"></ul>
-    <p class="muted small">Le journal se remplit quand tu ouvres tes messages d'expédition dans le jeu. Il reste dans ton navigateur ; rien n'est envoyé tant que tu ne cliques pas sur le bouton ci-dessous.</p>
+    <p class="muted small">Le journal se remplit quand tu ouvres tes messages dans le jeu : rapports de combat, recyclages et expéditions. Avec l'envoi automatique (Réglages), chaque rapport affiché part vers ton compte ; sinon il reste dans ton navigateur jusqu'au clic ci-dessous.</p>
     <button id="j-push" type="button">Envoyer mon journal à Radar Galactique</button>
     <div id="j-status" class="small"></div>
+    <div id="j-auto" class="small muted"></div>
+    <p class="small"><a id="j-site" href="#" target="_blank" rel="noopener">Voir le suivi de mon compte sur le site</a></p>
   </section>
 
   <section data-panel="alerts" hidden>
@@ -105,10 +107,12 @@
       <ul class="small">
         <li>« Ajouter aux cibles » : les coordonnées, le joueur, les ressources, la flotte, la défense et l'activité lus dans ce rapport d'espionnage, vers l'espace alliance choisi ;</li>
         <li>« Partager » : les coordonnées, le joueur, les ressources et l'activité d'un rapport d'espionnage, pour créer un lien de partage ;</li>
-        <li>« Envoyer mon journal » : la date et le résultat de tes expéditions, vers ton compte.</li>
+        <li>« Envoyer mon journal » : la date et le résultat de tes rapports de combat (camp, vainqueur, butin, valeur des pertes, débris, coordonnées, adversaire), de recyclage (ressources récoltées, coordonnées) et d'expédition, vers ton compte.</li>
       </ul>
-      <p class="small">Rien d'autre n'est lu ni envoyé : ni tes messages privés, ni ton identifiant de session, ni tes heures de connexion. Aucun envoi automatique ou en arrière-plan. Tu peux tout supprimer depuis « Mon compte » sur le site.</p>
+      <p class="small">Rien d'autre n'est lu ni envoyé : ni tes messages privés, ni ton identifiant de session, ni tes heures de connexion. Tu peux tout supprimer depuis « Mon compte » sur le site.</p>
       <label class="row"><input id="s-consent" type="checkbox"> J'autorise ces envois</label>
+      <label class="row"><input id="s-auto" type="checkbox"> Envoi automatique du journal : chaque rapport de combat, de recyclage ou d'expédition affiché dans mes messages part tout de suite, sans clic</label>
+      <p class="small muted">Coupé par défaut. Rien n'est lu en arrière-plan : seuls les messages que tu ouvres dans le jeu sont pris. Avec ce choix, l'extension fait un envoi automatique, ce que les règles des outils tolérés n'autorisent pas en principe.</p>
     </fieldset>
   </section>
 </main>

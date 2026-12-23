@@ -8,6 +8,7 @@ use Radar\Controller\AuthController as Auth;
 use Radar\Controller\PublicController as Pub;
 use Radar\Controller\SpaceController as Space;
 use Radar\Controller\ToolsController as Tools;
+use Radar\Controller\TrackingController as Track;
 use Radar\Controller\WebhookController as Hook;
 use Radar\Core\Router;
 
@@ -49,6 +50,7 @@ $r->post('/deconnexion', [Auth::class, 'logout']);
 
 // Compte
 $r->get('/compte', [Acc::class, 'show']);
+$r->get('/compte/suivi', [Track::class, 'show']);
 $r->post('/compte/profil', [Acc::class, 'updateProfile']);
 $r->post('/compte/canaux', [Acc::class, 'addChannel']);
 $r->post("/compte/canaux/$id/tester", [Acc::class, 'testChannel']);

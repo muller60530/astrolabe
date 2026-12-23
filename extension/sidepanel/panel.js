@@ -223,17 +223,24 @@
     const since = Date.now() / 1000 - 7 * 86400;
     const recent = journal.filter((e) => e.at >= since).sort((a, b) => b.at - a.at);
     let res = 0, lost = 0;
-    recent.forEach((e) => { const d = e.data || {}; res += (d.metal || 0) + (d.crystal || 0) + (d.deuterium || 0); if (d.result === 'lost' || d.result === 'combat') lost++; });
+    const n = { expedition: 0, combat: 0, debris: 0 };
+    recent.forEach((e) => { const d = e.data || {}; n[e.kind] = (n[e.kind] || 0) + 1; res += (d.metal || 0) + (d.crystal || 0) + (d.deuterium || 0); lost += d.lost || 0; });
     $('j-kpi').innerHTML = '';
-    [['Envoyées', recent.length], ['Ressources', C.fmt(res)], ['Pertes', lost]].forEach(([k, v]) => $('j-kpi').appendChild(h('div', {}, h('span', { class: 'muted small' }, k), h('b', {}, v))));
-    const labels = { resources: 'Ressources', ships: 'Vaisseaux', darkmatter: 'Antimatière', combat: 'Combat', delay: 'Retard', lost: 'Flotte perdue', nothing: 'Rien' };
+    [['Expéditions', n.expedition], ['Combats', n.combat], ['Recyclages', n.debris], ['Gains', C.fmt(res)], ['Pertes', C.fmt(lost)]].forEach(([k, v]) => $('j-kpi').appendChild(h('div', {}, h('span', { class: 'muted small' }, k), h('b', {}, v))));
+    const labels = { resources: 'Expé : ressources', ships: 'Expé : vaisseaux', darkmatter: 'Expé : antimatière', combat: 'Expé : combat', delay: 'Expé : retard', lost: 'Expé : flotte perdue', nothing: 'Expé : rien', win: 'Combat gagné', loss: 'Combat perdu', draw: 'Combat nul', recycle: 'Recyclage' };
     const ul = $('j-list'); ul.innerHTML = '';
     recent.slice(0, 40).forEach((e) => {
       const d = e.data || {};
       const amount = (d.metal || 0) + (d.crystal || 0) + (d.deuterium || 0);
       ul.appendChild(h('li', {}, h('span', { class: 'small' }, new Date(e.at * 1000).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })),
-        h('span', { class: (d.result === 'lost' || d.result === 'combat') ? 'bad' : amount ? 'good' : 'muted' }, labels[d.result] || d.result, amount ? ' +' + fmt(amount) : '')));
+        h('span', { class: (d.result === 'lost' || d.result === 'combat' || d.result === 'loss' || amount < 0) ? 'bad' : amount ? 'good' : 'muted' }, labels[e.kind === 'debris' ? 'recycle' : d.result] || d.result, amount ? ' ' + (amount > 0 ? '+' : '−') + fmt(Math.abs(amount)) : '', d.coords ? ' [' + d.coords + ']' : '')));
     });
+  }
+
+  function showAuto(j, on) {
+    const el = $('j-auto'); if (!el) return;
+    if (!on) { el.textContent = 'Envoi automatique coupé (Réglages).'; return; }
+    el.textContent = !j ? 'Envoi automatique actif : rien d\'envoyé pour l\'instant.' : j.ok ? 'Envoi automatique actif : dernier envoi ' + new Date(j.at).toLocaleTimeString('fr-FR') + (j.sent ? ' (' + j.sent + ')' : '') + '.' : 'Envoi automatique : échec à ' + new Date(j.at).toLocaleTimeString('fr-FR') + ' — ' + j.error;
   }
 
   // ------------------------------------------------------------ Réglages
@@ -254,7 +261,12 @@
     state.server = server;
     loadSpaces(); loadUniverse();
   });
-  $('s-consent').addEventListener('change', () => api.storage.local.set({ consent: $('s-consent').checked }));
+  $('s-consent').addEventListener('change', () => { api.storage.local.set({ consent: $('s-consent').checked }); $('s-auto').disabled = !$('s-consent').checked; });
+  $('s-auto').addEventListener('change', async () => {
+    await api.storage.local.set({ autoJournal: $('s-auto').checked });
+    // Ce qui attend déjà part tout de suite
+    if ($('s-auto').checked) { const r = await api.runtime.sendMessage({ type: 'pushJournal' }); $('j-status').textContent = r && r.ok ? (r.sent || 0) + ' entrée(s) envoyée(s).' : (r && r.error) || ''; }
+  });
   $('j-push').addEventListener('click', async () => {
     $('j-status').className = 'small'; $('j-status').textContent = 'Envoi…';
     const r = await api.runtime.sendMessage({ type: 'pushJournal' });
@@ -315,6 +327,10 @@
     spyTable = s.spyTable || {};
     if (s.spyFilters) { $('sp-age').value = String(s.spyFilters.age); $('sp-sort').value = s.spyFilters.sort; $('sp-clean').checked = !!s.spyFilters.clean; $('sp-hide').checked = s.spyFilters.hide !== false; $('sp-min').value = s.spyFilters.minText || ''; Object.assign(SP, s.spyFilters); }
     $('s-consent').checked = !!s.consent;
+    const a = await api.storage.local.get(['autoJournal', 'journalAuto']);
+    $('s-auto').checked = !!a.autoJournal; $('s-auto').disabled = !s.consent;
+    showAuto(a.journalAuto, a.autoJournal);
+    $('j-site').href = (s.server || 'https://radargalactique.com').replace(/\/$/, '') + '/compte/suivi';
     Object.assign(state, { context: s.context || null, selectedReport: s.selectedReport || null, lastReports: s.lastReports || [], spaceId: s.spaceId || null });
     if (s.server) $('s-server').value = s.server;
     if (s.token) $('s-token').value = s.token;
@@ -331,6 +347,7 @@
     if (ch.lastReports) { state.lastReports = ch.lastReports.newValue || []; renderReportList(); }
     if (ch.selectedReport) { state.selectedReport = ch.selectedReport.newValue; renderReport(); tab('report'); }
     if (ch.journal && !document.querySelector('[data-panel=journal]').hidden) renderJournal();
+    if (ch.journalAuto || ch.autoJournal) api.storage.local.get(['autoJournal', 'journalAuto']).then((a) => showAuto(a.journalAuto, a.autoJournal));
     if ((ch.alertLog || ch.anomalies || ch.alertSettings) && !document.querySelector('[data-panel=alerts]').hidden) renderAlerts();
   });
   init();

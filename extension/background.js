@@ -1,13 +1,15 @@
 /*
  * Service worker de l'extension : état partagé et appels à l'API Radar Galactique.
  * Aucune requête n'est envoyée aux serveurs d'OGame. Rien ne part vers Radar Galactique sans
- * l'accord explicite du joueur (réglages) ET une action de sa part (bouton) : pas d'envoi en arrière-plan.
+ * l'accord explicite du joueur (réglages). Exception choisie par le joueur : « Envoi automatique du journal »
+ * (coupé par défaut) — les rapports de combat, recyclage et expédition qu'il affiche dans ses messages partent
+ * vers son compte Radar Galactique avec son jeton, sans clic.
  */
-const DEFAULTS = { server: 'https://radargalactique.com', token: '', spaceId: null, consent: false };
+const DEFAULTS = { server: 'https://radargalactique.com', token: '', spaceId: null, consent: false, autoJournal: false };
 const api = globalThis.browser || chrome;
 
 async function settings() {
-  const s = await api.storage.local.get(['server', 'token', 'spaceId', 'consent']);
+  const s = await api.storage.local.get(['server', 'token', 'spaceId', 'consent', 'autoJournal']);
   return Object.assign({}, DEFAULTS, s);
 }
 
@@ -185,8 +187,13 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         const known = new Set(journal.map((e) => e.id));
         const fresh = msg.payload.filter((e) => !known.has(e.id));
         if (fresh.length) {
-          // Gardé dans le navigateur ; envoyé seulement par le bouton du panneau.
+          // Gardé dans le navigateur ; envoyé par le bouton du panneau, ou tout de suite si l'envoi automatique est activé.
           await api.storage.local.set({ journal: journal.concat(fresh).slice(-2000), journalQueue: journalQueue.concat(fresh).slice(-2000) });
+          const st = await settings();
+          if (st.consent && st.autoJournal && st.token) {
+            pushJournal().then((n) => api.storage.local.set({ journalAuto: { at: Date.now(), sent: n, ok: true } }))
+              .catch((e) => api.storage.local.set({ journalAuto: { at: Date.now(), ok: false, error: String(e.message || e) } }));
+          }
         }
         break;
       }

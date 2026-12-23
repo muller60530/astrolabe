@@ -260,3 +260,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Rangs : rang du joueur après son nom (G43), rang et membres de l'alliance après son sigle (G44), liens vers le classement.
 - Touches (g409 / U33) : A système précédent, D suivant, Entrée réaffiche, Espace continue dans le même sens — fonctions du jeu submitOnKey / submitForm.
 - Réglages à choix (listes) dans le panneau, comme les options d'AntiGame.
+
+## 1.31 — Journal du compte et suivi en ligne
+
+- Le journal lit aussi, dans les messages affichés : les **rapports de combat** (bloc caché du jeu : camp, vainqueur, butin gagné ou volé, valeur de mes pertes et de celles d'en face, débris créés, adversaire) et les **rapports de recyclage** (ressources récoltées, coordonnées, recycleurs). Chaque entrée porte l'identifiant du joueur dans le jeu.
+- **Envoi automatique du journal** (choix de Stéphane, coupé par défaut, sous « J'autorise ces envois ») : chaque rapport affiché part tout de suite vers le compte Radar Galactique, avec le jeton. Rien n'est lu en arrière-plan. C'est une exception à la règle 8 des outils tolérés, signalée dans le panneau et dans la demande de tolérance.
+- Site : page **/compte/suivi** — bilan net en unités standard (1 C = 1,5 M, 1 D = 3 M), gains et pertes par activité, rentabilité par jour, évolution des points et du rang (joueur relié par son identifiant), journal détaillé filtrable (type, coordonnées, adversaire). Migration 009 (colonne `game_player_id`).

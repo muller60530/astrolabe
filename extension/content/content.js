@@ -129,8 +129,9 @@
     });
     if (reports.length) send('reports', reports.map((r) => Object.assign({}, r, { el: undefined })));
     combats();
-    const exps = P.expeditionsInPage();
-    if (exps.length) send('journal', exps);
+    // Journal du compte : expéditions, combats, recyclages lus dans les messages affichés
+    const entries = [].concat(P.expeditionsInPage(), P.combatsInPage ? P.combatsInPage() : [], P.recyclesInPage ? P.recyclesInPage() : []);
+    if (entries.length) send('journal', entries);
   }
 
 

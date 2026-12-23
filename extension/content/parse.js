@@ -195,7 +195,8 @@
     else if (/retard|delay/i.test(t)) result = 'delay';
     else if (/trou noir|black hole|perdu|lost/i.test(t)) result = 'lost';
     const dm = /(antimati[èe]re|dark matter)\s*:?\s*([\d.,]+)/i.exec(t);
-    return Object.assign({ result, darkmatter: dm ? num(dm[2]) : 0 }, res);
+    const co = /\[(\d+):(\d+):(\d+)\]/.exec(t);
+    return Object.assign({ result, darkmatter: dm ? num(dm[2]) : 0 }, co ? { coords: co[1] + ':' + co[2] + ':' + co[3] } : {}, res);
   }
 
   function expeditionsInPage() {
@@ -203,17 +204,72 @@
     document.querySelectorAll('[data-msg-id]').forEach((el) => {
       const e = expeditionFromText(el.innerText || el.textContent || '');
       if (e) {
-        const dateEl = el.querySelector('.msg_date, .date, time');
-        let at = Math.floor(Date.now() / 1000);
-        if (dateEl) {
-          const m = /(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2}):(\d{2})/.exec(dateEl.textContent);
-          if (m) at = Math.floor(new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6]).getTime() / 1000);
-        }
-        out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'expedition', at, host: location.host, data: e });
+        const at = msgTime(el);
+        out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'expedition', at, host: location.host, pid: meta('ogame-player-id') || null, data: e });
       }
     });
     return out;
   }
 
-  root.RadarParse = { num, meta, context, spyReportFromText, spyReportFromRaw, spyReportsFromBulkText, spyReportsInPage, expeditionFromText, expeditionsInPage };
+  /** Date d'un message (« 23.12.2026 12:56:01 »), en secondes ; maintenant à défaut. */
+  function msgTime(el) {
+    const dateEl = el.querySelector('.msgDate, .msg_date, .date, time, .fright.txt_link');
+    const m = dateEl && /(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2}):(\d{2})/.exec(dateEl.textContent);
+    return m ? Math.floor(new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6]).getTime() / 1000) : Math.floor(Date.now() / 1000);
+  }
+  const RS = (list, k) => { const r = { metal: 0, crystal: 0, deuterium: 0 }; (Array.isArray(list) ? list : []).forEach((x) => { if (x && x.resource in r) r[x.resource] += +x[k] || 0; }); return r; };
+
+  /**
+   * Rapports de combat de la page (bloc caché du jeu, type 25), vus depuis mon camp :
+   * butin gagné (attaquant vainqueur) ou volé (défenseur vaincu), valeur de mes pertes et de celles d'en face, débris créés.
+   */
+  function combatsInPage() {
+    const me = { id: meta('ogame-player-id'), name: meta('ogame-player-name') };
+    const out = [];
+    document.querySelectorAll('.rawMessageData[data-raw-messagetype="25"]').forEach((raw) => {
+      const el = raw.closest('[data-msg-id]'); if (!el) return;
+      let fleets, res;
+      try { fleets = JSON.parse(raw.getAttribute('data-raw-fleets') || 'null'); res = JSON.parse(raw.getAttribute('data-raw-result') || 'null'); } catch (e) { return; }
+      if (!Array.isArray(fleets) || !res) return;
+      const isMe = (f) => f && f.player && (me.id ? String(f.player.id) === String(me.id) : me.name && f.player.name === me.name);
+      const side = (fleets.find(isMe) || {}).side; if (!side) return;
+      const other = side === 'attacker' ? 'defender' : 'attacker';
+      const lostOf = (sd) => +(((res.totalValueOfUnitsLost || []).find((x) => x && x.side === sd)) || {}).value || 0;
+      const win = res.winner === side ? 'win' : res.winner === other ? 'loss' : 'draw';
+      const loot = res.loot ? RS(res.loot.resources, 'amount') : { metal: 0, crystal: 0, deuterium: 0 };
+      const debris = res.debris ? RS(res.debris.resources, 'total') : { metal: 0, crystal: 0, deuterium: 0 };
+      const sign = side === 'attacker' && res.winner === 'attacker' ? 1 : side === 'defender' && res.winner === 'attacker' ? -1 : 0;
+      const enemy = [...new Set(fleets.filter((f) => f.side === other).map((f) => (f.player && f.player.name) || '').filter(Boolean))].join(', ');
+      out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'combat', at: msgTime(el), host: location.host, pid: me.id || null,
+        data: { result: win, side, coords: raw.getAttribute('data-raw-coords') || '', note: enemy.slice(0, 80),
+          metal: sign * loot.metal || 0, crystal: sign * loot.crystal || 0, deuterium: sign * loot.deuterium || 0,
+          lost: lostOf(side), enemyLost: lostOf(other), debris: debris.metal + debris.crystal + debris.deuterium } });
+    });
+    return out;
+  }
+
+  /** Rapports d'exploitation d'un champ de débris : ce que les recycleurs ont récolté (texte visible du message). */
+  const RECYCLE = /(recycl|exploitation|harvest|abbau|reciclaj|ricicl|débris|debris)/i;
+  const GOT = /(récolt|recolt|collect|ramass|récupér|recuper|harvest|abgebaut|gesammelt|recogid|raccolt)/i;
+  function recyclesInPage() {
+    const out = [];
+    document.querySelectorAll('[data-msg-id]').forEach((el) => {
+      if (el.querySelector('.rawMessageData[data-raw-messagetype="25"]')) return;
+      const t = (el.innerText || el.textContent || '').replace(/\u00a0/g, ' ');
+      if (!RECYCLE.test(t) || !GOT.test(t) || /exp[ée]dition|espionnage|espionage/i.test(t)) return;
+      // La phrase de récolte vient après celle du contenu du champ : on lit les montants après le verbe de récolte
+      const g = GOT.exec(t); const tail = t.slice(g.index);
+      const amt = (rx) => { const m = rx.exec(tail); return m ? num(m[1]) : 0; };
+      const metal = amt(/([\d.,]+)\s*(?:unités de\s*)?(?:m[ée]tal|metal)/i) || amt(/(?:m[ée]tal|metal)\s*:?\s*([\d.,]+)/i);
+      const crystal = amt(/([\d.,]+)\s*(?:unités de\s*)?(?:cristal|crystal|kristall)/i) || amt(/(?:cristal|crystal|kristall)\s*:?\s*([\d.,]+)/i);
+      const deuterium = amt(/([\d.,]+)\s*(?:unités de\s*)?deut[ée]rium/i) || amt(/deut[ée]rium\s*:?\s*([\d.,]+)/i);
+      if (!metal && !crystal && !deuterium) return;
+      const co = /\[(\d+):(\d+):(\d+)\]/.exec(t), ships = /([\d.,]+)\s*(?:recycleurs?|recyclers?|recycler|éclaireurs?|pathfinders?)/i.exec(t);
+      out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'debris', at: msgTime(el), host: location.host, pid: meta('ogame-player-id') || null,
+        data: { metal, crystal, deuterium, coords: co ? co[1] + ':' + co[2] + ':' + co[3] : '', ships: ships ? num(ships[1]) : 0 } });
+    });
+    return out;
+  }
+
+  root.RadarParse = { num, meta, context, spyReportFromText, spyReportFromRaw, spyReportsFromBulkText, spyReportsInPage, expeditionFromText, expeditionsInPage, combatsInPage, recyclesInPage };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
