@@ -205,6 +205,74 @@ $periodLabel = $days === '0' ? 'depuis le début' : 'sur ' . T::PERIODS[$days];
   </section>
 </div>
 
+<?php if ($exd || $disc): $LFN = ['humans' => 'Humains', 'rocktal' => 'Roctas', 'mechas' => 'Mécas', 'kaelesh' => 'Kaeleshs'];
+  $SIZE = ['0' => 'Normale', '1' => 'Grande', '2' => 'Très grande'];
+  $DTYPE = ['lifeform-xp' => 'Expérience de forme de vie', 'lifeformxp' => 'Expérience de forme de vie', 'lifeform' => 'Nouvelle forme de vie', 'artifacts' => 'Artéfacts', 'nothing' => 'Rien trouvé', 'none' => 'Rien trouvé', 'ship-lost' => 'Vaisseau perdu', 'lost' => 'Vaisseau perdu']; ?>
+<!-- Expéditions et découvertes en détail -->
+<section class="card tr-exd" id="expeditions">
+  <h2>Expéditions en détail</h2>
+  <?php if ($exd): $k = $exd['k']; $n = max(1, $k['n']); ?>
+  <div class="tr-exd-kpis">
+    <div><span class="l">Expéditions</span><span class="v"><?= nf((int) $k['n']) ?></span></div>
+    <div><span class="l">Gain moyen</span><span class="v"><?= e(short($k['gain'] / $n)) ?></span><span class="s muted">par expédition, vaisseaux compris</span></div>
+    <div><span class="l">Sans gain</span><span class="v"><?= nf($k['fails'] / $n * 100, 1) ?> %</span><span class="s muted">rien, retard, pirates, perte</span></div>
+    <div><span class="l">Antimatière</span><span class="v"><?= nf((int) $k['dm']) ?></span></div>
+    <div><span class="l">Vaisseaux trouvés</span><span class="v"><?= nf((int) $k['ships']) ?></span><span class="s muted"><?= e(short($k['ships_value'])) ?> en coût</span></div>
+    <div><span class="l">Flottes perdues</span><span class="v <?= $k['lostn'] ? 'bad' : '' ?>"><?= nf((int) $k['lostn']) ?></span><?php if ($k['lost']): ?><span class="s muted"><?= e(short($k['lost'])) ?></span><?php endif; ?></div>
+    <div><span class="l">Retour</span><span class="v"><?= nf((int) $k['early']) ?> / <?= nf((int) $k['late']) ?></span><span class="s muted">en avance / en retard</span></div>
+    <div><span class="l">Objets</span><span class="v"><?= nf((int) $k['items']) ?></span></div>
+  </div>
+  <div class="tr-exd-grid">
+    <?php if ($exd['systems']): ?>
+    <div><h3 class="tr-sub">Systèmes visés <span class="muted small">(au moins 2 expéditions, par gain moyen)</span></h3>
+      <div class="table-wrap"><table class="t">
+        <thead><tr><th scope="col">Système</th><th class="num" scope="col">Exp.</th><th class="num" scope="col">Moyenne</th><th class="num hide-sm" scope="col">Total</th><th class="num hide-sm" scope="col">Sans gain</th></tr></thead>
+        <tbody><?php foreach ($exd['systems'] as $r): ?>
+          <tr><th scope="row">[<?= e($r['sys']) ?>:16]</th><td class="num"><?= nf((int) $r['n']) ?></td><td class="num good"><?= e(short((float) $r['avg'])) ?></td>
+            <td class="num hide-sm"><?= e(short((float) $r['gain'])) ?></td><td class="num hide-sm"><?= nf((int) $r['fails'] / max(1, (int) $r['n']) * 100) ?> %</td></tr>
+        <?php endforeach; ?></tbody>
+      </table></div></div>
+    <?php endif; ?>
+    <?php if ($exd['found']): ?>
+    <div><h3 class="tr-sub">Vaisseaux trouvés</h3>
+      <div class="table-wrap"><table class="t">
+        <thead><tr><th scope="col">Type</th><th class="num" scope="col">Nombre</th><th class="num" scope="col">Valeur</th></tr></thead>
+        <tbody><?php foreach ($exd['found'] as $f): ?><tr><th scope="row"><?= e($f['label']) ?></th><td class="num"><?= nf($f['n']) ?></td><td class="num"><?= e(short($f['value'])) ?></td></tr><?php endforeach; ?></tbody>
+      </table></div></div>
+    <?php endif; ?>
+    <?php if ($exd['sizes']): ?>
+    <div><h3 class="tr-sub">Taille des trouvailles</h3>
+      <div class="table-wrap"><table class="t">
+        <thead><tr><th scope="col">Taille</th><th class="num" scope="col">Nombre</th><th class="num" scope="col">Gain moyen</th></tr></thead>
+        <tbody><?php foreach ($exd['sizes'] as $r): ?><tr><th scope="row"><?= e($SIZE[$r['s']] ?? 'Taille ' . $r['s']) ?></th><td class="num"><?= nf((int) $r['n']) ?></td><td class="num"><?= e(short((float) $r['avg'])) ?></td></tr><?php endforeach; ?></tbody>
+      </table></div></div>
+    <?php endif; ?>
+    <?php if ($exd['depletion']): ?>
+    <div><h3 class="tr-sub">Épuisement de la zone <span class="muted small">(plus il monte, moins on trouve)</span></h3>
+      <div class="table-wrap"><table class="t">
+        <thead><tr><th scope="col">Niveau</th><th class="num" scope="col">Expéditions</th><th class="num" scope="col">Gain moyen</th></tr></thead>
+        <tbody><?php foreach ($exd['depletion'] as $r): ?><tr><th scope="row"><?= e((string) $r['d']) ?></th><td class="num"><?= nf((int) $r['n']) ?></td><td class="num"><?= e(short((float) $r['avg'])) ?></td></tr><?php endforeach; ?></tbody>
+      </table></div></div>
+    <?php endif; ?>
+  </div>
+  <?php if (!$exd['sizes'] && !$exd['depletion']): ?><p class="muted small tr-note">Taille des trouvailles et épuisement : lus dans les données du jeu, disponibles pour les expéditions envoyées par l'extension 1.32 ou plus récente.</p><?php endif; ?>
+  <?php endif; ?>
+  <?php if ($disc): ?>
+  <h3 class="tr-sub">Découvertes de formes de vie</h3>
+  <div class="tr-exd-grid">
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th scope="col">Résultat</th><th class="num" scope="col">Nombre</th><th class="num" scope="col">Artéfacts</th></tr></thead>
+      <tbody><?php foreach ($disc['types'] as $r): ?><tr><th scope="row"><?= e($DTYPE[strtolower((string) $r['r'])] ?? (string) $r['r']) ?></th><td class="num"><?= nf((int) $r['n']) ?></td><td class="num"><?= nf((int) $r['art']) ?></td></tr><?php endforeach; ?></tbody>
+    </table></div>
+    <?php if ($disc['lf']): ?><div class="table-wrap"><table class="t">
+      <thead><tr><th scope="col">Forme de vie</th><th class="num" scope="col">Découvertes</th><th class="num" scope="col">XP gagnée</th></tr></thead>
+      <tbody><?php foreach ($disc['lf'] as $r): ?><tr><th scope="row"><?= e($LFN[$r['lf']] ?? (string) $r['lf']) ?></th><td class="num"><?= nf((int) $r['n']) ?></td><td class="num good">+<?= nf((int) $r['xp']) ?></td></tr><?php endforeach; ?></tbody>
+    </table></div><?php endif; ?>
+  </div>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
+
 <!-- InfoCompte : répartition des points -->
 <section class="card tr-ic" id="infocompte">
   <div class="card-head"><h2>Répartition des points</h2><?php if ($ic): ?><span class="muted small">InfoCompte du <?= e(dt($ic['at'], 'd/m/Y à H:i')) ?><?= $ic['from'] ? ' · progression depuis le ' . e(dt($ic['from'], 'd/m')) : '' ?></span><?php endif; ?></div>

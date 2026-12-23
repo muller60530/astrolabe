@@ -145,7 +145,13 @@ for ($day = 55; $day >= 0; $day--) {
         $coords = '5:' . $rand(278, 284) . ':16';
         $r = $rand(1, 100);
         $res = $r <= 38 ? 'resources' : ($r <= 55 ? 'ships' : ($r <= 65 ? 'darkmatter' : ($r <= 72 ? 'combat' : ($r <= 80 ? 'delay' : ($r <= 83 ? 'lost' : 'nothing')))));
-        $d = ['result' => $res, 'coords' => $coords, 'darkmatter' => 0];
+        $d = ['result' => $res, 'coords' => $coords, 'darkmatter' => 0, 'depletion' => $rand(0, 3)];
+        if (in_array($res, ['resources', 'ships', 'darkmatter'], true)) {
+            $d['size'] = $rand(1, 100) <= 80 ? 0 : ($rand(1, 100) <= 75 ? 1 : 2);
+        }
+        if ($rand(1, 100) <= 8) {
+            $d['nav'] = $rand(0, 1) ? 'early' : 'delay';
+        }
         $txt = $title($ts, "Résultat de l'expédition [$coords]") . ' ';
         switch ($res) {
             case 'resources':
@@ -155,7 +161,11 @@ for ($day = 55; $day >= 0; $day--) {
                 $txt .= "L'expédition a trouvé des ressources. " . ['metal' => 'Métal', 'crystal' => 'Cristal', 'deuterium' => 'Deutérium'][$k] . ' : ' . $fmt((int) $amt) . ' ont été ajoutés.';
                 break;
             case 'ships':
-                $d['ships'] = $rand(10, 120);
+                $sf = ['204' => $rand(10, 120), '202' => $rand(0, 40)];
+                if ($rand(1, 3) === 1) { $sf['215'] = $rand(1, 12); }
+                $d['shipsFound'] = array_filter($sf);
+                $d['ships'] = array_sum($d['shipsFound']);
+                $d['shipsValue'] = Radar\Controller\TrackingController::shipsMsu($d['shipsFound']);
                 $txt .= "Votre expédition s'est jointe à une flotte abandonnée. Les vaisseaux suivants ont rejoint la flotte : Chasseur léger " . $d['ships'] . '.';
                 break;
             case 'darkmatter':
@@ -178,6 +188,17 @@ for ($day = 55; $day >= 0; $day--) {
         }
         $add('expedition', $ts, $d, ['_title' => $title($ts, "Résultat de l'expédition [$coords]"), '_text' => $txt, 'messagetype' => '41']);
     }
+}
+
+// Découvertes de formes de vie
+foreach (range(1, 18) as $i) {
+    $ts = $now - $rand(0, 20 * 86400);
+    $lf = ['humans', 'rocktal', 'mechas', 'kaelesh'][$rand(0, 3)];
+    $r = $rand(1, 100);
+    $type = $r <= 55 ? 'lifeform-xp' : ($r <= 85 ? 'artifacts' : 'nothing');
+    $add('discovery', $ts, ['result' => $type, 'lifeform' => $type === 'lifeform-xp' ? $lf : null, 'lfExp' => $type === 'lifeform-xp' ? $rand(50, 400) : 0,
+        'artifacts' => $type === 'artifacts' ? $rand(10, 60) : 0, 'coords' => '5:' . $rand(270, 290) . ':' . $rand(1, 15)],
+        ['_title' => $title($ts, 'Rapport de découverte'), '_text' => 'Exploration terminée.', 'messagetype' => '61']);
 }
 
 // Quelques rapports anciens sans raw (comme avant la version 1.32 de l'extension)

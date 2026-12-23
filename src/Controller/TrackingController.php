@@ -117,6 +117,42 @@ final class TrackingController extends Base
             $expe[] = ['key' => (string) $r['r'], 'label' => self::RESULTS[$r['r']] ?? (string) $r['r'], 'n' => (int) $r['n'], 'gain' => (float) $r['gain']];
         }
 
+        // --- Expéditions en détail : taille des trouvailles, vaisseaux trouvés, systèmes visés, épuisement, navigation ---
+        $exd = null;
+        if ($by['expedition']['n'] > 0) {
+            $ew = $where . " AND kind = 'expedition'";
+            $k = Db::one("SELECT count(*) AS n, coalesce(sum(" . self::MSU . "), 0) AS gain, coalesce(sum((data->>'darkmatter')::numeric), 0) AS dm,
+                    count(*) FILTER (WHERE data->>'result' IN ('nothing', 'delay', 'early', 'lost', 'combat')) AS fails,
+                    count(*) FILTER (WHERE data->>'result' = 'lost') AS lostn, coalesce(sum(" . self::LOST . "), 0) AS lost,
+                    count(*) FILTER (WHERE data->>'item' IS NOT NULL AND data->>'item' <> '') AS items,
+                    count(*) FILTER (WHERE data->>'nav' = 'early') AS early, count(*) FILTER (WHERE data->>'nav' = 'delay' OR data->>'result' = 'delay') AS late,
+                    coalesce(sum((data->>'ships')::bigint) FILTER (WHERE data->>'result' = 'ships'), 0) AS ships, coalesce(sum((data->>'shipsValue')::numeric), 0) AS ships_value
+                FROM journal_entry WHERE $ew", $args);
+            $sizes = Db::all("SELECT data->>'size' AS s, count(*) AS n, avg(" . self::MSU . ") AS avg FROM journal_entry
+                WHERE $ew AND data->>'size' IS NOT NULL AND data->>'result' IN ('resources', 'ships', 'darkmatter') GROUP BY 1 ORDER BY 1", $args);
+            $depl = Db::all("SELECT data->>'depletion' AS d, count(*) AS n, avg(" . self::MSU . ") AS avg FROM journal_entry
+                WHERE $ew AND data->>'depletion' IS NOT NULL GROUP BY 1 ORDER BY 1", $args);
+            $found = [];
+            foreach (Db::all("SELECT s.id::int AS id, sum(s.n::bigint) AS n FROM journal_entry e, jsonb_each_text(CASE WHEN jsonb_typeof(e.data->'shipsFound') = 'object' THEN e.data->'shipsFound' ELSE '{}'::jsonb END) AS s(id, n)
+                WHERE " . str_replace(['user_id', 'universe_id', 'happened_at'], ['e.user_id', 'e.universe_id', 'e.happened_at'], $ew) . " AND e.kind = 'expedition' GROUP BY 1", $args) as $f) {
+                $found[] = ['label' => self::UNITS[(int) $f['id']][0] ?? ('Unité ' . $f['id']), 'n' => (int) $f['n'], 'value' => self::shipsMsu([$f['id'] => $f['n']])];
+            }
+            usort($found, fn($a, $b) => $b['value'] <=> $a['value']);
+            $systems = Db::all("SELECT split_part(data->>'coords', ':', 1) || ':' || split_part(data->>'coords', ':', 2) AS sys, count(*) AS n,
+                    sum(" . self::MSU . ") AS gain, avg(" . self::MSU . ") AS avg, count(*) FILTER (WHERE data->>'result' IN ('nothing', 'delay', 'lost', 'combat')) AS fails
+                FROM journal_entry WHERE $ew AND data->>'coords' ~ '^[0-9]+:[0-9]+:' GROUP BY 1 HAVING count(*) >= 2 ORDER BY avg(" . self::MSU . ") DESC LIMIT 12", $args);
+            $exd = ['k' => array_map('floatval', $k), 'sizes' => $sizes, 'depletion' => $depl, 'found' => $found, 'systems' => $systems];
+        }
+        // --- Découvertes : type, expérience par forme de vie, artéfacts ---
+        $disc = null;
+        if ($by['discovery']['n'] > 0) {
+            $dw = $where . " AND kind = 'discovery'";
+            $disc = [
+                'types' => Db::all("SELECT data->>'result' AS r, count(*) AS n, coalesce(sum((data->>'artifacts')::bigint), 0) AS art FROM journal_entry WHERE $dw GROUP BY 1 ORDER BY 2 DESC", $args),
+                'lf' => Db::all("SELECT data->>'lifeform' AS lf, count(*) AS n, coalesce(sum((data->>'lfExp')::bigint), 0) AS xp FROM journal_entry WHERE $dw AND data->>'lifeform' IS NOT NULL GROUP BY 1 ORDER BY 3 DESC", $args),
+            ];
+        }
+
         // --- Série temporelle : par heure sur 24 h, sinon par jour (heure de Paris), jours vides compris ---
         $hourly = $days === '1';
         $bucket = $hourly ? "date_trunc('hour', happened_at AT TIME ZONE 'Europe/Paris')" : "(happened_at AT TIME ZONE 'Europe/Paris')::date";
@@ -279,7 +315,7 @@ final class TrackingController extends Base
         return $this->page('account/tracking', [
             'title' => 'Suivi du compte', 'user' => $user, 'days' => $days, 'uni' => $uni, 'universes' => $universes,
             'by' => $by, 'tot' => $tot, 'prev' => $prev, 'expe' => $expe, 'activeDays' => $activeDays, 'lostUnits' => $lostUnits,
-            'estimated' => $estimated, 'withRaw' => $withRaw, 'foes' => $foes, 'records' => $records, 'player' => $player, 'scores' => $scores, 'chart' => $chart, 'ic' => $ic,
+            'estimated' => $estimated, 'withRaw' => $withRaw, 'foes' => $foes, 'records' => $records, 'player' => $player, 'scores' => $scores, 'chart' => $chart, 'ic' => $ic, 'exd' => $exd, 'disc' => $disc,
             'rows' => $journal, 'total' => $total, 'page' => $page, 'pages' => $pages, 'kind' => $kind, 'res' => $res, 'q' => $q, 'sort' => $sort, 'dir' => $dir,
         ]);
     }

@@ -200,3 +200,12 @@ body.tr-noscroll { overflow: hidden; }
 .tr-ic-t tfoot th, .tr-ic-t tfoot td { border-top: 1px solid rgba(127,143,161,.35); }
 .tr-ic-planets { margin-top: 1rem; }
 .tr-ic-planets summary { cursor: pointer; color: var(--muted, #8b93a7); }
+
+/* Expéditions en détail */
+.tr-exd-kpis { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: .6rem; margin-bottom: 1rem; }
+.tr-exd-kpis > div { display: flex; flex-direction: column; gap: .1rem; padding: .55rem .7rem; border: 1px solid rgba(127,143,161,.18); border-radius: 8px; }
+.tr-exd-kpis .l { font-size: .75rem; text-transform: uppercase; letter-spacing: .04em; color: var(--muted, #8b93a7); }
+.tr-exd-kpis .v { font-size: 1.15rem; font-weight: 700; }
+.tr-exd-kpis .s { font-size: .75rem; }
+.tr-exd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1rem 1.25rem; }
+@media (max-width: 480px) { .tr-exd-grid { grid-template-columns: 1fr; } }

@@ -356,3 +356,6 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - 1.42.2 : récompenses d'anomalie sans ressources ni vaisseaux (artéfacts, expérience des formes de vie « Expérience: total+gain ») désormais suivies ; site : artéfacts et XP FDV dans les cartes et la fenêtre de détail. Les retours de flotte portent « — Radar » : lus, volontairement pas comptés (ce qu'ils livrent est déjà compté par le recyclage, le pillage ou l'expédition).
 - 1.42.3 : garde-fou (content/guard.js, chargé en premier) : après une mise à jour ou un rechargement de l'extension, les anciens scripts des onglets ouverts s'arrêtent (minuteries, observateurs) au lieu de lever « Extension context invalidated ». Recharger l'onglet relance la nouvelle version.
 - 1.42.4 : InfoCompte lit les points du joueur sur la vue générale du jeu (#scoreContentField) et les préfère à l'API publique s'ils datent de moins de 24 h : la flotte (en vol comprise) est déduite même quand le site ne répond pas.
+
+## Site — Suivi : expéditions en détail (23/12/2026)
+Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leur coût, flottes perdues, retours en avance/en retard, objets), systèmes visés classés par gain moyen, vaisseaux trouvés par type, taille des trouvailles, épuisement de la zone ; découvertes de formes de vie par résultat et XP par forme de vie.
