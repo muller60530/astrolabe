@@ -81,26 +81,74 @@
    * span.enemyAlert.incoming (data-leftover = secondes avant l'arrivée ; infobulle : heure, vaisseaux).
    * Les vagues de monstres (npcFleet) ne sont pas des attaques de joueurs : ignorées. (Relevé sur une vraie page, 23/12/2026.)
    */
+  // Menaces vues sur la page Orion, gardées dans le navigateur : on les signale ensuite sur TOUTES les pages du jeu
+  // (vue générale comprise), où le jeu, lui, n'affiche rien — ni dans la liste des événements ni dans l'indicateur.
+  let threats = [];   // [{ id, name, dest, arrival (ms), kind, ships }]
+  const host = location.host;
+  const onOrion = () => !!document.querySelector('.anomalyMission');
+  const loadedAt = (performance && performance.timeOrigin) || Date.now();
   function scanOrion() {
+    if (!onOrion()) return;
+    const found = [];
     document.querySelectorAll('.anomalyMission').forEach((card) => {
-      const al = card.querySelector('.enemyAlert');
-      if (!al && !card.classList.contains('hasIncomingAttack')) return;
-      const left = al ? +al.getAttribute('data-leftover') || 0 : 0;
+      const id = card.getAttribute('data-space-object-id') || '';
+      const name = ((card.querySelector('.missionNameText') || {}).textContent || 'Anomalie').trim();
       const coords = [...card.querySelectorAll('.missionRouteLabels .nodeCoords')].map((a) => (a.textContent || '').trim());
-      const name = card.querySelector('.missionNameText');
-      const tip = al ? al.querySelector('.htmlTooltip') || al : null;
-      const rows = tip ? [...tip.querySelectorAll('.fleetTooltipRow')].map((r) => [(r.querySelector('.fleetTooltipName') || {}).textContent, (r.querySelector('.fleetTooltipCount') || {}).textContent].map((x) => (x || '').trim())) : [];
-      const at = rows.find((r) => r[1] && /^\d{1,2}:\d{2}(:\d{2})?$/.test(r[1]));
-      const ships = rows.filter((r) => r[0] && !/heure|arriv|ankunft|arrival|vaisseaux|ships|schiffe|technolog/i.test(r[0])).map((r) => r[1] + ' ' + r[0]).join(', ');
-      const id = card.getAttribute('data-space-object-id') || coords[1] || '';
-      const arrival = left ? Date.now() + left * 1000 : 0;
-      alertOnce('orion-' + id + '-' + (at ? at[1] : Math.round(arrival / 60000)), { kind: 'attack', target: 'anomaly', dest: coords[1] || '', destName: (name ? name.textContent.trim() : 'Anomalie') + (ships ? ' — ' + ships : ''), origin: '', arrival });
+      // Flottes ennemies vers cette mission (détails de la carte, même repliés) : heure, vaisseaux
+      const rows = [...card.querySelectorAll('.fleetEventRow.enemy')];
+      rows.forEach((r, i) => {
+        const tm = r.querySelector('.feTimer[data-seconds]');
+        const arrival = tm ? loadedAt + (+tm.getAttribute('data-seconds') || 0) * 1000 : 0;
+        const clock = ((r.querySelector('.feClock') || {}).textContent || '').trim();
+        const ships = [...r.querySelectorAll('.fleetTooltipRow')].map((x) => [((x.querySelector('.fleetTooltipName') || {}).textContent || '').trim(), ((x.querySelector('.fleetTooltipCount') || {}).textContent || '').trim()])
+          .filter((x) => x[0] && !/^(vaisseaux|ships|schiffe|naves|navi)$/i.test(x[0]));
+        const spy = ships.length > 0 && ships.every((x) => /sonde|probe|spionage|espionaje|spia/i.test(x[0]));
+        const dest = (((r.querySelector('.feDest .feCoords') || {}).textContent || '').replace(/[[\]]/g, '').trim()) || coords[1] || '';
+        const origin = (((r.querySelector('.feOrigin .feCoords') || {}).textContent || '').replace(/[[\]]/g, '').trim());
+        found.push({ id: 'orion-' + id + '-' + (clock || i), name, dest, origin, arrival, kind: spy ? 'spy' : 'attack', ships: ships.map((x) => x[1] + ' ' + x[0]).join(', ') });
+      });
+      // Carte marquée attaquée sans détail lisible : alerte quand même, avec le compte à rebours de l'icône
+      if (!rows.length && (card.classList.contains('hasIncomingAttack') || card.querySelector('.enemyAlert'))) {
+        const al = card.querySelector('.enemyAlert');
+        const left = al ? +al.getAttribute('data-leftover') || 0 : 0;
+        found.push({ id: 'orion-' + id + '-' + Math.round((Date.now() + left * 1000) / 60000), name, dest: coords[1] || '', origin: '', arrival: left ? Date.now() + left * 1000 : 0, kind: 'attack', ships: '' });
+      }
     });
+    threats = found;
+    api.storage.local.get('orionThreats', (x) => { const all = (x && x.orionThreats) || {}; all[host] = found; api.storage.local.set({ orionThreats: all }); });
   }
+  /** Sur chaque page : alerte (une fois par onglet) et bandeau permanent pour les menaces en cours sur les missions d'anomalie. */
+  function orionThreatsEverywhere() {
+    const now = Date.now();
+    const live = threats.filter((t) => !t.arrival || t.arrival > now - 30e3);
+    live.forEach((t) => alertOnce(t.id, { kind: t.kind, target: 'anomaly', dest: t.dest, destName: t.name + (t.ships ? ' — ' + t.ships : ''), origin: t.origin, arrival: t.arrival }));
+    threatBar(live);
+  }
+  function threatBar(list) {
+    let b = document.getElementById('rg-orion-threats');
+    if (!list.length || sessionStorage.getItem('rg-threats-hidden') === list.map((t) => t.id).join('|')) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('div'); b.id = 'rg-orion-threats'; b.setAttribute('role', 'status');
+      document.body.appendChild(b);
+    }
+    b.replaceChildren(...list.map((t) => {
+      const row = document.createElement('a');
+      row.href = location.origin + '/game/index.php?page=ingame&component=orion';
+      row.className = t.kind === 'spy' ? 'spy' : 'atk';
+      const left = t.arrival ? Math.max(0, Math.round((t.arrival - Date.now()) / 1000)) : null;
+      row.textContent = (t.kind === 'spy' ? '👁 Espionnage' : '⚔ Attaque') + ' sur ta mission « ' + t.name + ' »' + (t.dest ? ' [' + t.dest + ']' : '')
+        + (left != null ? ' — dans ' + (left >= 60 ? Math.floor(left / 60) + ' min ' : '') + (left % 60) + ' s' : '') + (t.ships ? ' — ' + t.ships : '');
+      row.title = 'Vu sur la page Orion' + (t.arrival ? ', arrivée ' + new Date(t.arrival).toLocaleTimeString('fr-FR') : '') + '. Clic : ouvrir Orion.';
+      return row;
+    }), (() => { const x = document.createElement('button'); x.type = 'button'; x.textContent = '×'; x.title = 'Masquer jusqu\'à la prochaine menace';
+      x.addEventListener('click', () => { sessionStorage.setItem('rg-threats-hidden', list.map((t) => t.id).join('|')); b.remove(); }); return x; })());
+  }
+  setInterval(() => { if (S.alerts && threats.length) threatBar(threats.filter((t) => !t.arrival || t.arrival > Date.now() - 30e3)); }, 1000);
 
   function scan() {
-    if (!S.alerts) return;
+    if (!S.alerts) { threatBar([]); return; }
     scanOrion();
+    orionThreatsEverywhere();
     const rows = [...document.querySelectorAll('tr.eventFleet')].map(readRow);
     learnAnomalies(rows);
     let fromList = false;
@@ -196,7 +244,9 @@
     if (e.source === window && e.data && e.data.radar === 'testAlert') alertOnce('test-' + Date.now(), { kind: 'attack', target: 'anomaly', dest: '2:45:16', destName: 'Anomalie (test)', origin: '3:120:8', arrival: Date.now() + 12 * 60000 });
   });
   // Réglages et missions d'anomalie déjà connues, puis première lecture de la page.
-  api.storage.local.get(['alertSettings', 'anomalies'], (s) => {
+  api.storage.onChanged.addListener((ch) => { if (ch.orionThreats && !onOrion()) { threats = ((ch.orionThreats.newValue || {})[host]) || []; scan(); } });
+  api.storage.local.get(['alertSettings', 'anomalies', 'orionThreats'], (s) => {
+    if (!onOrion()) threats = (((s && s.orionThreats) || {})[host]) || [];
     Object.assign(S, (s && s.alertSettings) || {});
     anomalies = (s && s.anomalies) || {};
     scan();

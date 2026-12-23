@@ -266,3 +266,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Le journal lit aussi, dans les messages affichés : les **rapports de combat** (bloc caché du jeu : camp, vainqueur, butin gagné ou volé, valeur de mes pertes et de celles d'en face, débris créés, adversaire) et les **rapports de recyclage** (ressources récoltées, coordonnées, recycleurs). Chaque entrée porte l'identifiant du joueur dans le jeu.
 - **Envoi automatique du journal** (choix de Stéphane, coupé par défaut, sous « J'autorise ces envois ») : chaque rapport affiché part tout de suite vers le compte Radar Galactique, avec le jeton. Rien n'est lu en arrière-plan. C'est une exception à la règle 8 des outils tolérés, signalée dans le panneau et dans la demande de tolérance.
 - Site : page **/compte/suivi** — bilan net en unités standard (1 C = 1,5 M, 1 D = 3 M), gains et pertes par activité, rentabilité par jour, évolution des points et du rang (joueur relié par son identifiant), journal détaillé filtrable (type, coordonnées, adversaire). Migration 009 (colonne `game_player_id`).
+
+## 1.31.2 — Menaces Orion partout, jeton dans le panneau du jeu
+
+- Une flotte ennemie (attaque ou sondes) vers une mission d'anomalie n'apparaît que sur la page Orion : elle y est relevée (heure d'arrivée, vaisseaux, origine) et gardée dans le navigateur. Sur toutes les autres pages du jeu, vue générale comprise, l'alerte est donnée (une fois par onglet) et un bandeau rouge reste en haut avec le compte à rebours jusqu'à l'arrivée. Clic : page Orion. Limite : il faut avoir ouvert la page Orion au moins une fois après le départ de la flotte ennemie ; le jeu ne la montre nulle part ailleurs.
+- Panneau du jeu (pastille Radar / Alt+R) › Réglages › « Radar Galactique en ligne (jeton) » : coller le jeton, l'accord, l'envoi automatique, l'état des envois, le lien vers le suivi.
+- Galaxie : le rang ajouté après le nom n'est plus pris pour le pseudo dans le relevé des systèmes.

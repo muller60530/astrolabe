@@ -104,3 +104,10 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 #galaxyContent .cellDebris.radar-debris-fail { box-shadow: inset 0 0 0 2px #e2453c; border-radius: 4px; }
 #galaxyContent .radar-rank { margin-left: 4px; font: 10px Verdana, Arial, sans-serif; color: #848484 !important; text-decoration: none !important; white-space: nowrap; }
 #galaxyContent .radar-rank:hover { color: #ff9600 !important; }
+
+/* Menaces sur les missions d'anomalie, rappelées sur toutes les pages (alerts.js) */
+#rg-orion-threats { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 100000; display: flex; flex-direction: column; gap: 3px; max-width: 760px; padding: 6px 30px 6px 8px; background: #2a0c0c; border: 1px solid #e2453c; border-radius: 6px; box-shadow: 0 4px 18px rgba(0,0,0,.6); font: 12px Verdana, Arial, sans-serif; }
+#rg-orion-threats a { color: #ffd2cc !important; text-decoration: none !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rg-orion-threats a.spy { color: #ffe08a !important; }
+#rg-orion-threats a:hover { text-decoration: underline !important; }
+#rg-orion-threats button { position: absolute; right: 6px; top: 4px; background: none; border: 0; color: #ffd2cc; font-size: 16px; cursor: pointer; }

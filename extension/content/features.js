@@ -245,8 +245,9 @@
       // Le pseudo complet est souvent dans l'infobulle : on la préfère quand elle commence comme le nom affiché.
       // Le pseudo affiché : la balise du nom (status_abbr_…) ou le premier texte visible ; jamais le texte des infobulles cachées
       const abbr = nameEl.querySelector('[class*="status_abbr"], .playerName, a.tooltipRel > span, span.playername');
-      const firstText = [...nameEl.childNodes].find((n) => (n.nodeType === 3 && n.textContent.trim()) || (n.nodeType === 1 && n.offsetParent !== null && n.textContent.trim() && !/tooltip|htmlTooltip/.test(n.className || '')));
-      const shown = cleanName(abbr ? abbr.textContent : firstText ? firstText.textContent : nameEl.textContent || '');
+      const firstText = [...nameEl.childNodes].find((n) => (n.nodeType === 3 && n.textContent.trim()) || (n.nodeType === 1 && n.offsetParent !== null && n.textContent.trim() && !/htmlTooltip|radar-/.test(n.className || '') && !/^tooltip/.test(n.className || '')));
+      const ownText = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join(' ').trim() || el.textContent;
+      const shown = cleanName(abbr ? ownText(abbr) : firstText ? (firstText.nodeType === 1 ? ownText(firstText) : firstText.textContent) : nameEl.textContent || '');
       const name = shown;
       if (name) occupants[pos] = name.slice(0, 40);
     });

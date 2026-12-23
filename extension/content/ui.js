@@ -346,10 +346,57 @@
     return [
       secs,
       section('alerts', 'Alertes', alertsTab()),
+      section('online', 'Radar Galactique en ligne (jeton)', onlineBox()),
       section('account', 'Mon compte', accountBox()),
       section('design', 'Apparence', [designTab(), sw('launcher', 'Pastille Radar en bas à droite (sinon Alt + R)')]),
       section('data', 'Données et sauvegarde', dataBox())
     ];
+  }
+  // Liaison au site : jeton, accord, envoi automatique du journal (mêmes clés que le panneau latéral)
+  function onlineBox() {
+    const box = h('div', { style: 'display:grid;gap:8px' });
+    (async () => {
+      const st = await api.storage.local.get(['server', 'token', 'consent', 'autoJournal', 'journalAuto', 'journalQueue']);
+      const server = (st.server || 'https://radargalactique.com').replace(/\/$/, '');
+      const tok = h('input', { type: 'password', autocomplete: 'off', placeholder: 'rg_…', value: st.token || '', style: 'width:100%' });
+      const status = h('div', { class: 'small' });
+      const consent = h('input', { type: 'checkbox', class: 'sw' }); consent.checked = !!st.consent;
+      const auto = h('input', { type: 'checkbox', class: 'sw' }); auto.checked = !!st.autoJournal;
+      const why = h('div', { class: 'small', style: 'color:#ff8a7a' });
+      const last = h('div', { class: 'small muted' });
+      const lock = async () => {
+        const { token = '' } = await api.storage.local.get('token');
+        const ok = consent.checked && /^rg_[a-f0-9]{48}$/.test(token);
+        auto.disabled = !ok;
+        if (!ok && auto.checked) { auto.checked = false; await api.storage.local.set({ autoJournal: false }); }
+        why.textContent = ok ? '' : !token ? 'Enregistre d\'abord ton jeton.' : !/^rg_[a-f0-9]{48}$/.test(token) ? 'Ce jeton n\'a pas le bon format (rg_ suivi de 48 caractères).' : 'Coche d\'abord « J\'autorise les envois ».';
+      };
+      const j = st.journalAuto;
+      last.textContent = (st.journalQueue || []).length + ' rapport(s) en attente d\'envoi' + (j ? ' · dernier envoi automatique ' + new Date(j.at).toLocaleTimeString('fr-FR') + (j.ok ? '' : ' (échec : ' + j.error + ')') : '');
+      const save = h('button', { onclick: async () => {
+        await api.storage.local.set({ token: tok.value.trim() });
+        status.textContent = 'Vérification…';
+        const r = await ask({ type: 'api', path: '/api/v1/me' });
+        status.textContent = r.ok ? '✓ Connecté : ' + (r.data.name || '') : '✗ ' + (r.error || 'jeton refusé');
+        status.style.color = r.ok ? '#7cd34a' : '#ff8a7a';
+        lock();
+      } }, 'Enregistrer et tester');
+      consent.addEventListener('change', async () => { await api.storage.local.set({ consent: consent.checked }); lock(); });
+      auto.addEventListener('change', async () => {
+        await api.storage.local.set({ autoJournal: auto.checked });
+        if (auto.checked) { const r = await ask({ type: 'pushJournal' }); status.textContent = r.ok ? '✓ ' + (r.sent || 0) + ' rapport(s) envoyé(s)' : '✗ ' + (r.error || ''); }
+      });
+      box.append(
+        h('div', { class: 'small' }, '1. Sur le site, ', h('a', { href: server + '/compte#extension', target: '_blank', rel: 'noopener', style: 'color:#ffb648' }, 'Mon compte › Extension Companion'), ' : crée un jeton et copie-le.'),
+        h('label', { class: 'small' }, '2. Colle-le ici :'), tok, save, status,
+        h('label', { class: 'row' }, consent, 'J\'autorise les envois vers Radar Galactique'),
+        h('label', { class: 'row sub' }, auto, 'Envoi automatique du journal : combats, recyclages et expéditions que j\'affiche dans mes messages'),
+        why, last,
+        h('div', { class: 'small muted' }, 'Coupé par défaut : sans jeton et sans les deux cases, rien n\'est envoyé. Rien n\'est lu en arrière-plan.'),
+        h('a', { class: 'btnlike', href: server + '/compte/suivi', target: '_blank', rel: 'noopener' }, 'Voir le suivi de mon compte'));
+      lock();
+    })();
+    return box;
   }
   function moonsBox() {
     const sel = h('select', {}, [['jeu', 'comme le jeu'], ['left', 'à gauche de la planète'], ['under', 'sous la planète'], ['big', 'plus grandes'], ['hidden', 'masquées']].map(([v, l]) => h('option', { value: v }, l)));
