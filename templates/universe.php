@@ -1,8 +1,8 @@
 <?php use Radar\Repo\Stats; $b = ub($u); ?>
 <?php if (!empty($isHome)): ?>
-<div class="crumbs"><?= e(strtoupper($u['community'])) ?> · <?= e($u['name']) ?> · <a href="/univers">Changer d'univers</a></div>
+<div class="crumbs"><?= e(strtoupper($u['community'])) ?> · <?= e($u['name']) ?><?php if (\Radar\Service\Menus::on('univers')): ?> · <a href="/univers">Changer d'univers</a><?php endif; ?></div>
 <?php else: ?>
-<div class="crumbs"><a href="/univers">Univers</a> › <?= e($u['name']) ?></div>
+<div class="crumbs"><?php if (\Radar\Service\Menus::on('univers')): ?><a href="/univers">Univers</a> › <?php endif; ?><?= e($u['name']) ?></div>
 <?php endif; ?>
 <div class="head">
   <div>

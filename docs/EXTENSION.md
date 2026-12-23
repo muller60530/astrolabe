@@ -381,3 +381,9 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 - Réglage `buildlist` (actif). Dans l'encadré des coûts d'une fiche (bâtiment, recherche, formes de vie, Orion), « ＋ » ajoute le niveau visé (ou la plage cumulée) à la liste.
 - Vue d'ensemble, encadré « Constructions prévues » : groupé par planète (recherches à part), niveau visé et niveau actuel, coût, ce qui manque d'après les ressources à quai du dernier relevé (dans l'ordre de la liste), « ✓ fait » quand la page Empire ou les recherches montrent le niveau atteint, lien vers la fiche du jeu, retrait un par un ou des lignes faites.
+
+## Site — menus réglables, partage du suivi, publication Discord (23/12/2026)
+
+- **Menus** : Admin › Menus du site (réglage `menus` de app_setting, service `Radar\Service\Menus`). Masqués par défaut : Univers et Outils. Un menu masqué disparaît de la navigation (haut et barre du bas) ; ses pages restent joignables ; un administrateur le voit barré.
+- **Partage du suivi** : /compte/suivi › « Partager ce suivi » crée un lien /partage/{jeton} (24 h, 7 j, 30 j ou sans fin ; 10 au plus), en lecture seule, sans journal détaillé ni messages du jeu, non indexé ; compteur de vues ; retrait immédiat (migration 017, table share_link).
+- **Discord** : « Publier sur Discord » envoie un résumé sur 7 jours (rapports, gains, pertes, bilan, points InfoCompte) et le lien vers un salon, par un webhook déjà enregistré dans Mon compte › Alertes.

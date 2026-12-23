@@ -4,7 +4,9 @@ use Radar\Controller\TrackingController as T;
  * Suivi du compte. Graphiques dessinés par assets/js/tracking.js à partir de #tr-data (pas de script en ligne : CSP).
  * @var array $by @var array $tot @var ?array $prev @var array $chart @var array $rows
  */
-$qs = fn(array $o = []) => '/compte/suivi?' . http_build_query(array_filter(array_merge(
+$shareBase = $shareBase ?? '/compte/suivi';
+$share = $share ?? null;
+$qs = fn(array $o = []) => $shareBase . '?' . http_build_query(array_filter(array_merge(
     ['univers' => $uni ?: null, 'jours' => $days, 'type' => $kind ?: null, 'resultat' => $res ?: null, 'q' => $q !== '' ? $q : null,
      'tri' => $sort !== 'date' ? $sort : null, 'ordre' => $dir !== 'desc' ? $dir : null], $o), fn($v) => $v !== null && $v !== ''));
 $sign = fn(float $v) => ($v > 0 ? '+' : ($v < 0 ? '−' : '')) . short(abs($v));
@@ -37,17 +39,22 @@ $periodLabel = $days === '0' ? 'depuis le début' : 'sur ' . T::PERIODS[$days];
 ?>
 <div class="head tr-head">
   <div>
-    <h1>Suivi du compte</h1>
+    <h1><?= $share ? 'Suivi partagé' . ($share['label'] ? ' — ' . e($share['label']) : '') : 'Suivi du compte' ?></h1>
     <div class="meta">
       <?php if ($player): ?><span>Joueur <strong><?= e($player['name']) ?></strong></span><?php endif; ?>
       <?php if ($uniName !== ''): ?><span>Univers <strong><?= e($uniName) ?></strong></span><?php endif; ?>
-      <span>Combats, recyclages et expéditions envoyés par l'extension</span>
-      <span><a href="/compte">Mon compte</a></span>
+      <?php if ($share): ?>
+        <span>Lecture seule, sans le détail des rapports<?= $share['expires_at'] ? ' · valable jusqu\'au ' . e(dt($share['expires_at'], 'd/m/Y à H:i')) : '' ?></span>
+      <?php else: ?>
+        <span>Combats, recyclages et expéditions envoyés par l'extension</span>
+        <span><a href="#partage">Partager</a></span>
+        <span><a href="/compte">Mon compte</a></span>
+      <?php endif; ?>
     </div>
   </div>
   <?php if ($universes): ?>
-  <form method="get" action="/compte/suivi" class="tr-period">
-    <?php if (count($universes) > 1): ?>
+  <form method="get" action="<?= e($shareBase) ?>" class="tr-period">
+    <?php if (count($universes) > 1 && !$share): ?>
       <label class="tr-uni"><span class="sr">Univers</span>
         <select name="univers" class="small" data-autosubmit>
           <?php foreach ($universes as $x): ?><option value="<?= (int) $x['id'] ?>"<?= (int) $x['id'] === $uni ? ' selected' : '' ?>><?= e($x['name'] ?: ($x['host'] ?: 'Univers inconnu')) ?> · <?= nf((int) $x['n']) ?> rapports</option><?php endforeach; ?>
@@ -317,6 +324,51 @@ $periodLabel = $days === '0' ? 'depuis le début' : 'sur ' . T::PERIODS[$days];
   <?php endif; ?>
 </section>
 
+<?php if (!$share && $uni): ?>
+<!-- Partage -->
+<section class="card tr-share" id="partage">
+  <div class="card-head"><h2>Partager ce suivi</h2><span class="muted small">Lecture seule, sans le détail des rapports ni les messages du jeu</span></div>
+  <p class="muted small">Quiconque a le lien voit cette page pour l'univers <?= e($uniName) ?> : gains, pertes, graphiques, expéditions, répartition des points et positions de tes planètes. Retire le lien pour couper l'accès.</p>
+  <form method="post" action="/compte/suivi/partage" class="row tr-share-new"><?= csrf_field() ?>
+    <input type="hidden" name="action" value="create"><input type="hidden" name="univers" value="<?= (int) $uni ?>">
+    <label><span class="sr">Nom du lien</span><input type="text" name="label" maxlength="60" placeholder="Nom (ex. pour l'alliance)"></label>
+    <label><span class="sr">Durée</span><select name="duree"><option value="1">24 heures</option><option value="7" selected>7 jours</option><option value="30">30 jours</option><option value="0">Sans fin</option></select></label>
+    <button type="submit" class="primary">Créer un lien</button>
+  </form>
+  <?php if ($shares): ?>
+  <div class="table-wrap"><table class="t tr-share-list">
+    <thead><tr><th scope="col">Lien</th><th class="hide-sm" scope="col">Valable jusqu'au</th><th class="num hide-sm" scope="col">Vues</th><th scope="col"><span class="sr">Actions</span></th></tr></thead>
+    <tbody>
+    <?php foreach ($shares as $sh): $url = \Radar\Core\Config::appUrl() . '/partage/' . $sh['token']; $expired = $sh['expires_at'] && strtotime($sh['expires_at']) < time(); ?>
+      <tr<?= $expired ? ' class="muted"' : '' ?>>
+        <td><strong><?= e($sh['label'] ?: 'Lien du ' . dt($sh['created_at'], 'd/m')) ?></strong><br>
+          <span class="tr-share-url"><input type="text" readonly value="<?= e($url) ?>" aria-label="Adresse du lien" data-select-all> <button type="button" class="small" data-copy="<?= e($url) ?>">Copier</button></span></td>
+        <td class="hide-sm"><?= $sh['expires_at'] ? ($expired ? 'expiré' : e(dt($sh['expires_at'], 'd/m/Y H:i'))) : 'sans fin' ?></td>
+        <td class="num hide-sm"><?= nf((int) $sh['views']) ?></td>
+        <td class="tr-share-acts">
+          <?php if ($discord && !$expired): ?>
+          <form method="post" action="/compte/suivi/partage" class="row"><?= csrf_field() ?>
+            <input type="hidden" name="action" value="discord"><input type="hidden" name="id" value="<?= (int) $sh['id'] ?>"><input type="hidden" name="univers" value="<?= (int) $uni ?>">
+            <?php if (count($discord) > 1): ?><select name="canal" class="small" aria-label="Canal Discord"><?php foreach ($discord as $c): ?><option value="<?= (int) $c['id'] ?>"><?= e($c['label']) ?></option><?php endforeach; ?></select>
+            <?php else: ?><input type="hidden" name="canal" value="<?= (int) $discord[0]['id'] ?>"><?php endif; ?>
+            <button type="submit" class="small" title="Publie un résumé (7 jours) et le lien dans ton salon Discord">Publier sur Discord</button>
+          </form>
+          <?php endif; ?>
+          <form method="post" action="/compte/suivi/partage"><?= csrf_field() ?>
+            <input type="hidden" name="action" value="delete"><input type="hidden" name="id" value="<?= (int) $sh['id'] ?>"><input type="hidden" name="univers" value="<?= (int) $uni ?>">
+            <button type="submit" class="small danger" data-confirm="Retirer ce lien ? Il ne fonctionnera plus." data-confirm-title="Retirer le lien" data-confirm-ok="Retirer">Retirer</button>
+          </form>
+        </td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table></div>
+  <?php endif; ?>
+  <?php if (!$discord): ?><p class="muted small">Pour publier sur Discord : ajoute un webhook de ton salon dans <a href="/compte#alertes">Mon compte › Alertes</a>.</p><?php endif; ?>
+</section>
+<?php endif; ?>
+
+<?php if (!$share): ?>
 <!-- Journal détaillé -->
 <section class="card" id="journal">
   <div class="card-head">
@@ -397,6 +449,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : 'sur ' . T::PERIODS[$days];
   <?php endif; ?>
   <?php endif; ?>
 </section>
+<?php endif; ?>
 
 <!-- Fenêtre modale du détail d'un rapport (remplie par tracking.js) -->
 <div class="rg-modal-back tr-modal-back" data-modal hidden>

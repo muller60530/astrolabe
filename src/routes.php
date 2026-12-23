@@ -51,6 +51,8 @@ $r->post('/deconnexion', [Auth::class, 'logout']);
 // Compte
 $r->get('/compte', [Acc::class, 'show']);
 $r->get('/compte/suivi', [Track::class, 'show']);
+$r->post('/compte/suivi/partage', [\Radar\Controller\TrackingController::class, 'share']);
+$r->get('/partage/{token}', [\Radar\Controller\TrackingController::class, 'shared']);
 $r->get('/compte/suivi/rapport/{id:\d+}', [Track::class, 'report']);
 $r->post('/compte/profil', [Acc::class, 'updateProfile']);
 $r->post('/compte/canaux', [Acc::class, 'addChannel']);
@@ -77,6 +79,7 @@ $r->post("/espaces/$id/quitter", [Space::class, 'leave']);
 $r->get('/admin', [Admin::class, 'index']);
 $r->post('/admin/univers', [Admin::class, 'universe']);
 $r->post('/admin/pays', [Admin::class, 'communities']);
+$r->post('/admin/menus', [Admin::class, 'menus']);
 
 // API v1
 $r->get('/api/v1/universes', [Api::class, 'universes']);

@@ -9,6 +9,19 @@
 </section>
 
 
+<section class="card" style="margin-top:24px" id="menus">
+  <div class="card-head"><h2>Menus du site</h2></div>
+  <p class="muted small">Un menu décoché disparaît de la navigation pour tout le monde (haut de page et barre du bas sur mobile). Ses pages restent joignables par leur adresse ; dans ton menu d'administrateur, il reste visible et marqué « masqué ».</p>
+  <form method="post" action="/admin/menus"><?= csrf_field() ?>
+    <div class="countries">
+      <?php foreach (\Radar\Service\Menus::ALL as $k => [$label]): ?>
+        <label class="check"><input type="checkbox" name="m[]" value="<?= e($k) ?>" <?= \Radar\Service\Menus::on($k) ? 'checked' : '' ?>> <span><?= e($label) ?></span></label>
+      <?php endforeach; ?>
+    </div>
+    <button type="submit" class="primary">Enregistrer les menus</button>
+  </form>
+</section>
+
 <section class="card" style="margin-top:24px" id="pays">
   <div class="card-head"><h2>Pays suivis</h2></div>
   <p class="muted small">Chaque pays coché est collecté en entier. Décocher un pays arrête ses univers sans effacer leur historique ; le recocher les relance.

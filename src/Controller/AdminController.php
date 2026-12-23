@@ -84,6 +84,20 @@ final class AdminController extends Base
 
 
     /** Enregistre les pays suivis : arrête les univers des pays décochés, relance ceux des pays recochés, puis découverte. */
+    /** Menus du site activés ou masqués. */
+    public function menus(Request $req): Response
+    {
+        $this->admin();
+        if ($r = $this->checkCsrf($req)) {
+            return $r;
+        }
+        $raw = $_POST['m'] ?? [];
+        $on = is_array($raw) ? array_flip(array_filter($raw, 'is_string')) : [];
+        \Radar\Service\Menus::save(array_map(fn ($k) => isset($on[$k]), array_combine(array_keys(\Radar\Service\Menus::ALL), array_keys(\Radar\Service\Menus::ALL))));
+        Session::flash('success', 'Menus enregistrés.');
+        return Response::redirect('/admin#menus');
+    }
+
     public function communities(Request $req): Response
     {
         $this->admin();

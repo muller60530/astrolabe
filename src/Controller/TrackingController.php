@@ -57,6 +57,81 @@ final class TrackingController extends Base
     public function show(Request $req): Response
     {
         $user = $this->requireUser() ?? throw new Unauthenticated();
+        return $this->render($user, $req, null);
+    }
+
+    /** Suivi partagé : /partage/{token}, lecture seule, sans journal détaillé. */
+    public function shared(Request $req): Response
+    {
+        $tok = (string) ($req->params['token'] ?? '');
+        $link = preg_match('/^[a-f0-9]{32}$/', $tok)
+            ? Db::one("SELECT * FROM share_link WHERE token = ? AND kind = 'suivi' AND (expires_at IS NULL OR expires_at > now())", [$tok]) : null;
+        if (!$link) {
+            throw new NotFound();
+        }
+        $owner = Db::one('SELECT id, display_name FROM app_user WHERE id = ?', [(int) $link['user_id']]);
+        if (!$owner) {
+            throw new NotFound();
+        }
+        Db::run('UPDATE share_link SET views = views + 1, last_view = now() WHERE id = ?', [(int) $link['id']]);
+        return $this->render($owner, $req, $link);
+    }
+
+    /** Créer, retirer ou publier sur Discord un lien de partage (formulaires de /compte/suivi). */
+    public function share(Request $req): Response
+    {
+        $user = $this->requireUser() ?? throw new Unauthenticated();
+        if ($r = $this->checkCsrf($req)) {
+            return $r;
+        }
+        $uid = (int) $user['id'];
+        $act = $req->str('action');
+        $back = '/compte/suivi?univers=' . (int) $req->str('univers') . '#partage';
+        if ($act === 'create') {
+            $uni = (int) $req->str('univers');
+            if (!$uni || !Db::value('SELECT 1 FROM journal_entry WHERE user_id = ? AND universe_id = ? LIMIT 1', [$uid, $uni])) {
+                Session::flash('error', 'Rien à partager pour cet univers.');
+                return Response::redirect($back);
+            }
+            if ((int) Db::value('SELECT count(*) FROM share_link WHERE user_id = ?', [$uid]) >= 10) {
+                Session::flash('error', 'Dix liens au maximum : retire un ancien lien.');
+                return Response::redirect($back);
+            }
+            $days = (int) $req->str('duree');
+            Db::run("INSERT INTO share_link (token, user_id, universe_id, label, expires_at) VALUES (?, ?, ?, ?, " . (in_array($days, [1, 7, 30], true) ? "now() + interval '$days days'" : 'NULL') . ')',
+                [bin2hex(random_bytes(16)), $uid, $uni, $req->str('label', '', 60) ?: null]);
+            Session::flash('ok', 'Lien de partage créé : copie-le ci-dessous.');
+        } elseif ($act === 'delete') {
+            Db::run('DELETE FROM share_link WHERE id = ? AND user_id = ?', [(int) $req->str('id'), $uid]);
+            Session::flash('ok', 'Lien retiré : il ne fonctionne plus.');
+        } elseif ($act === 'discord') {
+            $link = Db::one('SELECT s.*, u.name AS uni_name FROM share_link s JOIN universe u ON u.id = s.universe_id WHERE s.id = ? AND s.user_id = ?', [(int) $req->str('id'), $uid]);
+            $ch = Db::one("SELECT config FROM alert_channel WHERE user_id = ? AND type = 'discord' AND id = ?", [$uid, (int) $req->str('canal')]);
+            if (!$link || !$ch) {
+                Session::flash('error', 'Choisis un canal Discord (Mon compte › Alertes).');
+                return Response::redirect($back);
+            }
+            $t = Db::one("SELECT count(*) AS n, coalesce(sum(greatest(" . self::MSU . ", 0)), 0) AS gain, coalesce(sum(" . self::LOST . "), 0) AS lost
+                FROM journal_entry WHERE user_id = ? AND universe_id = ? AND happened_at > now() - interval '7 days'", [$uid, (int) $link['universe_id']]);
+            $pts = Db::one('SELECT total, data FROM account_points WHERE user_id = ? AND universe_id = ? ORDER BY taken_at DESC LIMIT 1', [$uid, (int) $link['universe_id']]);
+            $text = 'Sur 7 jours : ' . number_format((float) $t['n'], 0, ',', ' ') . ' rapports, gains ' . \short((float) $t['gain']) . ', pertes ' . \short((float) $t['lost'])
+                . ', bilan ' . ((float) $t['gain'] - (float) $t['lost'] >= 0 ? '+' : '−') . \short(abs((float) $t['gain'] - (float) $t['lost'])) . '.'
+                . ($pts ? "\nPoints (InfoCompte) : " . \short((float) $pts['total']) : '') . "\nDétail : graphiques, activités, expéditions.";
+            try {
+                \Radar\Service\Notifier::discordWebhook((string) ((json_decode((string) $ch['config'], true) ?: [])['webhook'] ?? ''), [
+                    'title' => 'Suivi du compte' . ($link['label'] ? ' — ' . $link['label'] : '') . ' · ' . $link['uni_name'],
+                    'text' => $text, 'url' => \Radar\Core\Config::appUrl() . '/partage/' . $link['token'],
+                ]);
+                Session::flash('ok', 'Publié sur Discord.');
+            } catch (\Throwable $e) {
+                Session::flash('error', 'Discord a refusé l\'envoi : ' . $e->getMessage());
+            }
+        }
+        return Response::redirect($back);
+    }
+
+    private function render(array $user, Request $req, ?array $share): Response
+    {
         $uidUser = (int) $user['id'];
         $days = (string) $req->get('jours', '30');
         $days = isset(self::PERIODS[$days]) ? $days : '30';
@@ -69,7 +144,10 @@ final class TrackingController extends Base
              LEFT JOIN universe u ON u.id = j.universe_id WHERE j.user_id = ? GROUP BY j.universe_id, u.name, u.host ORDER BY last DESC",
             [$uidUser]
         );
-        $uni = $req->get('univers') !== null && $req->get('univers') !== '' ? (int) $req->get('univers') : (int) ($universes[0]['id'] ?? 0);
+        if ($share) {
+            $universes = array_values(array_filter($universes, fn ($x) => (int) $x['id'] === (int) $share['universe_id']));
+        }
+        $uni = $share ? (int) $share['universe_id'] : ($req->get('univers') !== null && $req->get('univers') !== '' ? (int) $req->get('univers') : (int) ($universes[0]['id'] ?? 0));
         $base = 'user_id = ?' . ($uni ? ' AND universe_id = ?' : '');
         $bargs = $uni ? [$uidUser, $uni] : [$uidUser];
         $where = $base . ' AND happened_at >= ?';
@@ -312,8 +390,11 @@ final class TrackingController extends Base
             'scores' => array_map(fn($s) => ['t' => (string) $s['day'], 'v' => (int) $s['total'], 'r' => (int) $s['r_total']], $scores),
         ];
 
+        $shares = $share ? [] : Db::all('SELECT id, token, label, created_at, expires_at, views, last_view FROM share_link WHERE user_id = ? AND universe_id = ? ORDER BY created_at DESC', [$uidUser, $uni]);
+        $discord = $share ? [] : Db::all("SELECT id, label FROM alert_channel WHERE user_id = ? AND type = 'discord' ORDER BY id", [$uidUser]);
         return $this->page('account/tracking', [
-            'title' => 'Suivi du compte', 'user' => $user, 'days' => $days, 'uni' => $uni, 'universes' => $universes,
+            'share' => $share, 'shares' => $shares, 'noindex' => (bool) $share, 'discord' => $discord, 'shareBase' => $share ? '/partage/' . $share['token'] : '/compte/suivi',
+            'title' => $share ? 'Suivi partagé' : 'Suivi du compte', 'user' => $user, 'days' => $days, 'uni' => $uni, 'universes' => $universes,
             'by' => $by, 'tot' => $tot, 'prev' => $prev, 'expe' => $expe, 'activeDays' => $activeDays, 'lostUnits' => $lostUnits,
             'estimated' => $estimated, 'withRaw' => $withRaw, 'foes' => $foes, 'records' => $records, 'player' => $player, 'scores' => $scores, 'chart' => $chart, 'ic' => $ic, 'exd' => $exd, 'disc' => $disc,
             'rows' => $journal, 'total' => $total, 'page' => $page, 'pages' => $pages, 'kind' => $kind, 'res' => $res, 'q' => $q, 'sort' => $sort, 'dir' => $dir,

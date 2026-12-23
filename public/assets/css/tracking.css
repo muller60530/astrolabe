@@ -209,3 +209,10 @@ body.tr-noscroll { overflow: hidden; }
 .tr-exd-kpis .s { font-size: .75rem; }
 .tr-exd-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(380px, 1fr)); gap: 1rem 1.25rem; }
 @media (max-width: 480px) { .tr-exd-grid { grid-template-columns: 1fr; } }
+
+/* Partage */
+.tr-share-new { gap: .5rem; flex-wrap: wrap; margin: .5rem 0 1rem; }
+.tr-share-url { display: inline-flex; gap: .4rem; align-items: center; max-width: 100%; }
+.tr-share-url input { width: 30ch; max-width: 60vw; font-size: .8rem; }
+.tr-share-acts { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
+.tr-share-acts form { margin: 0; }

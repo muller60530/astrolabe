@@ -8,6 +8,7 @@ $universe = $universe ?? null;
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+  <?php if (!empty($noindex)): ?><meta name="robots" content="noindex, nofollow"><?php endif; ?>
 <title><?= e(($title ?? '') !== '' ? \Radar\Core\I18n::t($title) . ' · ' . $appName : $appName) ?></title>
 <meta name="description" content="<?= e(\Radar\Core\I18n::t('Statistiques, historique et outils pour les joueurs d\'OGame. Site de fans non officiel.')) ?>">
 <?php foreach (($meta ?? []) as $mk => $mv): if ($mv === null || $mv === '') continue; ?>
@@ -38,7 +39,11 @@ $universe = $universe ?? null;
       <span><?= e($appName) ?></span>
     </a>
     <?php if ($universe): ?>
+      <?php if (\Radar\Service\Menus::on('univers') || ($user && !empty($user['is_admin']))): ?>
       <a class="uni-chip" href="/univers" title="Changer d'univers"><?= e(strtoupper($universe['community'])) ?> · <?= e($universe['name']) ?></a>
+      <?php else: ?>
+      <a class="uni-chip" href="<?= e(ub($universe)) ?>"><?= e(strtoupper($universe['community'])) ?> · <?= e($universe['name']) ?></a>
+      <?php endif; ?>
       <form class="search" action="<?= e(ub($universe, '/recherche')) ?>" method="get" role="search">
         <label class="sr" for="q">Rechercher</label>
         <input id="q" type="search" name="q" placeholder="Joueur, alliance, coordonnées…" value="<?= e($q ?? '') ?>" autocomplete="off" data-suggest="/api/v1/u/<?= (int) $universe['id'] ?>/search">
@@ -50,19 +55,30 @@ $universe = $universe ?? null;
     <?php if ($universe): ?><button type="button" class="icon-btn" data-toggle="search-open" aria-label="Rechercher" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button><?php endif; ?>
     <button type="button" class="icon-btn" data-toggle="menu-open" aria-label="Menu" aria-expanded="false"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
     <nav aria-label="Navigation principale" class="nav">
+      <?php
+        // Menus activables par l'administration : masqué = absent pour tous ; un administrateur le voit, marqué « masqué ».
+        $isAdm = $user && !empty($user['is_admin']);
+        $mn = function (string $k, string $href, string $label, string $extra = '') use ($isAdm): string {
+            $on = \Radar\Service\Menus::on($k);
+            if (!$on && !$isAdm) {
+                return '';
+            }
+            return '<a href="' . e($href) . '"' . $extra . ($on ? '' : ' class="menu-off" title="Masqué pour les visiteurs (Admin › Menus du site)"') . '>' . e($label) . '</a>';
+        };
+      ?>
       <?php if ($universe): $b = ub($universe); ?>
-        <a href="<?= $b ?>/classement">Classements</a>
-        <a href="<?= $b ?>/galaxie">Galaxie</a>
-        <a href="<?= $b ?>/territoires">Territoires</a>
-        <a href="<?= $b ?>/radar">Radar</a>
-        <a href="<?= $b ?>#mouvements">Actualités</a>
-        <a href="<?= $b ?>/comparer">Comparer</a>
+        <?= $mn('classement', $b . '/classement', 'Classements') ?>
+        <?= $mn('galaxie', $b . '/galaxie', 'Galaxie') ?>
+        <?= $mn('territoires', $b . '/territoires', 'Territoires') ?>
+        <?= $mn('radar', $b . '/radar', 'Radar') ?>
+        <?= $mn('actualites', $b . '#mouvements', 'Actualités') ?>
+        <?= $mn('comparer', $b . '/comparer', 'Comparer') ?>
       <?php endif; ?>
-        <a href="/univers">Univers</a>
-      <a href="/outils<?= $universe ? '?u=' . (int) $universe['id'] : '' ?>">Outils</a>
-      <a href="#" class="install-btn" data-install hidden>Installer l'appli</a>
+      <?= $mn('univers', '/univers', 'Univers') ?>
+      <?= $mn('outils', '/outils' . ($universe ? '?u=' . (int) $universe['id'] : ''), 'Outils') ?>
+      <?php if (\Radar\Service\Menus::on('installer')): ?><a href="#" class="install-btn" data-install hidden>Installer l'appli</a><?php endif; ?>
       <?php if ($user): ?>
-        <a href="/espaces">Espaces</a>
+        <?= $mn('espaces', '/espaces', 'Espaces') ?>
         <?php if ($user['is_admin']): ?><a href="/admin">Admin</a><?php endif; ?>
         <a href="/compte" class="btn small">Mon compte</a>
       <?php else: ?>
@@ -89,10 +105,12 @@ $ico = [
     'tools' => '<path d="M14 6a4 4 0 0 0 5 5l-9 9-4-4 9-9z"/>',
     'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/>',
 ];
-$items = $universe ? [
-    [ub($universe), 'Univers', 'home'], [ub($universe, '/classement'), 'Classement', 'rank'], [ub($universe, '/galaxie'), 'Galaxie', 'galaxy'],
-    [ub($universe, '/radar'), 'Radar', 'radar'], [ub($universe, '/comparer'), 'Comparer', 'compare'],
-] : [['/univers', 'Univers', 'list'], ['/outils', 'Outils', 'tools'], [$user ? '/compte' : '/connexion', $user ? 'Compte' : 'Connexion', 'user']];
+$M = fn (string $k) => \Radar\Service\Menus::on($k);
+$items = $universe ? array_values(array_filter([
+    [ub($universe), 'Accueil', 'home'], $M('classement') ? [ub($universe, '/classement'), 'Classement', 'rank'] : null, $M('galaxie') ? [ub($universe, '/galaxie'), 'Galaxie', 'galaxy'] : null,
+    $M('radar') ? [ub($universe, '/radar'), 'Radar', 'radar'] : null, $M('comparer') ? [ub($universe, '/comparer'), 'Comparer', 'compare'] : null,
+    [$user ? '/compte' : '/connexion', $user ? 'Compte' : 'Connexion', 'user'],
+])) : array_values(array_filter([$M('univers') ? ['/univers', 'Univers', 'list'] : null, $M('outils') ? ['/outils', 'Outils', 'tools'] : null, [$user ? '/compte' : '/connexion', $user ? 'Compte' : 'Connexion', 'user']]));
 ?>
 <nav class="bottom-bar" aria-label="Navigation rapide" style="grid-template-columns: repeat(<?= count($items) ?>, 1fr)">
   <?php foreach ($items as $i => [$href, $label, $k]):
