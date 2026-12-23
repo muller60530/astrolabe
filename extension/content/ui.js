@@ -316,6 +316,9 @@
       ['dispatch.dest', 'Mes planètes et dernières destinations', 'dispatch'], ['dispatch.load', 'Chargement des ressources', 'dispatch']]],
     ['planets', 'Liste des planètes', [['pl.res', 'Ressources de chaque planète sous son nom']]],
     ['costs', 'Coûts dans les fiches', [['costs', 'Coût, ce qui manque et niveaux cumulés sous la fiche d\'un bâtiment, d\'une recherche ou d\'un vaisseau'], ['costs.cargo', 'Transporteurs pour apporter ce qui manque', 'costs'], ['costs.time', 'Délai avec la production de la planète', 'costs']]],
+    ['events', 'Liste des événements', [
+      ['ev.details', 'Vaisseaux et chargement sous chaque flotte'], ['ev.abbr', 'Abréviations des vaisseaux (PT, GT, VB…)', 'ev.details'],
+      ['ev.colors', 'Couleur par mission, retours assombris'], ['ev.summary', 'Résumé : mes flottes, vaisseaux, ressources en vol'], ['ev.recallLast', 'Bouton « Rappeler la dernière »']]],
     ['anomaly', 'Anomalies', [['recall', 'Bouton Rappeler dans la liste des événements'], ['recall.orion', 'Bouton Rappeler la flotte sur la page Orion']]],
     ['empire', 'Empire et expéditions', [
       ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Prochaines mines les plus rentables', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]

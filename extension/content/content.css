@@ -111,3 +111,15 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 #rg-orion-threats a.spy { color: #ffe08a !important; }
 #rg-orion-threats a:hover { text-decoration: underline !important; }
 #rg-orion-threats button { position: absolute; right: 6px; top: 4px; background: none; border: 0; color: #ffd2cc; font-size: 16px; cursor: pointer; }
+
+/* Liste des événements (events.js, comme AntiGame E01/E34/CM0/CM3/E13) */
+#eventContent tr.radar-ev-col td:first-child { box-shadow: inset 3px 0 0 var(--rg-ev); }
+#eventContent tr.radar-ev-col td.missionFleet { background: linear-gradient(90deg, color-mix(in srgb, var(--rg-ev) 22%, transparent), transparent); }
+#eventContent tr.radar-ev-back { opacity: .58; }
+#eventContent tr.radar-ev-sub td { padding: 0 6px 4px 14px !important; font: 10px/13px Verdana, Arial, sans-serif; color: #8c9eaa; text-align: left; box-shadow: inset 3px 0 0 var(--rg-ev, transparent); }
+#eventContent tr.radar-ev-sub .rg-ships { color: #b9c6d4; }
+#eventContent tr.radar-ev-sub .rg-cargo { float: right; color: #d7c38a; }
+#radar-ev-summary { display: flex; gap: 14px; flex-wrap: wrap; padding: 4px 8px; margin: 2px 0 4px; font: 11px Verdana, Arial, sans-serif; color: #b9c6d4; background: linear-gradient(#192026, #0d1014); border: 1px solid #050505; border-radius: 4px; }
+#radar-ev-summary i { color: #6f9fc8; font-style: normal; } #radar-ev-summary b { color: #fff; font-weight: 400; } #radar-ev-summary b.res { color: #d7c38a; }
+#radar-ev-recall { margin: 2px 0 2px 2px; height: 20px; padding: 0 8px; border: 1px solid #6b3a12; border-radius: 3px; background: linear-gradient(#c75d00, #8a3d00); color: #fff; font: 11px Verdana, Arial, sans-serif; cursor: pointer; }
+#radar-ev-recall:disabled { opacity: .45; cursor: default; }

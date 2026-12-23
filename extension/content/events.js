@@ -1,0 +1,137 @@
+/*
+ * Liste des événements, comme AntiGame :
+ *  - E34 : vaisseaux et chargement affichés sous chaque flotte (lus dans l'infobulle du jeu, sans survol) ;
+ *  - E02 : abréviations des noms de vaisseaux ;
+ *  - CM0 / CM3 : couleur par mission, retours assombris ;
+ *  - E01 : résumé au-dessus de la liste (flottes, vaisseaux, ressources en vol) ;
+ *  - E13 / E17 : bouton « Rappeler la dernière » (lien de rappel du jeu de la flotte envoyée en dernier), actif après un délai.
+ * Lecture de la page seulement ; le rappel est le clic du joueur sur le lien du jeu.
+ */
+(function () {
+  'use strict';
+  if (window.__radarEvents) return;
+  window.__radarEvents = true;
+  const api = globalThis.browser || chrome;
+  let UI = {};
+  const on = (k) => UI[k] !== false;
+  const num = (t) => +String(t || '').replace(/[^\d]/g, '') || 0;
+  const short = (n) => n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace('.', ',') + ' Md' : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n);
+
+  // Abréviations (E02)
+  const ABBR = [[/petit transporteur|small cargo/i, 'PT'], [/grand transporteur|large cargo/i, 'GT'], [/chasseur léger|light fighter/i, 'CLé'], [/chasseur lourd|heavy fighter/i, 'CLo'],
+    [/croiseur|cruiser/i, 'CR'], [/vaisseau de bataille|battleship/i, 'VB'], [/traqueur|battlecruiser|interceptor/i, 'TR'], [/bombardier|bomber/i, 'BB'], [/destructeur|destroyer/i, 'DEST'],
+    [/étoile de la mort|death ?star|deathstar/i, 'EDLM'], [/faucheur|reaper/i, 'FAU'], [/éclaireur|pathfinder/i, 'ECL'], [/recycleur|recycler/i, 'REC'], [/sonde|probe/i, 'SE'],
+    [/vaisseau de colonisation|colonisateur|colony ship/i, 'VC'], [/satellite/i, 'SAT'], [/foreuse|crawler/i, 'FOR']];
+  const abbr = (n) => { for (const [rx, a] of ABBR) if (rx.test(n)) return a; return n; };
+
+  // Couleurs par mission (CM0) : proches de celles d'AntiGame
+  const COL = { 1: '#e2453c', 2: '#ff7a4d', 3: '#5aa7e8', 4: '#7cc24a', 5: '#b39ddb', 6: '#f2c14e', 7: '#4dd0e1', 8: '#c49a6c', 9: '#ff1744', 13: '#26c6da', 14: '#26c6da', 15: '#9575cd', 18: '#90a4ae', 20: '#9e9e9e' };
+
+  /** Vaisseaux et chargement d'une ligne : infobulle « Détails des flottes » du jeu (td.icon_movement). */
+  function details(tr) {
+    const tip = tr.querySelector('td.icon_movement [data-tooltip-title], td.icon_movement_reserve [data-tooltip-title]');
+    if (!tip) return null;
+    const doc = new DOMParser().parseFromString(tip.getAttribute('data-tooltip-title') || '', 'text/html');
+    const ships = [], cargo = {};
+    let part = 'ships';
+    doc.querySelectorAll('tr').forEach((r) => {
+      const th = r.querySelector('th');
+      if (th) { part = /charg|cargo|ladung|carga|carico/i.test(th.textContent) ? 'cargo' : 'ships'; return; }
+      const cells = r.querySelectorAll('td');
+      if (cells.length < 2) return;
+      const name = (cells[0].textContent || '').replace(/:\s*$/, '').trim(), v = num((r.querySelector('td.value') || cells[cells.length - 1]).textContent);
+      if (!name || !v) return;
+      if (part === 'cargo') {
+        const k = /m[ée]tal|metal/i.test(name) ? 'metal' : /cristal|crystal|kristall/i.test(name) ? 'crystal' : /deut/i.test(name) ? 'deuterium' : /nourrit|food|nahrung/i.test(name) ? 'food' : null;
+        if (k) cargo[k] = (cargo[k] || 0) + v;
+      } else ships.push([name, v]);
+    });
+    return { ships, cargo };
+  }
+
+  function decorate() {
+    const table = document.getElementById('eventContent');
+    if (!table) return;
+    const rows = [...table.querySelectorAll('tr.eventFleet, tr.allianceAttack')];
+    const total = { fleets: 0, ships: 0, metal: 0, crystal: 0, deuterium: 0, back: 0 };
+    rows.forEach((tr) => {
+      const m = +tr.getAttribute('data-mission-type') || 0, back = tr.getAttribute('data-return-flight') === 'true';
+      // Couleur et retours assombris
+      tr.classList.toggle('radar-ev-back', on('ev.colors') && back);
+      if (on('ev.colors') && COL[m]) tr.style.setProperty('--rg-ev', COL[m]); else tr.style.removeProperty('--rg-ev');
+      tr.classList.toggle('radar-ev-col', on('ev.colors') && !!COL[m]);
+      if (!tr.classList.contains('eventFleet')) return;
+      const d = details(tr);
+      const own = !!tr.querySelector('td.countDown .friendly') || /propre|own|eigene/i.test(((tr.querySelector('td.missionFleet img') || {}).getAttribute ? tr.querySelector('td.missionFleet img').getAttribute('data-tooltip-title') : '') || '');
+      if (d && own) {
+        total.fleets++; if (back) total.back++;
+        d.ships.forEach(([, v]) => { total.ships += v; });
+        ['metal', 'crystal', 'deuterium'].forEach((k) => { total[k] += d.cargo[k] || 0; });
+      }
+      // Détail sous la ligne (E34)
+      let sub = tr.nextElementSibling && tr.nextElementSibling.classList.contains('radar-ev-sub') ? tr.nextElementSibling : null;
+      if (!on('ev.details') || !d || (!d.ships.length && !Object.keys(d.cargo).length)) { if (sub) sub.remove(); return; }
+      const txt = d.ships.map(([n, v]) => v.toLocaleString('fr-FR') + ' ' + (on('ev.abbr') ? abbr(n) : n)).join(' · ');
+      const res = ['metal', 'crystal', 'deuterium'].filter((k) => d.cargo[k]).map((k) => ({ metal: 'M ', crystal: 'C ', deuterium: 'D ' })[k] + short(d.cargo[k])).join('  ');
+      const key = txt + '|' + res;
+      if (sub && sub.dataset.k === key) return;
+      if (!sub) { sub = document.createElement('tr'); sub.className = 'radar-ev-sub'; tr.after(sub); }
+      sub.dataset.k = key;
+      sub.classList.toggle('radar-ev-back', tr.classList.contains('radar-ev-back'));
+      if (COL[m] && on('ev.colors')) sub.style.setProperty('--rg-ev', COL[m]);
+      const td = document.createElement('td'); td.colSpan = tr.children.length || 12;
+      const a = document.createElement('span'); a.className = 'rg-ships'; a.textContent = txt;
+      const b = document.createElement('span'); b.className = 'rg-cargo'; b.textContent = res;
+      td.append(a, b); sub.replaceChildren(td);
+    });
+    summary(table, total);
+    recallLast(table);
+  }
+
+  // Résumé (E01)
+  function summary(table, t) {
+    let box = document.getElementById('radar-ev-summary');
+    if (!on('ev.summary') || !t.fleets) { if (box) box.remove(); return; }
+    if (!box) { box = document.createElement('div'); box.id = 'radar-ev-summary'; table.before(box); }
+    const k = JSON.stringify(t);
+    if (box.dataset.k === k) return;
+    box.dataset.k = k;
+    box.textContent = '';
+    const item = (l, v, c) => { const s = document.createElement('span'); s.innerHTML = '<i>' + l + '</i> <b' + (c ? ' class="' + c + '"' : '') + '>' + v + '</b>'; return s; };
+    box.append(item('Mes flottes', t.fleets + (t.back ? ' (' + t.back + ' au retour)' : '')), item('Vaisseaux', t.ships.toLocaleString('fr-FR')),
+      item('En vol', 'M ' + short(t.metal) + ' · C ' + short(t.crystal) + ' · D ' + short(t.deuterium), 'res'));
+  }
+
+  // « Rappeler la dernière » (E13/E17) : la flotte de numéro le plus élevé = la dernière envoyée ; bouton actif après 3 s
+  function recallLast(table) {
+    let btn = document.getElementById('radar-ev-recall');
+    const links = [...table.querySelectorAll('a.recallFleet[data-fleet-id]')];
+    if (!on('ev.recallLast') || !links.length) { if (btn) btn.remove(); return; }
+    const last = links.reduce((a, b) => (+b.getAttribute('data-fleet-id') > +a.getAttribute('data-fleet-id') ? b : a));
+    const tr = last.closest('tr');
+    const label = tr ? ((tr.querySelector('td.destCoords') || {}).textContent || '').trim() : '';
+    if (!btn) {
+      btn = document.createElement('button'); btn.type = 'button'; btn.id = 'radar-ev-recall';
+      btn.addEventListener('click', (e) => {
+        e.preventDefault();
+        if (btn.disabled) return;
+        const a = document.querySelector('#eventContent a.recallFleet[data-fleet-id="' + btn.dataset.fleet + '"]');
+        if (a) a.click();
+      });
+      (document.getElementById('radar-ev-summary') || table).before(btn);
+    }
+    if (btn.dataset.fleet === last.getAttribute('data-fleet-id')) return;
+    btn.dataset.fleet = last.getAttribute('data-fleet-id');
+    btn.textContent = 'Rappeler la dernière ' + label;
+    btn.title = 'Clique le lien de rappel du jeu de la dernière flotte envoyée (n° ' + btn.dataset.fleet + '). Actif après 3 secondes, pour éviter un clic par erreur.';
+    btn.disabled = true; setTimeout(() => { btn.disabled = false; }, 3000);
+  }
+
+  api.storage.local.get('inPageUI', (s) => { UI = (s && s.inPageUI) || {}; decorate(); });
+  api.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; document.querySelectorAll('.radar-ev-sub').forEach((x) => x.remove()); decorate(); } });
+  let t = null;
+  new MutationObserver((muts) => {
+    if (muts.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n.nodeType === 1 && (n.classList.contains('radar-ev-sub') || n.id === 'radar-ev-summary' || n.id === 'radar-ev-recall')))) return;
+    clearTimeout(t); t = setTimeout(decorate, 300);
+  }).observe(document.body, { childList: true, subtree: true });
+})();

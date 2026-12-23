@@ -296,3 +296,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Constat (réponse réelle collée par Stéphane, 23/12/2026) : la page Orion brute ne contient pas la liste des missions ; le jeu la charge par `component=orion&ajax=1&action=fetchMissions` (POST `tab=missions&token=…`), réponse JSON `content.orion` (HTML des cartes `anomalyMission`, lignes `fleetEventRow enemy` avec `feTimer[data-seconds]`, infobulle des vaisseaux) et `newAjaxToken`.
 - La surveillance fait cette requête depuis la page (pont, monde MAIN) avec le jeton du jeu, puis met le nouveau jeton dans `window.token` : la page reste utilisable. Relecture à chaque intervalle choisi (plus de règle « une fois par demi-heure sans mission »).
 - Vérifié avec la réponse réelle : 6 missions, « Livraison : métal » sondée → alerte « Espionnage en approche sur ta flotte en anomalie » et bandeau sur la vue générale.
+
+## 1.35 — Liste des événements comme AntiGame
+
+- `content/events.js` : sous chaque flotte, vaisseaux et chargement lus dans l'infobulle « Détails des flottes » du jeu (E34), abréviations PT / GT / VB… (E02) ; couleur par mission et retours assombris (CM0 / CM3) ; résumé au-dessus de la liste : mes flottes, vaisseaux, ressources en vol (E01) ; bouton « Rappeler la dernière » (E13 / E17) qui clique le lien de rappel du jeu de la flotte au numéro le plus élevé, actif après 3 s.
+- Réglages : section « Liste des événements » (ev.details, ev.abbr, ev.colors, ev.summary, ev.recallLast).
+- Vérifié sur la page Orion réelle (21 flottes).
