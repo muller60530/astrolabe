@@ -146,6 +146,7 @@
       r.canNav ? el('button', { title: 'Niveau précédent', onclick: () => set(Math.max(r.next, r.to - 1)) }, '◀') : null,
       el('span', { class: 'lv', title: d.level != null ? 'Niveau actuel : ' + d.level : '' }, lvTxt),
       r.canNav ? el('button', { title: 'Niveau suivant', onclick: () => set(r.to + 1) }, '▶') : null,
+      !d.unit && on('buildlist') && r.to != null ? el('button', { title: 'Ajouter à ma liste de constructions (vue d\'ensemble) : ' + lvTxt, onclick: () => addToList(d, r) }, '＋') : null,
       toggle);
     const out = [hd];
     if (!minimized) {
@@ -183,6 +184,24 @@
       }
     }
     hostEl.shadowRoot.replaceChildren(el('style', {}, CSS), el('div', { class: 'b' + (minimized ? ' min' : '') }, out));
+  }
+
+  // ------------------------------------------------------------ Liste de constructions (comme les plans d'AntiGame / OGLight)
+  function addToList(d, r) {
+    const comp = (/[?&]component=(\w+)/.exec(location.search) || [])[1] || '';
+    const name = ((d.box.querySelector('h3, .title, .technology_title') || {}).textContent || '').trim().replace(/\s+/g, ' ').slice(0, 60)
+      || (((document.querySelector('li.technology[data-technology="' + d.id + '"]') || {}).getAttribute || (() => ''))('aria-label') || '') || ('#' + d.id);
+    const research = /research/.test(comp);
+    const item = { id: d.id, name, comp, research, pid: meta('ogame-planet-id'), coords: meta('ogame-planet-coordinates'), moon: meta('ogame-planet-type') === 'moon',
+      pname: meta('ogame-planet-name'), from: r.from, to: r.to, cost: { metal: r.cost.metal, crystal: r.cost.crystal, deuterium: r.cost.deuterium }, at: Date.now() };
+    api.storage.local.get('buildList', (s) => {
+      const all = (s && s.buildList) || {}, list = (all[host] || []).filter((x) => !(x.id === item.id && (research || x.pid === item.pid)));
+      list.push(item); all[host] = list.slice(-60);
+      api.storage.local.set({ buildList: all });
+      const n = document.createElement('div'); n.className = 'radar-toast'; n.textContent = '＋ ' + name + ' (niveau ' + (r.from === r.to ? r.to : r.from + ' → ' + r.to) + ') ajouté à ta liste de constructions';
+      n.style.cssText = 'position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:99999;background:#11202c;color:#cfe3f2;border:1px solid #2e5b7a;padding:8px 14px;border-radius:6px;font:12px Verdana,Arial,sans-serif';
+      document.body.append(n); setTimeout(() => n.remove(), 2600);
+    });
   }
 
   // ------------------------------------------------------------ Branchements

@@ -376,3 +376,8 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 - **Modèles de flotte** (réglage `fleet.templates`) : « +🌌 » enregistre les vaisseaux choisis comme modèle d'expédition, « + » comme modèle simple (6 au plus, clic droit pour supprimer). Un clic sur un modèle choisit ces vaisseaux (dans la limite des disponibles, réserve déduite) ; pour une expédition, il vise aussi [galaxie:système:16] de la planète et choisit la mission Expédition. Le joueur envoie lui-même.
 - **Collecte guidée** (réglage `fleet.collect`, transporteur préféré `collect.ship`) : planète de destination choisie une fois ; « Préparer » choisit les transporteurs nécessaires (3 % de marge), la cible, la mission Transport et charge tout (réserve gardée) ; « Suivante ▸ » ouvre l'envoi de flotte de la planète suivante de la liste. Aucun envoi automatique.
 - 1.45.1 : après un envoi rapide réussi (sondes, recycleurs, depuis la galaxie ou Radar), la boîte des missions en haut de page et la liste des événements sont rechargées par les fonctions du jeu (getAjaxEventbox, refreshFleetEvents). Les réponses passant par fetch() sont aussi lues.
+
+## 1.46 — Liste de constructions
+
+- Réglage `buildlist` (actif). Dans l'encadré des coûts d'une fiche (bâtiment, recherche, formes de vie, Orion), « ＋ » ajoute le niveau visé (ou la plage cumulée) à la liste.
+- Vue d'ensemble, encadré « Constructions prévues » : groupé par planète (recherches à part), niveau visé et niveau actuel, coût, ce qui manque d'après les ressources à quai du dernier relevé (dans l'ordre de la liste), « ✓ fait » quand la page Empire ou les recherches montrent le niveau atteint, lien vers la fiche du jeu, retrait un par un ou des lignes faites.

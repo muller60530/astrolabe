@@ -374,7 +374,7 @@
       ['detail.end', 'Fiches : heure de fin de construction'], ['detail.amount', 'Fiches : boutons +10, +100, ×10 pour la quantité'], ['gx.status', 'Galaxie : lignes colorées selon le statut du joueur'], ['menu.links', 'Liens perso dans le menu de gauche']]],
     ['anomaly', 'Anomalies', [['recall', 'Bouton Rappeler dans la liste des événements'], ['recall.orion', 'Bouton Rappeler la flotte sur la page Orion']]],
     ['empire', 'Empire et expéditions', [
-      ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Prochaines mines les plus rentables', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
+      ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Prochaines mines les plus rentables', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['buildlist', 'Liste de constructions (＋ dans la fiche d\'un bâtiment ou d\'une recherche, liste dans la vue d\'ensemble)'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
   ];
   const OFF_BY_DEFAULT = { dispatch: true, 'dispatch.plan': true };
   const viewOn = (k) => OFF_BY_DEFAULT[k] ? state.ui[k] === true : state.ui[k] !== false;
@@ -1101,6 +1101,41 @@
     font('400', 11); g.fillStyle = '#5d6b7a'; g.fillText('Radar Galactique · radargalactique.com · points recalculés d\'après la page Empire (1 point = 1 000 ressources)', 28, H - 18);
     return cv;
   }
+  /** Liste de constructions : par planète, coût, ce qui manque sur la planète (dernier relevé), fait ou non, lien vers la fiche. */
+  function buildTab() {
+    const all = state.buildList || {}, list = (all[host] || []).slice();
+    const e = state.empire[host] || {}, acc = (state.account[host] || {}).tech || {};
+    const lvNow = (x) => x.research ? (acc[x.id] != null ? +acc[x.id] : null) : (((e.levels || {})[x.coords + (x.moon ? 'L' : '')] || {})[x.id]);
+    const save = (l) => { all[host] = l; api.storage.local.set({ buildList: all }); };
+    const groups = {};
+    list.forEach((x) => { const k = x.research ? 'Recherches' : (x.moon ? '☾ ' : '') + (x.pname || '') + ' [' + x.coords + ']'; (groups[k] = groups[k] || []).push(x); });
+    const rows = [];
+    Object.keys(groups).sort((a, b) => a === 'Recherches' ? 1 : b === 'Recherches' ? -1 : a.localeCompare(b)).forEach((g) => {
+      const items = groups[g];
+      const first = items[0], have = first.research ? null : (e.seen || {})[first.coords + (first.moon ? 'L' : '')];
+      rows.push(h('tr', { class: 'grp' }, h('th', { colspan: '6', style: 'text-align:left' }, g, have ? h('span', { class: 'muted small', style: 'font-weight:400' }, '  · à quai ' + short(have.metal) + ' / ' + short(have.crystal) + ' / ' + short(have.deuterium)) : null)));
+      let left = have ? { metal: have.metal, crystal: have.crystal, deuterium: have.deuterium } : null;
+      items.forEach((x) => {
+        const lv = lvNow(x), done = lv != null && lv >= x.to;
+        let miss = null;
+        if (left && !done) { miss = 0; for (const k of ['metal', 'crystal', 'deuterium']) { const m = Math.max(0, x.cost[k] - left[k]); miss += m; left[k] = Math.max(0, left[k] - x.cost[k]); } }
+        const url = '?page=ingame&component=' + encodeURIComponent(x.comp) + (x.pid ? '&cp=' + encodeURIComponent(x.pid) : '') + '&openTech=' + x.id;
+        rows.push(h('tr', { style: done ? 'opacity:.55' : '' },
+          h('td', {}, h('a', { href: url, title: 'Ouvrir la fiche dans le jeu', style: 'color:var(--txt, #cfe3f2);text-decoration:none;border-bottom:1px dotted currentColor' }, x.name)),
+          h('td', { class: 'num' }, x.from === x.to ? String(x.to) : x.from + '→' + x.to, lv != null ? h('span', { class: 'muted small' }, ' (' + lv + ')') : null),
+          h('td', { class: 'num', title: 'Métal ' + short(x.cost.metal) + ' · cristal ' + short(x.cost.crystal) + ' · deutérium ' + short(x.cost.deuterium) }, short(x.cost.metal + x.cost.crystal + x.cost.deuterium)),
+          h('td', { class: 'num ' + (done ? 'up' : miss ? 'down' : miss === 0 ? 'up' : 'muted') }, done ? '✓ fait' : miss == null ? '—' : miss ? '−' + short(miss) : '✓ dispo'),
+          h('td', {}, h('button', { title: 'Retirer de la liste', onclick: () => save(list.filter((y) => y !== x)) }, '✕'))));
+      });
+    });
+    const doneN = list.filter((x) => { const lv = lvNow(x); return lv != null && lv >= x.to; }).length;
+    return [h('div', { class: 'table-wrap' }, h('table', { class: 'grid' },
+      h('thead', {}, h('tr', {}, h('th', {}, 'Construction'), h('th', { class: 'num' }, 'Niveau'), h('th', { class: 'num' }, 'Coût'), h('th', { class: 'num', title: 'D\'après les ressources à quai du dernier relevé, dans l\'ordre de la liste' }, 'Manque'), h('th', {}, ''))),
+      h('tbody', {}, rows))),
+      h('div', { class: 'filters', style: 'justify-content:space-between' },
+        h('span', { class: 'hint' }, 'Ajoute avec ＋ dans la fiche d\'un bâtiment ou d\'une recherche. Les niveaux faits se lisent sur la page Empire et les recherches.'),
+        doneN ? h('button', { onclick: () => save(list.filter((x) => { const lv = lvNow(x); return !(lv != null && lv >= x.to); })) }, 'Retirer les ' + doneN + ' faites') : null)];
+  }
   function infoCompteTab() {
     const I = infoCompte();
     const open = h('a', { class: 'btnlike', href: location.origin + '/game/index.php?page=standalone&component=empire', target: '_blank' }, I ? 'Relire la page Empire' : 'Ouvrir la page Empire');
@@ -1217,6 +1252,11 @@
       rows: ic.rows.map((r) => ({ coords: r.coords, moon: r.moon, name: r.name, mines: r.mines, energy: r.energy, buildings: r.buildings, lfBuildings: r.lfBuildings, lfResearch: r.lfResearch, orion: r.orion, defense: r.defense, fleet: r.fleet })) });
     const ovAnchor = ov && boxes.empire && boxes.empire.host;
     box('infocompte', viewOn('infocompte') && ovAnchor ? ovAnchor : null, 'after', 'InfoCompte', ic ? kpi([short(Math.round(ic.total)), 'points calculés'], [short(Math.round(ic.indestructible)), 'indestructibles']) : kpi('ouvre la page Empire du jeu'), () => infoCompteTab());
+    // Vue d'ensemble : liste de constructions
+    const bl = (state.buildList || {})[host] || [];
+    const blAnchor = ov && ((boxes.infocompte && boxes.infocompte.host && boxes.infocompte.host.isConnected && boxes.infocompte.host) || ovAnchor);
+    const blTot = bl.reduce((a, x) => a + x.cost.metal + x.cost.crystal + x.cost.deuterium, 0);
+    box('buildlist', viewOn('buildlist') && bl.length && blAnchor ? blAnchor : null, 'after', 'Constructions prévues', kpi([bl.length, 'à faire'], [short(blTot), 'au total']), () => buildTab());
     // Galaxie : changements et balayage
     const gx = viewOn('galaxy') && comp() === 'galaxy' && document.querySelector('#galaxyContent, #galaxytable, .galaxyTable');
     const nd = ((state.mapDiffs || {})[host] || []).length;
@@ -1226,10 +1266,11 @@
   let t = null;
   function renderAll() { wrap.dataset.theme = state.theme; renderDrawer(); renderViews(); }
   const later = () => { clearTimeout(t); t = setTimeout(renderAll, 250); };
-  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist', 'myScore'], (s) => {
+  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist', 'myScore', 'buildList'], (s) => {
     s = s || {};
     state.icHist = s.infoCompteHist || {};
     state.myScore = s.myScore || {};
+    state.buildList = s.buildList || {};
     state.mapCompare = !!s.mapCompare; state.mapDiffs = s.mapDiffs || {};
     state.account = s.myAccount || {};
     // Fusion : une donnée arrivée entre-temps par onChanged ne doit pas être écrasée par une lecture plus ancienne.
@@ -1254,6 +1295,7 @@
     if (ch.mapCompare) state.mapCompare = !!ch.mapCompare.newValue;
     if (ch.mapDiffs) state.mapDiffs = ch.mapDiffs.newValue || {};
     if (ch.infoCompteHist) state.icHist = ch.infoCompteHist.newValue || {};
+    if (ch.buildList) state.buildList = ch.buildList.newValue || {};
     if (ch.journal) state.journal = ch.journal.newValue || [];
     if (ch.fleetReminders) state.reminders = Object.assign(state.reminders, ch.fleetReminders.newValue || {});
     later();
