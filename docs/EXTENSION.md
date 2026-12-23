@@ -249,3 +249,7 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Vaisseaux restants sur les images (F02), en rouge si on en demande plus que disponibles.
 - Flèches ↑ ↓ dans les champs de vaisseaux et de coordonnées : ±1, Maj ±10, Ctrl ±100 (u301).
 - Réglages : fleet.short, fleet.remain, fleet.arrows.
+
+## 1.29.1 — Raccourcis présentés comme AntiGame
+
+- Le bloc reprend la mise en page d'AntiGame : sous la sélection des vaisseaux, deux cadres « Cibles » (derniers vols : coordonnées, genre, icône de mission, nom) et « Mes planètes » (une ligne par planète : coordonnées et nom, lune avec son image, champ de débris). Clic sur la partie voulue = planète, lune ou débris. L'en-tête replie le bloc (réglage gardé).

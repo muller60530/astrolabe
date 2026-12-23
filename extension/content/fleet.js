@@ -249,32 +249,69 @@
   }
 
 
-  // ------------------------------------------------------------ Raccourcis sous les vaisseaux (AntiGame F40 / FL2) : derniers vols et mes planètes
-  // Un clic remplit la destination (et le genre planète / lune / débris) ; la mission se choisit ensuite d'office.
-  const TYL = { 1: '', 2: ' D', 3: ' L' };
+  // ------------------------------------------------------------ Raccourcis (copie du bloc d'AntiGame, F40 / FL2)
+  // À gauche « Cibles » : derniers vols, une ligne chacun (coordonnées, genre, mission, vitesse).
+  // À droite « Mes planètes » : une ligne par planète — clic sur les coordonnées ou le nom = la planète,
+  // sur la lune = la lune, sur l'icône de débris = son champ de débris. Un en-tête replie le bloc.
+  const TYCOL = { 1: '#7cbf4a', 2: '#b98a45', 3: '#aab3bd' };
   function shortcuts() {
-    let bar = document.getElementById('radar-fleet-short');
-    const anchor = $('#fleet1 #allornone') || $('#fleet1 #technologies');
-    if (step2() || !on('fleet.short') || !anchor || !S) { if (bar) bar.remove(); return; }
+    let box = document.getElementById('radar-fleet-short');
+    const foot = $('#fleet1 #buttonz .content > .footer');
+    if (step2() || !on('fleet.short') || !foot || !S) { if (box) box.remove(); return; }
     const t = S.target || {}, cur = [t.galaxy, t.system, t.position, t.type].join(':');
-    const key = JSON.stringify([cur, recent, G.planets.length]);
-    if (bar && bar.dataset.k === key) return;
-    if (!bar) { bar = document.createElement("div"); bar.id = "radar-fleet-short"; anchor.before(bar); }
-    bar.dataset.k = key;
-    const chip = (r, label, title) => {
-      const b = document.createElement('button'); b.type = 'button';
-      b.className = 'rfs-c' + ([r.g, r.s, r.p, r.type].join(':') === cur ? ' on' : '') + (r.type === 3 ? ' moon' : r.type === 2 ? ' df' : '');
-      b.textContent = label; b.title = title;
-      b.addEventListener('click', () => cmd({ op: 'target', g: r.g, s: r.s, p: r.p, type: r.type || 1 }));
-      return b;
-    };
-    const row = (lbl, items) => { const d = document.createElement('div'); d.className = 'rfs-r'; const l = document.createElement('span'); l.className = 'rfs-l'; l.textContent = lbl; d.append(l, ...items); return d; };
-    const own = (r) => G.planets.find((x) => x.galaxy === r.g && x.system === r.s && x.position === r.p && x.type === r.type);
-    const rec = recent.slice(0, +(UI['fleet.shortN'] || 8)).map((r) => { const o = own(r); return chip(r, (o ? o.name + ' ' : '') + '[' + r.g + ':' + r.s + ':' + r.p + ']' + TYL[r.type || 1], (MNAME[r.m] || '') + (r.name && !o ? ' — ' + r.name : '')); });
+    const folded = UI['fleet.shortFold'] === true;
+    const key = JSON.stringify([cur, recent, G.planets.length, folded]);
+    if (box && box.dataset.k === key && box.nextElementSibling === foot) return;
+    if (!box) { box = document.createElement('div'); box.id = 'radar-fleet-short'; }
+    if (box.nextElementSibling !== foot) foot.before(box);
+    box.dataset.k = key; box.classList.toggle('fold', folded);
+    const mk = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    const go = (g, s2, p, type) => (e) => { e.preventDefault(); e.stopPropagation(); cmd({ op: 'target', g, s: s2, p, type }); };
+    const isCur = (g, s2, p, type) => [g, s2, p, type].join(':') === cur;
+    const dot = (type) => { const d = mk('i', 'rfs-dot'); d.style.background = TYCOL[type] || TYCOL[1]; if (type === 2) d.style.borderRadius = '2px'; return d; };
+    const sprite = spriteUrl();
+    const misIcon = (m) => { const w = mk('i', 'rfs-mi'); if (SPX[m] != null) { const sp = mk('i'); sp.style.backgroundImage = 'url(' + sprite + ')'; sp.style.backgroundPosition = SPX[m] + 'px 0'; w.append(sp); } w.title = MNAME[m] || ''; return w; };
+
+    const left = mk('td', 'rfs-t'); left.append(mk('span', 'rfs-h', 'Cibles'));
+    const n = +(UI['fleet.shortN'] || 8);
+    if (!recent.length) left.append(mk('span', 'rfs-empty', 'Tes destinations apparaîtront ici après tes envois.'));
+    recent.slice(0, n).forEach((r) => {
+      const a = mk('a', 'rfs-row' + (isCur(r.g, r.s, r.p, r.type || 1) ? ' on' : ''));
+      a.href = '#'; a.title = (MNAME[r.m] || '') + (r.name ? ' — ' + r.name : '');
+      a.addEventListener('click', go(r.g, r.s, r.p, r.type || 1));
+      a.append(mk('span', 'rfs-co', r.g + ':' + r.s + ':' + r.p), dot(r.type || 1), misIcon(r.m), mk('span', 'rfs-nm', r.name || ''));
+      left.append(a);
+    });
+
+    const right = mk('td', 'rfs-o'); right.append(mk('span', 'rfs-h', 'Mes planètes'));
+    const imgs = {};
+    document.querySelectorAll('#planetList .smallplanet').forEach((sp) => {
+      const k = ((sp.querySelector('.planet-koords') || {}).textContent || '').replace(/[[\]\s]/g, '');
+      const mi = sp.querySelector('.moonlink img'); if (k && mi) imgs[k] = mi.getAttribute('src');
+    });
     const cp = G.current || {};
-    const mine = G.planets.filter((x) => !(x.galaxy === cp.galaxy && x.system === cp.system && x.position === cp.position && x.type === cp.type))
-      .map((x) => chip({ g: x.galaxy, s: x.system, p: x.position, type: x.type }, x.type === 3 ? '☾' : x.galaxy + ':' + x.system + ':' + x.position, x.name + ' [' + x.galaxy + ':' + x.system + ':' + x.position + ']' + (x.type === 3 ? ' (lune)' : '')));
-    bar.replaceChildren(...(rec.length ? [row('Derniers vols', rec)] : []), row('Mes planètes', mine));
+    G.planets.filter((x) => x.type === 1).forEach((x) => {
+      const c = x.galaxy + ':' + x.system + ':' + x.position, moon = G.planets.find((y) => y.type === 3 && y.galaxy === x.galaxy && y.system === x.system && y.position === x.position);
+      const row = mk('div', 'rfs-pl' + (x.galaxy === cp.galaxy && x.system === cp.system && x.position === cp.position ? ' here' : ''));
+      const pa = mk('a', 'rfs-p' + (isCur(x.galaxy, x.system, x.position, 1) ? ' on' : '')); pa.href = '#'; pa.title = 'Planète ' + x.name;
+      pa.addEventListener('click', go(x.galaxy, x.system, x.position, 1));
+      pa.append(mk('span', 'rfs-co', c), mk('span', 'rfs-nm', x.name));
+      const ma = mk('a', 'rfs-m' + (moon && isCur(x.galaxy, x.system, x.position, 3) ? ' on' : ''));
+      if (moon) {
+        ma.href = '#'; ma.title = 'Lune ' + moon.name; ma.addEventListener('click', go(x.galaxy, x.system, x.position, 3));
+        if (imgs[c]) { const im = mk('img'); im.src = imgs[c]; im.width = 16; im.height = 16; ma.append(im); } else ma.append(dot(3));
+        ma.append(mk('span', 'rfs-nm', moon.name));
+      }
+      const da = mk('a', 'rfs-d' + (isCur(x.galaxy, x.system, x.position, 2) ? ' on' : '')); da.href = '#'; da.title = 'Champ de débris [' + c + ']';
+      da.addEventListener('click', go(x.galaxy, x.system, x.position, 2)); da.append(dot(2));
+      row.append(pa, ma, da); right.append(row);
+    });
+
+    const head = mk('div', 'rfs-head'); head.title = folded ? 'Déplier les raccourcis' : 'Replier les raccourcis';
+    head.append(mk('span', 'rfs-arrow', folded ? '▸' : '▾'));
+    head.addEventListener('click', () => { UI['fleet.shortFold'] = !folded; api.storage.local.set({ inPageUI: UI }); });
+    const tb = mk('table', 'rfs-tb'), tr = mk('tr'); tr.append(left, mk('td', 'rfs-sp'), right); tb.append(tr);
+    box.replaceChildren(head, tb);
   }
 
   // Vaisseaux restants sur les images (AntiGame F02) : vert = il en reste, rouge = plus que disponible

@@ -63,14 +63,29 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 .radar-orion-recall-btn small { font-weight: 400; font-size: 10px; }
 .radar-orion-recall-btn:hover { filter: brightness(1.1); }
 
-/* Raccourcis de destination sous les vaisseaux (fleet.js) */
-#radar-fleet-short { margin: 6px 4px 8px; display: grid; gap: 4px; font: 11px Verdana, Arial, sans-serif; }
-#radar-fleet-short .rfs-r { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
-#radar-fleet-short .rfs-l { color: #6f9fc8; width: 92px; flex: none; }
-#radar-fleet-short .rfs-c { height: 19px; padding: 0 6px; border: 1px solid #34475a; border-radius: 3px; background: #1a2430; color: #b9c6d4; cursor: pointer; font: 11px Verdana, Arial, sans-serif; }
-#radar-fleet-short .rfs-c.moon { color: #c3c9d1; background: #262b33; }
-#radar-fleet-short .rfs-c.df { color: #e0c48a; }
-#radar-fleet-short .rfs-c:hover { border-color: #ff9600; color: #fff; }
-#radar-fleet-short .rfs-c.on { border-color: #ff9600; color: #fff; background: #3a2a10; }
+/* Raccourcis de destination (fleet.js) : même présentation que le bloc d'AntiGame */
+#radar-fleet-short { position: relative; z-index: 2; width: 639px; margin: 10px 0 5px 15px; color: #6f9fc8; font: 11px Verdana, Arial, sans-serif; text-align: left; }
+#radar-fleet-short .rfs-head { position: absolute; left: 0; right: 0; top: 0; height: 24px; cursor: pointer; z-index: 1; }
+#radar-fleet-short .rfs-arrow { position: absolute; right: 8px; top: 5px; color: #6f9fc8; font-size: 12px; }
+#radar-fleet-short .rfs-tb { width: 639px; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+#radar-fleet-short td { padding: 0 7px 4px; vertical-align: top; border: 1px solid #050505; border-radius: 5px; background: linear-gradient(to bottom, #192026 0, #0d1014 26px, #0d1014 100%); }
+#radar-fleet-short td.rfs-t { width: 256px; } #radar-fleet-short td.rfs-sp { width: 18px; border: 0; background: none; padding: 0; }
+#radar-fleet-short.fold td > :not(.rfs-h) { display: none; }
+#radar-fleet-short .rfs-h { display: block; height: 24px; line-height: 24px; text-align: center; color: #6f9fc8; }
+#radar-fleet-short a { display: flex; align-items: center; gap: 5px; color: #8c9eaa !important; text-decoration: none !important; border-radius: 3px; cursor: pointer; }
+#radar-fleet-short a:hover { background: #2e3842; color: #fff !important; }
+#radar-fleet-short a.on { background: #3a2a10; color: #ffb648 !important; }
+#radar-fleet-short .rfs-row { height: 20px; padding: 0 4px; }
+#radar-fleet-short .rfs-co { width: 62px; flex: none; white-space: nowrap; }
+#radar-fleet-short .rfs-nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+#radar-fleet-short .rfs-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+#radar-fleet-short .rfs-mi { position: relative; display: inline-block; width: 15px; height: 15px; overflow: hidden; border-radius: 2px; flex: none; }
+#radar-fleet-short .rfs-mi i { position: absolute; left: 0; top: 0; width: 54px; height: 54px; transform: scale(.2778); transform-origin: 0 0; background-repeat: no-repeat; }
+#radar-fleet-short .rfs-empty { display: block; color: #55606b; padding: 4px; }
+#radar-fleet-short .rfs-pl { display: grid; grid-template-columns: 176px 1fr 30px; gap: 2px; height: 22px; }
+#radar-fleet-short .rfs-pl.here .rfs-p .rfs-co { color: #9c0; }
+#radar-fleet-short .rfs-p, #radar-fleet-short .rfs-m { padding: 0 4px; min-width: 0; }
+#radar-fleet-short .rfs-m img { flex: none; }
+#radar-fleet-short .rfs-d { justify-content: center; }
 #technologies li.technology .radar-remain { position: absolute; left: 3px; top: 2px; font: 700 10px Verdana, Arial, sans-serif; color: #7cd34a; text-shadow: 0 0 2px #000, 0 0 2px #000; pointer-events: none; z-index: 2; }
 #technologies li.technology .radar-remain.neg { color: #ff5a4c; }
