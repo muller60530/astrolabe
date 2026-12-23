@@ -13,13 +13,13 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
 <section class="card" id="alertes">
   <h2>Canaux d'alerte</h2>
   <p class="muted small">Les événements de ta liste de surveillance sont envoyés sur chaque canal actif.</p>
-  <table class="t"><tbody>
+  <table class="t channels"><tbody>
   <?php foreach ($channels as $c): $cfg = json_decode($c['config'], true) ?: []; ?>
     <tr>
       <th scope="row"><?= e($types[$c['type']] ?? $c['type']) ?> <span class="muted small"><?= e($c['label']) ?></span></th>
       <td><?php if ($c['verified']): ?><span class="chip good">Actif</span><?php elseif ($c['type'] === 'telegram' && $telegramBot): ?>
         <a class="btn small" href="https://t.me/<?= e($telegramBot) ?>?start=<?= e($cfg['code'] ?? '') ?>" target="_blank" rel="noopener">Ouvrir Telegram pour relier</a><?php else: ?><span class="chip warn">En attente</span><?php endif; ?></td>
-      <td class="num">
+      <td class="num ch-acts">
         <?php if ($c['verified']): ?><form method="post" action="/compte/canaux/<?= (int) $c['id'] ?>/tester" class="inline"><?= csrf_field() ?><button class="small" type="submit">Tester</button></form><?php endif; ?>
         <form method="post" action="/compte/canaux/<?= (int) $c['id'] ?>/supprimer" class="inline"><?= csrf_field() ?><button class="small danger" type="submit" data-confirm-title="Retirer ce canal ?" data-confirm="Tu ne recevras plus d'alertes sur ce canal." data-confirm-ok="Retirer">Retirer</button></form>
       </td>
@@ -69,6 +69,14 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
   <?php endforeach; ?>
   </div>
 </section>
+
+<?php if (\Radar\Controller\BetaController::allowed($user)): ?>
+<section class="card" id="beta">
+  <h2>Bêta-test</h2>
+  <p class="muted">Tu fais partie des bêta-testeurs : signale un bug, propose une idée ou pose une question, et suis l'avancement de chaque signalement.</p>
+  <p class="row"><a class="btn primary" href="/beta/nouveau">Signaler un bug</a> <a class="btn" href="/beta">Mes signalements</a></p>
+</section>
+<?php endif; ?>
 
 <section class="card" id="extension">
   <h2>Extension Companion</h2>

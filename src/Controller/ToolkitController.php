@@ -126,12 +126,15 @@ final class ToolkitController extends Base
             return Response::redirect('/admin#beta');
         }
         Db::run('UPDATE waitlist SET beta = ?, beta_at = ' . ($act === 'pending' ? 'NULL' : 'now()') . ' WHERE id = ?', [$act, (int) $row['id']]);
+        // Compte du site avec la même adresse : accès au suivi des bugs (/beta) selon la décision
+        Db::run('UPDATE app_user SET beta_tester = ? WHERE email IS NOT NULL AND lower(email) = lower(?)', [$act === 'approved' ? 't' : 'f', $row['email']]);
         $note = trim($req->str('message', '', 1500));
         $url = Config::appUrl();
         if ($act !== 'pending' && $req->str('mail', '1') === '1') {
             $text = $act === 'approved'
                 ? "Bonjour" . ($row['game_name'] ? ' ' . $row['game_name'] : '') . ",\n\nBonne nouvelle : ta candidature de bêta-testeur pour l'extension Radar Galactique Companion est acceptée.\n"
                   . ($note !== '' ? "\n$note\n" : "\nTu recevras très vite la version de test et la marche à suivre pour l'installer.\n")
+                  . "\nPour signaler un bug ou proposer une idée : connecte-toi sur $url/connexion avec cette adresse, puis ouvre $url/beta.\n"
                   . "\nMerci de nous signaler tout ce qui ne va pas : c'est le but de la bêta.\n"
                 : "Bonjour" . ($row['game_name'] ? ' ' . $row['game_name'] : '') . ",\n\nMerci pour ta candidature de bêta-testeur. Les places de cette phase de test sont complètes ; tu restes inscrit et tu seras prévenu dès la sortie publique de l'extension.\n"
                   . ($note !== '' ? "\n$note\n" : '');

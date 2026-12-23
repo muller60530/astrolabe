@@ -80,6 +80,7 @@ $universe = $universe ?? null;
       <?php if (\Radar\Service\Menus::on('installer')): ?><a href="#" class="install-btn" data-install hidden>Installer l'appli</a><?php endif; ?>
       <?php if ($user): ?>
         <?= $mn('espaces', '/espaces', 'Espaces') ?>
+        <?php if (\Radar\Controller\BetaController::allowed($user)): ?><a href="/beta">Bêta</a><?php endif; ?>
         <?php if ($user['is_admin']): ?><a href="/admin">Admin</a><?php endif; ?>
         <a href="/compte" class="btn small">Mon compte</a>
       <?php else: ?>

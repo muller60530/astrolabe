@@ -35,6 +35,12 @@ $r->get('/toolkit/confirmer/{token}', [\Radar\Controller\ToolkitController::clas
 $r->get('/toolkit/desinscription/{token}', [\Radar\Controller\ToolkitController::class, 'unsubscribe']);
 $r->get('/admin/toolkit.csv', [\Radar\Controller\ToolkitController::class, 'export']);
 $r->post('/admin/beta', [\Radar\Controller\ToolkitController::class, 'betaDecide']);
+$r->get('/beta', [\Radar\Controller\BetaController::class, 'index']);
+$r->get('/beta/nouveau', [\Radar\Controller\BetaController::class, 'create']);
+$r->post('/beta', [\Radar\Controller\BetaController::class, 'store']);
+$r->get('/beta/fichier/{id}', [\Radar\Controller\BetaController::class, 'file']);
+$r->get('/beta/{id}', [\Radar\Controller\BetaController::class, 'show']);
+$r->post('/beta/{id}/message', [\Radar\Controller\BetaController::class, 'comment']);
 
 // Dictionnaire de traduction pour le navigateur
 $r->get('/i18n.js', function (\Radar\Core\Request $q) {

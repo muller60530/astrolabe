@@ -941,6 +941,17 @@
   document.documentElement.appendChild(hostEl);
   document.addEventListener('keydown', (e) => { if (e.altKey && (e.key === 'r' || e.key === 'R')) { open = !open; renderAll(); e.preventDefault(); } if (e.key === 'Escape' && open) { open = false; renderAll(); } });
 
+  /** Lien vers le suivi des bugs du site, prérempli : version de l'extension, navigateur, page du jeu. */
+  function bugUrl() {
+    const ua = navigator.userAgent;
+    const m = /Firefox\/(\d+)/.exec(ua) || /Edg\/(\d+)/.exec(ua) || /OPR\/(\d+)/.exec(ua) || /Chrome\/(\d+)/.exec(ua);
+    const nav = m ? (/Firefox/.test(m[0]) ? 'Firefox ' : /Edg/.test(m[0]) ? 'Edge ' : /OPR/.test(m[0]) ? 'Opera ' : 'Chrome ') + m[1] : '';
+    const c = comp();
+    const zone = { fleetdispatch: 'flotte', movement: 'flotte', galaxy: 'galaxie', messages: 'messages', overview: 'empire', imperium: 'empire', supplies: 'empire', facilities: 'empire', research: 'empire' }[c] || 'autre';
+    let v = ''; try { v = api.runtime.getManifest().version; } catch (e) { /* extension rechargée */ }
+    const base = ((state.settings && state.settings.server) || 'https://radargalactique.com').replace(/\/$/, '');
+    return base + '/beta/nouveau?' + new URLSearchParams({ v, nav, page: c, zone }).toString();
+  }
   function renderDrawer() {
     launch.textContent = '';
     launch.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.5-6.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span class="lbl">Réglages Radar · Alt+R</span>';
@@ -949,7 +960,9 @@
     if (!open) return;
     drawer.textContent = '';
     drawer.append(
-      h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique'), h('span', { class: 'muted small', style: 'color:var(--muted);font-weight:400' }, ' · réglages')), h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
+      h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique'), h('span', { class: 'muted small', style: 'color:var(--muted);font-weight:400' }, ' · réglages')),
+        h('a', { href: bugUrl(), target: '_blank', rel: 'noopener', class: 'bug', title: 'Bêta-test : signaler un bug ou proposer une idée (page du site, version et navigateur préremplis)', style: 'margin-left:auto;margin-right:8px;font-size:11px;color:var(--muted);text-decoration:none;border:1px solid var(--line, #2a3442);border-radius:6px;padding:2px 8px' }, '🐞 Signaler un bug'),
+        h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
       h('div', { class: 'db' }, settingsView()));
   }
 
