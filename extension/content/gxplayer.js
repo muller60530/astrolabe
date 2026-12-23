@@ -20,6 +20,11 @@
 
   const CSS = `
     :host { all: initial; display: block; margin: 6px 0 0; }
+    .mk { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-top: 1px solid rgba(255,255,255,.08); }
+    .mkl { flex: 1; font-size: 10px; color: #8b9bb0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .mkb { width: 12px; height: 12px; padding: 0; border: 1px solid rgba(0,0,0,.4); border-radius: 50%; cursor: pointer; }
+    .mkb.on { outline: 2px solid #fff; outline-offset: 1px; }
+    .mkb.none { background: transparent; border: 0; color: #8b9bb0; font-size: 10px; width: auto; height: auto; line-height: 1; }
     :host(.float) { position: fixed; left: 10px; bottom: 10px; z-index: 9000; }
     * { box-sizing: border-box; font-family: Verdana, Arial, sans-serif; }
     .b { width: 100%; min-width: 172px; background: #0d131b; border: 1px solid #2b3a4a; border-radius: 4px; box-shadow: 0 6px 18px rgba(0,0,0,.6); color: #c5cfda; font-size: 11px; overflow: hidden; }
@@ -95,6 +100,11 @@
         p.moon ? spyBtn('sp m', p.coords, true, probes, 'Espionner la lune' + (p.moon_size ? ' (' + p.moon_size.toLocaleString('fr-FR') + ' km)' : '') + ' (' + probeLabel(probes) + ')', '', spyUrl) : el('span', { class: 'nm' }));
     }));
     timers(list);
+    // Marques de couleur (joueur, alliance) : comme les listes colorées d'AntiGame
+    if (window.RadarMarks && P.game_id) {
+      list.append(window.RadarMarks.palette('p', P.game_id, 'Joueur'));
+      if (P.alliance && P.alliance.tag) list.append(window.RadarMarks.palette('a', P.alliance.tag, '[' + P.alliance.tag + ']'));
+    }
     const moons = planets.filter((p) => p.moon).length;
     draw(P.name || shownName, list, planets.length + ' planète' + (planets.length > 1 ? 's' : '') + (moons ? ' · ' + moons + ' lune' + (moons > 1 ? 's' : '') : '') + (r.data.map_at ? ' · carte du ' + new Date(r.data.map_at).toLocaleDateString('fr-FR') : ''), coords);
   }

@@ -103,6 +103,25 @@
   }
 
   function tick() { try { numberPlanets(); title(); detail(); galaxy(); } catch (e) { /* jamais gêner la page */ } }
+  // ------------------------------------------------------------ Liens perso dans le menu de gauche (comme OGame UI++)
+  // Liste réglée dans Alt+R › Raccourcis et fiches ; seulement des adresses http(s), ouvertes dans un nouvel onglet.
+  let links = [];
+  function menuLinks() {
+    const menu = document.querySelector('#menuTable');
+    if (!menu) return;
+    menu.querySelectorAll('li.radar-mylink').forEach((n) => n.remove());
+    if (!on('menu.links')) return;
+    links.filter((l) => l && /^https?:\/\//i.test(l.url || '')).slice(0, 12).forEach((l) => {
+      const li = document.createElement('li'); li.className = 'radar-mylink';
+      const ic = document.createElement('span'); ic.className = 'menu_icon';
+      const a = document.createElement('a'); a.className = 'menubutton'; a.href = l.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.title = l.url;
+      const t = document.createElement('span'); t.className = 'textlabel'; t.textContent = '↗ ' + (l.label || l.url).slice(0, 24);
+      a.append(t); li.append(ic, a); menu.append(li);
+    });
+  }
+  api.storage.local.get('menuLinks', (s) => { links = (s && s.menuLinks) || []; menuLinks(); });
+  api.storage.onChanged.addListener((ch) => { if (ch.menuLinks) { links = ch.menuLinks.newValue || []; menuLinks(); } if (ch.inPageUI) setTimeout(menuLinks, 0); });
+
   api.storage.local.get('inPageUI', (s) => { UI = (s && s.inPageUI) || {}; tick(); });
   api.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; if (!on('title.next')) document.title = baseTitle; tick(); } });
   setInterval(tick, 1000);

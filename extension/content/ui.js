@@ -350,7 +350,7 @@
       ['gx.chip', 'Pastille de butin à côté des planètes espionnées'], ['gx.who', 'Rond pour ouvrir la fiche du joueur'], ['gx.planets', 'Clic sur un pseudo : ses planètes sous le menu'], ['gx.spyDirect', 'Bloc des planètes : 👁 envoie les sondes directement (sinon page d\'envoi préremplie)', 'gx.planets'], ['gx.marks', 'Marques ✕ + ⇄ des changements depuis la carte publique'],
       ['gx.debris', 'Taille des champs de débris', null, [['num', 'Un nombre'], ['short', 'Un nombre (court)'], ['img', 'Une image de plus en plus grande'], ['off', '—']], 'num'],
       ['gx.debrisMin', 'Surligner les débris à partir de', null, [['0', '—'], ['10000', '10 k'], ['50000', '50 k'], ['100000', '100 k'], ['500000', '500 k'], ['1000000', '1 M'], ['5000000', '5 M']], '100000'],
-      ['gx.rankPlayer', 'Rang des joueurs après leur nom'], ['gx.rankAlly', 'Rang et membres des alliances après leur sigle'],
+      ['gx.colors', 'Joueurs et alliances marqués en couleur (marquer depuis la fiche du joueur)'], ['gx.rankPlayer', 'Rang des joueurs après leur nom'], ['gx.rankAlly', 'Rang et membres des alliances après leur sigle'],
       ['gx.keys', 'Touches A / D système précédent / suivant, Entrée réaffiche'], ['gx.space', 'Espace : continuer dans le même sens', 'gx.keys'],
       ['gx.recycleDirect', 'Clic sur les débris : recycleurs envoyés directement (nombre donné par le jeu)'],
       ['galaxy', 'Encadré « Changements » et balayage guidé sous le système'],
@@ -371,7 +371,7 @@
       ['mv.target', 'Nom de la cible après la mission'], ['mv.reversal', 'Heure de retour si rappel maintenant'], ['mv.recallLast', 'Bouton « Rappeler la dernière » (actif après 0,8 s de survol)']]],
     ['misc', 'Raccourcis et fiches', [
       ['keys.planets', 'Touches F1 à F11 (sauf F5) : planètes de la liste, Maj : lune'], ['title.next', 'Titre de l\'onglet : prochain événement'],
-      ['detail.end', 'Fiches : heure de fin de construction'], ['detail.amount', 'Fiches : boutons +10, +100, ×10 pour la quantité'], ['gx.status', 'Galaxie : lignes colorées selon le statut du joueur']]],
+      ['detail.end', 'Fiches : heure de fin de construction'], ['detail.amount', 'Fiches : boutons +10, +100, ×10 pour la quantité'], ['gx.status', 'Galaxie : lignes colorées selon le statut du joueur'], ['menu.links', 'Liens perso dans le menu de gauche']]],
     ['anomaly', 'Anomalies', [['recall', 'Bouton Rappeler dans la liste des événements'], ['recall.orion', 'Bouton Rappeler la flotte sur la page Orion']]],
     ['empire', 'Empire et expéditions', [
       ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Prochaines mines les plus rentables', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
@@ -403,7 +403,7 @@
   function settingsView() {
     const secs = SECTIONS.map(([id, title, items]) => {
       const n = items.filter(([k]) => viewOn(k)).length;
-      const extra = id === 'combat' ? debrisBox() : id === 'fleet' ? raidSettings() : id === 'galaxy' ? mapBox() : id === 'planets' ? moonsBox() : null;
+      const extra = id === 'combat' ? debrisBox() : id === 'fleet' ? raidSettings() : id === 'galaxy' ? mapBox() : id === 'planets' ? moonsBox() : id === 'misc' ? linksBox() : null;
       return section(id, title, [items.map(([k, l, p, opts, def]) => opts ? pick(k, l, opts, def) : sw(k, l, p)), extra], n + ' / ' + items.length);
     });
     return [
@@ -480,6 +480,31 @@
         h('a', { class: 'btnlike', href: server + '/compte/suivi', target: '_blank', rel: 'noopener' }, 'Voir le suivi de mon compte'));
       lock();
     })();
+    return box;
+  }
+  /** Liens perso du menu de gauche : libellé + adresse http(s), 12 au plus. */
+  function linksBox() {
+    const box = h('div', { style: 'display:grid;gap:6px;margin-top:6px' });
+    const list = h('div', { style: 'display:grid;gap:4px' });
+    const draw = (arr) => {
+      list.replaceChildren(...arr.map((l, i) => h('div', { class: 'row', style: 'gap:6px' },
+        h('span', { style: 'flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', title: l.url }, l.label || l.url),
+        h('button', { title: 'Retirer ce lien', onclick: () => { const a = arr.slice(); a.splice(i, 1); api.storage.local.set({ menuLinks: a }); draw(a); } }, '✕'))));
+    };
+    const lab = h('input', { type: 'text', placeholder: 'Libellé', maxlength: '24', style: 'width:110px' });
+    const url = h('input', { type: 'url', placeholder: 'https://…', style: 'flex:1;min-width:120px' });
+    const msg = h('span', { class: 'small', style: 'color:#ff8a7a' });
+    const add = h('button', { onclick: async () => {
+      const u = url.value.trim();
+      if (!/^https?:\/\/[^\s]+$/i.test(u)) { msg.textContent = 'Adresse en http:// ou https:// seulement.'; return; }
+      const { menuLinks = [] } = await api.storage.local.get('menuLinks');
+      if (menuLinks.length >= 12) { msg.textContent = '12 liens au plus.'; return; }
+      const a = menuLinks.concat([{ label: lab.value.trim() || u.replace(/^https?:\/\/(www\.)?/i, '').split('/')[0], url: u }]);
+      await api.storage.local.set({ menuLinks: a }); lab.value = ''; url.value = ''; msg.textContent = ''; draw(a);
+    } }, 'Ajouter');
+    api.storage.local.get('menuLinks').then((s) => draw((s && s.menuLinks) || []));
+    box.append(h('strong', { style: 'font-size:11px' }, 'Liens perso du menu'), list, h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, lab, url, add), msg,
+      h('span', { class: 'hint' }, 'Ouverts dans un nouvel onglet. Exemple : le simulateur, le forum de ton alliance, ton tableur.'));
     return box;
   }
   function moonsBox() {

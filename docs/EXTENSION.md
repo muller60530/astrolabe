@@ -360,3 +360,8 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 ## Site — Suivi : expéditions en détail (23/12/2026)
 Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leur coût, flottes perdues, retours en avance/en retard, objets), systèmes visés classés par gain moyen, vaisseaux trouvés par type, taille des trouvailles, épuisement de la zone ; découvertes de formes de vie par résultat et XP par forme de vie.
 - 1.42.5 : 🗑 sur un message : si le jeu laisse le message affiché 1,2 s après la suppression (vue compacte), la rubrique est rechargée pour montrer l'état réel.
+
+## 1.43 — Joueurs et alliances en couleur, liens perso du menu
+
+- **Marques de couleur** (content/marks.js, réglage `gx.colors`, actif) : depuis la fiche d'un joueur (clic sur son pseudo en galaxie), six couleurs (ennemi, à surveiller, cible, ami, allié, autre) pour le joueur (identifiant du jeu) et pour son alliance (sigle). Le nom est coloré partout où le jeu l'affiche avec son identifiant (galaxie, classements…) et la ligne de la galaxie porte un trait de la couleur. Gardé dans le navigateur, par univers ; inclus dans la sauvegarde.
+- **Liens perso** (réglage `menu.links`, Alt+R › Raccourcis et fiches) : jusqu'à 12 liens http(s) ajoutés en bas du menu de gauche, ouverts dans un nouvel onglet.
