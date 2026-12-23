@@ -21,7 +21,7 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
         <a class="btn small" href="https://t.me/<?= e($telegramBot) ?>?start=<?= e($cfg['code'] ?? '') ?>" target="_blank" rel="noopener">Ouvrir Telegram pour relier</a><?php else: ?><span class="chip warn">En attente</span><?php endif; ?></td>
       <td class="num">
         <?php if ($c['verified']): ?><form method="post" action="/compte/canaux/<?= (int) $c['id'] ?>/tester" class="inline"><?= csrf_field() ?><button class="small" type="submit">Tester</button></form><?php endif; ?>
-        <form method="post" action="/compte/canaux/<?= (int) $c['id'] ?>/supprimer" class="inline"><?= csrf_field() ?><button class="small danger" type="submit">Retirer</button></form>
+        <form method="post" action="/compte/canaux/<?= (int) $c['id'] ?>/supprimer" class="inline"><?= csrf_field() ?><button class="small danger" type="submit" data-confirm-title="Retirer ce canal ?" data-confirm="Tu ne recevras plus d'alertes sur ce canal." data-confirm-ok="Retirer">Retirer</button></form>
       </td>
     </tr>
   <?php endforeach; ?>
@@ -80,7 +80,7 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
   <table class="t"><tbody>
   <?php foreach ($tokens as $t): ?>
     <tr><th scope="row"><?= e($t['name']) ?> <span class="muted small"><?= e($t['prefix']) ?>…</span></th><td class="muted small">utilisé <?= e(ago($t['last_used'])) ?></td>
-      <td class="num"><form method="post" action="/compte/jetons/<?= (int) $t['id'] ?>/supprimer" class="inline"><?= csrf_field() ?><button class="small danger" type="submit">Révoquer</button></form></td></tr>
+      <td class="num"><form method="post" action="/compte/jetons/<?= (int) $t['id'] ?>/supprimer" class="inline"><?= csrf_field() ?><button class="small danger" type="submit" data-confirm-title="Révoquer ce jeton ?" data-confirm="L'extension qui utilise « <?= e($t['name']) ?> » ne pourra plus rien envoyer à Radar Galactique. Il faudra créer un nouveau jeton et le coller dans ses réglages." data-confirm-ok="Révoquer">Révoquer</button></form></td></tr>
   <?php endforeach; ?>
   </tbody></table>
   <form method="post" action="/compte/jetons" class="row" style="margin-top:12px"><?= csrf_field() ?>
@@ -93,7 +93,7 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
   <p class="muted small">Supprime définitivement ton compte, tes alertes, ta surveillance, tes jetons et ton journal. Tes espaces sont transmis à un autre responsable, ou supprimés s'ils n'ont pas d'autre membre.</p>
   <form method="post" action="/compte/supprimer" class="row"><?= csrf_field() ?>
     <label class="sr" for="confirm">Confirmation</label><input id="confirm" type="text" name="confirm" placeholder="Tape SUPPRIMER" style="max-width:220px" autocomplete="off">
-    <button class="danger" type="submit">Supprimer définitivement</button></form>
+    <button class="danger" type="submit" data-confirm-title="Supprimer ton compte ?" data-confirm="Ton compte, tes jetons, ta surveillance et ton journal seront effacés. C'est définitif." data-confirm-ok="Supprimer définitivement">Supprimer définitivement</button></form>
 </section>
 </div>
 

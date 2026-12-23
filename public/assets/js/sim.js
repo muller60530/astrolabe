@@ -310,8 +310,8 @@
     const url = location.origin + location.pathname + location.search + '#s=' + b64.enc(S);
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(() => { e.target.textContent = T('Lien copié'); setTimeout(() => { e.target.textContent = T('Copier le lien'); }, 1500); });
   });
-  root.querySelector('[data-act="reset"]').addEventListener('click', () => {
-    if (!confirm(T('Tout effacer ?'))) return;
+  root.querySelector('[data-act="reset"]').addEventListener('click', async () => {
+    if (!(await (window.RadarConfirm ? window.RadarConfirm(T('Tout effacer ?'), { ok: T('Tout effacer') }) : Promise.resolve(confirm(T('Tout effacer ?')))))) return;
     S = fix({ attackers: [blankP()], defenders: [blankP()], set: S.set }); S.wave = 1; last = null; out.hidden = true; root.querySelector('[data-act="wave"]').hidden = true; save(); draw();
   });
   // Rapport d'espionnage → D1

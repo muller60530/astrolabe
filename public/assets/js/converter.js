@@ -304,7 +304,7 @@
       h('span', { class: 'muted small' }, new Date(x.at).toLocaleDateString(document.documentElement.lang || 'fr')),
       h('button', { type: 'button', onclick: (e) => { navigator.clipboard && navigator.clipboard.writeText(x.url); flash(e.target, T('Copié')); } }, T('Copier le lien')),
       h('button', { type: 'button', class: 'danger', onclick: async () => {
-        if (!confirm(T('Supprimer ce combat ? Le lien ne marchera plus.'))) return;
+        if (!(await (window.RadarConfirm ? window.RadarConfirm(T('Supprimer ce combat ? Le lien ne marchera plus.'), { ok: T('Supprimer') }) : Promise.resolve(confirm(T('Supprimer ce combat ? Le lien ne marchera plus.')))))) return;
         const r = await fetch('/api/v1/combats/' + encodeURIComponent(x.id) + '/supprimer', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ token: x.token }) });
         if (r.ok || r.status === 404) { setMine(mine().filter((y) => y.id !== x.id)); drawMine(); }
       } }, T('Supprimer'))))));

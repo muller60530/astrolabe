@@ -63,10 +63,39 @@
     });
   });
 
-  // Confirmation avant les actions destructrices
-  $$('button.danger').forEach((b) => b.addEventListener('click', (e) => {
-    if (!confirm((window.T || String)('Confirmer cette action ?'))) e.preventDefault();
-  }));
+  // Confirmation avant les actions destructrices : fenêtre du site (pas la boîte du navigateur).
+  // RadarConfirm(message, { title, ok, cancel }) → Promise<boolean>, utilisable par les autres scripts.
+  const TT = (x) => (window.T || String)(x);
+  window.RadarConfirm = (message, o) => new Promise((resolve) => {
+    o = o || {};
+    const back = document.createElement('div'); back.className = 'rg-modal-back';
+    const box = document.createElement('div'); box.className = 'rg-modal'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    const h = document.createElement('h2'); h.id = 'rg-modal-t'; h.textContent = o.title || TT('Confirmer'); box.setAttribute('aria-labelledby', 'rg-modal-t');
+    const p = document.createElement('p'); p.textContent = message || TT('Confirmer cette action ?');
+    const row = document.createElement('div'); row.className = 'rg-modal-row';
+    const no = document.createElement('button'); no.type = 'button'; no.textContent = o.cancel || TT('Annuler');
+    const yes = document.createElement('button'); yes.type = 'button'; yes.className = 'danger'; yes.textContent = o.ok || TT('Confirmer');
+    row.append(no, yes); box.append(h, p, row); back.append(box); document.body.append(back);
+    const prev = document.activeElement;
+    const close = (v) => { document.removeEventListener('keydown', key, true); back.remove(); if (prev && prev.focus) prev.focus(); resolve(v); };
+    const key = (e) => { if (e.key === 'Escape') { e.preventDefault(); close(false); } if (e.key === 'Tab') { e.preventDefault(); (document.activeElement === yes ? no : yes).focus(); } };
+    document.addEventListener('keydown', key, true);
+    back.addEventListener('click', (e) => { if (e.target === back) close(false); });
+    no.addEventListener('click', () => close(false)); yes.addEventListener('click', () => close(true));
+    requestAnimationFrame(() => no.focus());
+  });
+  // Boutons « danger » des formulaires : texte précis via data-confirm (sinon générique), puis envoi du formulaire
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('form button.danger');
+    if (!b || b.dataset.confirmed === '1') return;
+    e.preventDefault();
+    window.RadarConfirm(b.dataset.confirm || TT('Confirmer cette action ?'), { title: b.dataset.confirmTitle, ok: b.dataset.confirmOk || b.textContent.trim() || undefined }).then((ok) => {
+      if (!ok) return;
+      b.dataset.confirmed = '1';
+      if (b.form.requestSubmit) b.form.requestSubmit(b); else b.click();
+      setTimeout(() => { delete b.dataset.confirmed; }, 1000);
+    });
+  }, true);
 
   // Notifications du navigateur (push web sans contenu : le service worker relit les alertes)
   const pushBtn = $('[data-webpush]');
