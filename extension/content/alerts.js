@@ -22,7 +22,7 @@
   // Missions d'anomalie (Projet Orion) : reconnues au titre de la mission, en plusieurs langues.
   const ANOMALY_RX = /anomal|orion|voyage|journey|reise|viaje|viaggio/i;
   const SPY_RX = /espion|spy|spionage|espionaje|spia/i;
-  const S = { alerts: true, sound: true, spy: false };
+  const S = { alerts: true, sound: true, spy: false, orionPoll: false, orionPollMin: 3 };
   let anomalies = {};      // coordonnées → heure de fin connue (ms) de nos flottes en mission d'anomalie
   const seen = new Set(JSON.parse(sessionStorage.getItem('rg-alerted') || '[]'));
 
@@ -87,10 +87,13 @@
   const host = location.host;
   const onOrion = () => !!document.querySelector('.anomalyMission');
   const loadedAt = (performance && performance.timeOrigin) || Date.now();
-  function scanOrion() {
-    if (!onOrion()) return;
+  function scanOrion(doc, t0) {
+    doc = doc || document;
+    if (doc === document && !onOrion()) return;
+    const base = t0 || loadedAt;
     const found = [];
-    document.querySelectorAll('.anomalyMission').forEach((card) => {
+    const cards = doc.querySelectorAll('.anomalyMission');
+    cards.forEach((card) => {
       const id = card.getAttribute('data-space-object-id') || '';
       const name = ((card.querySelector('.missionNameText') || {}).textContent || 'Anomalie').trim();
       const coords = [...card.querySelectorAll('.missionRouteLabels .nodeCoords')].map((a) => (a.textContent || '').trim());
@@ -98,7 +101,7 @@
       const rows = [...card.querySelectorAll('.fleetEventRow.enemy')];
       rows.forEach((r, i) => {
         const tm = r.querySelector('.feTimer[data-seconds]');
-        const arrival = tm ? loadedAt + (+tm.getAttribute('data-seconds') || 0) * 1000 : 0;
+        const arrival = tm ? base + (+tm.getAttribute('data-seconds') || 0) * 1000 : 0;
         const clock = ((r.querySelector('.feClock') || {}).textContent || '').trim();
         const ships = [...r.querySelectorAll('.fleetTooltipRow')].map((x) => [((x.querySelector('.fleetTooltipName') || {}).textContent || '').trim(), ((x.querySelector('.fleetTooltipCount') || {}).textContent || '').trim()])
           .filter((x) => x[0] && !/^(vaisseaux|ships|schiffe|naves|navi)$/i.test(x[0]));
@@ -115,8 +118,39 @@
       }
     });
     threats = found;
-    api.storage.local.get('orionThreats', (x) => { const all = (x && x.orionThreats) || {}; all[host] = found; api.storage.local.set({ orionThreats: all }); });
+    api.storage.local.get(['orionThreats', 'orionMissions'], (x) => {
+      const all = (x && x.orionThreats) || {}; all[host] = found;
+      const m = (x && x.orionMissions) || {}; m[host] = cards.length;
+      api.storage.local.set({ orionThreats: all, orionMissions: m });
+    });
   }
+
+  // ------------------------------------------------------------ Surveillance en arrière-plan des missions d'anomalie (option)
+  // Choix du joueur (réglage « orionPoll », coupé par défaut) : tant qu'un onglet du jeu est ouvert, la page Orion › Missions
+  // est relue à intervalle régulier (lecture seule, comme si le joueur l'ouvrait), seulement s'il a des missions en cours.
+  // Un seul onglet relit à la fois (verrou partagé). Rien n'est envoyé à Radar Galactique, aucune action dans le jeu.
+  async function pollOrion() {
+    if (!S.alerts || !S.orionPoll || onOrion()) return;
+    const every = Math.max(1, Math.min(15, +S.orionPollMin || 3)) * 60000;
+    const st = await api.storage.local.get(['orionPollAt', 'orionMissions']);
+    const at = (st.orionPollAt || {})[host] || 0;
+    if (Date.now() - at < every) return;
+    if (((st.orionMissions || {})[host] || 0) === 0 && Date.now() - at < 30 * 60000) return;   // aucune mission connue : une fois par demi-heure
+    const locks = st.orionPollAt || {}; locks[host] = Date.now(); await api.storage.local.set({ orionPollAt: locks });
+    try {
+      const t0 = Date.now();
+      const r = await fetch(location.origin + '/game/index.php?page=ingame&component=orion&tab=missions', { credentials: 'include' });
+      if (!r.ok) return;
+      const html = await r.text();
+      if (!/anomalyMission|missionsWrapper|component=orion/.test(html)) return;   // session expirée : page de connexion
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      scanOrion(doc, t0);
+      lastPoll = { at: t0, missions: doc.querySelectorAll('.anomalyMission').length, threats: threats.length };
+      orionThreatsEverywhere();
+    } catch (e) { /* réseau : on réessaiera au prochain tour */ }
+  }
+  let lastPoll = null;
+  setInterval(() => { pollOrion(); }, 20000 + Math.floor(Math.random() * 10000));
   /** Sur chaque page : alerte (une fois par onglet) et bandeau permanent pour les menaces en cours sur les missions d'anomalie. */
   function orionThreatsEverywhere() {
     const now = Date.now();
@@ -245,6 +279,7 @@
   });
   // Réglages et missions d'anomalie déjà connues, puis première lecture de la page.
   api.storage.onChanged.addListener((ch) => { if (ch.orionThreats && !onOrion()) { threats = ((ch.orionThreats.newValue || {})[host]) || []; scan(); } });
+  setTimeout(() => pollOrion(), 4000);
   api.storage.local.get(['alertSettings', 'anomalies', 'orionThreats'], (s) => {
     if (!onOrion()) threats = (((s && s.orionThreats) || {})[host]) || [];
     Object.assign(S, (s && s.alertSettings) || {});
@@ -262,6 +297,7 @@
     return {
       version: api.runtime.getManifest().version, page: page.get('page'), component: page.get('component'),
       reglages: Object.assign({}, S),
+      surveillanceOrion: { derniere: lastPoll ? new Date(lastPoll.at).toLocaleTimeString('fr-FR') : null, missions: lastPoll && lastPoll.missions, menaces: threats.map((t) => ({ mission: t.name, type: t.kind, arrivee: t.arrival ? new Date(t.arrival).toLocaleTimeString('fr-FR') : '', vaisseaux: t.ships })) },
       lu: [...document.querySelectorAll('tr.eventFleet')].slice(0, 15).map(readRow).map((r) => ({ mission: r.mission, hostile: r.hostile, retour: r.returning, titre: r.title.slice(0, 60), dest: r.dest, arrivee: r.arrival ? new Date(r.arrival).toLocaleTimeString('fr-FR') : '' })),
       resume: box ? { visible: box.offsetParent !== null, texte: (box.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200), html: (box.innerHTML || '').replace(/\s+/g, ' ').slice(0, 600) } : null,
       orion: [...document.querySelectorAll('.anomalyMission')].slice(0, 12).map((c) => ({ cls: c.className, nom: ((c.querySelector('.missionNameText') || {}).textContent || '').trim(), alerte: !!c.querySelector('.enemyAlert'), reste: (c.querySelector('.enemyAlert') || { getAttribute: () => '' }).getAttribute('data-leftover') })),

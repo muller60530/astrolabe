@@ -225,6 +225,11 @@
     const chk = (label, k) => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = !!S[k]; i.addEventListener('change', () => { state.alertSettings = Object.assign({}, S, { [k]: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); }); return h('label', { class: 'row' }, i, label); };
     return h('div', { style: 'display:grid;gap:8px' },
       chk('Me prévenir d\'une attaque', 'alerts'), chk('Avec un son', 'sound'), chk('Aussi pour les espionnages', 'spy'),
+      chk('Surveiller mes missions d\'anomalie en arrière-plan (relit la page Orion › Missions)', 'orionPoll'),
+      (() => { const sel = h('select', {}, [1, 2, 3, 5, 10].map((m) => { const o = h('option', { value: m }, 'toutes les ' + m + ' min'); if ((+S.orionPollMin || 3) === m) o.selected = true; return o; }));
+        sel.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { orionPollMin: +sel.value }); api.storage.local.set({ alertSettings: state.alertSettings }); });
+        return h('label', { class: 'row sub' }, 'Fréquence', sel); })(),
+      h('p', { class: 'small muted' }, 'Le jeu ne montre une attaque sur une mission d\'anomalie que sur la page Orion. Avec cette option, tant qu\'un onglet du jeu est ouvert, l\'extension relit cette page à la fréquence choisie (un seul onglet à la fois) et t\'alerte sur toutes les pages. Coupé par défaut : c\'est une requête automatique au serveur du jeu.'),
       h('p', { class: 'small muted' }, 'L\'alerte lit l\'indicateur d\'attaque et la liste des événements affichés par le jeu. Rien n\'est envoyé, aucune flotte ne bouge.'),
       h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;align-items:center' },
         h('button', { onclick: () => window.postMessage({ radar: 'testAlert' }, location.origin) }, 'Tester l\'alerte'),

@@ -272,3 +272,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Une flotte ennemie (attaque ou sondes) vers une mission d'anomalie n'apparaît que sur la page Orion : elle y est relevée (heure d'arrivée, vaisseaux, origine) et gardée dans le navigateur. Sur toutes les autres pages du jeu, vue générale comprise, l'alerte est donnée (une fois par onglet) et un bandeau rouge reste en haut avec le compte à rebours jusqu'à l'arrivée. Clic : page Orion. Limite : il faut avoir ouvert la page Orion au moins une fois après le départ de la flotte ennemie ; le jeu ne la montre nulle part ailleurs.
 - Panneau du jeu (pastille Radar / Alt+R) › Réglages › « Radar Galactique en ligne (jeton) » : coller le jeton, l'accord, l'envoi automatique, l'état des envois, le lien vers le suivi.
 - Galaxie : le rang ajouté après le nom n'est plus pris pour le pseudo dans le relevé des systèmes.
+
+## 1.32 — Surveillance des missions d'anomalie en arrière-plan (option)
+
+- Demande de Stéphane : le jeu ne montre une attaque sur une mission d'anomalie que sur la page Orion. Option « Surveiller mes missions d'anomalie en arrière-plan » (Alertes, coupée par défaut) : tant qu'un onglet du jeu est ouvert, l'extension relit `component=orion&tab=missions` (GET, comme le joueur) toutes les 1 à 10 min (3 par défaut), un seul onglet à la fois (verrou en stockage), et seulement s'il a des missions (sinon une fois par demi-heure). Les flottes ennemies trouvées donnent l'alerte et le bandeau sur toutes les pages.
+- C'est une requête automatique au serveur du jeu : contraire aux règles des outils tolérés ; à signaler dans la demande de tolérance si l'option est gardée.
+- Relevé des alertes : bloc « surveillanceOrion » (dernière relecture, missions, menaces).

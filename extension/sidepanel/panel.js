@@ -291,7 +291,7 @@
   async function renderAlerts() {
     const s = await api.storage.local.get(['alertSettings', 'alertLog', 'anomalies']);
     const a = Object.assign({}, ALERT_DEFAULTS, s.alertSettings || {});
-    $('a-on').checked = a.alerts; $('a-sound').checked = a.sound; $('a-spy').checked = a.spy;
+    $('a-on').checked = a.alerts; $('a-sound').checked = a.sound; $('a-spy').checked = a.spy; $('a-orion').checked = !!a.orionPoll;
     const an = Object.keys(s.anomalies || {});
     $('a-anom').textContent = an.length ? an.map((c) => '[' + c + ']').join(' · ') : 'Aucune pour l\'instant : ouvre la liste des événements du jeu pendant une mission.';
     const log = (s.alertLog || []).slice().reverse();
@@ -301,7 +301,10 @@
       h('strong', {}, (KIND[x.kind] || 'Attaque') + ' · ' + (TARGET[x.target] || '')),
       h('div', { class: 'muted' }, [new Date(x.at).toLocaleString('fr-FR'), x.dest ? '[' + x.dest + ']' : '', x.origin ? 'depuis [' + x.origin + ']' : '', x.arrival ? 'arrivée ' + new Date(x.arrival).toLocaleTimeString('fr-FR') : ''].filter(Boolean).join(' · ')))));
   }
-  ['a-on', 'a-sound', 'a-spy'].forEach((id) => $(id).addEventListener('change', () => api.storage.local.set({ alertSettings: { alerts: $('a-on').checked, sound: $('a-sound').checked, spy: $('a-spy').checked } })));
+  ['a-on', 'a-sound', 'a-spy', 'a-orion'].forEach((id) => $(id).addEventListener('change', async () => {
+    const { alertSettings = {} } = await api.storage.local.get('alertSettings');
+    api.storage.local.set({ alertSettings: Object.assign({}, alertSettings, { alerts: $('a-on').checked, sound: $('a-sound').checked, spy: $('a-spy').checked, orionPoll: $('a-orion').checked }) });
+  }));
   $('a-test').addEventListener('click', async () => {
     const tabs = await api.tabs.query({ url: 'https://*.ogame.gameforge.com/game/*' });
     if (!tabs.length) { $('a-test').textContent = 'Ouvre d\'abord un onglet du jeu'; setTimeout(() => { $('a-test').textContent = 'Tester l\'alerte'; }, 2000); return; }
