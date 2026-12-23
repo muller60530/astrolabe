@@ -305,7 +305,7 @@ final class ApiController extends Base
                 continue;
             }
             $row = ['coords' => (string) $r['coords'], 'moon' => !empty($r['moon']), 'name' => mb_substr(trim((string) ($r['name'] ?? '')), 0, 40)];
-            foreach (['mines', 'energy', 'buildings', 'lfBuildings', 'lfResearch', 'defense', 'fleet'] as $k) {
+            foreach (['mines', 'energy', 'buildings', 'lfBuildings', 'lfResearch', 'orion', 'defense', 'fleet'] as $k) {
                 $row[$k] = $num($r[$k] ?? 0);
             }
             $rows[] = $row;

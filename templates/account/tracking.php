@@ -215,7 +215,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : 'sur ' . T::PERIODS[$days];
       <tbody>
         <tr class="tr-ic-g"><th scope="row"><?= e($g) ?></th><td class="num"><?= nf((int) round($gv)) ?></td><td class="num"><?= nf($gv / $T * 100, 1) ?> %</td><?php if ($ic['from']): ?><td class="num <?= $gp > 0 ? 'good' : ($gp < 0 ? 'bad' : '') ?>"><?= $gp ? e($sign($gp)) : '' ?></td><?php endif; ?></tr>
         <?php foreach ($cats as $k => $c): $d = $c['prev'] !== null ? $c['v'] - $c['prev'] : null; ?>
-        <tr><th scope="row" class="sub"><i class="sw" style="background:<?= e($c['color']) ?>"></i><?= e($c['label']) ?><?= $k === 'orion' && !$c['v'] ? ' <span class="muted small">(pas encore lu)</span>' : '' ?><?= $k === 'fleet' ? ' <span class="muted small" title="Points officiels moins toutes les autres catégories">(déduite)</span>' : '' ?></th>
+        <tr><th scope="row" class="sub"><i class="sw" style="background:<?= e($c['color']) ?>"></i><?= e($c['label']) ?><?= $k === 'orion' && !$c['v'] ? ' <span class="muted small">(rien de lu)</span>' : '' ?><?= $k === 'fleet' ? ' <span class="muted small" title="Points officiels moins toutes les autres catégories">(déduite)</span>' : '' ?></th>
           <td class="num"><?= nf((int) round($c['v'])) ?></td><td class="num muted"><?= nf($c['v'] / $T * 100, 1) ?> %</td><?php if ($ic['from']): ?><td class="num <?= $d > 0 ? 'good' : ($d < 0 ? 'bad' : '') ?>"><?= $d && abs($d) >= 1 ? e($sign($d)) : '' ?></td><?php endif; ?></tr>
         <?php endforeach; ?>
       </tbody>
@@ -226,16 +226,16 @@ $periodLabel = $days === '0' ? 'depuis le début' : 'sur ' . T::PERIODS[$days];
       </tfoot>
     </table></div>
   </div>
-  <?php if (!$ic['cats']['orion']['v']): ?><p class="muted small tr-note">Les améliorations Orion (résultats maximums, limite de découverte d'anomalies) comptent en économie mais n'apparaissent pas sur la page Empire : tant qu'elles ne sont pas lues, leurs points sont comptés dans la flotte, déduite des points officiels.</p><?php endif; ?>
+  <p class="muted small tr-note">Orion compte le scanner d'anomalies et les modules du centre de contrôle. Les améliorations « résultats maximums » et « limite de découverte d'anomalies » ne sont pas encore lues : leurs points restent dans la flotte, déduite des points officiels.</p>
   <?php if ($ic['rows']): ?>
   <details class="tr-ic-planets"><summary>Détail par planète et lune (<?= count($ic['rows']) ?>)</summary>
     <div class="table-wrap"><table class="t">
-      <thead><tr><th scope="col">Position</th><th class="num" scope="col">Mines</th><th class="num" scope="col">Bâtiments</th><th class="num hide-sm" scope="col">Bât. FDV</th><th class="num hide-sm" scope="col">Rech. FDV</th><th class="num" scope="col">Défense</th><th class="num hide-sm" scope="col">À quai</th><th class="num" scope="col">Total</th></tr></thead>
+      <thead><tr><th scope="col">Position</th><th class="num" scope="col">Mines</th><th class="num" scope="col">Bâtiments</th><th class="num hide-sm" scope="col">Bât. FDV</th><th class="num hide-sm" scope="col">Rech. FDV</th><th class="num hide-sm" scope="col">Orion</th><th class="num" scope="col">Défense</th><th class="num hide-sm" scope="col">À quai</th><th class="num" scope="col">Total</th></tr></thead>
       <tbody>
-      <?php foreach ($ic['rows'] as $r): $rt = $r['mines'] + $r['energy'] + $r['buildings'] + $r['lfBuildings'] + $r['lfResearch'] + $r['defense'] + $r['fleet']; ?>
+      <?php foreach ($ic['rows'] as $r): $rt = $r['mines'] + $r['energy'] + $r['buildings'] + $r['lfBuildings'] + $r['lfResearch'] + ($r['orion'] ?? 0) + $r['defense'] + $r['fleet']; ?>
         <tr><th scope="row">[<?= e($r['coords']) ?>] <?= $r['moon'] ? '<span class="muted">lune</span>' : e($r['name']) ?></th>
           <td class="num"><?= $r['moon'] ? '' : nf((int) round($r['mines'])) ?></td><td class="num"><?= nf((int) round($r['buildings'] + $r['energy'])) ?></td>
-          <td class="num hide-sm"><?= $r['moon'] ? '' : nf((int) round($r['lfBuildings'])) ?></td><td class="num hide-sm"><?= $r['moon'] ? '' : nf((int) round($r['lfResearch'])) ?></td>
+          <td class="num hide-sm"><?= $r['moon'] ? '' : nf((int) round($r['lfBuildings'])) ?></td><td class="num hide-sm"><?= $r['moon'] ? '' : nf((int) round($r['lfResearch'])) ?></td><td class="num hide-sm"><?= !empty($r['orion']) ? nf((int) round($r['orion'])) : '' ?></td>
           <td class="num"><?= nf((int) round($r['defense'])) ?></td><td class="num hide-sm"><?= nf((int) round($r['fleet'])) ?></td><td class="num"><b><?= nf((int) round($rt)) ?></b></td></tr>
       <?php endforeach; ?>
       </tbody>

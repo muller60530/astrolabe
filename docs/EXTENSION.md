@@ -352,3 +352,4 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Site, Suivi du compte : « Répartition des points » groupée en Économie / Recherche / Militaire, progression sur la période, indestructibles, détail par planète et lune.
 - Orion (résultats maximums, limite de découverte d'anomalies) : catégorie prévue côté site, pas encore lue ; ces points restent pour l'instant dans la flotte déduite.
 - Messages : après une suppression, si aucune nouvelle liste n'apparaît, la page est rechargée.
+- 1.42.1 : InfoCompte compte le Scanner d'anomalies interstellaires (45 : 90/45/15 ×1,5) et les modules du centre de contrôle (46 à 52) dans une catégorie « Orion » (économie), quand la page Empire les donne. Coûts repris de proxyforgame.com (même formule que les bâtiments). Les améliorations « résultats maximums » et « limite de découverte » restent à lire sur la page Orion.
