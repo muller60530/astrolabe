@@ -31,6 +31,8 @@ services:
       # HTTP_BIND : 127.0.0.1 par défaut ; adresse de la passerelle du réseau de Vigie (10.231.53.1) pour que son Caddy relaie.
       - "${HTTP_BIND:-127.0.0.1}:${HTTP_PORT:-8088}:80"
     depends_on: [php]
+    # Changer cette étiquette force la recréation de Nginx au déploiement (sa configuration est montée, pas copiée)
+    labels: ["radargalactique.nginx-conf=2"]
     restart: unless-stopped
     networks: [internal]
     deploy: { resources: { limits: { cpus: "0.50", memory: 128M } } }

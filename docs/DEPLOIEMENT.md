@@ -138,3 +138,6 @@ Installation, une seule fois :
 
 Suivre les mises à jour : `tail -f ~/radargalactique-deploy.log`
 Couper la mise à jour automatique : `crontab -l | grep -v autodeploy | crontab -`
+
+## Incident du 23/12/2026 : 502 après une suite de déploiements
+Après la reconstruction du conteneur PHP, Nginx gardait son ancienne adresse IP (résolue une seule fois au démarrage). Correctif : `resolver 127.0.0.11` + `fastcgi_pass $php_upstream` dans docker/nginx/default.conf ; l'étiquette `radargalactique.nginx-conf` de compose.yaml force la recréation de Nginx quand sa configuration change. En dépannage manuel : `docker compose restart web`.
