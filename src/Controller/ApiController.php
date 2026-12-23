@@ -281,6 +281,48 @@ final class ApiController extends Base
      * sans attendre l'API publique (nouvelle colonie, déménagement, lune). Seul le compte de jeu relié à ce
      * compte Radar Galactique (account_link, fixé au premier envoi) peut écrire, et seulement ses propres planètes.
      */
+    /** InfoCompte : répartition des points par catégorie et par planète (extension, réglage « icSync »). */
+    public function infoComptePush(Request $req): Response
+    {
+        $u = $this->me($req, true);
+        if ($r = $this->limit($req, 'infocompte', 12, 3600)) {
+            return $r;
+        }
+        $j = $req->json();
+        $uni = Db::one('SELECT id FROM universe WHERE host = ?', [(string) ($j['host'] ?? '')]);
+        $total = is_numeric($j['total'] ?? null) ? (float) $j['total'] : 0.0;
+        if (!$uni || $total <= 0 || !is_array($j['tot'] ?? null)) {
+            return Response::json(['error' => 'Données incomplètes.'], 422);
+        }
+        $num = fn($v) => is_numeric($v) ? round(max(0.0, (float) $v), 1) : 0.0;
+        $tot = [];
+        foreach (self::IC_CATS as $k) {
+            $tot[$k] = $num($j['tot'][$k] ?? 0);
+        }
+        $rows = [];
+        foreach (array_slice((array) ($j['rows'] ?? []), 0, 60) as $r) {
+            if (!is_array($r) || !preg_match('/^\d{1,2}:\d{1,3}:\d{1,2}$/', (string) ($r['coords'] ?? ''))) {
+                continue;
+            }
+            $row = ['coords' => (string) $r['coords'], 'moon' => !empty($r['moon']), 'name' => mb_substr(trim((string) ($r['name'] ?? '')), 0, 40)];
+            foreach (['mines', 'energy', 'buildings', 'lfBuildings', 'lfResearch', 'defense', 'fleet'] as $k) {
+                $row[$k] = $num($r[$k] ?? 0);
+            }
+            $rows[] = $row;
+        }
+        $data = ['tot' => $tot, 'official' => $num($j['official'] ?? 0), 'indestructible' => $num($j['indestructible'] ?? 0), 'docked' => $num($j['docked'] ?? 0), 'rows' => $rows];
+        $at = is_numeric($j['at'] ?? null) ? min(time(), (int) ((float) $j['at'] / 1000)) : time();
+        $uid = (int) $uni['id'];
+        // Un relevé par heure : le plus récent remplace celui de la même heure
+        Db::run("DELETE FROM account_points WHERE user_id = ? AND universe_id = ? AND date_trunc('hour', taken_at) = date_trunc('hour', to_timestamp(?))", [(int) $u['id'], $uid, $at]);
+        Db::run('INSERT INTO account_points (user_id, universe_id, game_player_id, taken_at, total, data) VALUES (?, ?, ?, to_timestamp(?), ?, CAST(? AS jsonb))',
+            [(int) $u['id'], $uid, is_numeric($j['pid'] ?? null) ? (int) $j['pid'] : null, $at, $total, json_encode($data)]);
+        return Response::json(['stored' => 1]);
+    }
+
+    /** Catégories InfoCompte acceptées. */
+    public const IC_CATS = ['mines', 'energy', 'buildings', 'lfBuildings', 'lfResearch', 'research', 'fleet', 'defense', 'moons', 'orion'];
+
     public function planetsPush(Request $req): Response
     {
         $u = $this->me($req, true);

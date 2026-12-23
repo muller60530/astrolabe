@@ -201,6 +201,50 @@ $periodLabel = $days === '0' ? 'depuis le début' : 'sur ' . T::PERIODS[$days];
   </section>
 </div>
 
+<!-- InfoCompte : répartition des points -->
+<section class="card tr-ic" id="infocompte">
+  <div class="card-head"><h2>Répartition des points</h2><?php if ($ic): ?><span class="muted small">InfoCompte du <?= e(dt($ic['at'], 'd/m/Y à H:i')) ?><?= $ic['from'] ? ' · progression depuis le ' . e(dt($ic['from'], 'd/m')) : '' ?></span><?php endif; ?></div>
+  <?php if (!$ic): ?>
+    <p class="muted">Pas encore de relevé. Dans l'extension (Alt+R › Radar Galactique en ligne), coche « Envoyer la répartition de mes points », ouvre la page Empire du jeu puis la vue générale : le relevé part au plus une fois par heure.</p>
+  <?php else: $T = $ic['total'] ?: 1; $groups = []; foreach ($ic['cats'] as $k => $c) { $groups[$c['group']][$k] = $c; } ?>
+  <div class="tr-ic-grid">
+    <div data-donut="points" data-unit="pts"></div>
+    <div class="table-wrap"><table class="t tr-ic-t">
+      <thead><tr><th scope="col">Catégorie</th><th class="num" scope="col">Points</th><th class="num" scope="col">Part</th><?php if ($ic['from']): ?><th class="num" scope="col">Progression</th><?php endif; ?></tr></thead>
+      <?php foreach ($groups as $g => $cats): $gv = array_sum(array_column($cats, 'v')); $gp = $ic['from'] ? $gv - array_sum(array_map(fn($c) => (float) $c['prev'], $cats)) : null; ?>
+      <tbody>
+        <tr class="tr-ic-g"><th scope="row"><?= e($g) ?></th><td class="num"><?= nf((int) round($gv)) ?></td><td class="num"><?= nf($gv / $T * 100, 1) ?> %</td><?php if ($ic['from']): ?><td class="num <?= $gp > 0 ? 'good' : ($gp < 0 ? 'bad' : '') ?>"><?= $gp ? e($sign($gp)) : '' ?></td><?php endif; ?></tr>
+        <?php foreach ($cats as $k => $c): $d = $c['prev'] !== null ? $c['v'] - $c['prev'] : null; ?>
+        <tr><th scope="row" class="sub"><i class="sw" style="background:<?= e($c['color']) ?>"></i><?= e($c['label']) ?><?= $k === 'orion' && !$c['v'] ? ' <span class="muted small">(pas encore lu)</span>' : '' ?><?= $k === 'fleet' ? ' <span class="muted small" title="Points officiels moins toutes les autres catégories">(déduite)</span>' : '' ?></th>
+          <td class="num"><?= nf((int) round($c['v'])) ?></td><td class="num muted"><?= nf($c['v'] / $T * 100, 1) ?> %</td><?php if ($ic['from']): ?><td class="num <?= $d > 0 ? 'good' : ($d < 0 ? 'bad' : '') ?>"><?= $d && abs($d) >= 1 ? e($sign($d)) : '' ?></td><?php endif; ?></tr>
+        <?php endforeach; ?>
+      </tbody>
+      <?php endforeach; $dt = $ic['prevTotal'] !== null ? $ic['total'] - $ic['prevTotal'] : null; ?>
+      <tfoot>
+        <tr><th scope="row">Total</th><td class="num"><b><?= nf((int) round($ic['total'])) ?></b></td><td></td><?php if ($ic['from']): ?><td class="num <?= $dt > 0 ? 'good' : ($dt < 0 ? 'bad' : '') ?>"><?= $dt ? e($sign($dt)) : '' ?></td><?php endif; ?></tr>
+        <tr><th scope="row" class="muted">dont indestructibles</th><td class="num muted"><?= nf((int) round($ic['indestructible'])) ?></td><td class="num muted"><?= nf($ic['indestructible'] / $T * 100, 1) ?> %</td><?php if ($ic['from']): ?><td></td><?php endif; ?></tr>
+      </tfoot>
+    </table></div>
+  </div>
+  <?php if (!$ic['cats']['orion']['v']): ?><p class="muted small tr-note">Les améliorations Orion (résultats maximums, limite de découverte d'anomalies) comptent en économie mais n'apparaissent pas sur la page Empire : tant qu'elles ne sont pas lues, leurs points sont comptés dans la flotte, déduite des points officiels.</p><?php endif; ?>
+  <?php if ($ic['rows']): ?>
+  <details class="tr-ic-planets"><summary>Détail par planète et lune (<?= count($ic['rows']) ?>)</summary>
+    <div class="table-wrap"><table class="t">
+      <thead><tr><th scope="col">Position</th><th class="num" scope="col">Mines</th><th class="num" scope="col">Bâtiments</th><th class="num hide-sm" scope="col">Bât. FDV</th><th class="num hide-sm" scope="col">Rech. FDV</th><th class="num" scope="col">Défense</th><th class="num hide-sm" scope="col">À quai</th><th class="num" scope="col">Total</th></tr></thead>
+      <tbody>
+      <?php foreach ($ic['rows'] as $r): $rt = $r['mines'] + $r['energy'] + $r['buildings'] + $r['lfBuildings'] + $r['lfResearch'] + $r['defense'] + $r['fleet']; ?>
+        <tr><th scope="row">[<?= e($r['coords']) ?>] <?= $r['moon'] ? '<span class="muted">lune</span>' : e($r['name']) ?></th>
+          <td class="num"><?= $r['moon'] ? '' : nf((int) round($r['mines'])) ?></td><td class="num"><?= nf((int) round($r['buildings'] + $r['energy'])) ?></td>
+          <td class="num hide-sm"><?= $r['moon'] ? '' : nf((int) round($r['lfBuildings'])) ?></td><td class="num hide-sm"><?= $r['moon'] ? '' : nf((int) round($r['lfResearch'])) ?></td>
+          <td class="num"><?= nf((int) round($r['defense'])) ?></td><td class="num hide-sm"><?= nf((int) round($r['fleet'])) ?></td><td class="num"><b><?= nf((int) round($rt)) ?></b></td></tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table></div>
+  </details>
+  <?php endif; ?>
+  <?php endif; ?>
+</section>
+
 <!-- Journal détaillé -->
 <section class="card" id="journal">
   <div class="card-head">

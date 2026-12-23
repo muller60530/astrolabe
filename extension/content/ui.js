@@ -419,7 +419,7 @@
   function onlineBox() {
     const box = h('div', { style: 'display:grid;gap:8px' });
     (async () => {
-      const st = await api.storage.local.get(['server', 'token', 'consent', 'autoJournal', 'journalAuto', 'journalQueue', 'planetsSync', 'planetsSyncState', 'gxSync', 'gxSyncState']);
+      const st = await api.storage.local.get(['server', 'token', 'consent', 'autoJournal', 'journalAuto', 'journalQueue', 'planetsSync', 'planetsSyncState', 'gxSync', 'gxSyncState', 'icSync', 'icSyncState']);
       const server = (st.server || 'https://radargalactique.com').replace(/\/$/, '');
       const tok = h('input', { type: 'password', autocomplete: 'off', placeholder: 'rg_…', value: st.token || '', style: 'width:100%' });
       const status = h('div', { class: 'small' });
@@ -433,12 +433,17 @@
       const gs = st.gxSyncState;
       const gstate = h('div', { class: 'small muted' }, gs ? (gs.ok ? (gs.systems || 0) + ' système(s) envoyé(s), dernier [' + gs.last + '] ' + new Date(gs.at).toLocaleTimeString('fr-FR') : 'Galaxie : échec — ' + gs.error) : '');
       gsync.addEventListener('change', async () => { await api.storage.local.set({ gxSync: gsync.checked }); });
+      const isync = h('input', { type: 'checkbox', class: 'sw' }); isync.checked = !!st.icSync;
+      const is = st.icSyncState;
+      const istate = h('div', { class: 'small muted' }, is ? (is.ok ? 'InfoCompte envoyé ' + new Date(is.at).toLocaleString('fr-FR') : 'InfoCompte : échec — ' + is.error) : '');
+      isync.addEventListener('change', async () => { await api.storage.local.set({ icSync: isync.checked, icSent: {} }); });
       const why = h('div', { class: 'small', style: 'color:#ff8a7a' });
       const last = h('div', { class: 'small muted' });
       const lock = async () => {
         const { token = '' } = await api.storage.local.get('token');
         const ok = consent.checked && /^rg_[a-f0-9]{48}$/.test(token);
-        auto.disabled = !ok; psync.disabled = !ok; gsync.disabled = !ok;
+        auto.disabled = !ok; psync.disabled = !ok; gsync.disabled = !ok; isync.disabled = !ok;
+        if (!ok && isync.checked) { isync.checked = false; await api.storage.local.set({ icSync: false }); }
         if (!ok && gsync.checked) { gsync.checked = false; await api.storage.local.set({ gxSync: false }); }
         if (!ok && auto.checked) { auto.checked = false; await api.storage.local.set({ autoJournal: false }); }
         if (!ok && psync.checked) { psync.checked = false; await api.storage.local.set({ planetsSync: false }); }
@@ -468,6 +473,8 @@
         pstate,
         h('label', { class: 'row sub' }, gsync, 'Envoyer les systèmes que je parcours en galaxie (planètes, lunes, positions libérées) pour tenir la carte du site à jour'),
         gstate,
+        h('label', { class: 'row sub' }, isync, 'Envoyer la répartition de mes points (InfoCompte : bâtiments, recherches, formes de vie, flotte, défense, lunes) pour suivre son évolution sur le site'),
+        istate,
         why, last,
         h('div', { class: 'small muted' }, 'Coupé par défaut : sans jeton et sans les deux cases, rien n\'est envoyé. Rien n\'est lu en arrière-plan.'),
         h('a', { class: 'btnlike', href: server + '/compte/suivi', target: '_blank', rel: 'noopener' }, 'Voir le suivi de mon compte'));
@@ -940,18 +947,18 @@
   const unitCost = (id) => { const u = C.UNITS[id]; return u ? u[1] + u[2] + u[3] : MISSILES[id] ? MISSILES[id][0] + MISSILES[id][1] + MISSILES[id][2] : 0; };
   const RESEARCH = [106, 108, 109, 110, 111, 113, 114, 115, 117, 118, 120, 121, 122, 123, 124, 199];
   const DEFENCES = [401, 402, 403, 404, 405, 406, 407, 408, 502, 503];
-  const CATS = [['mines', 'Mines', '#ff9600'], ['energy', 'Énergie', '#e8d14a'], ['buildings', 'Bâtiments', '#6f9fc8'], ['lifeforms', 'Formes de vie', '#2dd4bf'], ['research', 'Recherche', '#a78bfa'],
+  const CATS = [['mines', 'Mines', '#ff9600'], ['energy', 'Énergie', '#e8d14a'], ['buildings', 'Bâtiments', '#6f9fc8'], ['lfBuildings', 'Bâtiments FDV', '#2dd4bf'], ['lfResearch', 'Recherches FDV', '#5eead4'], ['research', 'Recherche', '#a78bfa'],
     ['fleet', 'Flotte', '#e2453c'], ['defense', 'Défense', '#99cc00'], ['moons', 'Lunes', '#9aa4bd']];
   function infoCompte() {
     const e = state.empire[host];
     if (!e || !e.levels) return null;
     loadOfficial();
-    const tot = { mines: 0, energy: 0, buildings: 0, lifeforms: 0, research: 0, fleet: 0, defense: 0, moons: 0 };
+    const tot = { mines: 0, energy: 0, buildings: 0, lfBuildings: 0, lfResearch: 0, research: 0, fleet: 0, defense: 0, moons: 0 };
     const rows = [];
     let research = null, lfLv = 0, docked = 0;
     for (const key in e.levels) {
       const lv = e.levels[key], moon = /L$/.test(key);
-      const r = { key, coords: key.replace(/L$/, ''), moon, name: '', mines: 0, energy: 0, buildings: 0, lifeforms: 0, fleet: 0, defense: 0 };
+      const r = { key, coords: key.replace(/L$/, ''), moon, name: '', mines: 0, energy: 0, buildings: 0, lifeforms: 0, lfBuildings: 0, lfResearch: 0, fleet: 0, defense: 0 };
       const p = e.planets.find((x) => x.coords === r.coords); r.name = moon ? 'lune' : (p && p.name) || '';
       for (const id in lv) {
         const n = +lv[id], i = +id;
@@ -959,23 +966,23 @@
         if (i <= 3) r.mines += lvCost(i, n);
         else if (i === 4 || i === 12) r.energy += lvCost(i, n);
         else if (i < 100) r.buildings += lvCost(i, n);
-        else if (i > 10000) { r.lifeforms += lvCost(i, n); lfLv += n; }
+        else if (i > 10000) { const v = lvCost(i, n); r.lifeforms += v; if (i % 1000 >= 200) r.lfResearch += v; else r.lfBuildings += v; lfLv += n; }   // 1x1xx bâtiments, 1x2xx recherches
         else if (DEFENCES.includes(i)) r.defense += n * unitCost(i);
         else if (i >= 202 && i <= 219) { const v = n * unitCost(i); r.fleet += v; docked += v; }
         if (RESEARCH.includes(i) && !research) research = lv;
       }
       if (moon) tot.moons += r.buildings + r.energy; else { tot.mines += r.mines; tot.energy += r.energy; tot.buildings += r.buildings; }
-      tot.lifeforms += r.lifeforms; tot.defense += r.defense;
+      tot.lfBuildings += r.lfBuildings; tot.lfResearch += r.lfResearch; tot.defense += r.defense;
       rows.push(r);
     }
     if (research) for (const id of RESEARCH) tot.research += lvCost(id, research[id]);
     for (const k in tot) tot[k] /= 1000;   // points = ressources dépensées / 1000
     docked /= 1000;
-    rows.forEach((r) => { ['mines', 'energy', 'buildings', 'lifeforms', 'fleet', 'defense'].forEach((k) => { r[k] /= 1000; }); r.total = r.mines + r.energy + r.buildings + r.lifeforms + r.fleet + r.defense; });
+    rows.forEach((r) => { ['mines', 'energy', 'buildings', 'lifeforms', 'lfBuildings', 'lfResearch', 'fleet', 'defense'].forEach((k) => { r[k] /= 1000; }); r.total = r.mines + r.energy + r.buildings + r.lifeforms + r.fleet + r.defense; });
     rows.sort((a, b) => a.coords.localeCompare(b.coords, 'fr', { numeric: true }) || (a.moon - b.moon));
     // Flotte : points officiels − tout le reste (comme InfoCompte) ; à défaut, la flotte à quai lue sur la page Empire
     const off = officialScores && !officialScores.loading && officialScores.total ? +officialScores.total.points : null;
-    const rest = tot.mines + tot.energy + tot.buildings + tot.lifeforms + tot.research + tot.defense + tot.moons;
+    const rest = tot.mines + tot.energy + tot.buildings + tot.lfBuildings + tot.lfResearch + tot.research + tot.defense + tot.moons;
     const fleetFromOfficial = off != null && off > 0;
     tot.fleet = fleetFromOfficial ? Math.max(0, off - rest) : docked;
     const total = fleetFromOfficial ? off : rest + tot.fleet;
@@ -1015,7 +1022,7 @@
 
   /** InfoCompte en image (PNG) : camembert, catégories, total, indestructibles, progression ; pour Discord ou le forum. */
   function icCanvas(I, prev) {
-    const W = 880, H = 420, k = 2;
+    const W = 880, H = 470, k = 2;
     const cv = document.createElement('canvas'); cv.width = W * k; cv.height = H * k;
     const g = cv.getContext('2d'); g.scale(k, k);
     const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#141c26'); bg.addColorStop(1, '#0a0f15');
@@ -1162,6 +1169,10 @@
     if (ov && e) { let t = 0, pr = 0; for (const k in e.seen || {}) { const d = e.seen[k]; t += (d.metal || 0) + (d.crystal || 0) + (d.deuterium || 0); if (d.prod) pr += (d.prod.metal + d.prod.crystal + d.prod.deuterium) * 24; } empKpi = kpi([e.planets.length, 'planètes'], [short(t), 'à quai'], pr ? ['+' + short(pr), 'par jour'] : null); }
     box('empire', ov, 'prepend', 'Empire', empKpi, () => empireTab());
     const ic = viewOn('infocompte') && ov ? infoCompte() : null;
+    // Envoi au site (réglage « icSync », coupé par défaut) : seulement une fois les points officiels connus
+    if (ic && ic.fleetFromOfficial) send('infoCompte', { host, pid: meta('ogame-player-id'), at: e && e.imperiumAt ? e.imperiumAt : Date.now(),
+      total: ic.total, official: ic.official, indestructible: ic.indestructible, tot: ic.tot, docked: ic.docked,
+      rows: ic.rows.map((r) => ({ coords: r.coords, moon: r.moon, name: r.name, mines: r.mines, energy: r.energy, buildings: r.buildings, lfBuildings: r.lfBuildings, lfResearch: r.lfResearch, defense: r.defense, fleet: r.fleet })) });
     const ovAnchor = ov && boxes.empire && boxes.empire.host;
     box('infocompte', viewOn('infocompte') && ovAnchor ? ovAnchor : null, 'after', 'InfoCompte', ic ? kpi([short(Math.round(ic.total)), 'points calculés'], [short(Math.round(ic.indestructible)), 'indestructibles']) : kpi('ouvre la page Empire du jeu'), () => infoCompteTab());
     // Galaxie : changements et balayage

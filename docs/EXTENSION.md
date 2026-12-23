@@ -344,3 +344,11 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Site, Suivi du compte : activités « Récompenses Orion » et « Découvertes » (cartes, histogramme, journal).
 - 1.41.1 : les vaisseaux reçus valent leur coût de construction en unités standard (1 cristal = 1,5 métal, 1 deutérium = 3 métal). Le site recalcule cette valeur lui-même (migration 015 pour les entrées déjà reçues). La fenêtre de détail montre le gain total, les ressources et le tableau des vaisseaux reçus avec leur valeur.
 - 1.41.2 : après une suppression par le bouton groupé (ou du dernier message visible avec 🗑), la rubrique est rechargée en relançant l'onglet actif ; si le jeu ne la remplace pas, la page est rechargée.
+
+## 1.42 — InfoCompte : formes de vie séparées et envoi au site
+
+- InfoCompte sépare « Bâtiments FDV » et « Recherches FDV » (identifiants 1x1xx et 1x2xx).
+- Nouveau réglage « Envoyer la répartition de mes points » (coupé par défaut, jeton et accord requis) : au plus un relevé par heure, seulement si les chiffres ont bougé et une fois les points officiels connus. API `POST /api/v1/me/infocompte`, table `account_points` (migration 016).
+- Site, Suivi du compte : « Répartition des points » groupée en Économie / Recherche / Militaire, progression sur la période, indestructibles, détail par planète et lune.
+- Orion (résultats maximums, limite de découverte d'anomalies) : catégorie prévue côté site, pas encore lue ; ces points restent pour l'instant dans la flotte déduite.
+- Messages : après une suppression, si aucune nouvelle liste n'apparaît, la page est rechargée.

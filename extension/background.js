@@ -240,6 +240,23 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
           .catch((e) => { planetsSent[p.host] = {}; api.storage.local.set({ planetsSent, planetsSyncState: { at: Date.now(), ok: false, error: String(e.message || e) } }); });
         break;
       }
+      case 'infoCompte': {
+        // Répartition des points (InfoCompte) : avec l'accord, le réglage et un jeton ; au plus une fois par heure,
+        // et seulement si les chiffres ont bougé.
+        const st = await settings();
+        const { icSync = false, icSent = {} } = await api.storage.local.get(['icSync', 'icSent']);
+        if (!(st.consent === true && icSync === true && /^rg_[a-f0-9]{48}$/.test(st.token || ''))) break;
+        const p = msg.payload || {};
+        const sig = JSON.stringify([Math.round(p.total), p.tot && Object.values(p.tot).map(Math.round)]);
+        const last = icSent[p.host] || {};
+        if (last.sig === sig || Date.now() - (last.at || 0) < 3600e3) break;
+        icSent[p.host] = { sig, at: Date.now() };
+        await api.storage.local.set({ icSent });
+        call('/api/v1/me/infocompte', { method: 'POST', body: p })
+          .then(() => api.storage.local.set({ icSyncState: { at: Date.now(), ok: true } }))
+          .catch((e) => { icSent[p.host] = {}; api.storage.local.set({ icSent, icSyncState: { at: Date.now(), ok: false, error: String(e.message || e) } }); });
+        break;
+      }
       case 'attackAlert': {
         // Reste dans le navigateur : notification système et historique local, rien n'est envoyé.
         const a = msg.payload;

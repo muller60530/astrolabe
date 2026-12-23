@@ -190,3 +190,13 @@ body.tr-noscroll { overflow: hidden; }
 /* Vaisseaux reçus (fenêtre de détail) */
 .tr-mships { margin-top: .75rem; }
 .tr-mships caption { text-align: left; padding-bottom: .35rem; font-size: .8rem; color: var(--muted, #8b93a7); }
+
+/* InfoCompte */
+.tr-ic-grid { display: grid; grid-template-columns: minmax(240px, 340px) 1fr; gap: 1.25rem; align-items: start; }
+@media (max-width: 760px) { .tr-ic-grid { grid-template-columns: 1fr; } }
+.tr-ic-t .tr-ic-g th, .tr-ic-t .tr-ic-g td { font-weight: 700; border-top: 1px solid rgba(127,143,161,.25); }
+.tr-ic-t th.sub { font-weight: 400; padding-left: 1.4rem; }
+.tr-ic-t .sw { display: inline-block; width: .7rem; height: .7rem; border-radius: 2px; margin-right: .45rem; vertical-align: -1px; }
+.tr-ic-t tfoot th, .tr-ic-t tfoot td { border-top: 1px solid rgba(127,143,161,.35); }
+.tr-ic-planets { margin-top: 1rem; }
+.tr-ic-planets summary { cursor: pointer; color: var(--muted, #8b93a7); }

@@ -23,6 +23,13 @@ final class TrackingController extends Base
     public const RESULTS = ['reward' => 'Récompense', 'win' => 'Victoire', 'loss' => 'Défaite', 'draw' => 'Match nul', 'resources' => 'Ressources', 'ships' => 'Vaisseaux',
         'darkmatter' => 'Antimatière', 'combat' => 'Pirates / aliens', 'delay' => 'Retard', 'lost' => 'Flotte perdue', 'nothing' => 'Rien trouvé', 'harvest' => 'Récolte'];
     /** Tris du journal : clé d'URL => expression SQL. */
+    /** InfoCompte : catégorie => [libellé, couleur, groupe de points officiel]. */
+    public const IC = [
+        'mines' => ['Mines', '#ff9600', 'Économie'], 'energy' => ['Énergie', '#e8d14a', 'Économie'], 'buildings' => ['Bâtiments', '#6f9fc8', 'Économie'],
+        'moons' => ['Lunes', '#9aa4bd', 'Économie'], 'lfBuildings' => ['Bâtiments FDV', '#2dd4bf', 'Économie'], 'orion' => ['Orion', '#c9a227', 'Économie'],
+        'research' => ['Recherche', '#a78bfa', 'Recherche'], 'lfResearch' => ['Recherches FDV', '#5eead4', 'Recherche'],
+        'fleet' => ['Flotte', '#e2453c', 'Militaire'], 'defense' => ['Défense', '#99cc00', 'Militaire'],
+    ];
     public const SORTS = ['date' => 'happened_at', 'gain' => 'msu', 'pertes' => 'lost'];
     public const PER_PAGE = 25;
     /** Unités : id => [nom, abréviation, métal, cristal, deutérium] (coûts de RadarCalc.UNITS). */
@@ -232,10 +239,27 @@ final class TrackingController extends Base
         }
         unset($r);
 
+        // --- InfoCompte : dernier relevé envoyé par l'extension, et le premier de la période pour la progression ---
+        $ic = null;
+        if ($uni) {
+            $last = Db::one('SELECT taken_at, total, data FROM account_points WHERE user_id = ? AND universe_id = ? ORDER BY taken_at DESC LIMIT 1', [$uidUser, $uni]);
+            if ($last) {
+                $first = Db::one('SELECT taken_at, total, data FROM account_points WHERE user_id = ? AND universe_id = ? AND taken_at >= ? ORDER BY taken_at LIMIT 1', [$uidUser, $uni, $since]);
+                $ld = json_decode((string) $last['data'], true) ?: [];
+                $fd = $first && $first['taken_at'] !== $last['taken_at'] ? (json_decode((string) $first['data'], true) ?: []) : null;
+                $ic = ['at' => $last['taken_at'], 'from' => $fd ? $first['taken_at'] : null, 'total' => (float) $last['total'], 'prevTotal' => $fd ? (float) $first['total'] : null,
+                    'indestructible' => (float) ($ld['indestructible'] ?? 0), 'docked' => (float) ($ld['docked'] ?? 0), 'rows' => $ld['rows'] ?? [], 'cats' => []];
+                foreach (self::IC as $k => [$l, $col, $grp]) {
+                    $ic['cats'][$k] = ['label' => $l, 'color' => $col, 'group' => $grp, 'v' => (float) ($ld['tot'][$k] ?? 0), 'prev' => $fd ? (float) ($fd['tot'][$k] ?? 0) : null];
+                }
+            }
+        }
+
         // Données des graphiques (lues par tracking.js)
         $chart = [
             'hourly' => $hourly,
             'kinds' => self::KINDS,
+            'icColors' => array_combine(array_map(fn($k) => 'ic_' . $k, array_keys(self::IC)), array_column(self::IC, 1)),
             'series' => array_values($series),
             'donuts' => [
                 'activity' => array_map(fn($k) => ['key' => $k, 'label' => self::KINDS[$k], 'value' => $by[$k]['gain'], 'sub' => (int) $by[$k]['n'] . ' rapport(s)'], array_keys(self::KINDS)),
@@ -245,6 +269,7 @@ final class TrackingController extends Base
                     ['key' => 'deuterium', 'label' => 'Deutérium', 'value' => $tot['deuterium'] * 3, 'qty' => $tot['deuterium']],
                 ],
                 'expedition' => array_map(fn($e) => ['key' => $e['key'], 'label' => $e['label'], 'value' => $e['n'], 'sub' => $e['gain'] > 0 ? $e['gain'] : null], $expe),
+                'points' => $ic ? array_values(array_map(fn($k, $c) => ['key' => 'ic_' . $k, 'label' => $c['label'], 'value' => $c['v']], array_keys($ic['cats']), $ic['cats'])) : [],
                 'units' => self::foldOther(array_map(fn($u) => ['key' => (string) $u['id'], 'label' => $u['label'], 'value' => $u['value'], 'qty' => $u['n']], $lostUnits), 6),
             ],
             'scores' => array_map(fn($s) => ['t' => (string) $s['day'], 'v' => (int) $s['total'], 'r' => (int) $s['r_total']], $scores),
@@ -253,7 +278,7 @@ final class TrackingController extends Base
         return $this->page('account/tracking', [
             'title' => 'Suivi du compte', 'user' => $user, 'days' => $days, 'uni' => $uni, 'universes' => $universes,
             'by' => $by, 'tot' => $tot, 'prev' => $prev, 'expe' => $expe, 'activeDays' => $activeDays, 'lostUnits' => $lostUnits,
-            'estimated' => $estimated, 'withRaw' => $withRaw, 'foes' => $foes, 'records' => $records, 'player' => $player, 'scores' => $scores, 'chart' => $chart,
+            'estimated' => $estimated, 'withRaw' => $withRaw, 'foes' => $foes, 'records' => $records, 'player' => $player, 'scores' => $scores, 'chart' => $chart, 'ic' => $ic,
             'rows' => $journal, 'total' => $total, 'page' => $page, 'pages' => $pages, 'kind' => $kind, 'res' => $res, 'q' => $q, 'sort' => $sort, 'dir' => $dir,
         ]);
     }

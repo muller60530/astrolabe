@@ -37,6 +37,7 @@
   const SEQ = ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef'];
   const colorFor = (chart, key, i) => {
     if (key === 'other') return '#5B6580';
+    if (chart === 'points') return (data.icColors || {})[key] || SEQ[i % SEQ.length];
     if (chart === 'expedition') return key === 'combat' ? COLORS.combat_x : (COLORS[key] || SEQ[i % SEQ.length]);
     if (chart === 'units') return SEQ[i % SEQ.length];
     return COLORS[key] || SEQ[i % SEQ.length];

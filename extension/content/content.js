@@ -157,7 +157,8 @@
       tab.click();
       setTimeout(() => {
         const h = document.querySelector('#messages .messagesHolder, #messagewrapper .messagesHolder, .messagesHolder');
-        const fresh = h && (!h.dataset.radarOld || h.querySelector('[data-msg-id]:not([data-radar-old])') || /aucun|no messages|keine/i.test(h.textContent || ''));
+        // Liste rechargée = de nouveaux messages visibles ; sinon (rien, ou le seul texte « aucun message » du jeu) on recharge la page
+        const fresh = h && [...h.querySelectorAll('[data-msg-id]:not([data-radar-old])')].some((m) => m.offsetParent !== null);
         if (!fresh) location.reload();
       }, 2500);
     }, delay);
