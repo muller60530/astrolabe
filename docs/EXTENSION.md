@@ -365,3 +365,8 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 - **Marques de couleur** (content/marks.js, réglage `gx.colors`, actif) : depuis la fiche d'un joueur (clic sur son pseudo en galaxie), six couleurs (ennemi, à surveiller, cible, ami, allié, autre) pour le joueur (identifiant du jeu) et pour son alliance (sigle). Le nom est coloré partout où le jeu l'affiche avec son identifiant (galaxie, classements…) et la ligne de la galaxie porte un trait de la couleur. Gardé dans le navigateur, par univers ; inclus dans la sauvegarde.
 - **Liens perso** (réglage `menu.links`, Alt+R › Raccourcis et fiches) : jusqu'à 12 liens http(s) ajoutés en bas du menu de gauche, ouverts dans un nouvel onglet.
+
+## 1.44 — Réserve par planète, compteur d'emplacements après un envoi rapide
+
+- **Réserve** (réglage `fleet.reserve`, panneau d'envoi façon AntiGame, ligne « Réserve ⚙ ») : ressources à garder et vaisseaux à laisser sur la planète (« Vaiss. » prend les vaisseaux choisis en ce moment). « Tous les vaisseaux » du jeu laisse la réserve de vaisseaux ; « toutes les ressources » (étape 2) et le bouton « »R » du panneau laissent la réserve de ressources. Gardée dans le navigateur, par planète.
+- **Envois rapides** (sondes, recycleurs, depuis la galaxie, la fiche joueur ou un rapport) : la réponse du jeu (« miniFleet ») met à jour le compteur d'emplacements de la galaxie, les sondes et recycleurs restants ; le compteur passe en rouge quand tous les emplacements sont pris (page-bridge.js, monde MAIN).

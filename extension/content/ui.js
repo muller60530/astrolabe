@@ -356,7 +356,7 @@
       ['galaxy', 'Encadré « Changements » et balayage guidé sous le système'],
       ['card.spy', 'Fiche joueur : boutons 👁 espionner planète et lune'], ['card.activity', 'Fiche joueur : « Relever l\'activité »'], ['card.missing', 'Fiche joueur : recherche des planètes manquantes']]],
     ['fleet', 'Envoi de flotte', [
-      ['fleet.agr', 'Panneau d\'envoi façon AntiGame (tout régler à l\'étape 1, rempli à l\'étape 2)'], ['fleet.keys', 'Touches 1 à 0 pour choisir la mission'], ['fleet.short', 'Raccourcis de destination : derniers vols et mes planètes'], ['fleet.remain', 'Vaisseaux restants sur les images'], ['fleet.arrows', 'Flèches ↑ ↓ dans les champs (Maj ×10, Ctrl ×100)'],
+      ['fleet.agr', 'Panneau d\'envoi façon AntiGame (tout régler à l\'étape 1, rempli à l\'étape 2)'], ['fleet.keys', 'Touches 1 à 0 pour choisir la mission'], ['fleet.short', 'Raccourcis de destination : derniers vols et mes planètes'], ['fleet.remain', 'Vaisseaux restants sur les images'], ['fleet.arrows', 'Flèches ↑ ↓ dans les champs (Maj ×10, Ctrl ×100)'], ['fleet.reserve', 'Réserve par planète : vaisseaux et ressources laissés par « Tous » (réglée dans le panneau d\'envoi)'],
       ['dispatch', 'Barre Radar sur la page d\'envoi (désactivée par défaut, refonte en cours)'], ['dispatch.target', 'Ligne Cible (rapport, butin, activité, Simuler avec cette flotte)', 'dispatch'],
       ['dispatch.cargo', 'Ligne Fret (capacité, GT / PT / ÉCL en un clic, deutérium gardé)', 'dispatch'], ['dispatch.flight', 'Ligne Vol (arrivée, retour, vitesse pour une heure)', 'dispatch'],
       ['dispatch.plan', 'Préparer tout à l\'étape 1 (destination, mission, ressources, vitesse), rempli à l\'étape 2', 'dispatch'], ['dispatch.templates', 'Flottes enregistrées', 'dispatch'],

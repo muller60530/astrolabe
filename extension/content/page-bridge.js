@@ -31,6 +31,46 @@ document.addEventListener('radar:recycle', (e) => {
   document.dispatchEvent(new CustomEvent('radar:recycle:done', { detail: JSON.stringify({ ok, id: d.id }) }));
 });
 
+// Envois rapides (sondes, recycleurs : icônes du jeu ou boutons Radar) : le jeu répond par JSON (« miniFleet »).
+// On met à jour le compteur d'emplacements de la galaxie (#slotUsed / #slotValue) et les sondes / recycleurs restants,
+// et on prévient les scripts de Radar ; le compteur passe en rouge quand tous les emplacements sont pris.
+(function () {
+  if (window.__radarMiniFleet) return;
+  window.__radarMiniFleet = true;
+  const setTxt = (sel, v) => { const el = document.querySelector(sel); if (el && v != null && Number.isFinite(+v)) el.textContent = String(v); };
+  const markFull = () => {
+    const u = document.querySelector('#slotUsed'), v = document.querySelector('#slotValue');
+    if (!u || !v) return;
+    const full = +u.textContent.replace(/\D/g, '') >= +v.textContent.replace(/\D/g, '') && +v.textContent.replace(/\D/g, '') > 0;
+    const box = u.closest('#slots') || u.parentElement || u;
+    box.style.color = full ? '#ff4d4d' : ''; box.style.fontWeight = full ? '700' : '';
+    if (full) box.title = 'Tous les emplacements de flotte sont pris'; else box.removeAttribute('title');
+  };
+  function onMini(text) {
+    let j; try { j = JSON.parse(text); } catch (x) { return; }
+    const r = j && (j.response || j);
+    if (!r) return;
+    const ok = r.success === true || r.type === 1 || r.status === 'success';
+    const used = r.slots != null ? +r.slots : r.usedSlots != null ? +r.usedSlots : null;
+    if (used != null && Number.isFinite(used)) setTxt('#slotUsed', used);
+    else if (ok) { const u = document.querySelector('#slotUsed'); if (u) u.textContent = String((+u.textContent.replace(/\D/g, '') || 0) + 1); }
+    if (r.probes != null) setTxt('#probeValue', r.probes);
+    if (r.recyclers != null) setTxt('#recyclerValue', r.recyclers);
+    if (r.missiles != null) setTxt('#missileValue', r.missiles);
+    markFull();
+    const u = document.querySelector('#slotUsed'), v = document.querySelector('#slotValue');
+    document.dispatchEvent(new CustomEvent('radar:slots', { detail: JSON.stringify({ ok, used: u ? +u.textContent.replace(/\D/g, '') : used, total: v ? +v.textContent.replace(/\D/g, '') : null }) }));
+  }
+  const open = XMLHttpRequest.prototype.open, send = XMLHttpRequest.prototype.send;
+  XMLHttpRequest.prototype.open = function (m, url) { this.__radarUrl = String(url || ''); return open.apply(this, arguments); };
+  XMLHttpRequest.prototype.send = function () {
+    if (/minifleet/i.test(this.__radarUrl || '')) this.addEventListener('load', () => { try { onMini(this.responseText); } catch (x) { /* */ } });
+    return send.apply(this, arguments);
+  };
+  // Le système affiché change : on recolore le compteur
+  new MutationObserver(() => markFull()).observe(document.documentElement, { childList: true, subtree: true });
+})();
+
 // Galaxie : système précédent / suivant / réafficher, par les fonctions du jeu (touches A, D, Espace, Entrée)
 document.addEventListener('radar:gx:nav', (e) => {
   let d = {}; try { d = JSON.parse(e.detail); } catch (x) { return; }

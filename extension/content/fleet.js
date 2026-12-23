@@ -84,6 +84,27 @@
   // ------------------------------------------------------------ État du formulaire du jeu (content/page-bridge.js)
   // Le panneau ne garde rien de son côté : chaque clic agit sur le formulaire du jeu, et il affiche ce que le jeu a retenu.
   let S = null;
+  // Réserve par planète (comme OGLight) : ressources et vaisseaux à laisser sur place, gardée dans le navigateur
+  let RESV = {}, resEdit = false;
+  const pidNow = () => { const m = document.querySelector('meta[name="ogame-planet-id"]'); return m ? m.getAttribute('content') : ''; };
+  const myRes = () => ((RESV[location.host] || {})[pidNow()]) || null;
+  function saveRes(r) {
+    const all = Object.assign({}, RESV), h = Object.assign({}, all[location.host]);
+    if (r && (Object.values(r.res || {}).some(Boolean) || Object.keys(r.ships || {}).length)) h[pidNow()] = r; else delete h[pidNow()];
+    all[location.host] = h; RESV = all; api.storage.local.set({ fleetReserve: all }); lastKey = ''; tick();
+  }
+  // « Tous les vaisseaux » du jeu : on retire ensuite la réserve de chaque type
+  document.addEventListener('click', (e) => {
+    if (!on('fleet.reserve') || !e.target.closest || !e.target.closest('#sendall')) return;
+    const r = myRes(); if (!r || !r.ships) return;
+    setTimeout(() => { const si = shipInputs(); for (const id in r.ships) { const x = si[id]; if (x && x.inp && !x.inp.disabled) setVal(x.inp, Math.max(0, x.avail - r.ships[id])); } }, 80);
+  }, true);
+  // Étape 2, « toutes les ressources » du jeu : on retire la réserve
+  document.addEventListener('click', (e) => {
+    if (!on('fleet.reserve') || !e.target.closest || !e.target.closest('#allresources')) return;
+    const r = myRes(); if (!r || !r.res) return;
+    setTimeout(() => { for (const k of ['metal', 'crystal', 'deuterium']) { const i = document.getElementById(k), keep = +r.res[k] || 0; if (i && keep) { const v = Math.min(num(i.value), Math.max(0, resOn(k) - keep)); setVal(i, v); } } }, 80);
+  }, true);
   const cmd = (o) => document.dispatchEvent(new CustomEvent('radar:fd:cmd', { detail: JSON.stringify(o) }));
   document.addEventListener('radar:fd:state', (e) => { try { S = JSON.parse(e.detail); } catch (x) { return; } tick(); });
   let lastMissions = {}, recent = [];
@@ -157,7 +178,9 @@
     .rb { display: flex; gap: 3px; justify-content: flex-end; } .rb button { width: 22px; height: 16px; font-size: 10px; }
     .tr { display: grid; grid-template-columns: 42px 90px 70px; gap: 4px 10px; align-items: center; align-content: start; }
     .tr button { width: 42px; font-weight: 700; } .tr b { color: #fff; font-weight: 400; text-align: right; } .tr .d { color: #7f8fa1; text-align: right; }
-    .hint { color: #7f8fa1; font-size: 10px; }`;
+    .hint { color: #7f8fa1; font-size: 10px; }
+    .resv { display: grid; gap: 4px; padding: 4px 0; border-top: 1px solid rgba(255,255,255,.08); }
+    .resv input { width: 100%; flex: 1; min-width: 0; box-sizing: border-box; }`;
   let hostEl = null, lastKey = '';
   function header1() { const h = $('#fleet1 #planet') || $('#fleet1 .planet-header'); return visible(h) ? h : null; }
   function el(tag, attrs, ...kids) { const n = document.createElement(tag); for (const a in attrs || {}) { if (a.startsWith('on')) n.addEventListener(a.slice(2), attrs[a]); else if (attrs[a] != null) n.setAttribute(a, attrs[a]); } kids.flat(Infinity).forEach((k) => k != null && k !== false && k !== '' && n.append(k.nodeType ? k : String(k))); return n; }
@@ -170,7 +193,8 @@
     const R = ['metal', 'crystal', 'deuterium'], L = { metal: 'Métal', crystal: 'Cristal', deuterium: 'Deutérium' }, COL = { metal: '#b9c3cf', crystal: '#6fb8e8', deuterium: '#4fd1b5' };
     const planet = { metal: resOn('metal'), crystal: resOn('crystal'), deuterium: resOn('deuterium') };
     const shipsNow = shipInputs();
-    const key = JSON.stringify([S, planet, Object.keys(shipsNow).map((k) => shipsNow[k].n)]);
+    const R0 = on('fleet.reserve') ? myRes() : null;
+    const key = JSON.stringify([S, planet, Object.keys(shipsNow).map((k) => shipsNow[k].n), R0, resEdit]);
     if (!hostEl || !hostEl.isConnected) {
       if (getComputedStyle(hd).position === 'static') hd.style.position = 'relative';
       hd.style.minHeight = '214px';
@@ -201,7 +225,9 @@
       el('div', { class: 'ld' },
         el('button', { class: 'o', title: 'Tout charger (comme le bouton du jeu : jusqu\'au fret plein, consommation gardée)', onclick: () => cmd({ op: 'max', k: 'all' }) }, '»'),
         el('button', { class: 'r', title: 'Tout à 0', onclick: () => cmd({ op: 'zero' }) }, '0'),
+        R0 && R0.res && Object.values(R0.res).some(Boolean) ? el('button', { class: 'o', title: 'Tout charger sauf la réserve de la planète', onclick: () => { for (const k of R) cmd({ op: 'cargo', k, v: Math.max(0, planet[k] - (+R0.res[k] || 0)) }); } }, '»R') : null,
         !S.cargoOk ? el('span', { class: 'mn' }, 'choisis une mission pour charger') : null),
+      on('fleet.reserve') ? reserveRow(R0, shipsNow) : null,
       el('div', { class: 'sp' }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => el('button', { class: S.speed === v ? 'on' : '', onclick: () => cmd({ op: 'speed', v }) }, String(v * 10)))),
       el('div', { class: 'kv' }, el('span', { class: 'lb' }, 'Conso.'), el('b', { class: S.fuel > planet.deuterium ? 'red' : '' }, S.ships ? fmt(S.fuel) : '—')),
       el('div', { class: 'kv' }, el('span', { class: 'lb' }, 'Durée'), el('b', {}, S.ships && S.dur ? hms(S.dur) : '—')));
@@ -230,6 +256,26 @@
         el('span', { class: 'hint' }, S.mission ? '« Continuer » : déjà réglé.' : '')));
     hostEl.shadowRoot.replaceChildren(el('style', {}, CSS), el('div', { class: 'w' }, left, right));
   }
+
+  /** Ligne « Réserve » du panneau, et son éditeur (ressources à garder, vaisseaux choisis gardés). */
+  function reserveRow(r, shipsNow) {
+    const sum = r ? [['metal', 'M'], ['crystal', 'C'], ['deuterium', 'D']].filter(([k]) => r.res && r.res[k]).map(([k, l]) => fmtS(r.res[k]) + ' ' + l)
+      .concat(r.ships && Object.keys(r.ships).length ? [Object.values(r.ships).reduce((a, b) => a + b, 0).toLocaleString('fr-FR') + ' vaiss.'] : []).join(' · ') : '';
+    const head = el('div', { class: 'kv', title: 'Réserve de cette planète : « Tous les vaisseaux » et « toutes les ressources » du jeu la laissent sur place' },
+      el('span', { class: 'lb' }, 'Réserve'), el('b', { style: 'cursor:pointer', onclick: () => { resEdit = !resEdit; lastKey = ''; tick(); } }, (sum || 'aucune') + ' ⚙'));
+    if (!resEdit) return head;
+    const cur = r || { res: {}, ships: {} };
+    const inputs = ['metal', 'crystal', 'deuterium'].map((k) => { const i = el('input', { type: 'text', inputmode: 'numeric', value: cur.res && cur.res[k] ? fmt(cur.res[k]) : '', placeholder: { metal: 'métal', crystal: 'cristal', deuterium: 'deut.' }[k], 'data-k': k }); i.addEventListener('keydown', (e) => e.stopPropagation()); return i; });
+    const res = () => Object.fromEntries(inputs.map((i) => [i.getAttribute('data-k'), parseAmt(i.value)]));
+    const picked = () => { const o = {}; for (const id in shipsNow) { const n = num(shipsNow[id].inp && shipsNow[id].inp.value); if (n > 0) o[id] = n; } return o; };
+    return el('div', { class: 'resv' }, head,
+      el('div', { class: 'co' }, inputs),
+      el('div', { class: 'ld' },
+        el('button', { class: 'o', title: 'Enregistrer les ressources à garder', onclick: () => { saveRes({ res: res(), ships: cur.ships || {} }); resEdit = false; } }, 'OK'),
+        el('button', { class: 'o', title: 'Les vaisseaux choisis en ce moment deviennent la réserve de vaisseaux', onclick: () => saveRes({ res: res(), ships: picked() }) }, 'Vaiss.'),
+        el('button', { class: 'r', title: 'Vider la réserve de cette planète', onclick: () => { saveRes(null); resEdit = false; } }, 'Vider')));
+  }
+  const fmtS = (n) => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + 'M' : n >= 1e3 ? Math.round(n / 1e3) + 'k' : String(n);
 
   // Touches 1 à 0 : missions dans l'ordre d'AntiGame (Expédition, Coloniser, Exploiter, Transporter, Stationner, Espionner, Stationner chez un allié, Attaquer, Attaque groupée, Détruire)
   const KEYS = [15, 7, 8, 3, 4, 6, 5, 1, 2, 9];
@@ -351,8 +397,8 @@
     else render1();
     try { shortcuts(); remaining(); } catch (e) { /* jamais gêner la page */ }
   }
-  api.storage.local.get('inPageUI', (s) => { UI = (s && s.inPageUI) || {}; readPage(); tick(); });
-  api.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; lastKey = ''; tick(); } });
+  api.storage.local.get(['inPageUI', 'fleetReserve'], (s) => { UI = (s && s.inPageUI) || {}; RESV = (s && s.fleetReserve) || {}; readPage(); tick(); });
+  api.storage.onChanged.addListener((ch) => { if (ch.fleetReserve) { RESV = ch.fleetReserve.newValue || {}; lastKey = ''; } if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; lastKey = ''; } if (ch.inPageUI || ch.fleetReserve) tick(); });
   document.addEventListener('input', (e) => { if (e.target && e.target.closest && e.target.closest('#technologies')) setTimeout(tick, 60); }, true);
   setInterval(tick, 1000);
   // Touches 1 à 0 aussi à l'étape 1 (hors saisie) : la mission est choisie dans le jeu
