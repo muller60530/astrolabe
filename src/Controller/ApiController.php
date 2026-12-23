@@ -220,7 +220,7 @@ final class ApiController extends Base
             }
             $uid = isset($e['host']) ? Db::value('SELECT id FROM universe WHERE host = ?', [(string) $e['host']]) : null;
             $d = array_intersect_key((array) ($e['data'] ?? []), array_flip(['result', 'side', 'metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'coords', 'lost', 'enemyLost', 'debris', 'note',
-                'type', 'size', 'depletion', 'item', 'nav', 'shipsFound', 'shipsLost', 'expedition', 'espionage', 'lifeform', 'lfExp', 'artifacts', 'artifactsSize', 'known', 'food', 'shipsValue']));
+                'type', 'size', 'depletion', 'item', 'nav', 'shipsFound', 'shipsLost', 'expedition', 'espionage', 'lifeform', 'lfExp', 'artifacts', 'artifactsSize', 'known', 'food', 'shipsValue', 'lfExpBy']));
             // Vaisseaux par type (trouvés en expédition, perdus au combat) : { identifiant : nombre }
             foreach (['shipsFound', 'shipsLost'] as $k) {
                 if (isset($d[$k])) {
@@ -232,6 +232,15 @@ final class ApiController extends Base
                     }
                     $d[$k] = $m;
                 }
+            }
+            if (isset($d['lfExpBy'])) {
+                $m = [];
+                foreach ((array) $d['lfExpBy'] as $lf => $n) {
+                    if (preg_match('/^(humans|rocktal|mechas|kaelesh|lf[1-4])$/', (string) $lf) && is_numeric($n) && $n > 0) {
+                        $m[(string) $lf] = (int) $n;
+                    }
+                }
+                $d['lfExpBy'] = $m;
             }
             foreach (['expedition', 'espionage', 'known'] as $k) {
                 if (isset($d[$k])) {

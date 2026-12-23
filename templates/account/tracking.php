@@ -116,8 +116,12 @@ $periodLabel = $days === '0' ? 'depuis le début' : 'sur ' . T::PERIODS[$days];
       <?php elseif ($k === 'anomaly'): ?>
         <div><dt>Ressources</dt><dd><?= e(short($r['metal'] + $r['crystal'] + $r['deuterium'])) ?></dd></div>
         <div><dt>Vaisseaux</dt><dd><?= nf((int) $r['ships']) ?></dd></div>
+        <div><dt>Artéfacts</dt><dd><?= nf((int) $r['artifacts']) ?></dd></div>
+        <div><dt>XP formes de vie</dt><dd><?= nf((int) $r['lfexp']) ?></dd></div>
       <?php elseif ($k === 'discovery'): ?>
         <div><dt>Découvertes</dt><dd><?= nf((int) $r['n']) ?></dd></div>
+        <div><dt>Artéfacts</dt><dd><?= nf((int) $r['artifacts']) ?></dd></div>
+        <div><dt>XP formes de vie</dt><dd><?= nf((int) $r['lfexp']) ?></dd></div>
       <?php else: ?>
         <div><dt>Pertes</dt><dd><?= e(short($r['lost'])) ?></dd></div>
         <div><dt>Antimatière</dt><dd><?= e(short($r['darkmatter'])) ?></dd></div>

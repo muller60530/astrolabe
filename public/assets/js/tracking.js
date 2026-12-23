@@ -359,6 +359,9 @@
       if (sv > 0) grid.append(stat('Gain total', short(r.msu + sv), 'good', T('ressources') + ' ' + short(r.msu) + ' + ' + T('vaisseaux') + ' ' + short(sv)));
       if (hasRes) grid.append(resBlock(r.kind === 'debris' ? 'Récolté' : r.kind === 'combat' && r.msu < 0 ? 'Butin volé' : sv > 0 ? 'Ressources' : 'Gains', res, r.msu < 0 ? 'bad' : 'good'));
       if (r.darkmatter) grid.append(stat('Antimatière', full(r.darkmatter), 'good'));
+      if (r.artifacts) grid.append(stat('Artéfacts', full(r.artifacts), 'good'));
+      if (r.lfExp) { const LFN = { humans: 'Humains', rocktal: 'Roctas', mechas: 'Mécas', kaelesh: 'Kaeleshs' };
+        grid.append(stat('XP formes de vie', '+' + full(r.lfExp), 'good', Object.keys(r.lfExpBy || {}).map((k) => T(LFN[k] || k) + ' +' + full(r.lfExpBy[k])).join(' · '))); }
       if (r.ships) grid.append(stat(r.kind === 'debris' ? 'Recycleurs' : 'Vaisseaux', full(r.ships)));
       if (r.lost) grid.append(stat('Pertes', short(r.lost), 'bad'));
       if (r.enemyLost) grid.append(stat('Pertes infligées', short(r.enemyLost)));

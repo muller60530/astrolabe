@@ -85,13 +85,14 @@ final class TrackingController extends Base
                 coalesce(sum((data->>'ships')::bigint), 0) AS ships, coalesce(sum((data->>'debris')::numeric), 0) AS debris,
                 count(*) FILTER (WHERE data->>'result' = 'win') AS wins, count(*) FILTER (WHERE data->>'result' = 'loss') AS losses,
                 count(*) FILTER (WHERE data->>'result' = 'draw') AS draws,
+                coalesce(sum((data->>'artifacts')::bigint), 0) AS artifacts, coalesce(sum((data->>'lfExp')::bigint), 0) AS lfexp,
                 count(*) FILTER (WHERE data->>'side' = 'attacker') AS attacks, count(*) FILTER (WHERE data->>'side' = 'defender') AS defenses";
         $by = [];
         foreach (Db::all("SELECT kind, $agg FROM journal_entry WHERE $where GROUP BY kind", $args) as $r) {
             $by[$r['kind']] = $r;
         }
         $zero = ['n' => 0, 'gain' => 0, 'stolen' => 0, 'lost' => 0, 'metal' => 0, 'crystal' => 0, 'deuterium' => 0, 'darkmatter' => 0, 'enemy_lost' => 0,
-            'ships' => 0, 'debris' => 0, 'wins' => 0, 'losses' => 0, 'draws' => 0, 'attacks' => 0, 'defenses' => 0];
+            'ships' => 0, 'debris' => 0, 'artifacts' => 0, 'lfexp' => 0, 'wins' => 0, 'losses' => 0, 'draws' => 0, 'attacks' => 0, 'defenses' => 0];
         foreach (array_keys(self::KINDS) as $k) {
             $by[$k] = array_map('floatval', array_intersect_key(($by[$k] ?? []) + $zero, $zero));
             $by[$k]['net'] = $by[$k]['gain'] - $by[$k]['stolen'] - $by[$k]['lost'];
@@ -308,6 +309,7 @@ final class TrackingController extends Base
             'side' => $d['side'] ?? null, 'note' => $d['note'] ?? null,
             'resources' => ['metal' => $m, 'crystal' => $c, 'deuterium' => $de], 'msu' => self::msu(['metal' => $m, 'crystal' => $c, 'deuterium' => $de]),
             'shipsValue' => (float) ($d['shipsValue'] ?? 0), 'shipsFound' => self::shipList(is_array($d['shipsFound'] ?? null) ? $d['shipsFound'] : []),
+            'artifacts' => (int) ($d['artifacts'] ?? 0), 'lfExp' => (int) ($d['lfExp'] ?? 0), 'lfExpBy' => is_array($d['lfExpBy'] ?? null) ? $d['lfExpBy'] : [],
             'darkmatter' => (int) ($d['darkmatter'] ?? 0), 'ships' => (int) ($d['ships'] ?? 0), 'lost' => (float) ($d['lost'] ?? 0),
             'enemyLost' => (float) ($d['enemyLost'] ?? 0), 'debris' => (float) ($d['debris'] ?? 0),
             'title' => $raw['_title'] ?? null, 'text' => $raw['_text'] ?? null, 'hasRaw' => $raw !== null, 'battle' => null,

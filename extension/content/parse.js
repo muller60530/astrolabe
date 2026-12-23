@@ -263,13 +263,33 @@
           else { const id = shipId(name); if (id) ships[id] = (ships[id] || 0) + n; }
         }
       }
-      if (!res.metal && !res.crystal && !res.deuterium && !Object.keys(ships).length) return;
+      // Artéfacts et expérience des formes de vie (« Expérience: 731.154+3.367 » : total + gain)
+      const art = /art[ée]facts?\s*:?\s*([\d.,]+)/i.exec(t);
+      const artifacts = art ? num(art[1]) : 0;
+      const lfExpBy = {}; let lfExp = 0;
+      const LFK = [[/human|humain/i, 'humans'], [/rock/i, 'rocktal'], [/mecha/i, 'mechas'], [/kaelesh/i, 'kaelesh']];
+      const xpNodes = [...el.querySelectorAll('*')].filter((n) => /exp[ée]rience|experience/i.test(n.textContent || '') && ![...n.children].some((c) => /exp[ée]rience|experience/i.test(c.textContent || '')));
+      const ORDER = ['humans', 'rocktal', 'mechas', 'kaelesh'];
+      xpNodes.forEach((n, i) => {
+        const m = /exp[ée]rience\s*:?\s*[\d.,]+\s*\+\s*([\d.,]+)/i.exec((n.textContent || '').replace(/\u00a0/g, ' ')) || /\+\s*([\d.,]+)/.exec((n.parentElement && n.parentElement.textContent) || '');
+        if (!m) return;
+        const g = num(m[1]); if (!g) return;
+        // Forme de vie : classe, image ou bulle d'aide autour de la ligne ; à défaut, l'ordre d'affichage
+        let lf = null; let box = n;
+        for (let up = 0; up < 3 && box && !lf; up++, box = box.parentElement) {
+          const hint = [...box.querySelectorAll('img, [class], [title], [data-tooltip-title]')].slice(0, 12).map((x) => [x.className && x.className.baseVal !== undefined ? x.className.baseVal : x.className, x.getAttribute('src'), x.getAttribute('alt'), x.getAttribute('title'), x.getAttribute('data-tooltip-title')].join(' ')).join(' ') + ' ' + (box.className || '');
+          for (const [rx, k] of LFK) if (rx.test(hint)) { lf = k; break; }
+        }
+        lf = lf || ORDER[i] || 'lf' + (i + 1);
+        lfExpBy[lf] = (lfExpBy[lf] || 0) + g; lfExp += g;
+      });
+      if (!res.metal && !res.crystal && !res.deuterium && !Object.keys(ships).length && !artifacts && !lfExp) return;
       const mission = (/mission d.anomalie\s*[^\w\[]*([^\[]{2,40}?)\s*\[/i.exec(t) || [])[1] || '';
       const co = /\[(\d+):(\d+):(\d+)\]/.exec(t);
       const ts = rw ? +rw.getAttribute('data-raw-timestamp') || 0 : 0;
       out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'anomaly', at: ts || msgTime(el), host: location.host, pid: meta('ogame-player-id') || null, raw: rawOf(el),
         data: { result: 'reward', metal: res.metal, crystal: res.crystal, deuterium: res.deuterium, food: res.food, shipsFound: ships,
-          ships: Object.values(ships).reduce((a, b) => a + b, 0), shipsValue: shipsValue(ships), note: mission.trim().slice(0, 60), coords: co ? co[1] + ':' + co[2] + ':' + co[3] : '' } });
+          ships: Object.values(ships).reduce((a, b) => a + b, 0), shipsValue: shipsValue(ships), artifacts, lfExp, lfExpBy, note: mission.trim().slice(0, 60), coords: co ? co[1] + ':' + co[2] + ':' + co[3] : '' } });
     });
     return out;
   }

@@ -193,6 +193,16 @@
         b.querySelector('.rs-del').hidden = state !== 'ok' || !delOf(el);
         if (state === 'ok' && delOf(el)) deletable.push(el);
       });
+      // Messages lus mais volontairement pas comptés : un retour de flotte livre ce qu'un autre rapport a déjà compté
+      document.querySelectorAll('[data-msg-id]').forEach((el) => {
+        if (el.querySelector(':scope .radar-sync')) return;
+        const head = el.querySelector('.msgHead, .msg_head, .msgHeadContent, .msgTitle'); if (!head) return;
+        if (!/retour d.une flotte|return of a fleet|r[üu]ckkehr einer flotte/i.test(head.textContent || '')) return;
+        const b = document.createElement('span'); b.className = 'radar-sync'; b.dataset.state = 'skip';
+        const ic = document.createElement('span'); ic.className = 'rs-i'; ic.textContent = '— Radar';
+        ic.title = 'Pas compté dans le suivi : un retour de flotte livre ce qui est déjà compté par son propre rapport (recyclage, pillage, expédition).';
+        b.append(ic); head.append(b);
+      });
       // Bouton groupé au-dessus de la liste
       const first = lastEntries.map((e) => document.querySelector('[data-msg-id="' + CSS.escape(String(e.id).split(':').pop()) + '"]')).find(Boolean);
       let bar = document.getElementById('radar-sync-bar');
