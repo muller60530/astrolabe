@@ -58,6 +58,11 @@ document.addEventListener('radar:recycle', (e) => {
     if (r.recyclers != null) setTxt('#recyclerValue', r.recyclers);
     if (r.missiles != null) setTxt('#missileValue', r.missiles);
     markFull();
+    // Boîte des missions en haut de page (« 11 Missions… Suivant… ») et liste des événements : par les fonctions du jeu
+    if (ok) setTimeout(() => {
+      try { if (typeof window.getAjaxEventbox === 'function') window.getAjaxEventbox(); } catch (x) { /* */ }
+      try { if (typeof window.refreshFleetEvents === 'function') window.refreshFleetEvents(true); } catch (x) { /* */ }
+    }, 500);
     const u = document.querySelector('#slotUsed'), v = document.querySelector('#slotValue');
     document.dispatchEvent(new CustomEvent('radar:slots', { detail: JSON.stringify({ ok, used: u ? +u.textContent.replace(/\D/g, '') : used, total: v ? +v.textContent.replace(/\D/g, '') : null }) }));
   }
@@ -67,6 +72,16 @@ document.addEventListener('radar:recycle', (e) => {
     if (/minifleet/i.test(this.__radarUrl || '')) this.addEventListener('load', () => { try { onMini(this.responseText); } catch (x) { /* */ } });
     return send.apply(this, arguments);
   };
+  // Même chose si la page passe par fetch() (galaxie récente)
+  if (typeof window.fetch === 'function') {
+    const f0 = window.fetch;
+    window.fetch = function (input, init) {
+      const url = String(input && input.url ? input.url : input || '');
+      const pr = f0.apply(this, arguments);
+      if (/minifleet/i.test(url)) pr.then((res) => res.clone().text()).then(onMini).catch(() => {});
+      return pr;
+    };
+  }
   // Le système affiché change : on recolore le compteur
   new MutationObserver(() => markFull()).observe(document.documentElement, { childList: true, subtree: true });
 })();
