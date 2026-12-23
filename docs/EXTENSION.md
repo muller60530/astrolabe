@@ -359,3 +359,4 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 
 ## Site — Suivi : expéditions en détail (23/12/2026)
 Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leur coût, flottes perdues, retours en avance/en retard, objets), systèmes visés classés par gain moyen, vaisseaux trouvés par type, taille des trouvailles, épuisement de la zone ; découvertes de formes de vie par résultat et XP par forme de vie.
+- 1.42.5 : 🗑 sur un message : si le jeu laisse le message affiché 1,2 s après la suppression (vue compacte), la rubrique est rechargée pour montrer l'état réel.

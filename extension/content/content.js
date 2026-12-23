@@ -181,8 +181,13 @@
           const ic = document.createElement('span'); ic.className = 'rs-i';
           const del = document.createElement('button'); del.type = 'button'; del.className = 'rs-del'; del.textContent = '🗑'; del.title = 'Supprimer ce message (commande de suppression du jeu)';
           del.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); const d = delOf(el); if (!d) return; d.click();
-            // Plus aucun message visible après celui-ci : la liste est vide, on la recharge
-            setTimeout(() => { if (![...document.querySelectorAll('[data-msg-id]')].some((m) => m.offsetParent !== null)) refreshMessages(0); }, 900); });
+            // Le jeu n'a pas retiré le message de l'affichage (vue compacte, liste vide…) : on recharge la rubrique,
+            // qui montre alors l'état réel côté serveur
+            setTimeout(() => {
+              const still = el.isConnected && el.offsetParent !== null;
+              const none = ![...document.querySelectorAll('[data-msg-id]')].some((m) => m.offsetParent !== null);
+              if (still || none) refreshMessages(0);
+            }, 1200); });
           b.append(ic, del);
           const head = el.querySelector('.msgHead, .msg_head, .msgHeadContent, .msgTitle') || el;
           head.append(b);
