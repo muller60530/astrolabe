@@ -229,6 +229,8 @@
       (() => { const sel = h('select', {}, [1, 2, 3, 5, 10].map((m) => { const o = h('option', { value: m }, 'toutes les ' + m + ' min'); if ((+S.orionPollMin || 3) === m) o.selected = true; return o; }));
         sel.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { orionPollMin: +sel.value }); api.storage.local.set({ alertSettings: state.alertSettings }); });
         return h('label', { class: 'row sub' }, 'Fréquence', sel); })(),
+      (() => { const d = h('div', { class: 'small', style: 'color:#9fc7e6' }); const show = (x) => { d.textContent = !x ? 'Pas encore de relecture.' : x.error ? 'Dernière relecture ' + new Date(x.at).toLocaleTimeString('fr-FR') + ' : échec — ' + x.error : 'Dernière relecture ' + new Date(x.at).toLocaleTimeString('fr-FR') + ' : ' + x.missions + ' mission(s), ' + x.attacked + ' attaquée(s), ' + x.threats + ' menace(s)'; };
+        api.storage.local.get('orionPollState', (r) => show(r && r.orionPollState)); api.storage.onChanged.addListener((ch) => { if (ch.orionPollState) show(ch.orionPollState.newValue); }); return d; })(),
       h('p', { class: 'small muted' }, 'Le jeu ne montre une attaque sur une mission d\'anomalie que sur la page Orion. Avec cette option, tant qu\'un onglet du jeu est ouvert, l\'extension relit cette page à la fréquence choisie (un seul onglet à la fois) et t\'alerte sur toutes les pages. Coupé par défaut : c\'est une requête automatique au serveur du jeu.'),
       h('p', { class: 'small muted' }, 'L\'alerte lit l\'indicateur d\'attaque et la liste des événements affichés par le jeu. Rien n\'est envoyé, aucune flotte ne bouge.'),
       h('div', { style: 'display:flex;gap:6px;flex-wrap:wrap;align-items:center' },

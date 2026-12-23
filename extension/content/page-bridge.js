@@ -44,14 +44,21 @@ document.addEventListener('radar:gx:nav', (e) => {
 document.addEventListener('radar:orion:fetch', async (e) => {
   let id = ''; try { id = JSON.parse(e.detail).id; } catch (x) { /* */ }
   const done = (o) => document.dispatchEvent(new CustomEvent('radar:orion:data', { detail: JSON.stringify(Object.assign({ id }, o)) }));
-  if (typeof window.token !== 'string' || !window.token) { done({ ok: false, error: 'jeton du jeu absent' }); return; }
   try {
+    // Jeton du jeu : celui de la page ; à défaut, celui d'une page Orion chargée pour l'occasion
+    let tok = typeof window.token === 'string' ? window.token : '';
+    if (!tok) {
+      const pg = await (await fetch(location.origin + '/game/index.php?page=ingame&component=orion', { credentials: 'include' })).text();
+      tok = (/var\s+token\s*=\s*"([a-f0-9]+)"/.exec(pg) || [])[1] || '';
+      if (!tok) { done({ ok: false, error: 'jeton du jeu introuvable (session expirée ?)' }); return; }
+    }
     const r = await fetch(location.origin + '/game/index.php?page=ingame&component=orion&ajax=1&action=fetchMissions', {
       method: 'POST', credentials: 'include',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
-      body: new URLSearchParams({ tab: 'missions', token: window.token }).toString()
+      body: new URLSearchParams({ tab: 'missions', token: tok }).toString()
     });
-    const j = await r.json();
+    const txt = await r.text();
+    let j = null; try { j = JSON.parse(txt); } catch (x) { done({ ok: false, error: 'réponse illisible (HTTP ' + r.status + ', ' + txt.length + ' car.)' }); return; }
     if (j && typeof j.newAjaxToken === 'string' && j.newAjaxToken) window.token = j.newAjaxToken;
     const html = j && j.content && typeof j.content.orion === 'string' ? j.content.orion : '';
     done({ ok: !!html, html, error: html ? '' : 'réponse sans missions' });

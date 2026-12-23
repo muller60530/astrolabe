@@ -129,8 +129,11 @@
   // Choix du joueur (réglage « orionPoll », coupé par défaut) : tant qu'un onglet du jeu est ouvert, la page Orion › Missions
   // est relue à intervalle régulier (lecture seule, comme si le joueur l'ouvrait), seulement s'il a des missions en cours.
   // Un seul onglet relit à la fois (verrou partagé). Rien n'est envoyé à Radar Galactique, aucune action dans le jeu.
+  let saidWhy = '';
   async function pollOrion() {
-    if (!S.alerts || !S.orionPoll || onOrion()) return;
+    const why = !S.alerts ? 'alertes coupées' : !S.orionPoll ? 'surveillance en arrière-plan coupée (Alertes)' : onOrion() ? 'page Orion ouverte : lue directement' : '';
+    if (why) { if (why !== saidWhy) { saidWhy = why; console.info('[Radar Galactique] Surveillance Orion : ' + why); } return; }
+    saidWhy = '';
     const every = Math.max(1, Math.min(15, +S.orionPollMin || 3)) * 60000;
     const st = await api.storage.local.get(['orionPollAt']);
     const at = (st.orionPollAt || {})[host] || 0;
@@ -146,15 +149,16 @@
         document.addEventListener('radar:orion:data', on);
         document.dispatchEvent(new CustomEvent('radar:orion:fetch', { detail: JSON.stringify({ id }) }));
       });
-      if (!res.ok) { lastPoll = { at: t0, error: res.error }; console.info('[Radar Galactique] Orion non relu : ' + res.error); return; }
+      if (!res.ok) { lastPoll = { at: t0, error: res.error }; console.info('[Radar Galactique] Orion non relu : ' + res.error); api.storage.local.set({ orionPollState: lastPoll }); return; }
       const html = res.html;
       const doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
       scanOrion(doc, t0);
       const attacked = doc.querySelectorAll('.anomalyMission.hasIncomingAttack, .anomalyMission .enemyAlert').length;
       lastPoll = { at: t0, missions: doc.querySelectorAll('.anomalyMission').length, attacked, enemyRows: doc.querySelectorAll('.fleetEventRow.enemy').length, threats: threats.length, size: html.length };
       console.info('[Radar Galactique] Orion relu : ' + lastPoll.missions + ' mission(s), ' + attacked + ' attaquée(s), ' + threats.length + ' menace(s)' + (threats.length ? ' — ' + threats.map((t) => t.name + ' ' + (t.arrival ? new Date(t.arrival).toLocaleTimeString('fr-FR') : '')).join(', ') : ''));
+      api.storage.local.set({ orionPollState: lastPoll });
       orionThreatsEverywhere();
-    } catch (e) { lastPoll = { at: Date.now(), error: String(e && e.message || e) }; }
+    } catch (e) { lastPoll = { at: Date.now(), error: String(e && e.message || e) }; api.storage.local.set({ orionPollState: lastPoll }); }
   }
   let lastPoll = null;
   setInterval(() => { pollOrion(); }, 20000 + Math.floor(Math.random() * 10000));
