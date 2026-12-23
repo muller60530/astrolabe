@@ -141,3 +141,8 @@ Couper la mise à jour automatique : `crontab -l | grep -v autodeploy | crontab 
 
 ## Incident du 23/12/2026 : 502 après une suite de déploiements
 Après la reconstruction du conteneur PHP, Nginx gardait son ancienne adresse IP (résolue une seule fois au démarrage). Correctif : `resolver 127.0.0.11` + `fastcgi_pass $php_upstream` dans docker/nginx/default.conf ; l'étiquette `radargalactique.nginx-conf` de compose.yaml force la recréation de Nginx quand sa configuration change. En dépannage manuel : `docker compose restart web`.
+
+## Place disque (23/12/2026)
+- Admin › Stockage (ou `php bin/radar db:size`) : taille par table, lignes, lignes mortes ; pour les historiques TimescaleDB, morceaux compressés et gain.
+- Migration 020 (validée par Stéphane) : historique horaire compressé après 3 jours (au lieu de 7), alliances après 7 jours ; historiques journaliers (`score_daily`, `alliance_score_daily`) passés en hypertables compressées après 35 jours. Seuils choisis pour que les lectures courantes (72 h d'horaire, 30 jours de journalier) restent sur des données non compressées : pas de perte de vitesse. En cas d'échec, l'état précédent est gardé (avertissement dans les journaux du worker).
+- Les relevés horaires ne sont écrits que quand le score change (joueurs inactifs : aucune ligne).
