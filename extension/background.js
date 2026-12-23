@@ -202,6 +202,23 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         }
         break;
       }
+      case 'myPlanets': {
+        // Position de mes planètes pour la carte : seulement avec l'accord, le réglage et un jeton ; au plus une fois
+        // par 6 h, ou tout de suite si la liste a changé (nouvelle colonie, déménagement, lune).
+        const st = await settings();
+        const { planetsSync = false, planetsSent = {} } = await api.storage.local.get(['planetsSync', 'planetsSent']);
+        if (!(st.consent === true && planetsSync === true && /^rg_[a-f0-9]{48}$/.test(st.token || ''))) break;
+        const p = msg.payload || {};
+        const sig = JSON.stringify(p.planets || []);
+        const last = planetsSent[p.host] || {};
+        if (last.sig === sig && Date.now() - (last.at || 0) < 6 * 3600e3) break;
+        planetsSent[p.host] = { sig, at: Date.now() };
+        await api.storage.local.set({ planetsSent });
+        call('/api/v1/me/planets', { method: 'POST', body: p })
+          .then((r) => api.storage.local.set({ planetsSyncState: { at: Date.now(), ok: true, stored: r.stored, note: r.note || '' } }))
+          .catch((e) => { planetsSent[p.host] = {}; api.storage.local.set({ planetsSent, planetsSyncState: { at: Date.now(), ok: false, error: String(e.message || e) } }); });
+        break;
+      }
       case 'attackAlert': {
         // Reste dans le navigateur : notification système et historique local, rien n'est envoyé.
         const a = msg.payload;

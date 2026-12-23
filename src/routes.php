@@ -95,6 +95,7 @@ $r->get('/api/v1/me/notifications', [Api::class, 'notifications']);
 $r->post('/api/v1/me/webpush', [Acc::class, 'webpush']);
 $r->get('/api/v1/me/journal', [Api::class, 'journalList']);
 $r->post('/api/v1/me/journal', [Api::class, 'journalPush']);
+$r->post('/api/v1/me/planets', [Api::class, 'planetsPush']);
 $r->get("/api/v1/spaces/$id/targets", [Api::class, 'spaceTargets']);
 $r->post("/api/v1/spaces/$id/targets", [Api::class, 'spaceTargetPush']);
 $r->post("/api/v1/spaces/$id/targets/{tid:\d+}", [Api::class, 'spaceTargetAction']);

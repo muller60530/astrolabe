@@ -543,8 +543,16 @@ final class Collector
         foreach (Db::all('SELECT id, game_id, player_id, galaxy, system, position, moon_game_id, moon_size, deleted_at FROM planet WHERE universe_id = ?', [$uid]) as $row) {
             $existing[(int) $row['game_id']] = $row;
         }
+        // Planètes relevées par l'extension du joueur depuis moins de 8 jours : plus fraîches que ce fichier, gardées telles quelles
+        $fresh = [];
+        foreach (Db::all("SELECT game_id FROM planet WHERE universe_id = ? AND ext_seen_at > now() - interval '8 days'", [$uid]) as $row) {
+            $fresh[(int) $row['game_id']] = true;
+        }
         $rows = [];
         foreach ($incoming as $gid => $p) {
+            if (isset($fresh[$gid])) {
+                continue;
+            }
             $rows[] = [$uid, $gid, $playerIds[$p['player']] ?? null, $p['name'], $p['galaxy'], $p['system'], $p['position'], $p['moon_id'], $p['moon_name'], $p['moon_size']];
         }
         Db::bulkInsert(
@@ -558,7 +566,7 @@ final class Collector
         );
         if ($initial) {
             foreach ($existing as $gid => $old) {
-                if (!isset($incoming[$gid]) && $old['deleted_at'] === null) {
+                if (!isset($incoming[$gid]) && $old['deleted_at'] === null && !isset($fresh[$gid])) {
                     Db::run('UPDATE planet SET deleted_at = now() WHERE id = ?', [(int) $old['id']]);
                 }
             }
@@ -569,6 +577,9 @@ final class Collector
             $ids[(int) $row['game_id']] = (int) $row['id'];
         }
         foreach ($incoming as $gid => $p) {
+            if (isset($fresh[$gid])) {
+                continue;
+            }
             $old = $existing[$gid] ?? null;
             $pid = $playerIds[$p['player']] ?? null;
             $coords = $p['galaxy'] . ':' . $p['system'] . ':' . $p['position'];
@@ -591,7 +602,7 @@ final class Collector
             }
         }
         foreach ($existing as $gid => $old) {
-            if (!isset($incoming[$gid]) && $old['deleted_at'] === null) {
+            if (!isset($incoming[$gid]) && $old['deleted_at'] === null && !isset($fresh[$gid])) {
                 Db::run('UPDATE planet SET deleted_at = now() WHERE id = ?', [(int) $old['id']]);
                 $coords = $old['galaxy'] . ':' . $old['system'] . ':' . $old['position'];
                 $this->event('planet_destroyed', ['player_id' => $old['player_id'] !== null ? (int) $old['player_id'] : null, 'planet_id' => (int) $old['id']], ['coords' => $coords]);

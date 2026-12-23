@@ -284,3 +284,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Chaque entrée du journal (combat, recyclage, expédition) part avec les données complètes du message : tous les attributs `data-raw-*` du bloc caché du jeu (JSON décodé) et le texte visible (3 000 caractères). Plafond 60 ko par rapport ; envoi par lots de 25.
 - Site : colonne `journal_entry.raw` (migration 010). Un rapport déjà envoyé sans ces données est complété la première fois qu'il est revu (mise à jour seulement si `raw` est vide).
 - But : le détail des gains et pertes (vaisseaux par type, ressources, expérience des formes de vie, récompenses d'anomalie), calculé sur le site et recalculable pour tous les rapports quand la lecture évolue.
+
+## 1.34 — Mes planètes vers la carte (option)
+
+- Option « Envoyer la position de mes planètes et lunes » (panneau du jeu › Radar Galactique en ligne, coupée par défaut, demande l'accord et un jeton) : la liste des planètes du jeu (identifiant, nom, coordonnées, lune) part vers `POST /api/v1/me/planets`, au plus toutes les 6 h ou dès qu'elle change.
+- Site : un compte Radar Galactique est relié à un seul joueur par univers (`account_link`, fixé au premier envoi ; un joueur déjà relié à un autre compte est refusé). Seules les planètes de ce joueur sont écrites : création, déménagement, lune, et planètes absentes de la liste marquées supprimées. Événements « nouvelle planète », « déménagement », « nouvelle lune » (source extension).
+- Le collecteur ne remplace pas pendant 8 jours une planète relevée par l'extension (`planet.ext_seen_at`) : le fichier universe.xml n'est rafraîchi qu'une fois par semaine.

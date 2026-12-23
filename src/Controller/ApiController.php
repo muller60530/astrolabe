@@ -249,6 +249,93 @@ final class ApiController extends Base
         return Response::json(['stored' => $n]);
     }
 
+    /**
+     * Planètes et lunes du joueur, lues par l'extension dans la liste des planètes du jeu : la carte est à jour
+     * sans attendre l'API publique (nouvelle colonie, déménagement, lune). Seul le compte de jeu relié à ce
+     * compte Radar Galactique (account_link, fixé au premier envoi) peut écrire, et seulement ses propres planètes.
+     */
+    public function planetsPush(Request $req): Response
+    {
+        $u = $this->me($req, true);
+        if ($r = $this->limit($req, 'planets', 20, 3600)) {
+            return $r;
+        }
+        $j = $req->json();
+        $uni = Db::one('SELECT id, galaxies, systems FROM universe WHERE host = ?', [(string) ($j['host'] ?? '')]);
+        $gid = is_numeric($j['pid'] ?? null) ? (int) $j['pid'] : 0;
+        $list = array_slice((array) ($j['planets'] ?? []), 0, 30);
+        if (!$uni || $gid <= 0 || !$list) {
+            return Response::json(['error' => 'Données incomplètes.'], 422);
+        }
+        $uid = (int) $uni['id'];
+        $link = Db::value('SELECT game_player_id FROM account_link WHERE user_id = ? AND universe_id = ?', [(int) $u['id'], $uid]);
+        if ($link === null || $link === false) {
+            $taken = Db::value('SELECT user_id FROM account_link WHERE universe_id = ? AND game_player_id = ?', [$uid, $gid]);
+            if ($taken) {
+                return Response::json(['error' => 'Ce compte de jeu est déjà relié à un autre compte Radar Galactique.'], 409);
+            }
+            Db::run('INSERT INTO account_link (user_id, universe_id, game_player_id) VALUES (?, ?, ?)', [(int) $u['id'], $uid, $gid]);
+        } elseif ((int) $link !== $gid) {
+            return Response::json(['error' => 'Ce compte Radar Galactique est relié à un autre joueur de cet univers.'], 409);
+        }
+        $player = Db::one('SELECT id FROM player WHERE universe_id = ? AND game_id = ?', [$uid, $gid]);
+        if (!$player) {
+            return Response::json(['stored' => 0, 'note' => 'Joueur pas encore connu de la carte : il le sera à la prochaine mise à jour de l\'API du jeu.']);
+        }
+        $pid = (int) $player['id'];
+        $seen = [];
+        $events = [];
+        foreach ($list as $p) {
+            $pg = is_numeric($p['id'] ?? null) ? (int) $p['id'] : 0;
+            $g = (int) ($p['g'] ?? 0);
+            $s = (int) ($p['s'] ?? 0);
+            $pos = (int) ($p['p'] ?? 0);
+            if ($pg <= 0 || $g < 1 || $g > (int) $uni['galaxies'] || $s < 1 || $s > (int) $uni['systems'] || $pos < 1 || $pos > 15) {
+                continue;
+            }
+            $name = mb_substr(trim((string) ($p['name'] ?? '')), 0, 40);
+            $moonId = is_numeric($p['moonId'] ?? null) ? (int) $p['moonId'] : null;
+            $moonName = $moonId ? mb_substr(trim((string) ($p['moonName'] ?? '')), 0, 40) : null;
+            $old = Db::one('SELECT id, player_id, galaxy, system, position, moon_game_id, deleted_at FROM planet WHERE universe_id = ? AND game_id = ?', [$uid, $pg]);
+            if ($old && $old['player_id'] !== null && (int) $old['player_id'] !== $pid) {
+                continue;   // planète d'un autre joueur : jamais modifiée par ce compte
+            }
+            $id = (int) Db::value(
+                'INSERT INTO planet (universe_id, game_id, player_id, name, galaxy, system, position, moon_game_id, moon_name) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                 ON CONFLICT (universe_id, game_id) DO UPDATE SET player_id = EXCLUDED.player_id, name = EXCLUDED.name, galaxy = EXCLUDED.galaxy,
+                   system = EXCLUDED.system, position = EXCLUDED.position, moon_game_id = EXCLUDED.moon_game_id,
+                   moon_name = coalesce(EXCLUDED.moon_name, planet.moon_name), last_seen = now(), deleted_at = NULL, ext_seen_at = now()
+                 RETURNING id',
+                [$uid, $pg, $pid, $name, $g, $s, $pos, $moonId, $moonName]
+            );
+            $seen[] = $pg;
+            $coords = "$g:$s:$pos";
+            $refs = ['player_id' => $pid, 'planet_id' => $id];
+            if (!$old || $old['deleted_at'] !== null) {
+                $events[] = ['type' => 'planet_new', 'refs' => $refs, 'data' => ['coords' => $coords, 'name' => $name, 'source' => 'extension']];
+                if ($moonId) {
+                    $events[] = ['type' => 'moon_new', 'refs' => $refs, 'data' => ['coords' => $coords, 'source' => 'extension']];
+                }
+            } else {
+                $oc = $old['galaxy'] . ':' . $old['system'] . ':' . $old['position'];
+                if ($oc !== $coords) {
+                    $events[] = ['type' => 'planet_relocated', 'refs' => $refs, 'data' => ['from' => $oc, 'to' => $coords, 'source' => 'extension']];
+                }
+                if ($old['moon_game_id'] === null && $moonId) {
+                    $events[] = ['type' => 'moon_new', 'refs' => $refs, 'data' => ['coords' => $coords, 'source' => 'extension']];
+                }
+            }
+        }
+        // La liste du jeu est complète : une planète de ce joueur absente de la liste n'existe plus (abandonnée)
+        $gone = 0;
+        if (count($seen) === count($list) && $seen) {
+            $in = implode(',', array_map('intval', $seen));
+            $gone = Db::run("UPDATE planet SET deleted_at = now(), ext_seen_at = now() WHERE universe_id = ? AND player_id = ? AND deleted_at IS NULL AND game_id NOT IN ($in)", [$uid, $pid])->rowCount();
+        }
+        (new \Radar\Collector\EventWriter())->write($uid, $events);
+        return Response::json(['stored' => count($seen), 'removed' => $gone, 'events' => count($events)]);
+    }
+
     public function journalList(Request $req): Response
     {
         $u = $this->me($req);

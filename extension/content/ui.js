@@ -361,19 +361,24 @@
   function onlineBox() {
     const box = h('div', { style: 'display:grid;gap:8px' });
     (async () => {
-      const st = await api.storage.local.get(['server', 'token', 'consent', 'autoJournal', 'journalAuto', 'journalQueue']);
+      const st = await api.storage.local.get(['server', 'token', 'consent', 'autoJournal', 'journalAuto', 'journalQueue', 'planetsSync', 'planetsSyncState']);
       const server = (st.server || 'https://radargalactique.com').replace(/\/$/, '');
       const tok = h('input', { type: 'password', autocomplete: 'off', placeholder: 'rg_…', value: st.token || '', style: 'width:100%' });
       const status = h('div', { class: 'small' });
       const consent = h('input', { type: 'checkbox', class: 'sw' }); consent.checked = !!st.consent;
       const auto = h('input', { type: 'checkbox', class: 'sw' }); auto.checked = !!st.autoJournal;
+      const psync = h('input', { type: 'checkbox', class: 'sw' }); psync.checked = !!st.planetsSync;
+      const ps = st.planetsSyncState;
+      const pstate = h('div', { class: 'small muted' }, ps ? (ps.ok ? 'Planètes envoyées ' + new Date(ps.at).toLocaleString('fr-FR') + ' (' + (ps.stored || 0) + ')' + (ps.note ? ' — ' + ps.note : '') : 'Planètes : échec — ' + ps.error) : '');
+      psync.addEventListener('change', async () => { await api.storage.local.set({ planetsSync: psync.checked, planetsSent: {} }); });
       const why = h('div', { class: 'small', style: 'color:#ff8a7a' });
       const last = h('div', { class: 'small muted' });
       const lock = async () => {
         const { token = '' } = await api.storage.local.get('token');
         const ok = consent.checked && /^rg_[a-f0-9]{48}$/.test(token);
-        auto.disabled = !ok;
+        auto.disabled = !ok; psync.disabled = !ok;
         if (!ok && auto.checked) { auto.checked = false; await api.storage.local.set({ autoJournal: false }); }
+        if (!ok && psync.checked) { psync.checked = false; await api.storage.local.set({ planetsSync: false }); }
         why.textContent = ok ? '' : !token ? 'Enregistre d\'abord ton jeton.' : !/^rg_[a-f0-9]{48}$/.test(token) ? 'Ce jeton n\'a pas le bon format (rg_ suivi de 48 caractères).' : 'Coche d\'abord « J\'autorise les envois ».';
       };
       const j = st.journalAuto;
@@ -396,6 +401,8 @@
         h('label', { class: 'small' }, '2. Colle-le ici :'), tok, save, status,
         h('label', { class: 'row' }, consent, 'J\'autorise les envois vers Radar Galactique'),
         h('label', { class: 'row sub' }, auto, 'Envoi automatique du journal : combats, recyclages et expéditions que j\'affiche dans mes messages'),
+        h('label', { class: 'row sub' }, psync, 'Envoyer la position de mes planètes et lunes (met à jour la carte du site sans attendre l\'API du jeu)'),
+        pstate,
         why, last,
         h('div', { class: 'small muted' }, 'Coupé par défaut : sans jeton et sans les deux cases, rien n\'est envoyé. Rien n\'est lu en arrière-plan.'),
         h('a', { class: 'btnlike', href: server + '/compte/suivi', target: '_blank', rel: 'noopener' }, 'Voir le suivi de mon compte'));

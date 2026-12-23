@@ -25,6 +25,15 @@
       return { id: (el.id || '').replace(/\D/g, ''), name: ((el.querySelector('.planet-name') || {}).textContent || '').trim(), coords, moon: !!el.querySelector('.moonlink') };
     }).filter((p) => /^\d+:\d+:\d+$/.test(p.coords));
     if (!planets.length) return;
+    // Pour la carte du site (réglage « planetsSync », coupé par défaut) : identifiants du jeu, noms, lunes
+    const mine = [...document.querySelectorAll('#planetList .smallplanet')].map((el) => {
+      const c = ((el.querySelector('.planet-koords') || {}).textContent || '').replace(/[[\]\s]/g, '').split(':').map(Number);
+      const ml = el.querySelector('.moonlink');
+      const moonId = ml ? (/[?&]cp=(\d+)/.exec(ml.getAttribute('data-link') || ml.getAttribute('href') || '') || [])[1] : null;
+      const moonName = ml ? ((/<b>([^<[]+)/.exec(ml.getAttribute('data-tooltip-title') || '') || [])[1] || (ml.querySelector('img') || {}).alt || '').trim() : null;
+      return { id: (el.id || '').replace(/\D/g, ''), name: ((el.querySelector('.planet-name') || {}).textContent || '').trim(), g: c[0], s: c[1], p: c[2], moonId: moonId || null, moonName };
+    }).filter((x) => x.id && x.g && x.s && x.p);
+    if (mine.length) send('myPlanets', { host, pid: meta('ogame-player-id'), planets: mine });
     const res = (k) => { const el = document.getElementById('resources_' + k); return el ? num(el.getAttribute('data-raw') || el.textContent) : null; };
     const current = { coords: meta('ogame-planet-coordinates'), type: meta('ogame-planet-type') || 'planet', metal: res('metal'), crystal: res('crystal'), deuterium: res('deuterium'), energy: res('energy'), at: Date.now() };
     api.storage.local.get('empire', (s) => {
