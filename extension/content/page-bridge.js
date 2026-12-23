@@ -38,6 +38,26 @@ document.addEventListener('radar:gx:nav', (e) => {
   else if (d.op === 'submit' && typeof window.submitForm === 'function') window.submitForm();
 });
 
+// Surveillance des missions d'anomalie (option du joueur) : la liste des missions n'est pas dans la page Orion brute,
+// le jeu la charge par sa requête fetchMissions (comme au clic sur l'onglet Missions). Elle est faite ici, dans la page,
+// avec le jeton du jeu, et le nouveau jeton rendu par le jeu remplace l'ancien : la page reste utilisable.
+document.addEventListener('radar:orion:fetch', async (e) => {
+  let id = ''; try { id = JSON.parse(e.detail).id; } catch (x) { /* */ }
+  const done = (o) => document.dispatchEvent(new CustomEvent('radar:orion:data', { detail: JSON.stringify(Object.assign({ id }, o)) }));
+  if (typeof window.token !== 'string' || !window.token) { done({ ok: false, error: 'jeton du jeu absent' }); return; }
+  try {
+    const r = await fetch(location.origin + '/game/index.php?page=ingame&component=orion&ajax=1&action=fetchMissions', {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
+      body: new URLSearchParams({ tab: 'missions', token: window.token }).toString()
+    });
+    const j = await r.json();
+    if (j && typeof j.newAjaxToken === 'string' && j.newAjaxToken) window.token = j.newAjaxToken;
+    const html = j && j.content && typeof j.content.orion === 'string' ? j.content.orion : '';
+    done({ ok: !!html, html, error: html ? '' : 'réponse sans missions' });
+  } catch (x) { done({ ok: false, error: String(x && x.message || x) }); }
+});
+
 // Le nombre de sondes du jeu, pour l'afficher dans les infobulles Radar
 document.addEventListener('radar:spy:count', () => {
   const v = +window.spionageAmount;

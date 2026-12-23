@@ -290,3 +290,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Option « Envoyer la position de mes planètes et lunes » (panneau du jeu › Radar Galactique en ligne, coupée par défaut, demande l'accord et un jeton) : la liste des planètes du jeu (identifiant, nom, coordonnées, lune) part vers `POST /api/v1/me/planets`, au plus toutes les 6 h ou dès qu'elle change.
 - Site : un compte Radar Galactique est relié à un seul joueur par univers (`account_link`, fixé au premier envoi ; un joueur déjà relié à un autre compte est refusé). Seules les planètes de ce joueur sont écrites : création, déménagement, lune, et planètes absentes de la liste marquées supprimées. Événements « nouvelle planète », « déménagement », « nouvelle lune » (source extension).
 - Le collecteur ne remplace pas pendant 8 jours une planète relevée par l'extension (`planet.ext_seen_at`) : le fichier universe.xml n'est rafraîchi qu'une fois par semaine.
+
+## 1.34.2 — Surveillance Orion par la requête du jeu
+
+- Constat (réponse réelle collée par Stéphane, 23/12/2026) : la page Orion brute ne contient pas la liste des missions ; le jeu la charge par `component=orion&ajax=1&action=fetchMissions` (POST `tab=missions&token=…`), réponse JSON `content.orion` (HTML des cartes `anomalyMission`, lignes `fleetEventRow enemy` avec `feTimer[data-seconds]`, infobulle des vaisseaux) et `newAjaxToken`.
+- La surveillance fait cette requête depuis la page (pont, monde MAIN) avec le jeton du jeu, puis met le nouveau jeton dans `window.token` : la page reste utilisable. Relecture à chaque intervalle choisi (plus de règle « une fois par demi-heure sans mission »).
+- Vérifié avec la réponse réelle : 6 missions, « Livraison : métal » sondée → alerte « Espionnage en approche sur ta flotte en anomalie » et bandeau sur la vue générale.

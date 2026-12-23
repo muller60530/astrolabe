@@ -95,19 +95,19 @@
     const cards = doc.querySelectorAll('.anomalyMission');
     cards.forEach((card) => {
       const id = card.getAttribute('data-space-object-id') || '';
-      const name = ((card.querySelector('.missionNameText') || {}).textContent || 'Anomalie').trim();
+      const name = ((card.querySelector('.missionNameText') || {}).textContent || 'Anomalie').replace(/\s+/g, ' ').trim();
       const coords = [...card.querySelectorAll('.missionRouteLabels .nodeCoords')].map((a) => (a.textContent || '').trim());
       // Flottes ennemies vers cette mission (détails de la carte, même repliés) : heure, vaisseaux
       const rows = [...card.querySelectorAll('.fleetEventRow.enemy')];
       rows.forEach((r, i) => {
         const tm = r.querySelector('.feTimer[data-seconds]');
         const arrival = tm ? base + (+tm.getAttribute('data-seconds') || 0) * 1000 : 0;
-        const clock = ((r.querySelector('.feClock') || {}).textContent || '').trim();
-        const ships = [...r.querySelectorAll('.fleetTooltipRow')].map((x) => [((x.querySelector('.fleetTooltipName') || {}).textContent || '').trim(), ((x.querySelector('.fleetTooltipCount') || {}).textContent || '').trim()])
+        const clock = ((r.querySelector('.feClock') || {}).textContent || '').replace(/\s+/g, '');
+        const ships = [...r.querySelectorAll('.fleetTooltipRow')].map((x) => [((x.querySelector('.fleetTooltipName') || {}).textContent || '').replace(/\s+/g, ' ').trim(), ((x.querySelector('.fleetTooltipCount') || {}).textContent || '').replace(/\s+/g, '')])
           .filter((x) => x[0] && !/^(vaisseaux|ships|schiffe|naves|navi)$/i.test(x[0]));
         const spy = ships.length > 0 && ships.every((x) => /sonde|probe|spionage|espionaje|spia/i.test(x[0]));
-        const dest = (((r.querySelector('.feDest .feCoords') || {}).textContent || '').replace(/[[\]]/g, '').trim()) || coords[1] || '';
-        const origin = (((r.querySelector('.feOrigin .feCoords') || {}).textContent || '').replace(/[[\]]/g, '').trim());
+        const dest = (((r.querySelector('.feDest .feCoords') || {}).textContent || '').replace(/[[\]\s]/g, '')) || coords[1] || '';
+        const origin = (((r.querySelector('.feOrigin .feCoords') || {}).textContent || '').replace(/[[\]\s]/g, ''));
         found.push({ id: 'orion-' + id + '-' + (clock || i), name, dest, origin, arrival, kind: spy ? 'spy' : 'attack', ships: ships.map((x) => x[1] + ' ' + x[0]).join(', ') });
       });
       // Carte marquée attaquée sans détail lisible : alerte quand même, avec le compte à rebours de l'icône
@@ -132,24 +132,29 @@
   async function pollOrion() {
     if (!S.alerts || !S.orionPoll || onOrion()) return;
     const every = Math.max(1, Math.min(15, +S.orionPollMin || 3)) * 60000;
-    const st = await api.storage.local.get(['orionPollAt', 'orionMissions']);
+    const st = await api.storage.local.get(['orionPollAt']);
     const at = (st.orionPollAt || {})[host] || 0;
     if (Date.now() - at < every) return;
-    if (((st.orionMissions || {})[host] || 0) === 0 && Date.now() - at < 30 * 60000) return;   // aucune mission connue : une fois par demi-heure
     const locks = st.orionPollAt || {}; locks[host] = Date.now(); await api.storage.local.set({ orionPollAt: locks });
     try {
       const t0 = Date.now();
-      const r = await fetch(location.origin + '/game/index.php?page=ingame&component=orion&tab=missions', { credentials: 'include' });
-      if (!r.ok) return;
-      const html = await r.text();
-      if (!/anomalyMission|missionsWrapper|component=orion/.test(html)) return;   // session expirée : page de connexion
-      const doc = new DOMParser().parseFromString(html, 'text/html');
+      // La liste des missions est chargée par le jeu avec sa requête fetchMissions : faite dans la page (pont), avec son jeton
+      const res = await new Promise((resolve) => {
+        const id = 'o' + t0;
+        const on = (ev) => { let d = {}; try { d = JSON.parse(ev.detail); } catch (x) { return; } if (d.id !== id) return; document.removeEventListener('radar:orion:data', on); clearTimeout(tm); resolve(d); };
+        const tm = setTimeout(() => { document.removeEventListener('radar:orion:data', on); resolve({ ok: false, error: 'pas de réponse' }); }, 15000);
+        document.addEventListener('radar:orion:data', on);
+        document.dispatchEvent(new CustomEvent('radar:orion:fetch', { detail: JSON.stringify({ id }) }));
+      });
+      if (!res.ok) { lastPoll = { at: t0, error: res.error }; console.info('[Radar Galactique] Orion non relu : ' + res.error); return; }
+      const html = res.html;
+      const doc = new DOMParser().parseFromString('<div>' + html + '</div>', 'text/html');
       scanOrion(doc, t0);
       const attacked = doc.querySelectorAll('.anomalyMission.hasIncomingAttack, .anomalyMission .enemyAlert').length;
       lastPoll = { at: t0, missions: doc.querySelectorAll('.anomalyMission').length, attacked, enemyRows: doc.querySelectorAll('.fleetEventRow.enemy').length, threats: threats.length, size: html.length };
       console.info('[Radar Galactique] Orion relu : ' + lastPoll.missions + ' mission(s), ' + attacked + ' attaquée(s), ' + threats.length + ' menace(s)' + (threats.length ? ' — ' + threats.map((t) => t.name + ' ' + (t.arrival ? new Date(t.arrival).toLocaleTimeString('fr-FR') : '')).join(', ') : ''));
       orionThreatsEverywhere();
-    } catch (e) { /* réseau : on réessaiera au prochain tour */ }
+    } catch (e) { lastPoll = { at: Date.now(), error: String(e && e.message || e) }; }
   }
   let lastPoll = null;
   setInterval(() => { pollOrion(); }, 20000 + Math.floor(Math.random() * 10000));
@@ -299,7 +304,7 @@
     return {
       version: api.runtime.getManifest().version, page: page.get('page'), component: page.get('component'),
       reglages: Object.assign({}, S),
-      surveillanceOrion: { derniere: lastPoll ? new Date(lastPoll.at).toLocaleTimeString('fr-FR') : null, missions: lastPoll && lastPoll.missions, attaquees: lastPoll && lastPoll.attacked, lignesEnnemies: lastPoll && lastPoll.enemyRows, taillePage: lastPoll && lastPoll.size, menaces: threats.map((t) => ({ mission: t.name, type: t.kind, arrivee: t.arrival ? new Date(t.arrival).toLocaleTimeString('fr-FR') : '', vaisseaux: t.ships })) },
+      surveillanceOrion: { derniere: lastPoll ? new Date(lastPoll.at).toLocaleTimeString('fr-FR') : null, erreur: lastPoll && lastPoll.error, missions: lastPoll && lastPoll.missions, attaquees: lastPoll && lastPoll.attacked, lignesEnnemies: lastPoll && lastPoll.enemyRows, taillePage: lastPoll && lastPoll.size, menaces: threats.map((t) => ({ mission: t.name, type: t.kind, arrivee: t.arrival ? new Date(t.arrival).toLocaleTimeString('fr-FR') : '', vaisseaux: t.ships })) },
       lu: [...document.querySelectorAll('tr.eventFleet')].slice(0, 15).map(readRow).map((r) => ({ mission: r.mission, hostile: r.hostile, retour: r.returning, titre: r.title.slice(0, 60), dest: r.dest, arrivee: r.arrival ? new Date(r.arrival).toLocaleTimeString('fr-FR') : '' })),
       resume: box ? { visible: box.offsetParent !== null, texte: (box.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200), html: (box.innerHTML || '').replace(/\s+/g, ' ').slice(0, 600) } : null,
       orion: [...document.querySelectorAll('.anomalyMission')].slice(0, 12).map((c) => ({ cls: c.className, nom: ((c.querySelector('.missionNameText') || {}).textContent || '').trim(), alerte: !!c.querySelector('.enemyAlert'), reste: (c.querySelector('.enemyAlert') || { getAttribute: () => '' }).getAttribute('data-leftover') })),
