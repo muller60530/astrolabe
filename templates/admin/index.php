@@ -6,6 +6,9 @@
   <div class="kpi"><span class="label">Événements 24 h</span><span class="value"><?= nf($stats['events_24h']) ?></span></div>
   <div class="kpi"><span class="label">Alertes en attente</span><span class="value"><?= nf($stats['pending']) ?></span><span class="sub"><span class="<?= $stats['failed_7d'] ? 'bad' : '' ?>"><?= nf($stats['failed_7d']) ?> échecs sur 7 j</span></span></div>
   <div class="kpi"><span class="label">Base de données</span><span class="value"><?= e($stats['db_size']) ?></span></div>
+  <?php $wl = \Radar\Core\Db::one("SELECT count(*) FILTER (WHERE confirmed_at IS NOT NULL) AS ok, count(*) FILTER (WHERE confirmed_at IS NULL) AS wait FROM waitlist"); ?>
+  <div class="kpi"><span class="label">Avant-première extension</span><span class="value"><?= nf((int) $wl['ok']) ?></span>
+    <span class="sub"><span><?= nf((int) $wl['wait']) ?> à confirmer · <a href="/admin/toolkit.csv">export CSV</a> · <a href="/toolkit">page</a></span></span></div>
 </section>
 
 

@@ -27,7 +27,7 @@
 .tr-act-net small { font: 500 12px var(--font); }
 .tr-act-dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 14px; margin: 0; }
 .tr-act-dl div { display: flex; justify-content: space-between; gap: 8px; border-top: 1px solid var(--line); padding-top: 5px; font-size: 13px; }
-.tr-act-dl dt { color: var(--muted); } .tr-act-dl dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; white-space: nowrap; }
+.tr-act-dl dt { color: var(--muted); } .tr-act-dl dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; min-width: 0; }
 
 /* Légendes */
 .tr-legend { list-style: none; display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 0; color: var(--ink2); }

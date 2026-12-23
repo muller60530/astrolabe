@@ -76,6 +76,7 @@ $universe = $universe ?? null;
       <?php endif; ?>
       <?= $mn('univers', '/univers', 'Univers') ?>
       <?= $mn('outils', '/outils' . ($universe ? '?u=' . (int) $universe['id'] : ''), 'Outils') ?>
+      <?= $mn('toolkit', '/toolkit', 'Extension') ?>
       <?php if (\Radar\Service\Menus::on('installer')): ?><a href="#" class="install-btn" data-install hidden>Installer l'appli</a><?php endif; ?>
       <?php if ($user): ?>
         <?= $mn('espaces', '/espaces', 'Espaces') ?>

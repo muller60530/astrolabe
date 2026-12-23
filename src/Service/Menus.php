@@ -24,6 +24,7 @@ final class Menus
         'univers' => ['Univers (liste et changement d\'univers)', false],
         'outils' => ['Outils', false],
         'espaces' => ['Espaces', true],
+        'toolkit' => ['Extension (page de présentation et inscription)', true],
         'installer' => ['Installer l\'appli', true],
     ];
 

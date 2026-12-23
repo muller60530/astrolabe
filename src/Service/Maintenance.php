@@ -28,6 +28,10 @@ final class Maintenance
         $out['notifications'] = Db::run("DELETE FROM notification WHERE created_at < now() - interval '60 days'")->rowCount();
         $out['events'] = Db::run("DELETE FROM event WHERE created_at < now() - make_interval(days => ?)", [Config::int('RETENTION_EVENT_DAYS', 365)])->rowCount();
         Db::run('DELETE FROM rate_limit WHERE expires_at < now()');
+        // Avant-première de l'extension : adresses jamais confirmées effacées après 7 jours
+        $out['waitlist'] = Db::run("DELETE FROM waitlist WHERE confirmed_at IS NULL AND created_at < now() - interval '7 days'")->rowCount();
+        // Liens de partage expirés depuis plus de 30 jours
+        Db::run("DELETE FROM share_link WHERE expires_at < now() - interval '30 days'");
         Db::run("UPDATE space_target SET claimed_by = NULL, claimed_until = NULL WHERE claimed_until < now()");
         // Canaux push expirés : désactivés après 5 échecs consécutifs.
         Db::run(

@@ -29,6 +29,11 @@ $r->get('/r/{pid:[A-Za-z0-9_-]+}', [Pub::class, 'report']);
 $r->get('/r/{pid:[A-Za-z0-9_-]+}/image.png', [Pub::class, 'reportImage']);
 $r->get('/statut', [Pub::class, 'status']);
 $r->get('/mentions', [Pub::class, 'legal']);
+$r->get('/toolkit', [\Radar\Controller\ToolkitController::class, 'show']);
+$r->post('/toolkit', [\Radar\Controller\ToolkitController::class, 'signup']);
+$r->get('/toolkit/confirmer/{token}', [\Radar\Controller\ToolkitController::class, 'confirm']);
+$r->get('/toolkit/desinscription/{token}', [\Radar\Controller\ToolkitController::class, 'unsubscribe']);
+$r->get('/admin/toolkit.csv', [\Radar\Controller\ToolkitController::class, 'export']);
 
 // Dictionnaire de traduction pour le navigateur
 $r->get('/i18n.js', function (\Radar\Core\Request $q) {

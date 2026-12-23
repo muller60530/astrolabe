@@ -387,3 +387,8 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 - **Menus** : Admin › Menus du site (réglage `menus` de app_setting, service `Radar\Service\Menus`). Masqués par défaut : Univers et Outils. Un menu masqué disparaît de la navigation (haut et barre du bas) ; ses pages restent joignables ; un administrateur le voit barré.
 - **Partage du suivi** : /compte/suivi › « Partager ce suivi » crée un lien /partage/{jeton} (24 h, 7 j, 30 j ou sans fin ; 10 au plus), en lecture seule, sans journal détaillé ni messages du jeu, non indexé ; compteur de vues ; retrait immédiat (migration 017, table share_link).
 - **Discord** : « Publier sur Discord » envoie un résumé sur 7 jours (rapports, gains, pertes, bilan, points InfoCompte) et le lien vers un salon, par un webhook déjà enregistré dans Mon compte › Alertes.
+
+## Site — page /toolkit : présentation de l'extension et avant-première (23/12/2026)
+
+- Page teaser (menu « Extension », réglable dans Admin › Menus du site) : espionnage, galaxie, envoi de flotte, empire et InfoCompte, suivi du compte, avec captures (public/assets/img/toolkit, données de démonstration). Pas de mention des alertes : retirées de la première version publique.
+- Inscription en avant-première (table waitlist, migration 018) : double confirmation par e-mail, lien de désinscription dans chaque e-mail, champ piège anti-robot, 6 essais par heure et par IP ; adresses non confirmées effacées après 7 jours (maintenance). Admin : nombre d'inscrits et export CSV (/admin/toolkit.csv). Mentions et données complétées.

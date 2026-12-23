@@ -18,6 +18,11 @@
     <li>Tu peux supprimer ton compte et toutes ces données à tout moment depuis la page « Mon compte ».</li>
   </ul>
 </section>
+<section class="card" style="margin-top:16px">
+  <h2>Avant-première de l'extension</h2>
+  <p>Sur la page <a href="/toolkit">Extension</a>, tu peux laisser ton adresse e-mail (et, si tu veux, ton navigateur et ton univers) pour être prévenu de la sortie de l'extension. L'adresse n'est gardée qu'après un clic sur le lien de confirmation ; sans confirmation, elle est effacée sous 7 jours. Elle sert uniquement à l'annonce de sortie, n'est ni vendue ni transmise, et chaque e-mail contient un lien qui l'efface immédiatement.</p>
+</section>
+
 <section class="card">
   <h2>Contact</h2>
   <p><?= e(Config::get('CONTACT_EMAIL', (string) Config::get('MAIL_FROM', ''))) ?></p>

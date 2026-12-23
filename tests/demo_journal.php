@@ -190,6 +190,16 @@ for ($day = 55; $day >= 0; $day--) {
     }
 }
 
+// Récompenses d'anomalie (Orion)
+foreach (range(1, 5) as $i) {
+    $ts = $now - $rand(0, 25 * 86400);
+    $sf = ['204' => $rand(80, 400), '205' => $rand(20, 120), '206' => $rand(10, 60)];
+    $add('anomaly', $ts, ['result' => 'reward', 'metal' => $rand(2, 9) * 1000000, 'crystal' => $rand(1, 4) * 1000000, 'deuterium' => $rand(2, 9) * 100000,
+        'shipsFound' => $sf, 'ships' => array_sum($sf), 'shipsValue' => Radar\Controller\TrackingController::shipsMsu($sf), 'artifacts' => $rand(0, 1) ? $rand(40, 300) : 0,
+        'coords' => '5:' . $rand(270, 290) . ':' . $rand(1, 15)],
+        ['_title' => $title($ts, "Récompense d'anomalie livrée"), '_text' => 'Récompense reçue', 'messagetype' => '0']);
+}
+
 // Découvertes de formes de vie
 foreach (range(1, 18) as $i) {
     $ts = $now - $rand(0, 20 * 86400);
