@@ -374,7 +374,7 @@
       ['detail.end', 'Fiches : heure de fin de construction'], ['detail.amount', 'Fiches : boutons +10, +100, ×10 pour la quantité'], ['gx.status', 'Galaxie : lignes colorées selon le statut du joueur'], ['menu.links', 'Liens perso dans le menu de gauche']]],
     ['anomaly', 'Anomalies', [['recall', 'Bouton Rappeler dans la liste des événements'], ['recall.orion', 'Bouton Rappeler la flotte sur la page Orion']]],
     ['empire', 'Empire et expéditions', [
-      ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Prochaines mines les plus rentables', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['buildlist', 'Liste de constructions (＋ dans la fiche d\'un bâtiment ou d\'une recherche, liste dans la vue d\'ensemble)'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
+      ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Plan de développement : mines, plasma et colonies classées par amortissement', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['buildlist', 'Liste de constructions (＋ dans la fiche d\'un bâtiment ou d\'une recherche, liste dans la vue d\'ensemble)'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
   ];
   const OFF_BY_DEFAULT = { dispatch: true, 'dispatch.plan': true };
   const viewOn = (k) => OFF_BY_DEFAULT[k] ? state.ui[k] === true : state.ui[k] !== false;
@@ -718,13 +718,63 @@
         if (!L || !(prod > 0)) return;
         const gL = (x) => x * Math.pow(1.1, x);
         const gain = prod * (gL(L + 1) / gL(L) - 1);                    // par heure, dans la ressource
-        const c = BCOST[id], f = Math.pow(c[3], L);
+        const c = UPG[id], f = Math.pow(c[3], L);
         const cost = c[0] * f * MSU.metal + c[1] * f * MSU.crystal + c[2] * f * MSU.deuterium;
         const g = gain * MSU[k];
         out.push({ coords: p.coords, name: p.name, mine: name, from: L, cost, costRaw: [c[0] * f, c[1] * f, c[2] * f], gainDay: gain * 24, days: cost / (g * 24) });
       });
     }
     return out.sort((a, b) => a.days - b.days);
+  }
+  // Plan de développement : mines, technologie plasma et nouvelle colonie classées par temps d'amortissement.
+  // Principes communs aux guides (Gameforge, forums) : mines + énergie d'abord, puis plasma (bonus sur toutes les planètes),
+  // puis astrophysique (une colonie de plus = une production de plus). Le tri par amortissement les départage chiffres à l'appui.
+  function techLevel(id) {
+    const acc = ((state.account || {})[host] || {}).tech || {};
+    if (acc[id] != null) return +acc[id];
+    const e = state.empire[host]; if (!e || !e.levels) return null;
+    for (const k in e.levels) if (e.levels[k][id] != null) return +e.levels[k][id];
+    return null;
+  }
+  function devPlan() {
+    const e = state.empire[host];
+    const items = minesRoi().map((x) => Object.assign({ kind: 'Mine', what: x.mine }, x));
+    if (!e || !e.planets) return { items, tips: [] };
+    const tips = [];
+    const val = (c) => c[0] * MSU.metal + c[1] * MSU.crystal + c[2] * MSU.deuterium;
+    const planets = e.planets.filter((p) => e.seen[p.coords] && e.seen[p.coords].prod);
+    const prod = { metal: 0, crystal: 0, deuterium: 0 };
+    planets.forEach((p) => { const d = e.seen[p.coords].prod; for (const k in prod) prod[k] += d[k] || 0; });
+    // Technologie plasma : +1 % métal, +0,66 % cristal, +0,33 % deutérium par niveau, sur toutes les planètes
+    const pl = techLevel(122);
+    if (pl != null && planets.length) {
+      const rate = { metal: 0.01, crystal: 0.0066, deuterium: 0.0033 };
+      let g = 0, gRaw = 0;
+      for (const k in rate) { const x = prod[k] * rate[k] / (1 + pl * rate[k]); g += x * MSU[k]; gRaw += x; }
+      const c = UPG[122], f = Math.pow(c[3], pl), raw = [c[0] * f, c[1] * f, c[2] * f];
+      if (g > 0) items.push({ kind: 'Recherche', what: 'Technologie plasma', coords: '', name: 'toutes les planètes', from: pl, costRaw: raw, cost: val(raw), gainDay: gRaw * 24, days: val(raw) / (g * 24) });
+    }
+    // Astrophysique : une place de colonie tous les 2 niveaux (planètes max = arrondi sup(niveau / 2) + 1, 15 au plus)
+    const astro = techLevel(124), own = e.planets.length;
+    if (astro != null) {
+      const max = Math.min(15, Math.ceil(astro / 2) + 1);
+      if (own < max) tips.push('Tu as ' + (max - own) + ' place' + (max - own > 1 ? 's' : '') + ' de colonie libre' + (max - own > 1 ? 's' : '') + ' (astrophysique ' + astro + ') : coloniser rapporte plus que n\'importe quel niveau de mine.');
+      else if (own < 15 && planets.length >= 2) {
+        const need = astro % 2 ? 2 : 1; let raw = [0, 0, 0];
+        for (let i = 0; i < need; i++) { const c = UPG[124], f = Math.pow(c[3], astro + i); raw = [raw[0] + c[0] * f, raw[1] + c[1] * f, raw[2] + c[2] * f]; }
+        // Colonie type : la planète médiane (production et mines déjà construites)
+        const byProd = planets.map((p) => { const d = e.seen[p.coords].prod, lv = e.levels[p.coords] || {};
+          return { g: d.metal * MSU.metal + d.crystal * MSU.crystal + d.deuterium * MSU.deuterium, r: d.metal + d.crystal + d.deuterium, build: [1, 2, 3, 4].reduce((t, id) => t + lvCost(id, lv[id]), 0) }; }).sort((a, b) => a.g - b.g);
+        const m = byProd[Math.floor(byProd.length / 2)];
+        const cost = val(raw) + m.build * 1.4;   // coût des mines ≈ moitié métal, moitié cristal : × 1,4 en équivalent métal
+        if (m.g > 0) items.push({ kind: 'Colonie', what: 'Astrophysique + nouvelle colonie', coords: '', name: 'comme ta planète médiane', from: astro, to: astro + need, costRaw: [raw[0] + m.build * 0.6, raw[1] + m.build * 0.4, raw[2]], cost, gainDay: m.r * 24, days: cost / (m.g * 24) });
+      }
+    }
+    // Équilibre des ressources : le deutérium est le goulot habituel (vols, recherches)
+    const all = prod.metal + prod.crystal + prod.deuterium;
+    if (all > 0 && prod.deuterium / all < 0.12) tips.push('Ton deutérium ne fait que ' + Math.round(prod.deuterium / all * 100) + ' % de ta production : il manquera pour les vols et les recherches. Remonte les synthétiseurs sur les planètes froides (positions 13 à 15).');
+    if (all > 0 && prod.crystal / prod.metal < 0.4) tips.push('Ton cristal est faible par rapport au métal (' + Math.round(prod.crystal / prod.metal * 100) + ' %) : les recherches en consomment beaucoup.');
+    return { items: items.sort((a, b) => a.days - b.days), tips };
   }
   function empireTab() {
     const e = state.empire[host];
@@ -747,7 +797,7 @@
       if (p.moon) body.appendChild(row('lune', p.coords, e.seen[p.coords + 'L'], true));
     }
     const all = tot.metal + tot.crystal + tot.deuterium, day = (prod.metal + prod.crystal + prod.deuterium) * 24;
-    const roi = viewOn('empire.roi') ? minesRoi().slice(0, 6) : [];
+    const plan = viewOn('empire.roi') ? devPlan() : { items: [], tips: [] }, roi = plan.items.slice(0, 8);
     return h('div', { style: 'display:grid;gap:6px' },
       h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap' },
         h('span', {}, h('b', {}, short(all)), ' à quai', day ? [' · ', h('b', { class: 'up' }, '+' + short(day)), ' par jour'] : '', ' · métal ' + short(tot.metal) + ' · cristal ' + short(tot.crystal) + ' · deut. ' + short(tot.deuterium)),
@@ -755,14 +805,15 @@
       h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', { class: 'num' }, 'Métal'), h('th', { class: 'num' }, 'Cristal'), h('th', { class: 'num' }, 'Deut.'),
         viewOn('empire.full') ? h('th', { class: 'num', title: 'Temps avant que le premier entrepôt soit plein, à la production actuelle' }, 'Plein dans') : null, h('th', { class: 'num' }, 'Relevé'))), body)),
       roi.length ? h('div', { style: 'display:grid;gap:4px' },
-        h('strong', { style: 'color:var(--blue);font-size:10px;text-transform:uppercase;letter-spacing:.06em' }, 'Prochaines mines les plus rentables'),
-        h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', {}, 'Mine'), h('th', { class: 'num' }, 'Coût'), h('th', { class: 'num' }, 'Gain / jour'), h('th', { class: 'num' }, 'Amortie en'))),
+        h('strong', { style: 'color:var(--blue);font-size:10px;text-transform:uppercase;letter-spacing:.06em' }, 'Plan de développement — les plus rentables d\'abord'),
+        plan.tips.map((t) => h('span', { class: 'hint', style: 'color:var(--amber)' }, '▸ ' + t)),
+        h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Où'), h('th', {}, 'Quoi'), h('th', { class: 'num' }, 'Coût'), h('th', { class: 'num' }, 'Gain / jour'), h('th', { class: 'num' }, 'Amortie en'))),
           h('tbody', {}, roi.map((x, i) => h('tr', {}, h('td', {}, h('span', { class: 'coords' }, x.coords), ' ', h('span', { class: 'muted small' }, x.name)),
-            h('td', {}, x.mine + ' ', h('span', { class: 'muted' }, x.from + ' → ' + (x.from + 1))),
+            h('td', {}, x.what + ' ', h('span', { class: 'muted' }, x.from + ' → ' + (x.to || x.from + 1))),
             h('td', { class: 'num', title: 'métal ' + short(x.costRaw[0]) + ' · cristal ' + short(x.costRaw[1]) + ' · deutérium ' + short(x.costRaw[2]) }, short(x.costRaw[0] + x.costRaw[1] + x.costRaw[2])),
             h('td', { class: 'num up' }, '+' + short(x.gainDay)),
             h('td', { class: 'num' + (i === 0 ? ' up' : '') }, (Math.round(x.days * 10) / 10).toString().replace('.', ',') + ' j'))))),
-        h('span', { class: 'hint' }, 'Estimation : gain d\'après la production mesurée, taux 3 : 2 : 1, énergie non comptée.')) : null,
+        h('span', { class: 'hint' }, 'Estimation : gain d\'après la production mesurée, taux 3 : 2 : 1, énergie et durée de construction non comptées. Plasma : gain sur toutes les planètes. Colonie : astrophysique + mines d\'une planète comme ta médiane.')) : null,
       h('span', { class: 'hint' }, e.imperiumAt ? 'Relevé complet par la page Empire ' + rel(e.imperiumAt) + ' ; chaque page du jeu met à jour la planète affichée.' : 'Chaque page du jeu met à jour la planète affichée ; la page Empire relève tout d\'un coup.'));
   }
 

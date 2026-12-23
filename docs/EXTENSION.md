@@ -408,3 +408,10 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 - `lib/flavor.js` (généré) dit ce qui est actif : `globalThis.RadarFlavor = { name, alerts }`.
 - Les rappels de retour de flotte restent dans les deux versions.
 - Description du manifeste mise à jour (127 caractères, limite Chrome 132).
+
+## 1.49 — Plan de développement
+
+- L'encadré Empire (vue d'ensemble et Alt+R › Empire) remplace « Prochaines mines les plus rentables » par un **plan de développement** : mines de chaque planète, technologie plasma (gain sur toutes les planètes) et astrophysique + nouvelle colonie (sur le modèle de ta planète médiane), classées par temps d'amortissement.
+- Conseils au-dessus du tableau : place de colonie libre, deutérium sous 12 % de la production, cristal faible par rapport au métal.
+- Principes repris des guides (Gameforge, forums) : mines et énergie d'abord, puis plasma, puis astrophysique ; le tri par amortissement les départage.
+- Correction : le calcul des mines rentables utilisait une table de coûts inexistante (`BCOST`) et plantait dès qu'une mine avait une production relevée.
