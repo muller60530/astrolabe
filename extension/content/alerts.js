@@ -67,6 +67,7 @@
 
   function alertOnce(key, info) {
     if (seen.has(key)) return;
+    info = Object.assign({ key }, info);
     seen.add(key);
     try { sessionStorage.setItem('rg-alerted', JSON.stringify([...seen].slice(-200))); } catch (e) {}
     send('attackAlert', Object.assign({ at: Date.now(), host: location.host }, info));
@@ -172,7 +173,13 @@
   function orionThreatsEverywhere() {
     const now = Date.now();
     const live = threats.filter((t) => !t.arrival || t.arrival > now - 30e3);
-    live.forEach((t) => alertOnce(t.id, { kind: t.kind, target: 'anomaly', dest: t.dest, destName: t.name + (t.ships ? ' — ' + t.ships : ''), origin: t.origin, arrival: t.arrival }));
+    // Notification et son une fois ; le bandeau d'alerte revient sur chaque page tant que la menace dure et que « Vu » n'a pas été cliqué
+    const dismissed = (sessionStorage.getItem('rg-banner-vu') || '').split('|');
+    live.forEach((t) => {
+      const info = { kind: t.kind, target: 'anomaly', dest: t.dest, destName: t.name + (t.ships ? ' — ' + t.ships : ''), origin: t.origin, arrival: t.arrival, key: t.id };
+      if (!seen.has(t.id)) alertOnce(t.id, info);
+      else if (!dismissed.includes(t.id) && !document.getElementById('rg-attack-banner')) banner(info);
+    });
     threatBar(live);
   }
   function threatBar(list) {
@@ -259,7 +266,10 @@
     d.textContent = details(info);
     const x = document.createElement('button');
     x.type = 'button'; x.textContent = 'Vu';
-    x.addEventListener('click', () => { b.remove(); document.title = baseTitle; });
+    x.addEventListener('click', () => {
+      if (info.key) { const v = (sessionStorage.getItem('rg-banner-vu') || '').split('|').filter(Boolean); v.push(info.key); sessionStorage.setItem('rg-banner-vu', v.slice(-50).join('|')); }
+      b.remove(); document.title = baseTitle;
+    });
     b.append(t, d, x);
   }
   const label = (i) => ({ hostile: 'Flotte hostile en approche (attaque ou espionnage)', spy: 'Espionnage en approche', moonDestruction: 'Destruction de lune en approche', acs: 'Attaque groupée en approche' }[i.kind] || 'Attaque en approche')
