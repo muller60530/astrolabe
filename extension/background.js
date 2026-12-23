@@ -258,6 +258,7 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         break;
       }
       case 'attackAlert': {
+        if (globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false) break;   // version publique : pas d'alertes
         // Reste dans le navigateur : notification système et historique local, rien n'est envoyé.
         const a = msg.payload;
         const { alertLog = [] } = await api.storage.local.get('alertLog');

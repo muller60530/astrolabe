@@ -399,3 +399,12 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 - Extension : « 🐞 Signaler un bug » en haut du panneau Alt+R ouvre /beta/nouveau sur le site, prérempli avec la version, le navigateur et la page du jeu (partie concernée déduite).
 - Site, /beta (migration 021) : réservé aux bêta-testeurs acceptés (candidature acceptée avec la même adresse, case `beta_tester` du compte, ou administrateur). Signalement : type (bug, suggestion, question), partie, gravité, description, étapes, version, navigateur, page, capture PNG/JPEG/WebP ≤ 1 Mo (gardée en base, visible de l'auteur et de l'équipe). Échanges sous chaque signalement ; l'administrateur change l'état (nouveau, confirmé, en cours, corrigé en version X, fermé, non retenu, doublon). E-mails : aux administrateurs à chaque signalement ou message d'un testeur, au testeur à chaque réponse ou changement d'état. Lien « Bêta » dans le menu et encadré dans Mon compte pour les testeurs ; l'e-mail d'acceptation indique l'adresse du suivi.
 - Mon compte : canaux d'alerte lisibles sur téléphone (boutons sous le nom).
+
+## 1.48 — Version publique sans alertes
+
+- `node extension/build.mjs` construit deux versions à partir des mêmes sources :
+  - `dist/chrome`, `dist/firefox` : version complète (développement, tes tests) ;
+  - `dist/public-chrome`, `dist/public-firefox` : **première version publique et bêta**, sans la partie alertes (alerte d'attaque, menaces Orion, relève des missions d'anomalie) : `content/alerts.js` n'est pas dans le paquet, l'onglet et la section Alertes sont masqués, le service de fond ignore les alertes.
+- `lib/flavor.js` (généré) dit ce qui est actif : `globalThis.RadarFlavor = { name, alerts }`.
+- Les rappels de retour de flotte restent dans les deux versions.
+- Description du manifeste mise à jour (127 caractères, limite Chrome 132).

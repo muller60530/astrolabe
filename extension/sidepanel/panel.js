@@ -364,3 +364,9 @@
   });
   init();
 })();
+
+// Version publique (lib/flavor.js) : pas d'onglet Alertes
+if (globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false) {
+  // L'onglet disparaît ; son contenu reste caché (jamais ouvert), pour que le reste du panneau fonctionne tel quel
+  document.querySelectorAll('[data-tab="alerts"]').forEach((n) => { n.hidden = true; n.style.display = 'none'; });
+}

@@ -408,7 +408,7 @@
     });
     return [
       secs,
-      section('alerts', 'Alertes', alertsTab()),
+      globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false ? null : section('alerts', 'Alertes', alertsTab()),
       section('online', 'Radar Galactique en ligne (jeton)', onlineBox()),
       section('account', 'Mon compte', accountBox()),
       section('design', 'Apparence', [designTab(), sw('launcher', 'Pastille Radar en bas à droite (sinon Alt + R)')]),

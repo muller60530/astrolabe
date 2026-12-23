@@ -2,8 +2,8 @@
   "manifest_version": 3,
   "name": "Radar Galactique Companion",
   "short_name": "Radar Companion",
-  "version": "1.47.0",
-  "description": "Alerte d'attaque, simulateur prérempli, temps de vol, cibles d'alliance et journal d'expéditions à côté d'OGame. Lecture seule : aucune action n'est envoyée au jeu.",
+  "version": "1.48.0",
+  "description": "Espionnage, galaxie, envoi de flotte, empire, InfoCompte et suivi du compte à côté d'OGame. Chaque fonction s'active une à une.",
   "default_locale": "fr",
   "icons": {
     "128": "icons/icon.png"
