@@ -232,3 +232,4 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Le chargement demandé à l'étape 1 est remis si le jeu le remet à 0 au passage à l'étape 2.
 - Mission retenue par genre de cible à l'envoi (`submitFleet2` observé), proposée d'office ensuite quand elle est possible.
 - Testé sur la vraie page du joueur (vérification de cible simulée) : missions possibles affichées, mission / vitesse / chargement identiques à l'étape 2, choix manuel dans le jeu toujours possible, mission proposée à la visite suivante.
+- 1.27.1 : liste des événements, rappel des flottes d'anomalie : l'icône de rappel du jeu garde sa taille (plus de gros bouton « Rappeler » qui débordait), avec un liseré orange.
