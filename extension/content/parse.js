@@ -205,7 +205,7 @@
       const e = expeditionFromText(el.innerText || el.textContent || '');
       if (e) {
         const at = msgTime(el);
-        out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'expedition', at, host: location.host, pid: meta('ogame-player-id') || null, data: e });
+        out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'expedition', at, host: location.host, pid: meta('ogame-player-id') || null, raw: rawOf(el), data: e });
       }
     });
     return out;
@@ -216,6 +216,26 @@
     const dateEl = el.querySelector('.msgDate, .msg_date, .date, time, .fright.txt_link');
     const m = dateEl && /(\d{2})\.(\d{2})\.(\d{4})\s+(\d{2}):(\d{2}):(\d{2})/.exec(dateEl.textContent);
     return m ? Math.floor(new Date(+m[3], +m[2] - 1, +m[1], +m[4], +m[5], +m[6]).getTime() / 1000) : Math.floor(Date.now() / 1000);
+  }
+  /**
+   * Données complètes du message, pour le détail des gains et pertes sur le site (vaisseaux par type, ressources,
+   * expérience des formes de vie…) : tous les attributs data-raw-* du bloc caché du jeu, et le texte visible à défaut.
+   */
+  function rawOf(el) {
+    const o = {};
+    el.querySelectorAll('.rawMessageData').forEach((r) => {
+      for (const a of r.attributes) {
+        if (!a.name.startsWith('data-raw-')) continue;
+        const k = a.name.slice(9); let v = a.value;
+        if (/^[[{]/.test(v)) { try { v = JSON.parse(v); } catch (e) { /* texte */ } }
+        o[k] = v;
+      }
+    });
+    const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
+    o._text = txt.slice(0, 3000);
+    o._title = ((el.querySelector('.msgTitle, .msg_title, .msgHead') || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    const s = JSON.stringify(o);
+    return s.length > 60000 ? { _text: o._text, _title: o._title, _cut: s.length } : o;
   }
   const RS = (list, k) => { const r = { metal: 0, crystal: 0, deuterium: 0 }; (Array.isArray(list) ? list : []).forEach((x) => { if (x && x.resource in r) r[x.resource] += +x[k] || 0; }); return r; };
 
@@ -240,7 +260,7 @@
       const debris = res.debris ? RS(res.debris.resources, 'total') : { metal: 0, crystal: 0, deuterium: 0 };
       const sign = side === 'attacker' && res.winner === 'attacker' ? 1 : side === 'defender' && res.winner === 'attacker' ? -1 : 0;
       const enemy = [...new Set(fleets.filter((f) => f.side === other).map((f) => (f.player && f.player.name) || '').filter(Boolean))].join(', ');
-      out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'combat', at: msgTime(el), host: location.host, pid: me.id || null,
+      out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'combat', at: msgTime(el), host: location.host, pid: me.id || null, raw: rawOf(el),
         data: { result: win, side, coords: raw.getAttribute('data-raw-coords') || '', note: enemy.slice(0, 80),
           metal: sign * loot.metal || 0, crystal: sign * loot.crystal || 0, deuterium: sign * loot.deuterium || 0,
           lost: lostOf(side), enemyLost: lostOf(other), debris: debris.metal + debris.crystal + debris.deuterium } });
@@ -265,7 +285,7 @@
       const deuterium = amt(/([\d.,]+)\s*(?:unités de\s*)?deut[ée]rium/i) || amt(/deut[ée]rium\s*:?\s*([\d.,]+)/i);
       if (!metal && !crystal && !deuterium) return;
       const co = /\[(\d+):(\d+):(\d+)\]/.exec(t), ships = /([\d.,]+)\s*(?:recycleurs?|recyclers?|recycler|éclaireurs?|pathfinders?)/i.exec(t);
-      out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'debris', at: msgTime(el), host: location.host, pid: meta('ogame-player-id') || null,
+      out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'debris', at: msgTime(el), host: location.host, pid: meta('ogame-player-id') || null, raw: rawOf(el),
         data: { metal, crystal, deuterium, coords: co ? co[1] + ':' + co[2] + ':' + co[3] : '', ships: ships ? num(ships[1]) : 0 } });
     });
     return out;

@@ -206,7 +206,7 @@ final class ApiController extends Base
         if ($r = $this->limit($req, 'journal', 60, 60)) {
             return $r;
         }
-        $entries = array_slice((array) ($req->json()['entries'] ?? []), 0, 500);
+        $entries = array_slice((array) ($req->json()['entries'] ?? []), 0, 100);
         // Pas de dates dans le futur (horloge du navigateur) : au plus maintenant + 1 h
         $n = 0;
         foreach ($entries as $e) {
@@ -232,12 +232,18 @@ final class ApiController extends Base
             }
             $data = json_encode($d, JSON_UNESCAPED_UNICODE);
             $pid = isset($e['pid']) && is_numeric($e['pid']) ? (int) $e['pid'] : null;
+            $raw = isset($e['raw']) && is_array($e['raw']) ? json_encode($e['raw'], JSON_UNESCAPED_UNICODE) : null;
+            if ($raw !== null && strlen($raw) > 65000) {
+                $raw = null;
+            }
             if (strlen((string) $data) > 4000) {
                 continue;
             }
             $n += Db::run(
-                'INSERT INTO journal_entry (user_id, universe_id, client_id, kind, happened_at, data, game_player_id) VALUES (?, ?, ?, ?, to_timestamp(?), CAST(? AS jsonb), ?) ON CONFLICT (user_id, client_id) DO NOTHING',
-                [(int) $u['id'], $uid ? (int) $uid : null, $cid, $e['kind'], $at, $data, $pid]
+                'INSERT INTO journal_entry (user_id, universe_id, client_id, kind, happened_at, data, game_player_id, raw) VALUES (?, ?, ?, ?, to_timestamp(?), CAST(? AS jsonb), ?, CAST(? AS jsonb))
+                 ON CONFLICT (user_id, client_id) DO UPDATE SET raw = EXCLUDED.raw, data = EXCLUDED.data, game_player_id = coalesce(EXCLUDED.game_player_id, journal_entry.game_player_id)
+                 WHERE journal_entry.raw IS NULL AND EXCLUDED.raw IS NOT NULL',
+                [(int) $u['id'], $uid ? (int) $uid : null, $cid, $e['kind'], $at, $data, $pid, $raw]
             )->rowCount();
         }
         return Response::json(['stored' => $n]);

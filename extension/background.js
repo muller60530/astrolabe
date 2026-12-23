@@ -31,10 +31,11 @@ async function pushJournal() {
   if (!s.consent) throw new Error('Active d\'abord l\'envoi vers Radar Galactique dans les réglages.');
   if (!s.token) throw new Error('Ajoute ton jeton dans les réglages.');
   let sent = 0;
-  for (let rest = journalQueue; rest.length; rest = rest.slice(500)) {
-    await call('/api/v1/me/journal', { method: 'POST', body: { entries: rest.slice(0, 500) } });
-    sent += Math.min(500, rest.length);
-    await api.storage.local.set({ journalQueue: rest.slice(500) });
+  // Par lots de 25 (données complètes des rapports : quelques dizaines de ko chacun)
+  for (let rest = journalQueue; rest.length; rest = rest.slice(25)) {
+    await call('/api/v1/me/journal', { method: 'POST', body: { entries: rest.slice(0, 25) } });
+    sent += Math.min(25, rest.length);
+    await api.storage.local.set({ journalQueue: rest.slice(25) });
   }
   return sent;
 }
@@ -184,11 +185,15 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
       }
       case 'journal': {
         const { journal = [], journalQueue = [] } = await api.storage.local.get(['journal', 'journalQueue']);
-        const known = new Set(journal.map((e) => e.id));
-        const fresh = msg.payload.filter((e) => !known.has(e.id));
+        // Déjà connu mais envoyé sans les données complètes (versions < 1.33) : renvoyé une fois avec elles
+        const known = new Map(journal.map((e) => [e.id, e]));
+        const fresh = msg.payload.filter((e) => !known.has(e.id) || (e.raw && !known.get(e.id).hasRaw));
         if (fresh.length) {
-          // Gardé dans le navigateur ; envoyé par le bouton du panneau, ou tout de suite si l'envoi automatique est activé.
-          await api.storage.local.set({ journal: journal.concat(fresh).slice(-2000), journalQueue: journalQueue.concat(fresh).slice(-2000) });
+          // Gardé dans le navigateur (sans les données complètes, trop lourdes) ; envoyé par le bouton du panneau,
+          // ou tout de suite si l'envoi automatique est activé. La file d'envoi garde les données complètes.
+          const ids = new Set(fresh.map((e) => e.id));
+          const light = fresh.map((e) => { const x = Object.assign({}, e, { hasRaw: !!e.raw }); delete x.raw; return x; });
+          await api.storage.local.set({ journal: journal.filter((e) => !ids.has(e.id)).concat(light).slice(-2000), journalQueue: journalQueue.filter((e) => !ids.has(e.id)).concat(fresh).slice(-600) });
           const st = await settings();
           if (st.consent === true && st.autoJournal === true && /^rg_[a-f0-9]{48}$/.test(st.token || '')) {
             pushJournal().then((n) => api.storage.local.set({ journalAuto: { at: Date.now(), sent: n, ok: true } }))

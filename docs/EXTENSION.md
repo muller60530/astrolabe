@@ -278,3 +278,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - Demande de Stéphane : le jeu ne montre une attaque sur une mission d'anomalie que sur la page Orion. Option « Surveiller mes missions d'anomalie en arrière-plan » (Alertes, coupée par défaut) : tant qu'un onglet du jeu est ouvert, l'extension relit `component=orion&tab=missions` (GET, comme le joueur) toutes les 1 à 10 min (3 par défaut), un seul onglet à la fois (verrou en stockage), et seulement s'il a des missions (sinon une fois par demi-heure). Les flottes ennemies trouvées donnent l'alerte et le bandeau sur toutes les pages.
 - C'est une requête automatique au serveur du jeu : contraire aux règles des outils tolérés ; à signaler dans la demande de tolérance si l'option est gardée.
 - Relevé des alertes : bloc « surveillanceOrion » (dernière relecture, missions, menaces).
+
+## 1.33 — Données complètes des rapports
+
+- Chaque entrée du journal (combat, recyclage, expédition) part avec les données complètes du message : tous les attributs `data-raw-*` du bloc caché du jeu (JSON décodé) et le texte visible (3 000 caractères). Plafond 60 ko par rapport ; envoi par lots de 25.
+- Site : colonne `journal_entry.raw` (migration 010). Un rapport déjà envoyé sans ces données est complété la première fois qu'il est revu (mise à jour seulement si `raw` est vide).
+- But : le détail des gains et pertes (vaisseaux par type, ressources, expérience des formes de vie, récompenses d'anomalie), calculé sur le site et recalculable pour tous les rapports quand la lecture évolue.
