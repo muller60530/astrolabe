@@ -176,6 +176,10 @@
       b = document.createElement('div'); b.id = 'rg-orion-threats'; b.setAttribute('role', 'status');
       document.body.appendChild(b);
     }
+    // Sous le bandeau d'alerte s'il est affiché, pour ne pas le recouvrir
+    const ab = document.getElementById('rg-attack-banner');
+    const r = ab && ab.getBoundingClientRect();
+    b.style.top = (r && r.height ? Math.round(r.bottom + 6) : 6) + 'px';
     b.replaceChildren(...list.map((t) => {
       const row = document.createElement('a');
       row.href = location.origin + '/game/index.php?page=ingame&component=orion';
