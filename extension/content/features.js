@@ -119,8 +119,100 @@
       });
       if (changed) { act[host] = log; api.storage.local.set({ activityLog: act }); }
     });
+    try { debrisCells(g, s); ranks(); } catch (e) { /* jamais gêner la galaxie */ }
     recordSystem(g, s);
   }
+
+  // ------------------------------------------------------------ Champs de débris (AntiGame G45 : G46 image / G47 nombre / G48 nombre court)
+  // Le jeu met le contenu du champ dans l'infobulle cachée de la case (.debris-content : métal, cristal, deutérium).
+  // Nombre : métal / cristal / deutérium à la place de l'icône, comme AntiGame. Surligné au-delà du seuil réglé.
+  // Clic (réglage gx.recycleDirect) : recycleurs envoyés par la fonction d'envoi du jeu, au nombre qu'il indique.
+  const fullN = (n) => Math.round(n).toLocaleString('fr-FR');
+  const shortN = (n) => n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace('.', ',') + ' G' : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n);
+  function debrisCells(g, s) {
+    const mode = UI['gx.debris'] || 'num', min = +(UI['gx.debrisMin'] == null ? 100000 : UI['gx.debrisMin']);
+    document.querySelectorAll('#galaxyContent .galaxyRow .cellDebris, .galaxyRow .cellDebris').forEach((cell) => {
+      const icon = cell.querySelector('.microdebris.tooltipRel') || cell.querySelector('.microdebris');
+      const old = cell.querySelector('.radar-debris');
+      const vals = [...cell.querySelectorAll('.debris-content')].map((li) => num((li.textContent || '').split(':').pop()));
+      const total = vals.reduce((a, b) => a + b, 0);
+      const rec = num(((cell.querySelector('.debris-recyclers') || {}).textContent || '').split(':').pop());
+      const sig = mode + '|' + min + '|' + vals.join(',');
+      cell.classList.toggle('radar-debris-wide', mode === 'num' || mode === 'short');
+      if (!icon || !total || mode === 'off') { if (old) old.remove(); if (icon) { icon.classList.remove('radar-debris-num'); icon.style.removeProperty('--rdsz'); } cell.classList.remove('radar-debris-hi'); return; }
+      const hi = min > 0 && total >= min;
+      cell.classList.toggle('radar-debris-hi', hi);
+      if (mode === 'img') {
+        if (old) old.remove(); icon.classList.remove('radar-debris-num');
+        const v = Math.min(30, Math.max(14, 2 + 3 * String(total).length));   // même règle qu'AntiGame
+        icon.style.setProperty('--rdsz', v + 'px'); icon.classList.add('radar-debris-img');
+      } else {
+        icon.classList.remove('radar-debris-img'); icon.style.removeProperty('--rdsz');
+        icon.classList.add('radar-debris-num');
+        if (!old || old.dataset.s !== sig) {
+          const d = old || document.createElement('div'); d.className = 'radar-debris'; d.dataset.s = sig;
+          const f = mode === 'short' ? shortN : fullN;
+          d.replaceChildren(...vals.map((v, i) => (i < 2 || v > 0) ? Object.assign(document.createElement('span'), { className: 'rd' + i, textContent: f(v) }) : null).filter(Boolean));
+          if (!old) icon.prepend(d);
+        }
+      }
+      icon.title = '';
+      cell.dataset.radarRec = rec; cell.dataset.radarCoords = g + ':' + s + ':' + num(((cell.closest('.galaxyRow') || {}).querySelector ? (cell.closest('.galaxyRow').querySelector('.cellPosition') || {}).textContent : '') || '');
+      if (!cell.__radarClick) {
+        cell.__radarClick = true;
+        cell.addEventListener('click', (e) => {
+          if (!on('gx.recycleDirect')) return;
+          const c = (cell.dataset.radarCoords || '').split(':').map(Number), n = +cell.dataset.radarRec || 0;
+          if (!n || !c[2] || e.target.closest('.htmlTooltip')) return;
+          e.preventDefault(); e.stopPropagation();
+          const id = 'gx' + Date.now();
+          const done = (ev) => {
+            let d = {}; try { d = JSON.parse(ev.detail); } catch (x) { return; } if (d.id !== id) return; document.removeEventListener('radar:recycle:done', done);
+            cell.classList.add(d.ok ? 'radar-debris-sent' : 'radar-debris-fail'); setTimeout(() => cell.classList.remove('radar-debris-sent', 'radar-debris-fail'), 2500);
+          };
+          document.addEventListener('radar:recycle:done', done);
+          document.dispatchEvent(new CustomEvent('radar:recycle', { detail: { g: c[0], s: c[1], p: c[2], count: n, id } }));
+        }, true);
+      }
+    });
+  }
+
+  // ------------------------------------------------------------ Rangs (AntiGame G43 joueurs, G44 alliances : rang/membres)
+  // Lus dans les infobulles du jeu (.rank, .members) ; ajoutés juste après le nom, lien vers le classement.
+  function ranks() {
+    document.querySelectorAll('#galaxyContent .galaxyRow').forEach((row) => {
+      [['.cellPlayerName', 'gx.rankPlayer', false], ['.cellAlliance', 'gx.rankAlly', true]].forEach(([sel, opt, ally]) => {
+        const cell = row.querySelector(sel); if (!cell) return;
+        let tag = cell.querySelector(':scope > .radar-rank, :scope .radar-rank');
+        const a = cell.querySelector('.htmlTooltip .ListLinks .rank a');
+        if (!on(opt) || !a) { if (tag) tag.remove(); return; }
+        const r = num(a.textContent), mem = ally ? num(((cell.querySelector('.htmlTooltip .ListLinks .members') || {}).textContent || '').split(':').pop()) : 0;
+        const txt = (r >= 10000 ? Math.floor(r / 1000) + ' k' : String(r)) + (ally && mem ? '/' + mem : '');
+        if (tag && tag.textContent === txt) return;
+        if (!tag) { tag = document.createElement('a'); tag.className = 'radar-rank'; cell.append(tag); }
+        tag.textContent = txt; tag.href = a.getAttribute('href') || '#';
+        tag.title = ally ? 'Rang de l\'alliance / membres' : 'Rang du joueur';
+      });
+    });
+  }
+
+  // ------------------------------------------------------------ Touches de la galaxie (AntiGame g409 / U33)
+  // A système précédent, D suivant, Entrée réaffiche, Espace continue dans le dernier sens (fonctions du jeu, par le pont).
+  let gxDir = 'ArrowRight';
+  document.addEventListener('keydown', (e) => {
+    if (!document.querySelector('#galaxy_input') || !on('gx.keys') || e.ctrlKey || e.altKey || e.metaKey) return;
+    const t = e.composedPath ? e.composedPath()[0] : e.target;
+    if (t && (t.isContentEditable || /^(textarea|select)$/i.test(t.tagName) || (t.tagName === 'INPUT' && !/^(galaxy_input|system_input)$/.test(t.id)))) return;
+    const k = e.key.toLowerCase();
+    let op = null;
+    if (k === 'a' && t.tagName !== 'INPUT') { op = 'ArrowLeft'; gxDir = op; }
+    else if (k === 'd' && t.tagName !== 'INPUT') { op = 'ArrowRight'; gxDir = op; }
+    else if (k === ' ' && t.tagName !== 'INPUT' && on('gx.space')) op = gxDir;
+    else if (k === 'enter') op = 'submit';
+    if (!op) return;
+    e.preventDefault(); e.stopPropagation();
+    document.dispatchEvent(new CustomEvent('radar:gx:nav', { detail: JSON.stringify({ op }) }));
+  }, true);
 
   /** « LeGitan (i) 416 » → « LeGitan » ; garde « … » si le jeu a coupé le pseudo. */
   function cleanName(t) {

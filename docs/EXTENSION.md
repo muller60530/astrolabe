@@ -253,3 +253,10 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 ## 1.29.1 — Raccourcis présentés comme AntiGame
 
 - Le bloc reprend la mise en page d'AntiGame : sous la sélection des vaisseaux, deux cadres « Cibles » (derniers vols : coordonnées, genre, icône de mission, nom) et « Mes planètes » (une ligne par planète : coordonnées et nom, lune avec son image, champ de débris). Clic sur la partie voulue = planète, lune ou débris. L'en-tête replie le bloc (réglage gardé).
+
+## 1.30 — Galaxie alignée sur AntiGame
+
+- Taille des champs de débris (G45) : nombre (G47, par défaut), nombre court (G48) ou image grandissante (G46), lue dans l'infobulle du jeu ; surlignée au-delà d'un seuil réglable (100 k par défaut). Clic sur le champ : recycleurs envoyés par la fonction du jeu, au nombre qu'il indique (réglage gx.recycleDirect).
+- Rangs : rang du joueur après son nom (G43), rang et membres de l'alliance après son sigle (G44), liens vers le classement.
+- Touches (g409 / U33) : A système précédent, D suivant, Entrée réaffiche, Espace continue dans le même sens — fonctions du jeu submitOnKey / submitForm.
+- Réglages à choix (listes) dans le panneau, comme les options d'AntiGame.

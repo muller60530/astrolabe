@@ -31,6 +31,13 @@ document.addEventListener('radar:recycle', (e) => {
   document.dispatchEvent(new CustomEvent('radar:recycle:done', { detail: JSON.stringify({ ok, id: d.id }) }));
 });
 
+// Galaxie : système précédent / suivant / réafficher, par les fonctions du jeu (touches A, D, Espace, Entrée)
+document.addEventListener('radar:gx:nav', (e) => {
+  let d = {}; try { d = JSON.parse(e.detail); } catch (x) { return; }
+  if ((d.op === 'ArrowLeft' || d.op === 'ArrowRight') && typeof window.submitOnKey === 'function') window.submitOnKey(d.op);
+  else if (d.op === 'submit' && typeof window.submitForm === 'function') window.submitForm();
+});
+
 // Le nombre de sondes du jeu, pour l'afficher dans les infobulles Radar
 document.addEventListener('radar:spy:count', () => {
   const v = +window.spionageAmount;

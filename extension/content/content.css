@@ -89,3 +89,18 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 #radar-fleet-short .rfs-d { justify-content: center; }
 #technologies li.technology .radar-remain { position: absolute; left: 3px; top: 2px; font: 700 10px Verdana, Arial, sans-serif; color: #7cd34a; text-shadow: 0 0 2px #000, 0 0 2px #000; pointer-events: none; z-index: 2; }
 #technologies li.technology .radar-remain.neg { color: #ff5a4c; }
+
+/* Galaxie : taille des champs de débris (features.js, comme AntiGame G45-G48) */
+#galaxyContent .galaxyRow .cellDebris.radar-debris-wide { width: 52px; min-width: 52px; }
+#galaxyContent .cellDebris.radar-debris-wide > a { display: flex !important; align-items: center; justify-content: center; height: 100%; width: 100%; }
+#galaxyContent .cellDebris .microdebris.radar-debris-num { height: auto !important; min-height: 30px; margin: 0 !important; background: none !important; display: flex !important; align-items: center; justify-content: center; width: 100% !important; }
+#galaxyContent .cellDebris .radar-debris { display: flex; flex-direction: column; align-items: center; color: #cfcbc2; font: 10px/12px Verdana, Arial, sans-serif; white-space: nowrap; pointer-events: none; }
+#galaxyContent .cellDebris .radar-debris .rd1 { color: #9fc7e6; } #galaxyContent .cellDebris .radar-debris .rd2 { color: #8fe0c6; }
+#galaxyContent .cellDebris.radar-debris-hi .radar-debris { color: #ffcf6b; font-weight: 700; }
+#galaxyContent .cellDebris.radar-debris-hi .radar-debris span { background: rgba(255,150,0,.16); border-radius: 2px; padding: 0 2px; }
+#galaxyContent .cellDebris .microdebris.radar-debris-img { width: var(--rdsz) !important; height: var(--rdsz) !important; background-size: var(--rdsz) !important; margin: auto; }
+#galaxyContent .cellDebris.radar-debris-hi .microdebris.radar-debris-img { filter: drop-shadow(0 0 3px #ff9600); }
+#galaxyContent .cellDebris.radar-debris-sent { box-shadow: inset 0 0 0 2px #7cd34a; border-radius: 4px; }
+#galaxyContent .cellDebris.radar-debris-fail { box-shadow: inset 0 0 0 2px #e2453c; border-radius: 4px; }
+#galaxyContent .radar-rank { margin-left: 4px; font: 10px Verdana, Arial, sans-serif; color: #848484 !important; text-decoration: none !important; white-space: nowrap; }
+#galaxyContent .radar-rank:hover { color: #ff9600 !important; }

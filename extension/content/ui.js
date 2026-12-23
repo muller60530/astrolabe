@@ -76,6 +76,7 @@
   details.acc .cnt { color: var(--muted); font-weight: 400; font-size: 10px; }
   .accb { display: grid; gap: 5px; padding: 4px 8px 8px; border-top: 1px solid var(--line); }
   label.row.sub { padding-left: 18px; } label.row.off { opacity: .45; }
+  label.pickrow { justify-content: space-between; } label.pickrow select { max-width: 55%; }
   .sec > b { color: var(--blue); font-size: 10px; text-transform: uppercase; letter-spacing: .06em; }
   label.row { display: flex; gap: 7px; align-items: center; cursor: pointer; }
   /* Filtres en pastilles */
@@ -293,6 +294,11 @@
       ['combat.debris', 'Débris, faucheurs, recycleurs', 'combat'], ['combat.convert', 'Bouton 📋 Convertir', 'combat'], ['combat.recycle', 'Bouton ♻ Recycler', 'combat'], ['combat.recycleDirect', '♻ envoie les recycleurs directement (sinon fenêtre de la galaxie)', 'combat.recycle']]],
     ['galaxy', 'Galaxie et joueurs', [
       ['gx.chip', 'Pastille de butin à côté des planètes espionnées'], ['gx.who', 'Rond pour ouvrir la fiche du joueur'], ['gx.planets', 'Clic sur un pseudo : ses planètes sous le menu'], ['gx.spyDirect', 'Bloc des planètes : 👁 envoie les sondes directement (sinon page d\'envoi préremplie)', 'gx.planets'], ['gx.marks', 'Marques ✕ + ⇄ des changements depuis la carte publique'],
+      ['gx.debris', 'Taille des champs de débris', null, [['num', 'Un nombre'], ['short', 'Un nombre (court)'], ['img', 'Une image de plus en plus grande'], ['off', '—']], 'num'],
+      ['gx.debrisMin', 'Surligner les débris à partir de', null, [['0', '—'], ['10000', '10 k'], ['50000', '50 k'], ['100000', '100 k'], ['500000', '500 k'], ['1000000', '1 M'], ['5000000', '5 M']], '100000'],
+      ['gx.rankPlayer', 'Rang des joueurs après leur nom'], ['gx.rankAlly', 'Rang et membres des alliances après leur sigle'],
+      ['gx.keys', 'Touches A / D système précédent / suivant, Entrée réaffiche'], ['gx.space', 'Espace : continuer dans le même sens', 'gx.keys'],
+      ['gx.recycleDirect', 'Clic sur les débris : recycleurs envoyés directement (nombre donné par le jeu)'],
       ['galaxy', 'Encadré « Changements » et balayage guidé sous le système'],
       ['card.spy', 'Fiche joueur : boutons 👁 espionner planète et lune'], ['card.activity', 'Fiche joueur : « Relever l\'activité »'], ['card.missing', 'Fiche joueur : recherche des planètes manquantes']]],
     ['fleet', 'Envoi de flotte', [
@@ -316,6 +322,13 @@
     i.addEventListener('change', () => setUI(k, i.checked));
     return h('label', { class: 'row' + (parent ? ' sub' : '') + (i.disabled ? ' off' : '') }, i, label);
   };
+  // Choix entre plusieurs valeurs (comme les listes d'options d'AntiGame)
+  const pick = (k, label, opts, def) => {
+    const cur = state.ui[k] == null ? def : state.ui[k];
+    const sel = h('select', { class: 'pick' }, opts.map(([v, l]) => { const o = h('option', { value: v }, l); if (v === cur) o.selected = true; return o; }));
+    sel.addEventListener('change', () => setUI(k, sel.value));
+    return h('label', { class: 'row pickrow' }, h('span', {}, label), sel);
+  };
   let openSec = 'spy';
   function section(id, title, body, count) {
     const d = h('details', { class: 'acc' });
@@ -328,7 +341,7 @@
     const secs = SECTIONS.map(([id, title, items]) => {
       const n = items.filter(([k]) => viewOn(k)).length;
       const extra = id === 'combat' ? debrisBox() : id === 'fleet' ? raidSettings() : id === 'galaxy' ? mapBox() : id === 'planets' ? moonsBox() : null;
-      return section(id, title, [items.map(([k, l, p]) => sw(k, l, p)), extra], n + ' / ' + items.length);
+      return section(id, title, [items.map(([k, l, p, opts, def]) => opts ? pick(k, l, opts, def) : sw(k, l, p)), extra], n + ' / ' + items.length);
     });
     return [
       secs,
