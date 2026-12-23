@@ -290,7 +290,7 @@
       ['keys.spy', 'Raccourcis A (attaquer) et S (simuler) au survol d\'un rapport'], ['inline', 'Tableau « Cibles » au-dessus des rapports']]],
     ['combat', 'Combats', [
       ['combat', 'Bandeau sous chaque rapport de combat'], ['combat.lootIf', 'Butin contre une cible honorable (75 %) ou un bandit (100 %)', 'combat'],
-      ['combat.debris', 'Débris, faucheurs, recycleurs', 'combat'], ['combat.convert', 'Bouton 📋 Convertir', 'combat'], ['combat.recycle', 'Bouton ♻ Recycler', 'combat']]],
+      ['combat.debris', 'Débris, faucheurs, recycleurs', 'combat'], ['combat.convert', 'Bouton 📋 Convertir', 'combat'], ['combat.recycle', 'Bouton ♻ Recycler', 'combat'], ['combat.recycleDirect', '♻ envoie les recycleurs directement (sinon fenêtre de la galaxie)', 'combat.recycle']]],
     ['galaxy', 'Galaxie et joueurs', [
       ['gx.chip', 'Pastille de butin à côté des planètes espionnées'], ['gx.who', 'Rond pour ouvrir la fiche du joueur'], ['gx.planets', 'Clic sur un pseudo : ses planètes sous le menu'], ['gx.spyDirect', 'Bloc des planètes : 👁 envoie les sondes directement (sinon page d\'envoi préremplie)', 'gx.planets'], ['gx.marks', 'Marques ✕ + ⇄ des changements depuis la carte publique'],
       ['galaxy', 'Encadré « Changements » et balayage guidé sous le système'],

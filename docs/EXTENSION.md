@@ -235,3 +235,9 @@ La lecture est centralisée dans `extension/content/parse.js` (balises `<meta na
 - 1.27.1 : liste des événements, rappel des flottes d'anomalie : l'icône de rappel du jeu garde sa taille (plus de gros bouton « Rappeler » qui débordait), avec un liseré orange.
 - 1.27.2 : le jeu ne vérifie la cible (missions possibles) qu'à l'étape 2 (`updateTarget` ne lance la vérification que si #fleet2 est visible) ; à l'étape 1, les missions venaient donc du chargement de la page (sans vaisseaux, cible = départ) et étaient toutes impossibles. Radar lance la vérification du jeu (`fetchTargetPlayerData`, la même requête qu'à l'étape 2) une fois après le dernier changement de vaisseaux ou de cible ; message quand la cible est la planète de départ.
 - 1.27.3 : fiche du satellite solaire (chantier spatial) : énergie manquante de la planète et nombre de satellites pour la combler (production d'un satellite lue dans la fiche, « (+45) »), bouton qui met ce nombre dans la case du jeu.
+
+## Version 1.28 — recyclage en un clic depuis le rapport de combat (choix du joueur, 23/12/2026)
+
+- Demande explicite de Stéphane, comme pour les sondes : « ♻ Recycler (N) » sous un rapport de combat envoie N recycleurs (nombre calculé avec le fret du compte) vers le champ de débris, par la fonction du jeu `sendShipsWithPopup(8, g, s, p, 2, N)` — celle de « Exploiter » dans la bulle d'un champ de débris en galaxie ; le message du jeu confirme. Le pont (`content/page-bridge.js`) n'accepte que la mission 8 vers un champ de débris, nombres bornés.
+- Si la fonction du jeu manque, la fenêtre de la galaxie s'ouvre comme avant. Réglage « ♻ envoie les recycleurs directement » (`combat.recycleDirect`), activé.
+- Demande de tolérance mise à jour (deux envois en un clic : sondes et recyclage).

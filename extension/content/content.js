@@ -207,10 +207,27 @@
         const rec = document.createElement('a');
         rec.className = 'radar-btn';
         rec.textContent = '♻ Recycler';
-        rec.title = 'Ouvre le système du champ de débris au-dessus du rapport : tu cliques sur le champ puis sur « Exploiter », le jeu envoie les recycleurs.';
+        rec.textContent = '♻ Recycler (' + recNeeded.toLocaleString('fr-FR') + ')';
+        rec.title = opt('combat.recycleDirect')
+          ? 'Envoie ' + recNeeded.toLocaleString('fr-FR') + ' recycleurs sur le champ de débris [' + coords + '] depuis la planète affichée, par la fonction du jeu (celle de « Exploiter » en galaxie). Le message du jeu confirme.'
+          : 'Ouvre le système du champ de débris au-dessus du rapport : tu cliques sur le champ puis sur « Exploiter », le jeu envoie les recycleurs.';
         const dispatchUrl = location.origin + '/game/index.php?' + new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: c[0], system: c[1], position: c[2], type: 2, mission: 8, am209: recNeeded }).toString();
         rec.href = dispatchUrl;
-        rec.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); debrisWindow(c, recNeeded, debris, dispatchUrl); });
+        rec.addEventListener('click', (ev) => {
+          ev.preventDefault(); ev.stopPropagation();
+          if (!opt('combat.recycleDirect')) { debrisWindow(c, recNeeded, debris, dispatchUrl); return; }
+          // Un clic = un envoi de recycleurs, par la fonction du jeu (content/page-bridge.js) ; sinon la fenêtre comme avant
+          const id = Date.now() + Math.random();
+          const done = (e2) => {
+            let r = {}; try { r = JSON.parse(e2.detail); } catch (x) { /* */ }
+            if (r.id !== id) return;
+            document.removeEventListener('radar:recycle:done', done);
+            if (!r.ok) { debrisWindow(c, recNeeded, debris, dispatchUrl); return; }
+            rec.textContent = '♻ Envoyé'; rec.style.opacity = '.6'; rec.style.pointerEvents = 'none';
+          };
+          document.addEventListener('radar:recycle:done', done);
+          document.dispatchEvent(new CustomEvent('radar:recycle', { detail: { g: +c[0], s: +c[1], p: +c[2], count: recNeeded, id } }));
+        });
         bar.appendChild(rec);
       }
       const head = msg.querySelector('.msgHead, .detail_msg_head, .msg_head');
