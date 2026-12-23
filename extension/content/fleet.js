@@ -219,7 +219,7 @@
       return [el('button', { class: 'o', style: 'color:#fff;border:0', title: fmt(n) + ' ' + l + ' pour ' + (load ? 'la cargaison' : 'toutes les ressources') + ' — ' + fmt(av) + ' disponibles', onclick: () => setShip(id, n) }, l),
         el('b', { style: n > av ? 'color:#e2453c' : '' }, fmt(n)), el('span', { class: 'd' }, '')];
     }));
-    const right = el('div', { class: 'rt' }, el('div', {}, mis, el('div', { class: 'mn' }, S.mission ? MNAME[S.mission] : (S.ships ? 'Choisis une mission' : 'Choisis des vaisseaux'))), rs,
+    const right = el('div', { class: 'rt' }, el('div', {}, mis, el('div', { class: 'mn' }, S.mission ? MNAME[S.mission] : !S.ships ? 'Choisis des vaisseaux' : S.self ? 'Choisis une destination : c\'est la planète de départ' : !S.ajax ? 'Vérification de la cible…' : 'Choisis une mission')), rs,
       el('div', { style: 'display:grid;grid-template-columns:1fr auto;gap:10px;align-items:end' }, tr,
         el('span', { class: 'hint' }, S.mission ? '« Continuer » : déjà réglé.' : '')));
     hostEl.shadowRoot.replaceChildren(el('style', {}, CSS), el('div', { class: 'w' }, left, right));

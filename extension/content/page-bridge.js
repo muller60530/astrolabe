@@ -54,7 +54,8 @@ document.addEventListener('radar:spy:count', () => {
       page: d.currentPage, mission: d.mission || 0, speed: +d.speedPercent || 10, avail, ajax: ajaxDone,
       target: Object.assign({}, d.targetPlanet), cargo: { metal: d.cargoMetal || 0, crystal: d.cargoCrystal || 0, deuterium: d.cargoDeuterium || 0 },
       cap: num(() => d.getCargoCapacity()), free: num(() => d.getFreeCargoSpace()), fuel: num(() => d.getConsumption()), dur: num(() => d.getDuration()),
-      ships: num(() => d.getTotalNumberOfShipsSelected()), cargoOk: (() => { try { return !!d.isCargoAllowed(); } catch (e) { return false; } })()
+      ships: num(() => d.getTotalNumberOfShipsSelected()),
+      self: !!(d.currentPlanet && d.targetPlanet && +d.currentPlanet.galaxy === +d.targetPlanet.galaxy && +d.currentPlanet.system === +d.targetPlanet.system && +d.currentPlanet.position === +d.targetPlanet.position && +d.currentPlanet.type === +d.targetPlanet.type), cargoOk: (() => { try { return !!d.isCargoAllowed(); } catch (e) { return false; } })()
     };
   }
   let tmr = null;
@@ -89,6 +90,18 @@ document.addEventListener('radar:spy:count', () => {
     [['metal', 'updateMetal'], ['crystal', 'updateCrystal'], ['deuterium', 'updateDeuterium']].forEach(([k, fn]) => { if (want[k]) { $('#' + k).val(want[k]); d[fn](); } });
     d.refresh();
   }
+  // Vaisseaux changés à l'étape 1 : le jeu ne recalcule les missions possibles qu'au changement de cible ou à l'étape 2.
+  // On lui demande la même vérification que quand le joueur tape des coordonnées (une seule, après la dernière saisie).
+  let shipTmr = null, lastShips = '';
+  function recheck() {
+    const d = fd(); if (!d || d.currentPage !== 'fleet1' || !d.hasShipsSelected()) return;
+    const sig = JSON.stringify(d.shipsToSend) + JSON.stringify(d.targetPlanet);
+    if (sig === lastShips) return;
+    lastShips = sig; ajaxDone = false;
+    d.updateTarget(false);                 // le jeu ne vérifie la cible qu'à l'étape 2 : on lance sa vérification ici
+    if (!d.loading) d.fetchTargetPlayerData();
+  }
+  ['selectShip', 'selectShips', 'resetShips', 'selectMaxShips', 'selectAllShips', 'selectStandardFleet', 'selectExpeditionFleet'].forEach((n) => wrap(n, () => { clearTimeout(shipTmr); shipTmr = setTimeout(recheck, 700); }));
   wrap('refreshDataAfterAjax', function () { ajaxDone = true; setTimeout(() => { autoMission(); keepCargo(); push(); }, 0); });
   wrap('refresh', push);
   wrap('switchToPage', function (a) { if (a[0] === 'fleet2') setTimeout(() => { autoMission(); keepCargo(); push(); }, 0); else push(); });
@@ -110,6 +123,7 @@ document.addEventListener('radar:spy:count', () => {
         if ([1, 2, 3].includes(+c.type)) d.targetPlanet.type = +c.type;
         autoDone = ''; ajaxDone = false;
         d.updateTarget(); d.refresh();
+        clearTimeout(shipTmr); shipTmr = setTimeout(recheck, 600);
       }
       if (c.op === 'mission') {
         const m = +c.m;
