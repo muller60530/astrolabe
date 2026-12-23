@@ -3,7 +3,8 @@
  *
  * Sources, toutes déjà présentes dans la page ouverte par le joueur :
  *  - l'indicateur d'attaque en haut de page (#attack_alert), que le jeu met à jour lui-même ;
- *  - la liste des événements (lignes tr.eventFleet), quand elle est affichée.
+ *  - la liste des événements (lignes tr.eventFleet), quand elle est affichée ;
+ *  - page Orion : les cartes de mission d'anomalie attaquées (.anomalyMission.hasIncomingAttack, .enemyAlert).
  *
  * L'extension n'envoie aucune requête au jeu, ne recharge pas la page, ne clique sur rien et ne lance aucune flotte.
  * Rien ne part vers Radar Galactique : l'alerte reste dans le navigateur (notification, son, bandeau).
@@ -74,8 +75,32 @@
     flashTitle(info.kind === 'spy' ? 'Espionnage' : 'Attaque');
   }
 
+  /**
+   * Page Orion : une attaque de joueur sur une mission d'anomalie n'apparaît PAS dans la liste des événements.
+   * Le jeu la montre seulement sur la carte de mission : .anomalyMission.hasIncomingAttack, avec un
+   * span.enemyAlert.incoming (data-leftover = secondes avant l'arrivée ; infobulle : heure, vaisseaux).
+   * Les vagues de monstres (npcFleet) ne sont pas des attaques de joueurs : ignorées. (Relevé sur une vraie page, 23/12/2026.)
+   */
+  function scanOrion() {
+    document.querySelectorAll('.anomalyMission').forEach((card) => {
+      const al = card.querySelector('.enemyAlert');
+      if (!al && !card.classList.contains('hasIncomingAttack')) return;
+      const left = al ? +al.getAttribute('data-leftover') || 0 : 0;
+      const coords = [...card.querySelectorAll('.missionRouteLabels .nodeCoords')].map((a) => (a.textContent || '').trim());
+      const name = card.querySelector('.missionNameText');
+      const tip = al ? al.querySelector('.htmlTooltip') || al : null;
+      const rows = tip ? [...tip.querySelectorAll('.fleetTooltipRow')].map((r) => [(r.querySelector('.fleetTooltipName') || {}).textContent, (r.querySelector('.fleetTooltipCount') || {}).textContent].map((x) => (x || '').trim())) : [];
+      const at = rows.find((r) => r[1] && /^\d{1,2}:\d{2}(:\d{2})?$/.test(r[1]));
+      const ships = rows.filter((r) => r[0] && !/heure|arriv|ankunft|arrival|vaisseaux|ships|schiffe|technolog/i.test(r[0])).map((r) => r[1] + ' ' + r[0]).join(', ');
+      const id = card.getAttribute('data-space-object-id') || coords[1] || '';
+      const arrival = left ? Date.now() + left * 1000 : 0;
+      alertOnce('orion-' + id + '-' + (at ? at[1] : Math.round(arrival / 60000)), { kind: 'attack', target: 'anomaly', dest: coords[1] || '', destName: (name ? name.textContent.trim() : 'Anomalie') + (ships ? ' — ' + ships : ''), origin: '', arrival });
+    });
+  }
+
   function scan() {
     if (!S.alerts) return;
+    scanOrion();
     const rows = [...document.querySelectorAll('tr.eventFleet')].map(readRow);
     learnAnomalies(rows);
     let fromList = false;
@@ -189,6 +214,7 @@
       reglages: Object.assign({}, S),
       lu: [...document.querySelectorAll('tr.eventFleet')].slice(0, 15).map(readRow).map((r) => ({ mission: r.mission, hostile: r.hostile, retour: r.returning, titre: r.title.slice(0, 60), dest: r.dest, arrivee: r.arrival ? new Date(r.arrival).toLocaleTimeString('fr-FR') : '' })),
       resume: box ? { visible: box.offsetParent !== null, texte: (box.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200), html: (box.innerHTML || '').replace(/\s+/g, ' ').slice(0, 600) } : null,
+      orion: [...document.querySelectorAll('.anomalyMission')].slice(0, 12).map((c) => ({ cls: c.className, nom: ((c.querySelector('.missionNameText') || {}).textContent || '').trim(), alerte: !!c.querySelector('.enemyAlert'), reste: (c.querySelector('.enemyAlert') || { getAttribute: () => '' }).getAttribute('data-leftover') })),
       compteurs: [...document.querySelectorAll('tr.eventFleet td.countDown')].slice(0, 8).map((td) => td.innerHTML.replace(/\s+/g, ' ').slice(0, 160)),
       indicator: ind ? { cls: ind.className, title: (ind.getAttribute('title') || ind.getAttribute('data-tooltip-title') || '').slice(0, 120), visible: ind.offsetParent !== null } : null,
       eventRows: [...document.querySelectorAll('tr.eventFleet, tr[id^="eventRow"]')].slice(0, 15).map((tr) => ({ id: tr.id, cls: tr.className,

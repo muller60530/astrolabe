@@ -69,8 +69,45 @@
     const uniq = [...new Set(cands)];
     return uniq.filter((c) => !uniq.some((d) => d !== c && c.contains(d)));
   }
+  /**
+   * Cartes de mission Orion : le jeu a un bouton de rappel par flotte (.recallFleetOrion), mais dans le détail replié de la
+   * carte (.anomalyMissionDetails .missionFleetEvents .fleetEventRow), donc invisible. On met dans la barre d'actions un
+   * bouton « Rappeler » par flotte rappelable ; le clic du joueur déclenche le bouton du jeu : rappel immédiat, sans fenêtre.
+   * (Structure relevée sur une vraie page, 23/12/2026.)
+   */
+  function orionGameRecall() {
+    let any = false;
+    document.querySelectorAll('#orioncomponent .anomalyMission').forEach((card) => {
+      const links = [...card.querySelectorAll('.missionFleetEvents .fleetEventRow .recallFleetOrion')];
+      const bar = card.querySelector('.missionActionBar .actionRight') || card.querySelector('.missionActionBar');
+      let box = card.querySelector('.radar-orion-recallbox');
+      if (!links.length || !bar || !onOrion) { if (box) box.remove(); return; }
+      any = true;
+      const sig = links.map((a) => a.getAttribute('data-recall-action')).join('|');
+      if (box && box.dataset.sig === sig) return;
+      if (box) box.remove();
+      box = document.createElement('span');
+      box.className = 'radar-orion-recallbox'; box.dataset.sig = sig;
+      box.style.cssText = 'display:inline-flex;gap:4px;margin-right:6px;vertical-align:middle';
+      links.forEach((a) => {
+        const row = a.closest('.fleetEventRow');
+        const where = row && row.classList.contains('holding') ? 'sur place' : row && row.classList.contains('flying') ? 'en route' : '';
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'radar-orion-recall-btn';
+        b.innerHTML = 'Rappeler' + (links.length > 1 && where ? '<br><small>' + where + '</small>' : '<br>la flotte');
+        b.title = 'Rappeler ' + (where ? 'la flotte ' + where : 'cette flotte') + ' : c\'est le bouton de rappel du jeu (rappel immédiat, sans fenêtre)';
+        b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); a.click(); b.disabled = true; b.style.opacity = '.5'; });
+        box.append(b);
+      });
+      bar.prepend(box);
+    });
+    return any;
+  }
+
   function decorateOrion() {
     if (!isOrion()) return;
+    if (orionGameRecall()) { document.querySelectorAll('.radar-recall-host.orion').forEach((x) => x.remove()); return; }
     const cards = onOrion ? orionCards() : [];
     document.querySelectorAll('.radar-recall-host.orion').forEach((x) => { if (!cards.includes(x.__card) || !x.__card.isConnected) x.remove(); });
     // Le jeu a son propre bouton de rappel dans les cartes de mission (.anomalyMission .recallFleetOrion) : un clic,
