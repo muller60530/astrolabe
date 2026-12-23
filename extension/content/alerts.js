@@ -105,7 +105,13 @@
         const clock = ((r.querySelector('.feClock') || {}).textContent || '').replace(/\s+/g, '');
         const ships = [...r.querySelectorAll('.fleetTooltipRow')].map((x) => [((x.querySelector('.fleetTooltipName') || {}).textContent || '').replace(/\s+/g, ' ').trim(), ((x.querySelector('.fleetTooltipCount') || {}).textContent || '').replace(/\s+/g, '')])
           .filter((x) => x[0] && !/^(vaisseaux|ships|schiffe|naves|navi)$/i.test(x[0]));
-        const spy = ships.length > 0 && ships.every((x) => /sonde|probe|spionage|espionaje|spia/i.test(x[0]));
+        // Mission : icône du jeu dans la ligne (feMission). cd360bcc… = Attaquer (relevé 23/12/2026 : une sonde envoyée
+        // en attaque porte cette icône). À défaut d'icône connue : espionnage si la flotte n'a que des sondes.
+        const icon = ((r.querySelector('.feMission img') || {}).getAttribute ? r.querySelector('.feMission img').getAttribute('src') : '') || '';
+        const iconTitle = ((r.querySelector('.feMission img') || {}).getAttribute ? (r.querySelector('.feMission img').getAttribute('title') || r.querySelector('.feMission img').getAttribute('alt') || '') : '');
+        const attackIcon = /cd360bccfc35b10966323c56ca8aac/.test(icon) || /attaq|attack|angriff|ataque|attacco/i.test(iconTitle);
+        const spyIcon = /espion|spy|spionage|espionaje|spia/i.test(iconTitle);
+        const spy = !attackIcon && (spyIcon || (ships.length > 0 && ships.every((x) => /sonde|probe|spionage|espionaje|spia/i.test(x[0]))));
         const dest = (((r.querySelector('.feDest .feCoords') || {}).textContent || '').replace(/[[\]\s]/g, '')) || coords[1] || '';
         const origin = (((r.querySelector('.feOrigin .feCoords') || {}).textContent || '').replace(/[[\]\s]/g, ''));
         found.push({ id: 'orion-' + id + '-' + (clock || i), name, dest, origin, arrival, kind: spy ? 'spy' : 'attack', ships: ships.map((x) => x[1] + ' ' + x[0]).join(', ') });
