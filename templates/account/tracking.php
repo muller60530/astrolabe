@@ -152,6 +152,71 @@ $periodLabel = $days === '0' ? 'depuis le début' : 'sur ' . T::PERIODS[$days];
   <p class="muted small tr-note">En unités standard : 1 cristal = 1,5 métal, 1 deutérium = 3 métal. Les pertes comptent la valeur des unités détruites et le butin pris chez toi.</p>
 </section>
 
+<?php if (!empty($daily)): ?>
+<!-- Statistiques par jour -->
+<section class="card tr-daily" id="par-jour">
+  <div class="card-head">
+    <h2>Statistiques par jour</h2>
+    <span class="muted small">heure de Paris · <?= count($daily) ?> jour(s) d'activité</span>
+  </div>
+  <?php
+    $orionDays = array_values(array_filter(array_reverse($daily), fn($d) => isset($d['k']['anomaly'])));
+    $trendDays = $orionDays ? array_values(array_filter(array_reverse($daily), fn($d) => $d['d'] >= $orionDays[0]['d'])) : [];
+    $omax = max(1, ...array_map(fn($d) => $d['k']['anomaly']['gain'], $orionDays ?: [['k' => ['anomaly' => ['gain' => 1]]]]));
+  ?>
+  <?php if ($orionDays): ?>
+  <div class="tr-orion-trend">
+    <div class="tr-ot-head"><strong>Orion</strong> <span class="muted small">gains des récompenses d'anomalie par jour (MSU, vaisseaux compris)</span></div>
+    <div class="tr-ot-bars" role="img" aria-label="Gains Orion par jour">
+      <?php foreach (array_slice($trendDays, -60) as $d): $a = $d['k']['anomaly'] ?? null; ?>
+        <?php if ($a): ?><span class="tr-ot-bar" style="height:<?= max(4, round($a['gain'] / $omax * 100)) ?>%" title="<?= e(date('d/m', strtotime($d['d']))) ?> · <?= nf($a['n']) ?> récompense(s) · <?= e(short($a['gain'])) ?> MSU<?= $a['n'] ? ' · ' . e(short($a['gain'] / $a['n'])) . ' par récompense' : '' ?>"></span>
+        <?php else: ?><span class="tr-ot-bar empty" title="<?= e(date('d/m', strtotime($d['d']))) ?> · aucune récompense Orion"></span><?php endif; ?>
+      <?php endforeach; ?>
+    </div>
+    <div class="tr-ot-axis small muted"><span><?= e(date('d/m', strtotime(array_slice($trendDays, -60)[0]['d']))) ?></span><span><?= e(date('d/m', strtotime(end($trendDays)['d']))) ?></span></div>
+    <?php $last = end($orionDays); $avg = array_sum(array_map(fn($d) => $d['k']['anomaly']['gain'], $orionDays)) / count($orionDays); ?>
+    <div class="tr-ot-kpis small">
+      <span>Dernier jour : <b><?= e(short($last['k']['anomaly']['gain'])) ?></b></span>
+      <span>Moyenne par jour actif : <b><?= e(short($avg)) ?></b></span>
+      <span>Récompenses : <b><?= nf(array_sum(array_map(fn($d) => $d['k']['anomaly']['n'], $orionDays))) ?></b></span>
+    </div>
+  </div>
+  <?php endif; ?>
+  <div class="tr-daily-scroll">
+  <table class="t tr-daily-t">
+    <thead><tr>
+      <th>Jour</th>
+      <th class="num">Combats</th><th class="num">Recyclages</th><th class="num">Expéditions</th>
+      <th class="num orion">Orion</th><th class="num orion">dont vaisseaux</th><th class="num orion">Artefacts · XP</th>
+      <th class="num">Découvertes</th><th class="num">Pertes</th><th class="num">Net</th>
+    </tr></thead>
+    <tbody>
+    <?php foreach ($daily as $i => $d):
+      $cellK = function ($k) use ($d) { $x = $d['k'][$k] ?? null; return $x ? '<b>' . e(short($x['gain'])) . '</b> <span class="muted">· ' . nf($x['n']) . '</span>' : '<span class="muted">—</span>'; };
+      $o = $d['k']['anomaly'] ?? null; $net = $d['gain'] - $d['loss']; ?>
+      <tr<?= $i >= 14 ? ' class="tr-more" hidden' : '' ?>>
+        <td><?php $ts = strtotime($d['d']); echo e(['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][(int) date('w', $ts)] . ' ' . date('d/m', $ts)); ?></td>
+        <td class="num"><?= $cellK('combat') ?></td>
+        <td class="num"><?= $cellK('debris') ?></td>
+        <td class="num"><?= $cellK('expedition') ?></td>
+        <td class="num orion"><?= $cellK('anomaly') ?></td>
+        <td class="num orion"><?= $o && $o['ships'] > 0 ? e(short($o['ships'])) : '<span class="muted">—</span>' ?></td>
+        <td class="num orion"><?= $o && ($o['artifacts'] || $o['lfexp']) ? nf($o['artifacts']) . ' · ' . nf($o['lfexp']) : '<span class="muted">—</span>' ?></td>
+        <td class="num"><?= $cellK('discovery') ?></td>
+        <td class="num"><?= $d['loss'] > 0 ? '<span class="down">' . e(short($d['loss'])) . '</span>' : '<span class="muted">—</span>' ?></td>
+        <td class="num"><b class="<?= $net >= 0 ? 'up' : 'down' ?>"><?= ($net >= 0 ? '+' : '−') . e(short(abs($net))) ?></b></td>
+      </tr>
+    <?php endforeach; ?>
+    </tbody>
+  </table>
+  </div>
+  <?php if (count($daily) > 14): ?>
+  <button type="button" class="btn ghost small tr-more-btn" data-n="<?= count($daily) - 14 ?>" aria-expanded="false">Voir les <?= count($daily) - 14 ?> jours précédents</button>
+  <?php endif; ?>
+  <p class="muted small tr-note">Montants en MSU (1 cristal = 1,5 métal, 1 deutérium = 3 métal) ; « · n » = nombre de rapports. Orion : récompenses d'anomalie récupérées, vaisseaux comptés à leur coût de construction.</p>
+</section>
+<?php endif; ?>
+
 <!-- Répartitions -->
 <section class="tr-donuts" aria-label="Répartitions">
   <div class="card"><h2>Gains par activité</h2><div data-donut="activity" data-unit="msu"></div></div>

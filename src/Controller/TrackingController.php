@@ -259,6 +259,25 @@ final class TrackingController extends Base
         }
         $activeDays = count(array_filter($series, fn($s) => $s['n'] > 0));
 
+        // --- Statistiques par jour (heure de Paris) : chaque activité, et Orion en détail pour suivre son évolution ---
+        $daily = [];
+        foreach (Db::all("SELECT to_char((happened_at AT TIME ZONE 'Europe/Paris')::date, 'YYYY-MM-DD') AS d, kind, count(*) AS n,
+                coalesce(sum(greatest(" . self::MSU . ", 0)), 0) AS gain, coalesce(sum(greatest(-" . self::MSU . ", 0)) + sum(" . self::LOST . "), 0) AS loss,
+                coalesce(sum((data->>'shipsValue')::numeric), 0) AS ships, coalesce(sum((data->>'artifacts')::bigint), 0) AS artifacts,
+                coalesce(sum((data->>'lfExp')::bigint), 0) AS lfexp, coalesce(sum((data->>'darkmatter')::bigint), 0) AS dm,
+                count(*) FILTER (WHERE data->>'result' = 'win') AS wins
+                FROM journal_entry WHERE $where GROUP BY 1, 2 ORDER BY 1 DESC", $args) as $r) {
+            $d = &$daily[$r['d']];
+            $d ??= ['d' => $r['d'], 'gain' => 0.0, 'loss' => 0.0, 'n' => 0, 'k' => []];
+            $d['k'][$r['kind']] = ['n' => (int) $r['n'], 'gain' => (float) $r['gain'], 'ships' => (float) $r['ships'], 'artifacts' => (int) $r['artifacts'], 'lfexp' => (int) $r['lfexp'], 'dm' => (int) $r['dm'], 'wins' => (int) $r['wins']];
+            $d['gain'] += (float) $r['gain'];
+            $d['loss'] += (float) $r['loss'];
+            $d['n'] += (int) $r['n'];
+            unset($d);
+        }
+        krsort($daily);
+        $daily = array_slice(array_values($daily), 0, 90);
+
         // --- Pertes par type d'unité (données complètes des combats) ---
         $lostUnits = [];
         $estimated = false;
@@ -396,7 +415,7 @@ final class TrackingController extends Base
             'share' => $share, 'shares' => $shares, 'noindex' => (bool) $share, 'discord' => $discord, 'shareBase' => $share ? '/partage/' . $share['token'] : '/compte/suivi',
             'title' => $share ? 'Suivi partagé' : 'Suivi du compte', 'user' => $user, 'days' => $days, 'uni' => $uni, 'universes' => $universes,
             'by' => $by, 'tot' => $tot, 'prev' => $prev, 'expe' => $expe, 'activeDays' => $activeDays, 'lostUnits' => $lostUnits,
-            'estimated' => $estimated, 'withRaw' => $withRaw, 'foes' => $foes, 'records' => $records, 'player' => $player, 'scores' => $scores, 'chart' => $chart, 'ic' => $ic, 'exd' => $exd, 'disc' => $disc,
+            'estimated' => $estimated, 'withRaw' => $withRaw, 'foes' => $foes, 'records' => $records, 'player' => $player, 'scores' => $scores, 'chart' => $chart, 'daily' => $daily, 'ic' => $ic, 'exd' => $exd, 'disc' => $disc,
             'rows' => $journal, 'total' => $total, 'page' => $page, 'pages' => $pages, 'kind' => $kind, 'res' => $res, 'q' => $q, 'sort' => $sort, 'dir' => $dir,
         ]);
     }

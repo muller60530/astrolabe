@@ -413,3 +413,13 @@
     open(+t.dataset.report, btn || t);
   });
 })();
+
+// Statistiques par jour : afficher / réduire les jours plus anciens que les 14 derniers
+document.querySelectorAll('.tr-more-btn').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var open = b.getAttribute('aria-expanded') !== 'true';
+    document.querySelectorAll('#par-jour .tr-more').forEach(function (r) { r.hidden = !open; });
+    b.setAttribute('aria-expanded', String(open));
+    b.textContent = open ? 'Réduire aux 14 derniers jours' : 'Voir les ' + b.dataset.n + ' jours précédents';
+  });
+});

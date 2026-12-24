@@ -216,3 +216,22 @@ body.tr-noscroll { overflow: hidden; }
 .tr-share-url input { width: 30ch; max-width: 60vw; font-size: .8rem; }
 .tr-share-acts { display: flex; gap: .4rem; flex-wrap: wrap; justify-content: flex-end; }
 .tr-share-acts form { margin: 0; }
+
+/* Statistiques par jour, avec Orion en détail */
+.tr-daily { margin-bottom: 16px; }
+.tr-orion-trend { margin: 4px 0 14px; padding: 12px 14px; border-radius: 10px; background: rgba(201, 162, 39, .07); border: 1px solid rgba(201, 162, 39, .3); }
+.tr-ot-head { display: flex; gap: 8px; align-items: baseline; margin-bottom: 8px; }
+.tr-ot-head strong { color: #e0bd4a; }
+.tr-ot-bars { display: flex; align-items: flex-end; gap: 3px; height: 70px; }
+.tr-ot-bar { flex: 1 1 0; min-width: 4px; max-width: 22px; border-radius: 3px 3px 0 0; background: linear-gradient(180deg, #e0bd4a, #8f7212); cursor: help; }
+.tr-ot-bar:hover { filter: brightness(1.2); }
+.tr-ot-kpis { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 8px; color: var(--muted, #8ea2b6); }
+.tr-ot-kpis b { color: var(--ink, #e8f1fa); }
+.tr-daily-scroll { overflow-x: auto; }
+.tr-daily-t { width: 100%; min-width: 760px; }
+.tr-daily-t th.orion, .tr-daily-t td.orion { background: rgba(201, 162, 39, .06); }
+.tr-daily-t th.orion { color: #e0bd4a; }
+.tr-daily-t td { white-space: nowrap; }
+.tr-ot-bar.empty { height: 3px !important; background: rgba(201, 162, 39, .25); }
+.tr-ot-axis { display: flex; justify-content: space-between; margin-top: 4px; }
+.tr-more-btn { margin-top: 8px; }

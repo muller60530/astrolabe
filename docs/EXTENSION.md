@@ -468,3 +468,8 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 ### 1.54.3
 - Messages : le bouton « Supprimer les N message(s) déjà envoyés à Radar » reste tout en haut de la liste (avant le premier message, quel qu'il soit, et collé en haut au défilement). Il se plaçait avant le premier message compté, donc parfois au milieu. Style moderne.
+
+## Site — Suivi : statistiques par jour (Orion en détail)
+
+- Page **Suivi** (`/compte/suivi`, aussi en partage) : nouvelle section « Statistiques par jour » (heure de Paris), avec par jour combats, recyclages, expéditions, **Orion** (gains, dont vaisseaux, artefacts · XP), découvertes, pertes et net. Les 14 derniers jours sont affichés, le bouton « Voir les N jours précédents » déplie le reste (90 jours au plus).
+- Au-dessus, la **courbe Orion** : gains des récompenses d'anomalie par jour, jours sans récompense en creux, dates de début et de fin, dernier jour, moyenne par jour actif et nombre de récompenses.
