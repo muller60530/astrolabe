@@ -83,6 +83,43 @@ final class AdminController extends Base
     }
 
 
+    /** Audience du site : pages vues, visiteurs uniques (anonymes), comptes connectés, pages les plus vues, provenance. */
+    public function audience(Request $req): Response
+    {
+        $this->admin();
+        $days = in_array((int) $req->get('jours'), [1, 7, 30, 90, 365], true) ? (int) $req->get('jours') : 30;
+        $today = gmdate('Y-m-d', time() + 3600);
+        $from = gmdate('Y-m-d', strtotime($today . ' UTC') - ($days - 1) * 86400);
+        $prevFrom = gmdate('Y-m-d', strtotime($from . ' UTC') - $days * 86400);
+        $tot = fn (string $a, string $b) => Db::one(
+            "SELECT (SELECT coalesce(sum(views), 0) FROM site_hit WHERE day BETWEEN ? AND ?) AS views,
+                    (SELECT count(*) FROM site_visitor WHERE day BETWEEN ? AND ?) AS visits,
+                    (SELECT count(DISTINCT user_id) FROM site_visitor WHERE day BETWEEN ? AND ? AND user_id IS NOT NULL) AS users,
+                    (SELECT count(*) FILTER (WHERE mobile) FROM site_visitor WHERE day BETWEEN ? AND ?) AS mobile,
+                    (SELECT count(*) FILTER (WHERE views = 1) FROM site_visitor WHERE day BETWEEN ? AND ?) AS bounce,
+                    (SELECT count(*) FROM app_user WHERE created_at::date BETWEEN ? AND ?) AS signups",
+            [$a, $b, $a, $b, $a, $b, $a, $b, $a, $b, $a, $b]
+        );
+        $cur = $tot($from, $today);
+        $prev = $tot($prevFrom, gmdate('Y-m-d', strtotime($from . ' UTC') - 86400));
+        $daily = [];
+        for ($t = strtotime($from . ' UTC'); $t <= strtotime($today . ' UTC'); $t += 86400) {
+            $daily[gmdate('Y-m-d', $t)] = ['views' => 0, 'visits' => 0, 'users' => 0];
+        }
+        foreach (Db::all('SELECT day::text AS d, sum(views) AS v FROM site_hit WHERE day BETWEEN ? AND ? GROUP BY 1', [$from, $today]) as $r) {
+            $daily[$r['d']]['views'] = (int) $r['v'];
+        }
+        foreach (Db::all('SELECT day::text AS d, count(*) AS n, count(DISTINCT user_id) AS u FROM site_visitor WHERE day BETWEEN ? AND ? GROUP BY 1', [$from, $today]) as $r) {
+            $daily[$r['d']]['visits'] = (int) $r['n'];
+            $daily[$r['d']]['users'] = (int) $r['u'];
+        }
+        $pages = Db::all('SELECT path, sum(views) AS views, count(DISTINCT day) AS days FROM site_hit WHERE day BETWEEN ? AND ? GROUP BY 1 ORDER BY 2 DESC LIMIT 30', [$from, $today]);
+        $refs = Db::all('SELECT host, sum(n) AS n FROM site_referrer WHERE day BETWEEN ? AND ? GROUP BY 1 ORDER BY 2 DESC LIMIT 15', [$from, $today]);
+        return $this->page('admin/audience', [
+            'title' => 'Audience du site', 'days' => $days, 'cur' => $cur, 'prev' => $prev, 'daily' => $daily, 'pages' => $pages, 'refs' => $refs,
+        ]);
+    }
+
     /** Enregistre les pays suivis : arrête les univers des pays décochés, relance ceux des pays recochés, puis découverte. */
     /** Menus du site activés ou masqués. */
     public function menus(Request $req): Response

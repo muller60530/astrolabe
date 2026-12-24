@@ -1,4 +1,4 @@
-<div class="head"><div><h1>Administration</h1><p class="muted">Univers suivis, collecte et chiffres du site.</p></div></div>
+<div class="head"><div><h1>Administration</h1><p class="muted">Univers suivis, collecte et chiffres du site · <a href="/admin/audience">Audience du site →</a></p></div></div>
 
 <section class="grid" aria-label="Chiffres">
   <div class="kpi"><span class="label">Comptes</span><span class="value"><?= nf($stats['users']) ?></span><span class="sub"><span><?= nf($stats['users_7d']) ?> actifs sur 7 j</span></span></div>

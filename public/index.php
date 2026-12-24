@@ -40,6 +40,8 @@ try {
     $msg = Config::get('APP_ENV') === 'dev' ? $e->getMessage() : 'Une erreur est survenue. Elle a été enregistrée.';
     $resp = $req->wantsJson() ? Response::json(['error' => 'server_error'], 500) : Response::html(View::render('error', ['code' => 500, 'message' => $msg]), 500);
 }
+// Mesure d'audience anonyme (pages HTML affichées ; jamais bloquante)
+\Radar\Service\Audience::record($req, $resp, Session::user());
 // Traduction de la page à la sortie (le français est la langue des gabarits).
 if ($lang !== 'fr' && str_starts_with((string) ($resp->headers['Content-Type'] ?? ''), 'text/html')) {
     $resp->body = I18n::html($resp->body, $lang);
