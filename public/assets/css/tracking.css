@@ -251,3 +251,40 @@ body.tr-noscroll { overflow: hidden; }
 .tr-key i.bar { height: 8px; width: 8px; border-radius: 2px; background: currentColor; opacity: .5; }
 .tr-key i.ma { border-top: 2px solid currentColor; }
 .tr-key i.cum { border-top: 2px dashed currentColor; opacity: .7; }
+
+/* ---------- Mise en page en chapitres, sommaire collant, apparitions ---------- */
+.tr-nav { position: sticky; top: 8px; z-index: 20; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 0 18px; padding: 8px; border-radius: 999px; background: rgba(12,18,28,.82); border: 1px solid var(--line, #243142); backdrop-filter: blur(10px); box-shadow: 0 8px 24px rgba(0,0,0,.3); width: fit-content; max-width: 100%; }
+.tr-nav::-webkit-scrollbar { display: none; }
+.tr-nav a { flex: none; padding: 7px 14px; border-radius: 999px; border: 1px solid transparent; color: var(--muted, #9fb2c4); text-decoration: none; font-size: 13px; font-weight: 600; transition: background .2s, color .2s, border-color .2s; }
+.tr-nav a:hover { color: var(--ink, #e8f1fa); border-color: #3a4c60; }
+.tr-nav a.on { background: var(--amber, #f5b544); border-color: var(--amber, #f5b544); color: #16100a; }
+.tr-chapter { display: flex; align-items: center; gap: 12px; margin: 34px 0 14px; font-size: 22px; letter-spacing: -.01em; scroll-margin-top: 90px; }
+.tr-chapter span { display: inline-grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: rgba(245,181,68,.12); color: var(--amber, #f5b544); font-size: 13px; font-variant-numeric: tabular-nums; }
+.tr-chapter:first-of-type { margin-top: 8px; }
+#expeditions, #journal, #partage { scroll-margin-top: 90px; }
+.tr-fold { margin-top: 12px; border: 1px solid var(--line, #243142); border-radius: 10px; }
+.tr-fold > summary { cursor: pointer; padding: 10px 14px; font-weight: 600; list-style: none; display: flex; align-items: center; gap: 8px; }
+.tr-fold > summary::before { content: "›"; display: inline-block; transition: transform .2s; color: var(--amber, #f5b544); font-size: 18px; line-height: 1; }
+.tr-fold[open] > summary::before { transform: rotate(90deg); }
+.tr-fold > summary::-webkit-details-marker { display: none; }
+.tr-fold .tr-daily-scroll { padding: 0 8px 8px; }
+.tr-kpis .kpi, .tr-acts > a, .card { transition: transform .2s ease, box-shadow .2s ease, border-color .2s ease; }
+.tr-kpis .kpi:hover, .tr-acts > a:hover { transform: translateY(-3px); box-shadow: 0 10px 28px rgba(0,0,0,.35); }
+.reveal { opacity: 0; transform: translateY(18px); transition: opacity .55s ease, transform .55s cubic-bezier(.2,.7,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+.tr-kpis.reveal.in .kpi { animation: tr-pop .5s cubic-bezier(.2,.7,.2,1) both; }
+.tr-kpis.reveal.in .kpi:nth-child(2) { animation-delay: .05s; } .tr-kpis.reveal.in .kpi:nth-child(3) { animation-delay: .1s; } .tr-kpis.reveal.in .kpi:nth-child(4) { animation-delay: .15s; } .tr-kpis.reveal.in .kpi:nth-child(5) { animation-delay: .2s; } .tr-kpis.reveal.in .kpi:nth-child(6) { animation-delay: .25s; }
+@keyframes tr-pop { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
+.in .tr-evo rect { transform-box: fill-box; transform-origin: bottom; animation: tr-grow .7s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes tr-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
+.in .tr-evo polyline { stroke-dasharray: 2000; animation: tr-draw 1.2s ease-out both .2s; }
+.in .tr-evo polyline[stroke-dasharray="4 3"] { animation: none; }
+@keyframes tr-draw { from { stroke-dashoffset: 2000; } to { stroke-dashoffset: 0; } }
+/* Emplacement des graphiques avant leur dessin (chargement à l'approche) */
+.chart-wrap:not(.drawn), [data-donut]:not(.drawn) { min-height: 160px; border-radius: 10px; background: linear-gradient(100deg, rgba(255,255,255,.03) 30%, rgba(255,255,255,.07) 50%, rgba(255,255,255,.03) 70%) 0 0 / 300% 100%; animation: tr-shimmer 1.4s linear infinite; }
+.chart-wrap:not(.drawn) > p { visibility: hidden; }
+@keyframes tr-shimmer { to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .reveal { opacity: 1; transform: none; transition: none; }
+  .tr-kpis.reveal.in .kpi, .in .tr-evo rect, .in .tr-evo polyline, .chart-wrap:not(.drawn), [data-donut]:not(.drawn) { animation: none; }
+}

@@ -208,8 +208,10 @@
         ic.title = 'Pas compté dans le suivi : un retour de flotte livre ce qui est déjà compté par son propre rapport (recyclage, pillage, expédition).';
         b.append(ic); head.append(b);
       });
+      // Retours de flotte (« — Radar ») : rien à envoyer, ils partent aussi avec la suppression groupée
+      document.querySelectorAll('.radar-sync[data-state="skip"]').forEach((x) => { const m = x.closest('[data-msg-id]'); if (m && delOf(m) && !deletable.includes(m)) deletable.push(m); });
       // Bouton groupé au-dessus de la liste
-      const first = lastEntries.map((e) => document.querySelector('[data-msg-id="' + CSS.escape(String(e.id).split(':').pop()) + '"]')).find(Boolean);
+      const first = lastEntries.map((e) => document.querySelector('[data-msg-id="' + CSS.escape(String(e.id).split(':').pop()) + '"]')).find(Boolean) || deletable[0];
       let bar = document.getElementById('radar-sync-bar');
       if (!deletable.length || !first) { if (bar) bar.remove(); return; }
       if (!bar) {
@@ -218,7 +220,7 @@
         btn.addEventListener('click', () => {
           if (!btn.dataset.armed) { btn.dataset.armed = '1'; btn.textContent = 'Confirmer : supprimer ' + btn.dataset.n + ' message(s) ?'; setTimeout(() => { delete btn.dataset.armed; syncBadges(); }, 4000); return; }
           delete btn.dataset.armed;
-          const list = [...document.querySelectorAll('.radar-sync[data-state="ok"]')].map((x) => x.closest('[data-msg-id]')).filter(Boolean);
+          const list = [...document.querySelectorAll('.radar-sync[data-state="ok"], .radar-sync[data-state="skip"]')].map((x) => x.closest('[data-msg-id]')).filter(Boolean);
           list.forEach((el, i) => setTimeout(() => { const d = delOf(el); if (d && el.isConnected) d.click(); }, i * 350));   // un par un, au rythme d'un clic
           btn.disabled = true; btn.textContent = 'Suppression en cours…';
           refreshMessages(list.length * 350 + 1200);   // puis rechargement du contenu de la rubrique
@@ -230,7 +232,8 @@
       if (bar.nextElementSibling !== top) first.parentElement.insertBefore(bar, top);
       const btn = bar.querySelector('button');
       btn.dataset.n = String(deletable.length);
-      if (!btn.dataset.armed) btn.textContent = '🗑 Supprimer les ' + deletable.length + ' message(s) déjà envoyés à Radar';
+      if (!btn.dataset.armed) btn.textContent = '🗑 Supprimer les ' + deletable.length + ' message(s) déjà traités par Radar';
+      btn.title = 'Messages envoyés à Radar (✓ Radar) et retours de flotte (— Radar), déjà comptés par leur propre rapport';
     });
   }
   api.storage.onChanged.addListener((ch) => { if ((ch.journalSent || ch.journalQueue || ch.journalAuto) && lastEntries.length) syncBadges(); });

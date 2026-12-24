@@ -479,3 +479,10 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 ## 1.55 — Refonte visuelle, étape 3 : panneau d'envoi de flotte
 
 - Panneau d'envoi au thème Radar : fond ardoise arrondi, champs sombres (fini les champs gris clair), boutons 24 px arrondis avec survol orange, « tout charger » en dégradé orange, « tout à 0 » en rouge discret, vitesses en pastilles, icônes de mission arrondies, chiffres alignés.
+
+### 1.55.1
+- Messages : la suppression groupée emporte aussi les retours de flotte marqués « — Radar » (rien à envoyer, déjà comptés par leur rapport). Bouton : « Supprimer les N message(s) déjà traités par Radar ».
+
+## Site — Suivi plus lisible
+- Page Suivi (et partage) en chapitres numérotés : Vue d'ensemble, Jour par jour, Analyses, Compte ; sommaire collant en pilule qui surligne la section en cours.
+- Tableau jour par jour replié par défaut ; graphiques dessinés seulement à l'approche (emplacement animé pendant le chargement) ; apparitions au défilement, compteurs animés des indicateurs, barres qui montent et courbes qui se tracent, survol des cartes. Animations coupées si le système demande moins d'animations.

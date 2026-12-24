@@ -259,13 +259,18 @@
   }
 
   // Dessin, et redessin à la largeur quand la fenêtre change
-  const drawAll = () => { $$('[data-donut]').forEach(donut); $$('[data-bars]').forEach(bars); $$('[data-scores]').forEach(scores); };
-  drawAll();
+  // Chargement à l'approche : chaque graphique n'est dessiné que lorsqu'il arrive près de l'écran
+  const draw1 = (el) => { if (el.matches('[data-donut]')) donut(el); else if (el.matches('[data-bars]')) bars(el); else scores(el); el.classList.add('drawn'); };
+  const charts = $$('[data-donut], [data-bars], [data-scores]');
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); draw1(e.target); } }), { rootMargin: '300px 0px' });
+    charts.forEach((c) => io.observe(c));
+  } else charts.forEach(draw1);
   let rw = window.innerWidth, timer = null;
   window.addEventListener('resize', () => {
     if (Math.abs(window.innerWidth - rw) < 30) return;
     rw = window.innerWidth; clearTimeout(timer);
-    timer = setTimeout(() => { $$('[data-bars]').forEach(bars); $$('[data-scores]').forEach(scores); }, 150);
+    timer = setTimeout(() => { $$('[data-bars].drawn').forEach(bars); $$('[data-scores].drawn').forEach(scores); }, 150);
   });
 
   // ------------------------------------------------------------ Fenêtre modale : détail d'un rapport
@@ -423,3 +428,44 @@ document.querySelectorAll('.tr-more-btn').forEach(function (b) {
     b.textContent = open ? 'Réduire aux 14 derniers jours' : 'Voir les ' + b.dataset.n + ' jours précédents';
   });
 });
+
+// ---------- Apparitions au défilement, compteurs, sommaire actif ----------
+(function () {
+  var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var els = document.querySelectorAll('.reveal');
+  if (!('IntersectionObserver' in window) || reduce) { els.forEach(function (e) { e.classList.add('in'); }); }
+  else {
+    var io = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); if (e.target.classList.contains('tr-kpis')) count(e.target); } }); }, { rootMargin: '0px 0px -8% 0px' });
+    els.forEach(function (e) { io.observe(e); });
+  }
+  // Compteurs des indicateurs : « +12,63 Md », « 41,7 × », « 100 % », « 523 »
+  function count(root) {
+    if (reduce) return;
+    root.querySelectorAll('.kpi .value').forEach(function (v) {
+      var t = v.textContent, m = /^([^\d]*)([\d\s\u202f\u00a0]*\d(?:,\d+)?)(.*)$/.exec(t.trim());
+      if (!m) return;
+      var raw = m[2].replace(/[\s\u202f\u00a0]/g, ''), dec = (raw.split(',')[1] || '').length, target = parseFloat(raw.replace(',', '.'));
+      if (!isFinite(target) || target === 0) return;
+      var t0 = performance.now(), D = 900;
+      (function step(now) {
+        var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3), x = target * e;
+        v.textContent = m[1] + x.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3];
+        if (k < 1) requestAnimationFrame(step); else v.textContent = t;
+      })(t0);
+    });
+  }
+  // Sommaire : section en cours surlignée (la dernière dont le titre est passé sous le sommaire)
+  var links = [].slice.call(document.querySelectorAll('.tr-nav a'));
+  var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
+  if (links.length) {
+    var ticking = false;
+    var upd = function () {
+      ticking = false;
+      var cur = 0;
+      targets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top < 140) cur = i; });
+      links.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+    };
+    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
+    upd();
+  }
+})();

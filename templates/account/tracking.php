@@ -87,8 +87,20 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   <div class="flash info" role="status">Aucun rapport <?= e($periodLabel) ?>. <a href="<?= e($qs(['jours' => '0', 'page' => null])) ?>">Voir tout l'historique</a>.</div>
 <?php endif; ?>
 
+
+<?php if ($universes && (int) $tot['n'] > 0): ?>
+<nav class="tr-nav" aria-label="Sections du suivi">
+  <a href="#vue">Vue d'ensemble</a>
+  <?php if (!empty($daily)): ?><a href="#par-jour">Jour par jour</a><?php endif; ?>
+  <a href="#analyses">Analyses</a>
+  <?php if ($exd || $disc): ?><a href="#expeditions">Expéditions</a><?php endif; ?>
+  <a href="#infocompte">Compte</a>
+  <?php if (!$share): ?><a href="#journal">Journal</a><?php endif; ?>
+</nav>
+<?php endif; ?>
+<h2 class="tr-chapter reveal" id="vue"><span>01</span>Vue d'ensemble</h2>
 <!-- Indicateurs -->
-<section class="grid tr-kpis" aria-label="Résumé <?= e($periodLabel) ?>">
+<section class="grid tr-kpis reveal" aria-label="Résumé <?= e($periodLabel) ?>">
   <div class="kpi tr-kpi-main"><span class="label">Bilan net</span>
     <span class="value <?= $tot['net'] >= 0 ? 'good' : 'bad' ?>"><?= e($sign($tot['net'])) ?></span>
     <span class="sub"><span>unités standard <?= e($periodLabel) ?></span><?= $delta($tot['net'], $prev['net'] ?? null) ?></span></div>
@@ -105,7 +117,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 </section>
 
 <!-- Par activité -->
-<section class="tr-acts" aria-label="Bilan par activité">
+<section class="tr-acts reveal" aria-label="Bilan par activité">
   <?php foreach (T::KINDS as $k => $l): $r = $by[$k]; ?>
   <a class="card tr-act k-<?= $k ?>" href="<?= e($qs(['type' => $k, 'resultat' => null, 'page' => null])) ?>#journal" title="Voir les <?= e(mb_strtolower($l)) ?> dans le journal">
     <div class="tr-act-h"><span class="tr-dot" aria-hidden="true"></span><h2><?= e($l) ?></h2><span class="muted small"><?= nf((int) $r['n']) ?> rapport(s)</span></div>
@@ -140,7 +152,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 </section>
 
 <!-- Histogramme -->
-<section class="card tr-hist">
+<section class="card tr-hist reveal lazy">
   <div class="card-head">
     <h2>Gains et pertes <?= $chart['hourly'] ? 'par heure' : 'par jour' ?></h2>
     <ul class="tr-legend small" aria-label="Légende">
@@ -154,7 +166,8 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 
 <?php if (!empty($daily)): ?>
 <!-- Statistiques par jour -->
-<section class="card tr-daily" id="par-jour">
+<h2 class="tr-chapter reveal" id="par-jour"><span>02</span>Jour par jour</h2>
+<section class="card tr-daily reveal">
   <div class="card-head">
     <h2>Statistiques par jour</h2>
     <span class="muted small">heure de Paris · <?= count($daily) ?> jour(s) d'activité</span>
@@ -235,6 +248,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     <?php endif; ?>
   </div>
   <?php endif; ?>
+  <details class="tr-fold"><summary>Tableau jour par jour <span class="muted small">(<?= count($daily) ?> jour(s))</span></summary>
   <div class="tr-daily-scroll">
   <table class="t tr-daily-t">
     <thead><tr>
@@ -266,12 +280,14 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   <?php if (count($daily) > 14): ?>
   <button type="button" class="btn ghost small tr-more-btn" data-n="<?= count($daily) - 14 ?>" aria-expanded="false">Voir les <?= count($daily) - 14 ?> jours précédents</button>
   <?php endif; ?>
+  </details>
   <p class="muted small tr-note">Montants en MSU (1 cristal = 1,5 métal, 1 deutérium = 3 métal) ; « · n » = nombre de rapports. Orion : récompenses d'anomalie récupérées, vaisseaux comptés à leur coût de construction.</p>
 </section>
 <?php endif; ?>
 
 <!-- Répartitions -->
-<section class="tr-donuts" aria-label="Répartitions">
+<h2 class="tr-chapter reveal" id="analyses"><span>03</span>Analyses</h2>
+<section class="tr-donuts reveal lazy" aria-label="Répartitions">
   <div class="card"><h2>Gains par activité</h2><div data-donut="activity" data-unit="msu"></div></div>
   <div class="card"><h2>Gains par ressource</h2><div data-donut="resources" data-unit="msu"></div></div>
   <div class="card"><h2>Résultats d'expédition</h2><div data-donut="expedition" data-unit="count"></div></div>
@@ -281,7 +297,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   </div>
 </section>
 
-<div class="tr-cols">
+<div class="tr-cols reveal lazy">
   <!-- Évolution du compte -->
   <section class="card">
     <div class="card-head"><h2>Évolution du compte</h2><?php if ($player): ?><a class="small" href="<?= e(ub((int) $player['universe_id'], '/joueur/' . (int) $player['id'])) ?>">Fiche de <?= e($player['name']) ?> →</a><?php endif; ?></div>
@@ -334,7 +350,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   $SIZE = ['0' => 'Normale', '1' => 'Grande', '2' => 'Très grande'];
   $DTYPE = ['lifeform-xp' => 'Expérience de forme de vie', 'lifeformxp' => 'Expérience de forme de vie', 'lifeform' => 'Nouvelle forme de vie', 'artifacts' => 'Artéfacts', 'nothing' => 'Rien trouvé', 'none' => 'Rien trouvé', 'ship-lost' => 'Vaisseau perdu', 'lost' => 'Vaisseau perdu']; ?>
 <!-- Expéditions et découvertes en détail -->
-<section class="card tr-exd" id="expeditions">
+<section class="card tr-exd reveal" id="expeditions">
   <h2>Expéditions en détail</h2>
   <?php if ($exd): $k = $exd['k']; $n = max(1, $k['n']); ?>
   <div class="tr-exd-kpis">
@@ -399,7 +415,8 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 <?php endif; ?>
 
 <!-- InfoCompte : répartition des points -->
-<section class="card tr-ic" id="infocompte">
+<h2 class="tr-chapter reveal" id="infocompte"><span>04</span>Compte</h2>
+<section class="card tr-ic reveal lazy">
   <div class="card-head"><h2>Répartition des points</h2><?php if ($ic): ?><span class="muted small">InfoCompte du <?= e(dt($ic['at'], 'd/m/Y à H:i')) ?><?= $ic['from'] ? ' · progression depuis le ' . e(dt($ic['from'], 'd/m')) : '' ?></span><?php endif; ?></div>
   <?php if (!$ic): ?>
     <p class="muted">Pas encore de relevé. Dans l'extension (Alt+R › Radar Galactique en ligne), coche « Envoyer la répartition de mes points », ouvre la page Empire du jeu puis la vue générale : le relevé part au plus une fois par heure.</p>
