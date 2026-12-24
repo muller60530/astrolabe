@@ -539,6 +539,10 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 ### 1.60.1
 - **Correctif** : un rapport d'espionnage ouvert en détail pouvait être enregistré comme expédition (il contient « Technologie d'expédition » et les ressources de la cible), d'où de faux gains et de fausses « meilleures expéditions ». La lecture du texte n'est plus utilisée que pour les vieux messages sans bloc de données du jeu, et jamais pour un rapport d'espionnage. Le site refuse aussi ces entrées et l'admin (Stockage) les retrouve et les supprime.
 
+### 1.63.0
+
+- File de raids : bouton « Enchaîner N raids » dans la liste des rapports d'espionnage (cibles affichées, filtres et tri appliqués). Chaque page d'envoi s'ouvre préremplie ; un panneau « File de raids · 2 / 5 » propose Suivant, Passer, Rouvrir et Arrêter. Le joueur clique lui-même sur « Envoyer » à chaque cible ; rien n'est envoyé automatiquement. La file expire après 3 h.
+
 ### 1.62.0
 
 - Rapports d'espionnage : bouton « 2e vague » (butin qui restera après le premier raid gagné et transporteurs nécessaires) dans le bandeau et lien « 2e » dans la colonne Butin. Réglage : tiroir Radar › Général › Bandeau des rapports.

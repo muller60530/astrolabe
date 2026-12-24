@@ -151,6 +151,30 @@
       chip('Sans les attaquées', CFG.hideAttacked, () => { CFG.hideAttacked = !CFG.hideAttacked; }));
     const lab = document.createElement('span'); lab.className = 'radar-sr-lab'; lab.textContent = 'Filtrer :';
     chips.prepend(lab);
+    // File de raids : les cibles affichées (filtres et tri appliqués), dans l'ordre de la liste
+    const order = [...(msgs[0] && msgs[0].parentElement ? msgs[0].parentElement.children : [])];
+    const queue = shown.filter((d) => d.x.loot > 0 && d.m.querySelector('.radar-bar:not(.radar-combat) .radar-attack'))
+      .sort((a, b) => order.indexOf(a.m) - order.indexOf(b.m));
+    if (queue.length) {
+      const q = document.createElement('button'); q.type = 'button'; q.className = 'radar-sr-chip radar-sr-queue';
+      q.textContent = '▶ Enchaîner ' + queue.length + ' raid' + (queue.length > 1 ? 's' : '');
+      q.title = 'Ouvre la page d\'envoi préremplie de chaque cible affichée, l\'une après l\'autre (' + fmt(queue.reduce((t, d) => t + d.x.loot, 0)) + ' à piller). Tu cliques toi-même sur « Envoyer » à chaque fois, puis « Suivant » dans le panneau.';
+      q.onclick = (e) => {
+        e.preventDefault();
+        const items = queue.map((d) => {
+          const a = d.m.querySelector('.radar-bar:not(.radar-combat) .radar-attack');
+          const box = d.m.querySelector('.msgFilteredHeaderContainer') || d.m;
+          const name = (box.querySelector('.msgFilteredHeaderCell_playerName, .playerName') || {}).textContent || '';
+          const co = (box.querySelector('.msgFilteredHeaderCell_coordinates, .txt_link') || {}).textContent || '';
+          return { url: a.href, coords: co.trim(), name: name.trim(), loot: d.x.loot, count: (a.textContent.split('·')[1] || '').trim(), msgId: d.m.dataset.msgId, at: d.x.at };
+        });
+        api.storage.local.get('raidQueue').then((o) => {
+          const all = o.raidQueue || {}; all[location.host] = { at: Date.now(), i: 0, items };
+          return api.storage.local.set({ raidQueue: all });
+        }).then(() => { location.href = items[0].url; });
+      };
+      chips.append(q);
+    }
     bar.replaceChildren(head, chips, headers());
   }
 
@@ -223,6 +247,7 @@
     /* En-tête */
     body.radar-sr .msgWithFilter .msgFilteredHeaderDeleteAction{flex:0 0 30px;display:grid;place-items:center;opacity:.55;transition:opacity .15s}
     body.radar-sr .msgWithFilter .msgFilteredHeaderRow:hover .msgFilteredHeaderDeleteAction{opacity:1}
+    .radar-sr-chip.radar-sr-queue{margin-left:auto;background:linear-gradient(180deg,#ff9b30,#e07400)!important;border-color:#e07400!important;color:#1a0d00!important;font-weight:700}
     #radar-sr-head{width:100%;padding:8px 8px 4px 42px;margin-top:4px;border-top:1px solid #1f2e3e;font:700 10px Inter,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7e93a8}
     #radar-sr-head .c{flex-direction:row;align-items:center;justify-content:flex-start;gap:4px}
     #radar-sr-head .sort{cursor:pointer;user-select:none}#radar-sr-head .sort:hover{color:#d6e2ee}#radar-sr-head .sort.on{color:#ffb347}#radar-sr-head i{font-style:normal;font-size:8px}

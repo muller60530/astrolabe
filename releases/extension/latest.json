@@ -1,5 +1,5 @@
 {
-  "version": "1.62.0",
-  "at": "2026-12-24T19:03:37.067Z",
-  "notes": "Raids : 2e vague (butin restant et transporteurs) sur chaque rapport d'espionnage ; transporteurs comptés avec le fret réel lu sur la page Flotte"
+  "version": "1.63.0",
+  "at": "2026-12-24T20:52:52.817Z",
+  "notes": "File de raids : enchaîner les cibles affichées, page d'envoi préremplie à chaque fois, panneau Suivant / Passer ; tu cliques toi-même sur Envoyer"
 }
