@@ -209,6 +209,7 @@ final class ApiController extends Base
         $entries = array_slice((array) ($req->json()['entries'] ?? []), 0, 100);
         // Pas de dates dans le futur (horloge du navigateur) : au plus maintenant + 1 h
         $n = 0;
+        $dup = 0;
         foreach ($entries as $e) {
             if (!is_array($e) || !in_array($e['kind'] ?? '', ['expedition', 'combat', 'debris', 'discovery', 'anomaly'], true)) {
                 continue;
@@ -275,6 +276,18 @@ final class ApiController extends Base
             if (strlen((string) $data) > 4000) {
                 continue;
             }
+            // Doublon : le même événement déjà reçu sous un autre identifiant (autre message du jeu, autre navigateur…)
+            // = même compte, même type, même heure (à 2 s près) et mêmes données, ou même rapport de combat (clé du jeu).
+            $key = is_string($d['key'] ?? null) ? $d['key'] : '';
+            if (Db::value(
+                "SELECT 1 FROM journal_entry WHERE user_id = ? AND kind = ? AND client_id <> ?
+                   AND happened_at BETWEEN to_timestamp(?) - interval '2 seconds' AND to_timestamp(?) + interval '2 seconds'
+                   AND (data = CAST(? AS jsonb) OR (? <> '' AND data->>'key' = ?)) LIMIT 1",
+                [(int) $u['id'], $e['kind'], $cid, $at, $at, $data, $key, $key]
+            )) {
+                $dup++;
+                continue;
+            }
             $n += Db::run(
                 'INSERT INTO journal_entry (user_id, universe_id, client_id, kind, happened_at, data, game_player_id, raw) VALUES (?, ?, ?, ?, to_timestamp(?), CAST(? AS jsonb), ?, CAST(? AS jsonb))
                  ON CONFLICT (user_id, client_id) DO UPDATE SET raw = EXCLUDED.raw, data = EXCLUDED.data, game_player_id = coalesce(EXCLUDED.game_player_id, journal_entry.game_player_id)
@@ -282,7 +295,7 @@ final class ApiController extends Base
                 [(int) $u['id'], $uid ? (int) $uid : null, $cid, $e['kind'], $at, $data, $pid, $raw]
             )->rowCount();
         }
-        return Response::json(['stored' => $n]);
+        return Response::json(['stored' => $n, 'duplicates' => $dup]);
     }
 
     /**
@@ -586,6 +599,13 @@ final class ApiController extends Base
         $uid = isset($j['host']) ? Db::value('SELECT id FROM universe WHERE host = ?', [(string) $j['host']]) : null;
         $pid = substr(strtr(base64_encode(random_bytes(9)), '+/', '-_'), 0, 12);
         $apiKey = isset($j['api_key']) && preg_match('/^(sr|cr|rr|mr)-[a-z]{2,3}-\d+-[a-f0-9]{20,64}$/i', (string) $j['api_key']) ? (string) $j['api_key'] : null;
+        // Même rapport (clé du jeu) déjà partagé par ce compte au même endroit : on renvoie le lien existant, pas de doublon
+        if ($apiKey !== null) {
+            $old = Db::value('SELECT public_id FROM report WHERE created_by = ? AND lower(api_key) = lower(?) AND space_id IS NOT DISTINCT FROM ? ORDER BY id LIMIT 1', [(int) $u['id'], $apiKey, $spaceId]);
+            if ($old) {
+                return Response::json(['id' => $old, 'url' => \Radar\Core\Config::appUrl() . '/r/' . $old, 'existing' => true], 200);
+            }
+        }
         Db::run(
             'INSERT INTO report (public_id, universe_id, kind, title, api_key, data, is_public, space_id, created_by) VALUES (?, ?, ?, ?, ?, CAST(? AS jsonb), ?, ?, ?)',
             [$pid, $uid ? (int) $uid : null, $kind, mb_substr((string) ($j['title'] ?? ''), 0, 120), $apiKey, $data, $spaceId === null && !empty($j['public']), $spaceId, (int) $u['id']]

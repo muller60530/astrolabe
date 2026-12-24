@@ -76,12 +76,44 @@ final class AdminController extends Base
         }
         usort($countries, fn ($a, $b) => strcmp($a['name'], $b['name']));
         $fromEnv = Db::value("SELECT 1 FROM app_setting WHERE key = 'communities'") === null;
+        // Doublons (sur demande : la requête parcourt tout le journal)
+        $dups = $req->get('doublons') ? self::duplicates() : null;
         return $this->page('admin/index', [
+            'dups' => $dups,
             'universes' => $universes, 'stats' => $stats, 'title' => 'Administration', 'errs' => $errs,
             'countries' => $countries, 'chosen' => $chosen, 'fromEnv' => $fromEnv, 'lobbyAt' => $lobby['at'] ?? null,
         ]);
     }
 
+
+    /** Événements du journal et rapports partagés en double (même compte, même événement), sans rien supprimer. */
+    public static function duplicates(): array
+    {
+        $j = Db::one("SELECT count(*) AS n, count(DISTINCT user_id) AS users FROM (
+              SELECT user_id, row_number() OVER (PARTITION BY user_id, kind, date_trunc('second', happened_at), data ORDER BY id) AS rn FROM journal_entry) x WHERE rn > 1");
+        $k = Db::one("SELECT count(*) AS n FROM (
+              SELECT row_number() OVER (PARTITION BY user_id, kind, coalesce(data->>'key', id::text) ORDER BY id) AS rn FROM journal_entry WHERE kind = 'combat' AND jsonb_exists(data, 'key')) x WHERE rn > 1");
+        $r = Db::one("SELECT count(*) AS n FROM (
+              SELECT row_number() OVER (PARTITION BY created_by, lower(api_key), space_id ORDER BY id) AS rn FROM report WHERE api_key IS NOT NULL AND created_by IS NOT NULL) x WHERE rn > 1");
+        return ['journal' => (int) $j['n'], 'users' => (int) $j['users'], 'combat' => (int) $k['n'], 'reports' => (int) $r['n'], 'total' => (int) $j['n'] + (int) $k['n'] + (int) $r['n']];
+    }
+
+    /** Suppression des doublons (le plus ancien est gardé), à la demande de l'administrateur. */
+    public function duplicatesClean(Request $req): Response
+    {
+        $this->admin();
+        if ($r = $this->checkCsrf($req)) {
+            return $r;
+        }
+        $a = Db::run("DELETE FROM journal_entry WHERE id IN (SELECT id FROM (
+              SELECT id, row_number() OVER (PARTITION BY user_id, kind, date_trunc('second', happened_at), data ORDER BY id) AS rn FROM journal_entry) x WHERE rn > 1)")->rowCount();
+        $b = Db::run("DELETE FROM journal_entry WHERE id IN (SELECT id FROM (
+              SELECT id, row_number() OVER (PARTITION BY user_id, kind, data->>'key' ORDER BY id) AS rn FROM journal_entry WHERE kind = 'combat' AND jsonb_exists(data, 'key')) x WHERE rn > 1)")->rowCount();
+        $c = Db::run("DELETE FROM report WHERE id IN (SELECT id FROM (
+              SELECT id, row_number() OVER (PARTITION BY created_by, lower(api_key), space_id ORDER BY id) AS rn FROM report WHERE api_key IS NOT NULL AND created_by IS NOT NULL) x WHERE rn > 1)")->rowCount();
+        Session::flash('ok', ($a + $b + $c) . ' doublon(s) supprimé(s) : ' . ($a + $b) . ' dans le journal, ' . $c . ' rapport(s) partagé(s).');
+        return Response::redirect('/admin?doublons=1#stockage');
+    }
 
     /** Audience du site : pages vues, visiteurs uniques (anonymes), comptes connectés, pages les plus vues, provenance. */
     public function audience(Request $req): Response
