@@ -1,0 +1,266 @@
+/*
+ * Orion (centre de contrôle) : aide au choix des anomalies.
+ *  - Scanner : valeur des récompenses en MSU (3:2:1), MSU par lithium dépensé, durée en production de lithium,
+ *    tri des résultats (ordre du jeu, MSU/lithium, MSU), livraisons d'abord.
+ *  - Missions : même valeur par lithium, et récompenses déjà gagnées.
+ *  - Danger : badge sur chaque anomalie, calculé par Radar Galactique à partir des données publiques
+ *    (joueurs présents dans le système, top militaires à quelques systèmes ; toi et ton alliance sont ignorés).
+ *  - Production de lithium : lue dans l'onglet « Production de lithium » (ligne ∑) et gardée pour le calcul des durées.
+ * Idées reprises d'EasyPTRE (GeGe_GM, licence MIT), réécrites pour Radar.
+ * Lecture seule : rien n'est envoyé au jeu. Seule requête : les coordonnées galaxie:système vers Radar pour le danger.
+ * Réglages : « orion.value » (actif par défaut) et « orion.danger » (désactivé par défaut, car il interroge le site) ; seuil, portée et top dans la barre du scanner.
+ */
+(function () {
+  'use strict';
+  const api = globalThis.browser || chrome;
+  const host = location.host;
+  if (!/[?&]component=orion\b/.test(location.search)) return;   // centre de contrôle Orion uniquement
+  const MSU = { metal: 1, crystal: 1.5, deuterium: 3 };
+  let UI = {}, CFG = { target: 20, range: 10, top: 100, sort: 'game', deliveryFirst: false }, liProd = 0;
+  // Le danger interroge le site : désactivé tant que le joueur ne l'a pas coché (rien n'est envoyé par défaut)
+  const on = (k) => k === 'orion.danger' ? UI[k] === true : UI[k] !== false;
+  const danger = {};          // 'g:s' → { at, data }
+  const pending = new Set();
+
+  // Nombres du jeu : « ≈20.898.908 », « 2.442.758 », « 2,442M », « 1,5Md »
+  function num(t) {
+    t = String(t || '').replace(/[≈~\s]/g, '');
+    const m = /^([\d.,]+)(Md|Mrd|Bn|B|M|k|K)?$/.exec(t);
+    if (!m) return +t.replace(/\D/g, '') || 0;
+    if (!m[2]) return +m[1].replace(/\D/g, '') || 0;
+    const v = parseFloat(m[1].replace(/\./g, '').replace(',', '.'));
+    return v * ({ k: 1e3, K: 1e3, M: 1e6, B: 1e9, Bn: 1e9, Md: 1e9, Mrd: 1e9 })[m[2]];
+  }
+  const fmt = (n) => n >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + ' Md' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : Math.round(n).toLocaleString('fr-FR');
+  const hours = (h) => h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h.toFixed(1).replace('.', ',') + ' h';
+
+  // Récompenses d'une liste de .rewardLine : MSU des ressources, et ce qui n'est pas compté
+  function rewards(root) {
+    const r = { msu: 0, other: [] };
+    root.querySelectorAll('.rewardLine').forEach((l) => {
+      const icon = l.querySelector('resource-icon');
+      const res = icon && Object.keys(MSU).find((k) => icon.classList.contains(k));
+      const amount = num((l.querySelector('.rewardAmount') || {}).textContent);
+      if (res) r.msu += amount * MSU[res];
+      else r.other.push(((l.querySelector('.rewardName') || {}).textContent || 'autre').trim());
+    });
+    return r;
+  }
+  // Coût en lithium : valeur exacte de l'infobulle si elle est encore là, sinon le texte abrégé
+  function liCost(cell) {
+    if (!cell) return 0;
+    const t = cell.getAttribute('data-tooltip-title') || cell.getAttribute('title');
+    return t && /^\s*[\d.\s]+\s*$/.test(t) ? num(t) : num(cell.textContent);
+  }
+
+  function valueBadge(msu, cost, other) {
+    const b = document.createElement('span');
+    b.className = 'radar-orion-val';
+    if (!(msu > 0) || !(cost > 0)) {
+      b.textContent = other.length ? '＋ ' + other.join(', ') : '';
+      return b;
+    }
+    const ratio = msu / cost;
+    const lvl = CFG.target > 0 ? (ratio >= CFG.target ? 'ok' : ratio >= CFG.target / 2 ? 'mid' : 'low') : 'ok';
+    b.classList.add('radar-orion-' + lvl);
+    b.textContent = ratio.toFixed(1).replace('.', ',') + ' MSU/Li';
+    let tip = 'Récompenses : ' + fmt(msu) + ' MSU (métal 1, cristal 1,5, deutérium 3)\nCoût : ' + fmt(cost) + ' lithium';
+    if (liProd > 0) { const h = cost / liProd; b.textContent += ' · ' + hours(h); tip += '\nSoit ' + hours(h) + ' de ta production de lithium (' + fmt(liProd) + '/h)'; }
+    if (other.length) { b.textContent += ' ＋'; tip += '\nNon compté : ' + other.join(', '); }
+    if (CFG.target > 0) tip += '\nSeuil : ' + CFG.target + ' MSU/Li';
+    b.title = tip;
+    return b;
+  }
+
+  // ---------- Danger ----------
+  function dangerBadge(gs) {
+    const b = document.createElement('span');
+    b.className = 'radar-orion-danger';
+    b.dataset.gs = gs;
+    paintDanger(b);
+    b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleDetails(b); });
+    return b;
+  }
+  function paintDanger(b) {
+    const d = danger[b.dataset.gs];
+    b.classList.remove('radar-orion-safe', 'radar-orion-warning', 'radar-orion-dangerous', 'radar-orion-unknown');
+    if (!d || !d.data) { b.classList.add('radar-orion-unknown'); b.textContent = d && d.error ? '? danger' : '… danger'; b.title = d && d.error ? d.error : 'Recherche des joueurs autour…'; return; }
+    const x = d.data;
+    const label = { danger: 'Danger', warning: 'Prudence', safe: 'Calme' }[x.level];
+    b.classList.add({ danger: 'radar-orion-dangerous', warning: 'radar-orion-warning', safe: 'radar-orion-safe' }[x.level]);
+    b.textContent = label + (x.system_top || x.range_top ? ' (' + (x.system_top ? x.system_top + ' ici' : '') + (x.system_top && x.range_top ? ', ' : '') + (x.range_top ? x.range_top + ' autour' : '') + ')' : '');
+    const line = (p) => p.name + (p.ally ? ' [' + p.ally + ']' : '') + (p.rank ? ' — militaire n°' + p.rank : '') + (p.status ? ' (' + p.status + ')' : '') + (p.dist ? ' à ' + p.dist + ' syst.' : '') + (p.moon ? ' 🌙' : '');
+    b.title = 'Système ' + b.dataset.gs + ' — cliquer pour le détail\n'
+      + (x.here.length ? 'Dans le système :\n' + x.here.map((p) => '  ' + line(p)).join('\n') + '\n' : 'Personne dans le système.\n')
+      + (x.near.length ? 'Top ' + CFG.top + ' militaire à ±' + CFG.range + ' systèmes :\n' + x.near.map((p) => '  ' + line(p)).join('\n') : 'Aucun top ' + CFG.top + ' militaire à ±' + CFG.range + ' systèmes.')
+      + '\nToi et ton alliance ne sont pas comptés. Source : classements publics, mis à jour chaque heure.';
+  }
+  function toggleDetails(b) {
+    const anchor = b.closest('.scannerResultTitleContainer, .missionDetailsTitle') || b;
+    const next = anchor.nextElementSibling;
+    if (next && next.classList.contains('radar-orion-box')) { next.remove(); return; }
+    const box = document.createElement('div');
+    box.className = 'radar-orion-box';
+    box.textContent = b.title.replace(' — cliquer pour le détail', '');
+    box.title = 'Cliquer pour fermer';
+    box.onclick = () => box.remove();
+    anchor.after(box);
+  }
+  async function loadDanger(list) {
+    if (!on('orion.danger')) return;
+    const now = Date.now();
+    const need = list.filter((gs) => !pending.has(gs) && !(danger[gs] && danger[gs].data && now - danger[gs].at < 30 * 60e3));
+    if (!need.length) return;
+    need.forEach((gs) => pending.add(gs));
+    const me = (document.querySelector('meta[name="ogame-player-id"]') || {}).content || '';
+    const ally = (document.querySelector('meta[name="ogame-alliance-id"]') || {}).content || '';
+    const path = '/api/v1/orion-danger?host=' + encodeURIComponent(host) + '&cs=' + encodeURIComponent(need.join(','))
+      + '&range=' + CFG.range + '&top=' + CFG.top + '&me=' + encodeURIComponent(me) + '&ally=' + encodeURIComponent(ally);
+    const res = await new Promise((ok) => { try { api.runtime.sendMessage({ type: 'api', path }, (r) => ok(r || { ok: false })); } catch (e) { ok({ ok: false }); } });
+    need.forEach((gs) => {
+      pending.delete(gs);
+      const x = res.ok && res.data && res.data.systems && res.data.systems[gs];
+      danger[gs] = x ? { at: Date.now(), data: x } : { at: Date.now(), error: res.ok ? 'Univers non suivi par Radar Galactique.' : 'Radar Galactique injoignable.' };
+    });
+    document.querySelectorAll('.radar-orion-danger').forEach(paintDanger);
+  }
+
+  // ---------- Scanner ----------
+  function scanner() {
+    const cards = [...document.querySelectorAll('.scannerResultCard')];
+    if (!cards.length) return false;
+    const want = [];
+    cards.forEach((card, i) => {
+      if (card.dataset.radarIdx == null) card.dataset.radarIdx = i;
+      const link = card.querySelector('.scannerResultRow:not(.header) a[href*="component=galaxy"]');
+      const m = link && /\[(\d+):(\d+):(\d+)\]/.exec(link.textContent);
+      const gs = m ? m[1] + ':' + m[2] : '';
+      const costCell = [...card.querySelectorAll('.scannerResultRow:not(.header) .cell')].find((c) => c.querySelector('lithium-icon'));
+      const rw = rewards(card.querySelector('.scannerResultRewardsList') || card);
+      const cost = liCost(costCell);
+      card.dataset.radarMsu = rw.msu;
+      card.dataset.radarRatio = cost > 0 ? rw.msu / cost : 0;
+      card.dataset.radarDelivery = card.querySelector('.scannerResultRow:not(.header) .scannerResultTypeIcon.delivery') ? 1 : 0;
+      const title = card.querySelector('.scannerResultTitle') || card.querySelector('.scannerResultTitleContainer');
+      if (!title) return;
+      const key = [rw.msu, cost, liProd, CFG.target].join('|');
+      if (title.dataset.radarKey !== key && on('orion.value')) {
+        title.querySelectorAll(':scope > .radar-orion-val').forEach((n) => n.remove());
+        title.appendChild(valueBadge(rw.msu, cost, rw.other));
+        title.dataset.radarKey = key;
+      }
+      if (gs && on('orion.danger') && !title.querySelector(':scope > .radar-orion-danger')) title.appendChild(dangerBadge(gs));
+      if (gs) want.push(gs);
+    });
+    if (on('orion.value')) { sortBar(cards[0].parentElement); sortCards(cards[0].parentElement); }
+    loadDanger([...new Set(want)]);
+    return true;
+  }
+  function sortBar(parent) {
+    if (!parent || parent.previousElementSibling && parent.previousElementSibling.classList.contains('radar-orion-bar')) return;
+    const bar = document.createElement('div');
+    bar.className = 'radar-orion-bar';
+    const sel = (opts, val, cb) => { const s = document.createElement('select'); opts.forEach(([v, l]) => s.add(new Option(l, v, false, v === val))); s.onchange = () => cb(s.value); return s; };
+    const numIn = (label, key, min, max, tip) => {
+      const w = document.createElement('label'); w.title = tip; w.append(label + ' ');
+      const i = document.createElement('input'); i.type = 'number'; i.min = min; i.max = max; i.value = CFG[key]; i.style.width = '52px';
+      i.onchange = () => { CFG[key] = Math.max(min, Math.min(max, +i.value || 0)); save(); if (key !== 'target') { Object.keys(danger).forEach((k) => delete danger[k]); document.querySelectorAll('.radar-orion-danger').forEach(paintDanger); } run(true); };
+      w.appendChild(i); return w;
+    };
+    const t = document.createElement('strong'); t.textContent = 'Radar ·';
+    const first = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = CFG.deliveryFirst;
+    cb.onchange = () => { CFG.deliveryFirst = cb.checked; save(); sortCards(parent); }; first.append(cb, ' Livraisons d\'abord');
+    bar.append(t, ' Tri ', sel([['game', 'ordre du jeu'], ['ratio', 'MSU par lithium'], ['msu', 'MSU total']], CFG.sort, (v) => { CFG.sort = v; save(); sortCards(parent); }), first,
+      numIn('Seuil', 'target', 0, 1000, 'MSU par lithium visé : vert au-dessus, orange au-dessus de la moitié, rouge en dessous (0 = sans couleur)'),
+      on('orion.danger') ? numIn('Portée', 'range', 0, 50, 'Systèmes regardés de part et d\'autre de l\'anomalie pour le danger') : '',
+      on('orion.danger') ? numIn('Top', 'top', 1, 1000, 'Rang militaire à partir duquel un joueur compte comme danger') : '');
+    if (!liProd) { const h = document.createElement('span'); h.className = 'radar-orion-hint'; h.textContent = 'Ouvre l\'onglet « Production de lithium » une fois pour voir les durées.'; bar.appendChild(h); }
+    parent.before(bar);
+  }
+  function sortCards(parent) {
+    if (!parent) return;
+    const cards = [...parent.querySelectorAll(':scope > .scannerResultCard')];
+    if (cards.length < 2) return;
+    const k = CFG.sort;
+    const sorted = cards.slice().sort((a, b) => (CFG.deliveryFirst ? (+b.dataset.radarDelivery) - (+a.dataset.radarDelivery) : 0)
+      || (k === 'ratio' ? (+b.dataset.radarRatio) - (+a.dataset.radarRatio) : k === 'msu' ? (+b.dataset.radarMsu) - (+a.dataset.radarMsu) : 0)
+      || (+a.dataset.radarIdx) - (+b.dataset.radarIdx));
+    if (sorted.every((c, i) => c === cards[i])) return;
+    sorted.forEach((c) => parent.appendChild(c));
+  }
+
+  // ---------- Missions en cours ----------
+  function missions() {
+    const ms = [...document.querySelectorAll('.anomalyMission')];
+    if (!ms.length) return false;
+    const want = [];
+    ms.forEach((m) => {
+      const sub = m.querySelector('.missionDetailsSubtitle');
+      if (!sub) return;
+      const coords = m.querySelector('.feDest .feCoords');
+      const mm = coords && /\[(\d+):(\d+):(\d+)\]/.exec(coords.textContent);
+      const gs = mm ? mm[1] + ':' + mm[2] : '';
+      const rw = rewards(m.querySelector('.possibleRewardsList') || document.createElement('div'));
+      const won = rewards(m.querySelector('.rewardsCell') || document.createElement('div'));
+      const cost = liCost(m.querySelector('.rewardCostsValue'));
+      const key = [rw.msu, won.msu, cost, liProd, CFG.target].join('|');
+      if (sub.dataset.radarKey !== key && on('orion.value')) {
+        sub.querySelectorAll(':scope > .radar-orion-val').forEach((n) => n.remove());
+        const b = valueBadge(rw.msu, cost, rw.other);
+        if (won.msu > 0) { b.textContent += ' · gagné ' + fmt(won.msu) + ' MSU'; b.title += '\nDéjà gagné : ' + fmt(won.msu) + ' MSU'; }
+        sub.appendChild(b);
+        sub.dataset.radarKey = key;
+      }
+      if (gs && on('orion.danger') && !sub.querySelector(':scope > .radar-orion-danger')) sub.appendChild(dangerBadge(gs));
+      if (gs) want.push(gs);
+    });
+    loadDanger([...new Set(want)]);
+    return true;
+  }
+
+  // ---------- Production de lithium ----------
+  function lithiumProd() {
+    const cell = document.querySelector('.spaceObjectLithiumConversionOverviewTableRow.footer .cell.lithium');
+    if (!cell) return;
+    const v = num(cell.textContent);
+    if (v > 0 && v !== liProd) { liProd = v; api.storage.local.get('orionLiProd').then((o) => { const all = o.orionLiProd || {}; all[host] = { v, at: Date.now() }; api.storage.local.set({ orionLiProd: all }); }); }
+  }
+
+  function save() { api.storage.local.get('orionCfg').then((o) => { const all = o.orionCfg || {}; all[host] = CFG; api.storage.local.set({ orionCfg: all }); }); }
+
+  let timer = 0;
+  function run(force) {
+    if (force) document.querySelectorAll('[data-radar-key]').forEach((n) => { delete n.dataset.radarKey; });
+    if (!on('orion.value') && !on('orion.danger')) { document.querySelectorAll('.radar-orion-val, .radar-orion-danger, .radar-orion-box, .radar-orion-bar').forEach((n) => n.remove()); return; }
+    lithiumProd();
+    scanner();
+    missions();
+  }
+  function schedule() { clearTimeout(timer); timer = setTimeout(run, 300); }
+
+  const css = document.createElement('style');
+  css.textContent = `
+    .radar-orion-val,.radar-orion-danger{display:inline-block;margin-left:6px;padding:0 6px;border-radius:3px;font:700 11px/17px Verdana,Arial,sans-serif;white-space:nowrap;vertical-align:middle;cursor:help;border:1px solid #3a4a5c;background:#0d1620;color:#cfe3f5}
+    .radar-orion-ok{color:#5fe08a;border-color:#2f7a48}.radar-orion-mid{color:#ffb84d;border-color:#8a6420}.radar-orion-low{color:#ff6b6b;border-color:#8a2f2f}
+    .radar-orion-danger{cursor:pointer}.radar-orion-safe{color:#5fe08a;border-color:#2f7a48}.radar-orion-warning{color:#ffb84d;border-color:#8a6420}.radar-orion-dangerous{color:#fff;background:#8a1f1f;border-color:#c43a3a}.radar-orion-unknown{color:#8aa0b5}
+    .radar-orion-box{white-space:pre-wrap;margin:6px 0;padding:6px 8px;background:#0d1620;border:1px solid #3a4a5c;border-radius:4px;color:#cfe3f5;font:11px/1.45 Verdana,Arial,sans-serif;text-align:left}
+    .radar-orion-bar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:6px 0 8px;padding:6px 8px;background:#0d1620;border:1px solid #3a4a5c;border-radius:4px;color:#cfe3f5;font:11px Verdana,Arial,sans-serif}
+    .radar-orion-bar strong{color:#6cc3ff}.radar-orion-bar select,.radar-orion-bar input[type=number]{background:#16222e;color:#e6f0fa;border:1px solid #3a4a5c;border-radius:3px;font-size:11px;padding:1px 3px}
+    .radar-orion-hint{color:#8aa0b5;font-style:italic}`;
+  (document.head || document.documentElement).appendChild(css);
+
+  api.storage.local.get(['inPageUI', 'orionCfg', 'orionLiProd']).then((o) => {
+    UI = o.inPageUI || {};
+    CFG = Object.assign(CFG, (o.orionCfg || {})[host] || {});
+    liProd = ((o.orionLiProd || {})[host] || {}).v || 0;
+    run();
+    // Les onglets d'Orion changent sans rechargement ; les comptes à rebours bougent chaque seconde (filtrés)
+    new MutationObserver((list) => {
+      if (list.every((r) => r.target.nodeType === 1 && (r.target.closest('.missionCountdown, .orionLithiumAmount, .radar-orion-bar, .radar-orion-box') || [...r.addedNodes].every((n) => n.nodeType === 1 && /radar-orion/.test(n.className || ''))))) return;
+      schedule();
+    }).observe(document.body, { childList: true, subtree: true });
+  });
+  api.storage.onChanged.addListener((ch) => {
+    if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; run(true); }
+  });
+})();

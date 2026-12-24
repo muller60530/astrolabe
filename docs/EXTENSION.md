@@ -415,3 +415,12 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 - Conseils au-dessus du tableau : place de colonie libre, deutérium sous 12 % de la production, cristal faible par rapport au métal.
 - Principes repris des guides (Gameforge, forums) : mines et énergie d'abord, puis plasma, puis astrophysique ; le tri par amortissement les départage.
 - Correction : le calcul des mines rentables utilisait une table de coûts inexistante (`BCOST`) et plantait dès qu'une mine avait une production relevée.
+
+## 1.50 — Orion : valeur par lithium et danger (inspiré d'EasyPTRE)
+
+- Nouveau module `content/orion.js`, actif seulement sur le centre de contrôle (`component=orion`). Réglages Alt+R › Orion : `orion.value` (actif par défaut), `orion.danger` (désactivé par défaut : il envoie galaxie:système au site).
+- **Scanner** : badge « MSU/Li » sur chaque résultat (récompenses en MSU 1 / 1,5 / 3 divisées par le coût en lithium), coloré selon un seuil (20 par défaut : vert au-dessus, orange au-dessus de la moitié, rouge en dessous), avec la durée équivalente en production de lithium. Barre de tri : ordre du jeu, MSU par lithium, MSU total, livraisons d'abord ; seuil, portée et top réglables. Les vaisseaux aléatoires et objets ne sont pas comptés (signalés par ＋).
+- **Missions** : même badge, plus les récompenses déjà gagnées.
+- **Production de lithium** : la ligne ∑ de l'onglet est mémorisée par univers (`orionLiProd`).
+- **Danger** : badge Calme / Prudence / Danger sur chaque anomalie ; clic = détail (joueurs du système, top militaires à ±portée systèmes, lunes). Calculé par le site : `GET /api/v1/orion-danger?host=&cs=g:s,…&range=&top=&me=&ally=` (données publiques, toi et ton alliance exclus, inactifs/vacances ignorés, univers circulaires gérés). Seules les coordonnées galaxie:système sont envoyées. Résultats gardés 30 min.
+- Idées reprises d'EasyPTRE (GeGe_GM, licence MIT), code réécrit.

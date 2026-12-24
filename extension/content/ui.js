@@ -355,6 +355,8 @@
       ['gx.recycleDirect', 'Clic sur les débris : recycleurs envoyés directement (nombre donné par le jeu)'],
       ['galaxy', 'Encadré « Changements » et balayage guidé sous le système'],
       ['card.spy', 'Fiche joueur : boutons 👁 espionner planète et lune'], ['card.activity', 'Fiche joueur : « Relever l\'activité »'], ['card.missing', 'Fiche joueur : recherche des planètes manquantes']]],
+    ['orion', 'Orion (centre de contrôle)', [
+      ['orion.value', 'Scanner et missions : MSU par lithium, durée en production de lithium, tri des résultats'], ['orion.danger', 'Danger autour des anomalies : joueurs du système et top militaires proches (envoie galaxie:système à Radar ; désactivé par défaut)']]],
     ['fleet', 'Envoi de flotte', [
       ['fleet.agr', 'Panneau d\'envoi façon AntiGame (tout régler à l\'étape 1, rempli à l\'étape 2)'], ['fleet.keys', 'Touches 1 à 0 pour choisir la mission'], ['fleet.short', 'Raccourcis de destination : derniers vols et mes planètes'], ['fleet.remain', 'Vaisseaux restants sur les images'], ['fleet.arrows', 'Flèches ↑ ↓ dans les champs (Maj ×10, Ctrl ×100)'], ['fleet.collect', 'Collecte guidée : préparer le transport vers une planète, puis planète suivante'], ['collect.ship', 'Collecte : transporteur préféré', 'fleet.collect', [['203', 'Grand transporteur'], ['202', 'Petit transporteur']], '203'], ['fleet.templates', 'Modèles de flotte (expédition guidée : vaisseaux, cible :16 et mission préremplis)'], ['fleet.reserve', 'Réserve par planète : vaisseaux et ressources laissés par « Tous » (réglée dans le panneau d\'envoi)'],
       ['dispatch', 'Barre Radar sur la page d\'envoi (désactivée par défaut, refonte en cours)'], ['dispatch.target', 'Ligne Cible (rapport, butin, activité, Simuler avec cette flotte)', 'dispatch'],
@@ -376,7 +378,7 @@
     ['empire', 'Empire et expéditions', [
       ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Plan de développement : mines, plasma et colonies classées par amortissement', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['buildlist', 'Liste de constructions (＋ dans la fiche d\'un bâtiment ou d\'une recherche, liste dans la vue d\'ensemble)'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
   ];
-  const OFF_BY_DEFAULT = { dispatch: true, 'dispatch.plan': true };
+  const OFF_BY_DEFAULT = { dispatch: true, 'dispatch.plan': true, 'orion.danger': true };
   const viewOn = (k) => OFF_BY_DEFAULT[k] ? state.ui[k] === true : state.ui[k] !== false;
   const setUI = (k, v) => { state.ui = Object.assign({}, state.ui, { [k]: v }); api.storage.local.set({ inPageUI: state.ui }); };
   const sw = (k, label, parent) => {

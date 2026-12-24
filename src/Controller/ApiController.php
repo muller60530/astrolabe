@@ -693,6 +693,76 @@ final class ApiController extends Base
      * Planètes connues du joueur qui possède une planète à ces coordonnées (carte publique du jeu, hebdomadaire).
      * ?host=s285-fr.ogame.gameforge.com&c=2:490:8 → { player, planets[], map_at, universe }
      */
+    /**
+     * Danger autour des anomalies Orion (extension, onglet Scanner / Missions).
+     * GET ?host=&cs=5:372,5:379&range=10&top=100&me=<id joueur jeu>&ally=<id alliance jeu>
+     * Pour chaque système : joueurs qui y ont une planète, et top militaires (rang <= top) à ±range systèmes.
+     * Le joueur lui-même et son alliance sont ignorés. Données publiques (API OGame) uniquement.
+     */
+    public function orionDanger(Request $req): Response
+    {
+        if ($r = $this->guard($req, 60)) {
+            return $r;
+        }
+        $u = Db::one('SELECT id, systems, donut_system FROM universe WHERE host = ?', [$req->str('host', '', 80)]);
+        if (!$u) {
+            return Response::json(['error' => 'not_tracked'], 404);
+        }
+        $range = max(0, min(50, $req->int('range', 10)));
+        $top = max(1, min(1000, $req->int('top', 100)));
+        $me = $req->int('me', 0);
+        $ally = $req->int('ally', 0);
+        $systems = max(1, (int) $u['systems']);
+        $out = [];
+        foreach (array_slice(array_unique(explode(',', $req->str('cs', '', 400))), 0, 20) as $c) {
+            if (!preg_match('/^(\d{1,2}):(\d{1,3})$/', $c, $m)) {
+                continue;
+            }
+            [$g, $sys] = [(int) $m[1], (int) $m[2]];
+            // Plage de systèmes, avec bouclage si l'univers est circulaire
+            $list = [];
+            for ($d = -$range; $d <= $range; $d++) {
+                $x = $sys + $d;
+                if ($x < 1 || $x > $systems) {
+                    if (!$u['donut_system']) {
+                        continue;
+                    }
+                    $x = (($x - 1) % $systems + $systems) % $systems + 1;
+                }
+                $list[$x] = true;
+            }
+            $in = implode(',', array_keys($list) ?: [0]);
+            $rows = Db::all("SELECT pl.game_id, pl.name, pl.status, a.tag AS ally_tag, pc.r_military, pc.military,
+                    min(least(abs(p.system - ?), ? - abs(p.system - ?))) AS dist, bool_or(p.system = ?) AS here, bool_or(p.moon_size IS NOT NULL AND p.system = ?) AS moon_here
+                FROM planet p JOIN player pl ON pl.id = p.player_id
+                LEFT JOIN alliance a ON a.id = pl.alliance_id
+                LEFT JOIN player_current pc ON pc.player_id = pl.id
+                WHERE p.universe_id = ? AND p.galaxy = ? AND p.system IN ($in) AND p.deleted_at IS NULL
+                  AND pl.game_id <> ? AND (a.game_id IS NULL OR a.game_id <> ?)
+                GROUP BY pl.game_id, pl.name, pl.status, a.tag, pc.r_military, pc.military",
+                [$sys, $u['donut_system'] ? $systems : 100000, $sys, $sys, $sys, (int) $u['id'], $g, $me, $ally]);
+            $here = $near = [];
+            foreach ($rows as $r) {
+                $p = ['id' => (int) $r['game_id'], 'name' => $r['name'], 'status' => $r['status'], 'ally' => $r['ally_tag'],
+                    'rank' => $r['r_military'] === null ? null : (int) $r['r_military'], 'moon' => $r['moon_here'] === true || $r['moon_here'] === 't', 'dist' => (int) $r['dist']];
+                $isTop = $p['rank'] !== null && $p['rank'] <= $top;
+                $inactive = (bool) preg_match('/[iIvb]/', (string) $r['status']);   // inactif, vacances, banni : pas une menace
+                if ($r['here'] === true || $r['here'] === 't') {
+                    $p['top'] = $isTop && !$inactive;
+                    $here[] = $p;
+                } elseif ($isTop && !$inactive) {
+                    $near[] = $p;
+                }
+            }
+            usort($here, fn($a, $b) => ($a['rank'] ?? PHP_INT_MAX) <=> ($b['rank'] ?? PHP_INT_MAX));
+            usort($near, fn($a, $b) => ($a['rank'] ?? PHP_INT_MAX) <=> ($b['rank'] ?? PHP_INT_MAX));
+            $sysTop = count(array_filter($here, fn($p) => $p['top']));
+            $out["$g:$sys"] = ['level' => $sysTop > 0 ? 'danger' : (count($near) ? 'warning' : 'safe'),
+                'system_top' => $sysTop, 'range_top' => count($near), 'here' => array_slice($here, 0, 15), 'near' => array_slice($near, 0, 15)];
+        }
+        return Response::json(['range' => $range, 'top' => $top, 'systems' => $out]);
+    }
+
     public function playerPlanetsAt(Request $req): Response
     {
         if ($r = $this->guard($req, 60)) {
