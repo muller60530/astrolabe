@@ -1,5 +1,5 @@
 {
-  "version": "1.59.2",
-  "at": "2026-12-24T15:04:42.660Z",
-  "notes": "Rapports d'espionnage refaits : colonnes titrées et triables, état de la cible en clair, bouton Attaquer libellé, boutons du jeu derrière « ⋯ »."
+  "version": "1.59.3",
+  "at": "2026-12-24T15:13:56.406Z",
+  "notes": "Correctif : les recycleurs seuls n'imposent plus le champ de débris ni la mission Recycler vers tes propres planètes et lunes."
 }

@@ -172,7 +172,10 @@ document.addEventListener('radar:spy:count', () => {
   // Mission choisie d'office quand le joueur n'en a pas choisi, avec les règles d'AntiGame (F51-F54, X26-X27),
   // puis la dernière mission utilisée vers ce genre de cible. Seulement si le jeu dit la mission possible.
   const COMBAT = [204, 205, 206, 207, 211, 213, 214, 215, 218];
-  let userPicked = /[?&]mission=[1-9]/.test(location.search);   // mission donnée par le lien (espionnage, attaque préremplie…)
+  let userPicked = /[?&]mission=[1-9]/.test(location.search);
+  // Type de cible (planète / lune / débris) choisi par le joueur, ou déjà basculé une fois par Radar : on n'y touche plus
+  let typeLocked = /[?&]type=[1-3]/.test(location.search);
+  const forcedOnce = new Set();
   function proposal(d) {
     const t = d.targetPlanet || {}, ships = d.shipsToSend || [];
     const total = ships.reduce((a, x) => a + (+x.number || 0), 0);
@@ -180,7 +183,9 @@ document.addEventListener('radar:spy:count', () => {
     const cat = catOf(t, d), own = cat === 'own' || cat === 'ownMoon';
     if (+t.position === 16) return { m: 15 };
     if (only(210)) return { m: own ? 4 : total === 1 ? 1 : 6 };
-    if (only(209)) return { m: 8, type: 2 };
+    // Que des recycleurs : vers ses propres planètes ou lunes, c'est un transfert (stationner / transporter), jamais le champ de débris.
+    // Vers une autre cible, le champ de débris est proposé une seule fois (le joueur peut revenir à planète ou lune).
+    if (only(209)) return own ? { m: prefs.last[cat] || 4 } : +t.type === 2 ? { m: 8 } : { m: 8, type: typeLocked ? 0 : 2 };
     if (+t.type === 2) return { m: 8 };
     if (own) return { m: prefs.last[cat] || 4 };
     const combat = ships.some((x) => COMBAT.includes(+x.id) && +x.number > 0);
@@ -192,7 +197,9 @@ document.addEventListener('radar:spy:count', () => {
     if (autoDone === key) return;
     autoDone = key;
     const p = proposal(d);
-    if (p.type && +t.type !== p.type) {           // que des recycleurs : la cible devient le champ de débris (le jeu revérifie)
+    const coordKey = [t.galaxy, t.system, t.position].join(':');
+    if (p.type && +t.type !== p.type && !forcedOnce.has(coordKey)) {           // que des recycleurs vers une autre cible : champ de débris, une seule fois (le jeu revérifie)
+      forcedOnce.add(coordKey);
       d.targetPlanet.type = p.type; d.refreshTarget && d.refreshTarget(); ajaxDone = false; autoDone = '';
       d.updateTarget(false); if (!d.loading) d.fetchTargetPlayerData();
       return;
@@ -229,7 +236,11 @@ document.addEventListener('radar:spy:count', () => {
   // Nouvelle vérification de la cible : on attend sa réponse avant de proposer une mission
   wrap('fetchTargetPlayerData', function () { ajaxDone = false; });
   // Clic du joueur sur une icône de mission du jeu : son choix l'emporte
-  document.addEventListener('click', (e) => { if (e.isTrusted && e.target && e.target.closest && e.target.closest('#missions li a')) userPicked = true; }, true);
+  document.addEventListener('click', (e) => {
+    if (!e.isTrusted || !e.target || !e.target.closest) return;
+    if (e.target.closest('#missions li a')) userPicked = true;
+    if (e.target.closest('#pbutton, #mbutton, #dbutton, #abutton, .planet_type, [data-type]')) typeLocked = true;
+  }, true);
   wrap('switchToPage', function (a) { if (a[0] === 'fleet2') setTimeout(() => { autoMission(); keepCargo(); push(); }, 0); else push(); });
   const sub = FD.prototype.submitFleet2;
   FD.prototype.submitFleet2 = function () {

@@ -524,3 +524,6 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 ### 1.59.2
 - **Rapports d'espionnage refaits** : chaque ligne est une grille titrée (Cible, Butin, Flotte, Défense, Activité) avec un en-tête aligné et triable. L'état de la cible est écrit en clair (À nu, Défendue, Flotte, Non vue), la flotte et la défense ont chacune leur colonne avec icône (« aucune » ou « ? » si non vue), l'activité dit « Actif », « n min » ou « Inactif » avec l'âge du rapport dessous. Bouton « Attaquer » libellé ; les boutons du jeu (simulateur, partage, favori…) sont rangés derrière « ⋯ ».
+
+### 1.59.3
+- **Correctif important** : avec seulement des recycleurs, l'envoi de flotte forçait la cible en champ de débris et la mission Recycler, même vers sa propre planète ou lune (transfert lune → planète impossible). Désormais : vers ses propres planètes et lunes, mission Stationner (ou la dernière utilisée) sans toucher au type de cible ; vers une autre cible, le champ de débris n'est proposé qu'une fois, et plus jamais si le joueur a choisi lui-même planète, lune ou débris.
