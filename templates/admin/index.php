@@ -94,15 +94,15 @@
   </details>
 
   <div class="admin-dups" style="margin-top:16px;padding-top:14px;border-top:1px solid var(--line)">
-    <h3 style="margin:0 0 6px;font-size:15px">Doublons des rapports importés</h3>
+    <h3 style="margin:0 0 6px;font-size:15px">Doublons et rapports mal classés</h3>
     <?php if ($dups === null): ?>
       <p class="muted small">Chaque rapport reçu de l'extension est contrôlé à l'arrivée (même compte, même événement à 2 s près, même rapport de combat, même clé partagée). Ce contrôle vérifie aussi ce qui est déjà stocké.</p>
       <a class="btn small" href="/admin?doublons=1#stockage">Vérifier les doublons</a>
     <?php elseif (!$dups['total']): ?>
-      <p class="good">✓ Aucun doublon : chaque rapport importé est unique.</p>
+      <p class="good">✓ Aucun doublon ni rapport mal classé : chaque rapport importé est unique et à sa place.</p>
     <?php else: ?>
-      <p><strong class="bad"><?= nf($dups['total']) ?> doublon(s)</strong> : <?= nf($dups['journal']) ?> événement(s) du journal identiques (<?= nf($dups['users']) ?> compte(s)), <?= nf($dups['combat']) ?> rapport(s) de combat reçus deux fois, <?= nf($dups['reports']) ?> rapport(s) partagé(s) deux fois.</p>
-      <form method="post" action="/admin/doublons" class="row"><?= csrf_field() ?><button class="btn small" type="submit">Supprimer les doublons (le plus ancien est gardé)</button></form>
+      <p><strong class="bad"><?= nf($dups['total']) ?> entrée(s) à nettoyer</strong> : <?= nf($dups['journal']) ?> événement(s) du journal identiques (<?= nf($dups['users']) ?> compte(s)), <?= nf($dups['combat']) ?> rapport(s) de combat reçus deux fois, <?= nf($dups['reports']) ?> rapport(s) partagé(s) deux fois, <?= nf($dups['misfiled']) ?> rapport(s) d'espionnage enregistré(s) comme expédition ou récolte (<?= nf($dups['misfiledUsers']) ?> compte(s)).</p>
+      <form method="post" action="/admin/doublons" class="row"><?= csrf_field() ?><button class="btn small" type="submit">Nettoyer (doublons : le plus ancien est gardé ; rapports mal classés : supprimés)</button></form>
     <?php endif; ?>
   </div>
 </section>

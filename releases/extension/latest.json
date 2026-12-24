@@ -1,5 +1,5 @@
 {
-  "version": "1.60.0",
-  "at": "2026-12-24T17:47:19.663Z",
-  "notes": "Ne pas sonder, anomalies partagées avec l'alliance (en option), phalange la plus proche, transporteurs pour les livraisons Orion, bouton Simuler dans les rapports d'espionnage."
+  "version": "1.60.1",
+  "at": "2026-12-24T17:55:54.277Z",
+  "notes": "Correctif : un rapport d'espionnage n'est plus enregistré comme expédition dans le suivi."
 }

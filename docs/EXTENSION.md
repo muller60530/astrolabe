@@ -535,3 +535,6 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 - **Orion, livraisons** : nombre de grands ou petits transporteurs pour ramener la récompense, avec le bonus de fret de ton hyperespace.
 - **Espionnage** : bouton « Simuler » dans chaque ligne, à côté d'« Attaquer ».
 - **Serveur** : contrôle des doublons à la réception du journal (même événement à 2 s près, même rapport de combat) et des rapports partagés (même clé).
+
+### 1.60.1
+- **Correctif** : un rapport d'espionnage ouvert en détail pouvait être enregistré comme expédition (il contient « Technologie d'expédition » et les ressources de la cible), d'où de faux gains et de fausses « meilleures expéditions ». La lecture du texte n'est plus utilisée que pour les vieux messages sans bloc de données du jeu, et jamais pour un rapport d'espionnage. Le site refuse aussi ces entrées et l'admin (Stockage) les retrouve et les supprime.

@@ -276,6 +276,11 @@ final class ApiController extends Base
             if (strlen((string) $data) > 4000) {
                 continue;
             }
+            // Rapport d'espionnage pris pour une expédition ou une récolte (anciennes versions de l'extension) : refusé
+            if (in_array($e['kind'], ['expedition', 'debris'], true) && is_array($e['raw'] ?? null)
+                && (isset($e['raw']['counterespionagechance']) || isset($e['raw']['fleetvalue']) || isset($e['raw']['loot']))) {
+                continue;
+            }
             // Doublon : le même événement déjà reçu sous un autre identifiant (autre message du jeu, autre navigateur…)
             // = même compte, même type, même heure (à 2 s près) et mêmes données, ou même rapport de combat (clé du jeu).
             $key = is_string($d['key'] ?? null) ? $d['key'] : '';

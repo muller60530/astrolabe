@@ -303,8 +303,12 @@
     });
     const seen = new Set(out.map((x) => x.id));
     document.querySelectorAll('[data-msg-id]').forEach((el) => {
-      if (seen.has(location.host + ':' + el.getAttribute('data-msg-id')) || el.querySelector('.rawMessageData[data-raw-messagetype]')) return;
-      const e = expeditionFromText(el.innerText || el.textContent || '');
+      // Lecture du texte seulement pour les vieux messages sans bloc caché du jeu : un rapport d'espionnage
+      // (bloc avec butin / valeur de flotte) mentionne « Technologie d'expédition » et passait pour une expédition.
+      if (seen.has(location.host + ':' + el.getAttribute('data-msg-id')) || el.querySelector('.rawMessageData')) return;
+      const txt = el.innerText || el.textContent || '';
+      if (/contre-espionnage|counter-espionage|spionageabwehr|contraespionaje|Contr[ôo]le a[ée]rospatial|sondes? d.espionnage/i.test(txt)) return;
+      const e = expeditionFromText(txt);
       if (e) {
         const at = msgTime(el);
         out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'expedition', at, host: location.host, pid: meta('ogame-player-id') || null, raw: rawOf(el), data: e });
@@ -395,6 +399,7 @@
           data: { metal: +rr.metal || 0, crystal: +rr.crystal || 0, deuterium: +rr.deuterium || 0, coords: (/(\d+):(\d+):(\d+)/.exec(tc) || []).slice(1).join(':'), expedition: /:16$/.test(tc) } });
         return;
       }
+      if (el.querySelector('.rawMessageData[data-raw-loot], .rawMessageData[data-raw-fleetvalue], .rawMessageData[data-raw-counterespionagechance]')) return;   // rapport d'espionnage
       const t = (el.innerText || el.textContent || '').replace(/\u00a0/g, ' ');
       if (!RECYCLE.test(t) || !GOT.test(t) || /exp[ée]dition|espionnage|espionage/i.test(t)) return;
       // La phrase de récolte vient après celle du contenu du champ : on lit les montants après le verbe de récolte

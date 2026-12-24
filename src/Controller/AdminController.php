@@ -86,6 +86,9 @@ final class AdminController extends Base
     }
 
 
+    /** Rapports d'espionnage enregistrés à tort comme expédition ou récolte (bloc caché d'un rapport d'espionnage). */
+    private const MISFILED = "kind IN ('expedition', 'debris') AND raw IS NOT NULL AND (jsonb_exists(raw, 'counterespionagechance') OR jsonb_exists(raw, 'fleetvalue') OR jsonb_exists(raw, 'loot'))";
+
     /** Événements du journal et rapports partagés en double (même compte, même événement), sans rien supprimer. */
     public static function duplicates(): array
     {
@@ -95,7 +98,9 @@ final class AdminController extends Base
               SELECT row_number() OVER (PARTITION BY user_id, kind, coalesce(data->>'key', id::text) ORDER BY id) AS rn FROM journal_entry WHERE kind = 'combat' AND jsonb_exists(data, 'key')) x WHERE rn > 1");
         $r = Db::one("SELECT count(*) AS n FROM (
               SELECT row_number() OVER (PARTITION BY created_by, lower(api_key), space_id ORDER BY id) AS rn FROM report WHERE api_key IS NOT NULL AND created_by IS NOT NULL) x WHERE rn > 1");
-        return ['journal' => (int) $j['n'], 'users' => (int) $j['users'], 'combat' => (int) $k['n'], 'reports' => (int) $r['n'], 'total' => (int) $j['n'] + (int) $k['n'] + (int) $r['n']];
+        $w = Db::one("SELECT count(*) AS n, count(DISTINCT user_id) AS users FROM journal_entry WHERE " . self::MISFILED);
+        return ['journal' => (int) $j['n'], 'users' => (int) $j['users'], 'combat' => (int) $k['n'], 'reports' => (int) $r['n'], 'misfiled' => (int) $w['n'], 'misfiledUsers' => (int) $w['users'],
+            'total' => (int) $j['n'] + (int) $k['n'] + (int) $r['n'] + (int) $w['n']];
     }
 
     /** Suppression des doublons (le plus ancien est gardé), à la demande de l'administrateur. */
@@ -111,7 +116,8 @@ final class AdminController extends Base
               SELECT id, row_number() OVER (PARTITION BY user_id, kind, data->>'key' ORDER BY id) AS rn FROM journal_entry WHERE kind = 'combat' AND jsonb_exists(data, 'key')) x WHERE rn > 1)")->rowCount();
         $c = Db::run("DELETE FROM report WHERE id IN (SELECT id FROM (
               SELECT id, row_number() OVER (PARTITION BY created_by, lower(api_key), space_id ORDER BY id) AS rn FROM report WHERE api_key IS NOT NULL AND created_by IS NOT NULL) x WHERE rn > 1)")->rowCount();
-        Session::flash('ok', ($a + $b + $c) . ' doublon(s) supprimé(s) : ' . ($a + $b) . ' dans le journal, ' . $c . ' rapport(s) partagé(s).');
+        $m = Db::run('DELETE FROM journal_entry WHERE ' . self::MISFILED)->rowCount();
+        Session::flash('ok', ($a + $b + $c + $m) . ' entrée(s) supprimée(s) : ' . ($a + $b) . ' doublon(s) du journal, ' . $c . ' rapport(s) partagé(s) en double, ' . $m . ' rapport(s) d\'espionnage classé(s) à tort.');
         return Response::redirect('/admin?doublons=1#stockage');
     }
 
