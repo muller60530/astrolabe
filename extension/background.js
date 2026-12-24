@@ -31,14 +31,27 @@ async function pushJournal() {
   if (!s.consent) throw new Error('Active d\'abord l\'envoi vers Radar Galactique dans les réglages.');
   if (!s.token) throw new Error('Ajoute ton jeton dans les réglages.');
   let sent = 0;
-  // Par lots de 25 (données complètes des rapports : quelques dizaines de ko chacun)
-  for (let rest = journalQueue; rest.length; rest = rest.slice(25)) {
-    const batch = rest.slice(0, 25);
-    await call('/api/v1/me/journal', { method: 'POST', body: { entries: batch } });
+  // Données complètes au-delà de 60 ko (gros combats d'anomalie à vagues) : le serveur ne les garde pas, on ne les envoie pas
+  const prep = (e) => { if (e.raw && JSON.stringify(e.raw).length > 60000) { const x = Object.assign({}, e); delete x.raw; return x; } return e; };
+  // Lots de 25 rapports au plus et d'environ 1,2 Mo au plus (le serveur refuse au-delà de 2 Mo)
+  let rest = journalQueue.map(prep);
+  while (rest.length) {
+    let size = 0, k = 0;
+    while (k < rest.length && k < 25) { const l = JSON.stringify(rest[k]).length; if (k > 0 && size + l > 1200000) break; size += l; k++; }
+    let batch = rest.slice(0, k);
+    try {
+      await call('/api/v1/me/journal', { method: 'POST', body: { entries: batch } });
+    } catch (err) {
+      // Lot trop lourd malgré tout : renvoyé sans les données complètes plutôt que de bloquer toute la file
+      if (!/413|too large/i.test(String(err.message || err))) throw err;
+      batch = batch.map((e) => { const x = Object.assign({}, e); delete x.raw; return x; });
+      await call('/api/v1/me/journal', { method: 'POST', body: { entries: batch } });
+    }
     sent += batch.length;
+    rest = rest.slice(k);
     // Identifiants envoyés : icône « envoyé » sur chaque message du jeu (5 000 derniers)
     const { journalSent = [] } = await api.storage.local.get('journalSent');
-    await api.storage.local.set({ journalQueue: rest.slice(25), journalSent: journalSent.concat(batch.map((e) => e.id)).slice(-5000) });
+    await api.storage.local.set({ journalQueue: rest, journalSent: journalSent.concat(batch.map((e) => e.id)).slice(-5000) });
   }
   return sent;
 }
