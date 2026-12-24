@@ -59,7 +59,7 @@
     const fmtV = (v) => unit === 'count' ? full(v) : short(v);
     const S = 180, R = 84, r = 56, C = S / 2;
     const wrap = h('div', { class: 'tr-donut' });
-    const svg = svgEl('svg', { viewBox: `0 0 ${S} ${S}`, class: 'tr-donut-svg', role: 'img', 'aria-label': box.closest('.card').querySelector('h2').textContent });
+    const svg = svgEl('svg', { viewBox: `0 0 ${S} ${S}`, class: 'tr-donut-svg', role: 'img', 'aria-label': box.dataset.title || ((box.closest('.card') || box).querySelector('h2') || {}).textContent || '' });
     const center = svgEl('g', { class: 'tr-donut-c' }, null);
     const cv = svgEl('text', { x: C, y: C + 2, 'text-anchor': 'middle', class: 'v' }, center);
     const cl = svgEl('text', { x: C, y: C + 20, 'text-anchor': 'middle', class: 'l' }, center);
@@ -92,7 +92,7 @@
     };
     items.forEach((x, i) => {
       const extra = x.qty !== undefined && unit !== 'count' && name !== 'activity'
-        ? (name === 'units' ? full(x.qty) + ' ' + T('unités') : short(x.qty) + ' ' + T('brut')) : (x.sub ? (typeof x.sub === 'number' ? '+' + short(x.sub) : x.sub) : '');
+        ? (name === 'units' ? full(x.qty) + ' ' + T('unités') : name === 'orionShips' ? full(x.qty) + ' ' + T('vaisseaux') : short(x.qty) + ' ' + T('brut')) : (x.sub ? (typeof x.sub === 'number' ? '+' + short(x.sub) : x.sub) : '');
       const li = h('li', { tabindex: '0' },
         h('i', { class: 'sw', style: 'background:' + colorFor(name, x.key, i) }),
         h('span', { class: 'n', title: x.label }, h('span', { text: x.label }), extra ? h('small', { class: 'muted' }, extra) : null),

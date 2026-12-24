@@ -393,6 +393,13 @@ final class TrackingController extends Base
             }
         }
 
+        // Vaisseaux gagnés dans les anomalies Orion, par type (valeur en MSU au coût de construction)
+        $orionShips = [];
+        foreach (Db::all("SELECT s.id::int AS id, sum(s.n::bigint) AS n FROM journal_entry e, jsonb_each_text(CASE WHEN jsonb_typeof(e.data->'shipsFound') = 'object' THEN e.data->'shipsFound' ELSE '{}'::jsonb END) AS s(id, n)
+            WHERE " . str_replace(['user_id', 'universe_id', 'happened_at'], ['e.user_id', 'e.universe_id', 'e.happened_at'], $where) . " AND e.kind = 'anomaly' GROUP BY 1", $args) as $f) {
+            $orionShips[] = ['key' => (string) $f['id'], 'label' => self::UNITS[(int) $f['id']][0] ?? ('Unité ' . $f['id']), 'value' => self::shipsMsu([$f['id'] => $f['n']]), 'qty' => (int) $f['n']];
+        }
+        usort($orionShips, fn($x, $y) => $y['value'] <=> $x['value']);
         // Données des graphiques (lues par tracking.js)
         $chart = [
             'hourly' => $hourly,
@@ -408,6 +415,7 @@ final class TrackingController extends Base
                 ],
                 'expedition' => array_map(fn($e) => ['key' => $e['key'], 'label' => $e['label'], 'value' => $e['n'], 'sub' => $e['gain'] > 0 ? $e['gain'] : null], $expe),
                 'points' => $ic ? array_values(array_map(fn($k, $c) => ['key' => 'ic_' . $k, 'label' => $c['label'], 'value' => $c['v']], array_keys($ic['cats']), $ic['cats'])) : [],
+                'orionShips' => self::foldOther($orionShips, 7),
                 'units' => self::foldOther(array_map(fn($u) => ['key' => (string) $u['id'], 'label' => $u['label'], 'value' => $u['value'], 'qty' => $u['n']], $lostUnits), 6),
             ],
             'scores' => array_map(fn($s) => ['t' => (string) $s['day'], 'v' => (int) $s['total'], 'r' => (int) $s['r_total']], $scores),

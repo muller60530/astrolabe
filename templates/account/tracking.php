@@ -186,7 +186,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     $serie = fn(string $k) => array_map(fn($day) => (float) ($byDay[$day]['k'][$k]['gain'] ?? 0), $cont);
     $netSerie = array_map(fn($day) => isset($byDay[$day]) ? $byDay[$day]['gain'] - $byDay[$day]['loss'] : 0.0, $cont);
     /** Histogramme par jour : graduations lisibles, dates, barres arrondies, moyenne 7 j seulement s'il y a assez de jours, infobulle au survol. */
-    $evo = function (array $vals, string $col, int $w = 960, int $h = 260, bool $signed = false) use (&$cont): string {
+    $evo = function (array $vals, string $col, int $w = 720, int $h = 190, bool $signed = false) use (&$cont): string {
       $n = count($vals); if (!$n) return '';
       $L = 46; $R = 8; $T = 12; $B = 24; $pw = $w - $L - $R; $ph = $h - $T - $B;
       $hi = max(0, ...$vals); $lo = $signed ? min(0, ...$vals) : 0;
@@ -230,12 +230,12 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     $orionCont = array_slice($cont, $o0); $orionSerie = array_slice($orion, $o0);
   ?>
   <?php if (count($cont) >= 3): ?>
-  <div class="tr-evo-main">
+  <div class="tr-evo-main<?= $hasOrion ? ' split' : '' ?>">
     <div class="tr-evo-card<?= $hasOrion ? ' orion' : '' ?>">
       <div class="tr-ot-head"><strong><?= $hasOrion ? 'Orion' : 'Net du jour' ?></strong>
         <span class="muted small"><?= $hasOrion ? 'récompenses d\'anomalie (MSU, vaisseaux compris)' : 'gains − pertes' ?></span>
         <span class="tr-trend small"><?= $trendHtml($trend($hasOrion ? $orionSerie : $netSerie)) ?></span></div>
-      <?= $hasOrion ? $evoFrom($orionSerie, $orionCont, '#e0bd4a') : $evo($netSerie, '#46d483', 960, 260, true) ?>
+      <?= $hasOrion ? $evoFrom($orionSerie, $orionCont, '#e0bd4a') : $evo($netSerie, '#46d483', 720, 190, true) ?>
       <?php if (count($hasOrion ? $orionCont : $cont) >= 10): ?><div class="tr-ot-axis small muted"><span class="tr-key"><i class="bar"></i>par jour <i class="ma"></i>moyenne sur 7 jours</span></div><?php endif; ?>
       <?php if ($hasOrion): ?>
       <div class="tr-ot-kpis small">
@@ -246,18 +246,24 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
       </div>
       <?php endif; ?>
     </div>
+    <?php if ($hasOrion): ?>
+    <div class="tr-evo-card orion tr-orion-ships">
+      <div class="tr-ot-head"><strong>Vaisseaux gagnés</strong><span class="muted small">Orion, en MSU</span></div>
+      <div data-donut="orionShips" data-unit="msu" data-title="Vaisseaux gagnés avec Orion"></div>
+    </div>
+    <?php endif; ?>
   </div>
   <div class="tr-evo-grid">
     <?php foreach (['combat' => ['Combats', '#e76624'], 'debris' => ['Recyclages', '#00a888'], 'expedition' => ['Expéditions', '#338ced']] as $k => [$label, $col]): $v = $serie($k); if (!array_sum($v)) continue; ?>
     <div class="tr-evo-card">
       <div class="tr-ot-head"><strong style="color:<?= $col ?>"><?= e($label) ?></strong><span class="muted small"><?= e(short(array_sum($v))) ?></span><span class="tr-trend small"><?= $trendHtml($trend($v)) ?></span></div>
-      <?= $evo($v, $col, 470, 170) ?>
+      <?= $evo($v, $col, 520, 130) ?>
     </div>
     <?php endforeach; ?>
     <?php if ($hasOrion): ?>
     <div class="tr-evo-card">
       <div class="tr-ot-head"><strong>Net du jour</strong><span class="muted small">gains − pertes</span><span class="tr-trend small"><?= $trendHtml($trend($netSerie)) ?></span></div>
-      <?= $evo($netSerie, '#46d483', 470, 170, true) ?>
+      <?= $evo($netSerie, '#46d483', 520, 130, true) ?>
     </div>
     <?php endif; ?>
   </div>

@@ -237,6 +237,10 @@ body.tr-noscroll { overflow: hidden; }
 .tr-more-btn { margin-top: 8px; }
 /* Graphiques d'évolution (barres par jour, moyenne 7 j, cumul) */
 .tr-evo-main { margin: 4px 0 12px; }
+.tr-evo-main.split { display: grid; grid-template-columns: minmax(0, 1.7fr) minmax(260px, 1fr); gap: 12px; align-items: stretch; }
+@media (max-width: 900px) { .tr-evo-main.split { grid-template-columns: 1fr; } }
+.tr-orion-ships .tr-donut { margin-top: 4px; }
+.tr-evo { max-height: 240px; }
 .tr-evo-card { padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,.025); border: 1px solid var(--line, #243142); min-width: 0; }
 .tr-evo-card.orion { background: rgba(201, 162, 39, .07); border-color: rgba(201, 162, 39, .3); }
 .tr-evo-card.orion .tr-ot-head strong { color: #e0bd4a; }
