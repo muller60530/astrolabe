@@ -98,6 +98,7 @@ $features = [
     <span class="tk-tag">Places limitées</span>
     <h2>Deviens bêta-testeur</h2>
     <p class="muted">Utilise l'extension avant tout le monde sur ton vrai compte et aide-nous à la peaufiner. Les candidatures sont examinées une à une : on choisit des joueurs de profils et d'univers variés.</p>
+    <p class="small">Déjà bêta-testeur ? <a href="/extension">Télécharger la dernière version et la marche à suivre pour l'installer ou la mettre à jour →</a></p>
     <ul class="tk-checks">
       <li>Accès à la version de test avant la sortie</li>
       <li>Ton avis compte : chaque retour est lu</li>

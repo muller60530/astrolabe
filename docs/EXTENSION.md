@@ -510,3 +510,10 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 ### 1.58.0
 - **Répertoire des anomalies Orion** (Galaxie, encadré « Anomalies », réglage `gx.anomalies`) : chaque système que tu affiches est relu et ses anomalies sont gardées dans le navigateur — position, PvE / PvP, niveau, difficulté (étoiles), heure de disparition, date du relevé. Filtres (type, niveau minimum, galaxie), tri (plus proches, niveau, disparition), lien vers le système. Anomalies disparues ou expirées retirées à chaque passage.
 - **Balayage guidé des anomalies** : galaxie et plage de systèmes, systèmes vus dans l'heure sautés, couverture « n / N systèmes vus depuis 24 h ». Comme le balayage existant : touche N ou bouton, une page par appui ; aucun scan automatique, n'utilise pas le scanner d'anomalies du jeu, rien n'est envoyé.
+
+### 1.59.0
+- **Bouton « Radar » plus visible** : libellé et raccourci toujours affichés, liseré orange ; badge « Mise à jour » quand une nouvelle version existe.
+- **Guide de premier lancement** (3 étapes : présentation, apparence et fonctions essentielles, liaison au site facultative). Rouvrable par le bouton « Guide » du panneau.
+- **Mise à jour** : section « Mise à jour » (version installée, « Vérifier maintenant », vérification quotidienne en option). Simple lecture de `/extension/version` sur le site, aucune donnée envoyée ; l'extension ne se remplace jamais seule, elle affiche la marche à suivre. Téléchargement sur `/extension` (bêta-testeurs).
+- **Galaxie** : un seul encadré « Radar · Galaxie » à onglets (Anomalies, Changements, Balayage guidé) au lieu de deux encadrés et deux balayages.
+- **Envoi des rapports** : après un échec (ex. HTTP 502 pendant une mise à jour du site), nouvel essai automatique une minute plus tard, puis à chaque passage dans la messagerie.

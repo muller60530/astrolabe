@@ -62,6 +62,29 @@ if (api.sidePanel && api.sidePanel.setPanelBehavior) {
 // Ancienne synchronisation automatique (versions < 1.1) : supprimée.
 if (api.alarms) api.alarms.clear('journal-sync').catch(() => {});
 
+// Mise à jour : si l'utilisateur l'a demandé (« updateCheck », coupé par défaut), une fois par jour la version
+// disponible est lue sur le site (simple lecture, aucune donnée envoyée). L'extension ne se met pas à jour seule :
+// elle affiche « Mise à jour » et le lien de téléchargement.
+const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+async function checkUpdate(force) {
+  const { updateCheck, updateAvail } = await api.storage.local.get(['updateCheck', 'updateAvail']);
+  if (!updateCheck && !force) return null;
+  if (!force && updateAvail && Date.now() - (updateAvail.checked || 0) < 20 * 3600e3) return updateAvail;
+  const s = await settings();
+  const r = await fetch(s.server.replace(/\/$/, '') + '/extension/version', { headers: { Accept: 'application/json' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const d = await r.json();
+  const mine = api.runtime.getManifest().version;
+  const flavor = (globalThis.RadarFlavor && globalThis.RadarFlavor.name) || 'full';
+  const info = { checked: Date.now(), current: mine, latest: d.version, newer: newer(d.version, mine), notes: d.notes || '', page: s.server.replace(/\/$/, '') + (d.page || '/extension'), flavor };
+  await api.storage.local.set({ updateAvail: info });
+  return info;
+}
+if (api.alarms) {
+  api.alarms.create('update-check', { delayInMinutes: 1, periodInMinutes: 360 });
+  api.alarms.onAlarm.addListener((a) => { if (a.name === 'update-check') checkUpdate(false).catch(() => {}); });
+}
+
 // Rappels de flotte : l'alarme du navigateur déclenche la notification.
 if (api.alarms) {
   api.alarms.onAlarm.addListener(async (alarm) => {
@@ -199,6 +222,10 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
           spied_at: Math.floor(Date.now() / 1000) } });
         break;
       }
+      case 'checkUpdate': {
+        try { reply({ ok: true, data: await checkUpdate(true) }); } catch (e) { reply({ ok: false, error: String(e.message || e) }); }
+        return;
+      }
       case 'journal': {
         const { journal = [], journalQueue = [] } = await api.storage.local.get(['journal', 'journalQueue']);
         // Déjà connu mais envoyé sans les données complètes (versions < 1.33) : renvoyé une fois avec elles
@@ -210,10 +237,19 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
           const ids = new Set(fresh.map((e) => e.id));
           const light = fresh.map((e) => { const x = Object.assign({}, e, { hasRaw: !!e.raw }); delete x.raw; return x; });
           await api.storage.local.set({ journal: journal.filter((e) => !ids.has(e.id)).concat(light).slice(-2000), journalQueue: journalQueue.filter((e) => !ids.has(e.id)).concat(fresh).slice(-600) });
+        }
+        // Envoi : nouveaux rapports, ou nouvel essai de ce qui reste en file après un échec (ex. HTTP 502 pendant une mise à jour du site)
+        const { journalQueue: q2 = [], journalAuto: ja = {} } = await api.storage.local.get(['journalQueue', 'journalAuto']);
+        const retry = q2.length && ja.ok === false && Date.now() - (ja.at || 0) > 45e3;
+        if (fresh.length || retry) {
           const st = await settings();
           if (st.consent === true && st.autoJournal === true && /^rg_[a-f0-9]{48}$/.test(st.token || '')) {
             pushJournal().then((n) => api.storage.local.set({ journalAuto: { at: Date.now(), sent: n, ok: true } }))
-              .catch((e) => api.storage.local.set({ journalAuto: { at: Date.now(), ok: false, error: String(e.message || e) } }));
+              .catch((e) => {
+                api.storage.local.set({ journalAuto: { at: Date.now(), ok: false, error: String(e.message || e) } });
+                // Serveur momentanément indisponible : un nouvel essai dans une minute
+                if (/HTTP 5\d\d|Failed to fetch|NetworkError/.test(String(e.message || e))) setTimeout(() => pushJournal().then((n) => api.storage.local.set({ journalAuto: { at: Date.now(), sent: n, ok: true } })).catch(() => {}), 60e3);
+              });
           }
         }
         break;

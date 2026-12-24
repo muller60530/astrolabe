@@ -102,16 +102,26 @@
   .muted { color: var(--muted); } .small { font-size: 10px; } strong { font-weight: 700; }
   .coords { color: var(--amber); font-weight: 700; cursor: pointer; text-decoration: none; }
   .up { color: var(--good); } .down { color: var(--bad); }
+  .gxtabs { display:flex; gap:2px; border-bottom:1px solid var(--line); margin:-2px 0 10px; } .gxtabs button { background:none!important; border:0!important; border-bottom:2px solid transparent!important; border-radius:0!important; padding:6px 12px!important; color:var(--muted)!important; font-weight:600; box-shadow:none!important; } .gxtabs button.on { color:var(--text, #e8f1fa)!important; border-bottom-color:var(--amber, #ff9600)!important; } .gxtabs .n { margin-left:6px; font-size:11px; padding:0 6px; border-radius:999px; background:rgba(255,255,255,.08); }
+  .upd { margin: 10px 12px 0; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(255,150,0,.5); background: rgba(255,150,0,.08); display: grid; gap: 6px; } .upd ol { margin: 0; padding-left: 18px; display: grid; gap: 3px; } .upd a { color: #ffb648; }
+  .wel { position: fixed; inset: 0; z-index: 2147483001; background: rgba(4,8,14,.62); display: grid; place-items: center; backdrop-filter: blur(2px); }
+  .wel-card { width: min(560px, 92vw); max-height: 86vh; overflow: auto; background: var(--bg, #0e1620); border: 1px solid var(--line, #1f2e3e); border-top: 3px solid #ff9600; border-radius: 14px; padding: 16px 20px 14px; color: var(--ink, #e8f1fa); box-shadow: 0 20px 60px rgba(0,0,0,.6); font-size: 13.5px; line-height: 1.5; }
+  .wel-card h2 { margin: 4px 0 8px; font-size: 19px; } .wel-card ul { padding-left: 18px; display: grid; gap: 6px; } .wel-card kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 11.5px; }
+  .wel-h { display: flex; align-items: center; } .wel-dots { display: flex; gap: 5px; } .wel-dots i { width: 22px; height: 4px; border-radius: 2px; background: var(--line, #1f2e3e); } .wel-dots i.on { background: #ff9600; }
+  .wel-x { margin-left: auto; } .wel-f { display: flex; justify-content: space-between; margin-top: 14px; gap: 8px; }
   .apill { display:inline-block; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:700; } .apill.ok { background:rgba(70,212,131,.15); color:var(--good); } .apill.bad { background:rgba(226,69,60,.18); color:var(--bad); }
   /* Interrupteur (case à cocher en glissière) */
   .sw { position: relative; appearance: none; -webkit-appearance: none; width: 26px !important; height: 14px !important; border-radius: 7px; background: var(--line); border: 0; cursor: pointer; flex: none; transition: background .15s; }
   .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
   .sw:checked { background: var(--amber); } .sw:checked::after { transform: translateX(12px); background: #16100a; }
   /* Bouton d'accès : une petite pastille ronde, le libellé apparaît au survol */
-  .launch { position: fixed; right: 12px; bottom: 12px; z-index: 2147483000; height: 30px; min-width: 30px; padding: 0 9px; border-radius: 15px; display: flex; align-items: center; gap: 6px;
-    background: rgba(13,18,24,.85); border: 1px solid var(--line); color: var(--ink); box-shadow: 0 4px 14px rgba(0,0,0,.45); opacity: .7; transition: opacity .15s, border-color .15s; }
-  .launch:hover { opacity: 1; border-color: var(--amber); } .launch .lbl { display: none; font-weight: 700; } .launch:hover .lbl { display: inline; }
-  .launch svg { width: 14px; height: 14px; }
+  .launch { position: fixed; right: 14px; bottom: 14px; z-index: 2147483000; height: 34px; padding: 0 12px 0 10px; border-radius: 17px; display: flex; align-items: center; gap: 7px; cursor: pointer;
+    background: linear-gradient(180deg, #1a2634, #0f1822); border: 1px solid #ff9600; color: #ffd9a8; font: 700 12.5px/1 Inter, Arial, sans-serif; letter-spacing: .02em; box-shadow: 0 6px 18px rgba(0,0,0,.5), 0 0 0 3px rgba(255,150,0,.12); transition: transform .15s, box-shadow .15s; }
+  .launch:hover { transform: translateY(-1px); box-shadow: 0 8px 22px rgba(0,0,0,.55), 0 0 0 4px rgba(255,150,0,.22); color: #fff; }
+  .launch .lbl { white-space: nowrap; } .launch .k { font-weight: 500; opacity: .6; font-size: 11px; }
+  .t[data-theme] button.launch { height: 34px; background: linear-gradient(180deg, #1a2634, #0f1822); border: 1px solid #ff9600; color: #ffd9a8; border-radius: 17px; }
+  .launch .up { background: #ff9600; color: #1a1405; border-radius: 999px; padding: 2px 7px; font-size: 10.5px; margin-right: -4px; }
+  .launch svg { width: 16px; height: 16px; color: #ff9600; }
   /* Tiroir de réglages */
   .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(360px, 96vw); z-index: 2147483001; background: var(--bg); border-left: 1px solid var(--line);
     box-shadow: -10px 0 30px rgba(0,0,0,.5); display: flex; flex-direction: column; transform: translateX(105%); transition: transform .16s ease; }
@@ -408,8 +418,8 @@
       ['gx.colors', 'Joueurs et alliances marqués en couleur (marquer depuis la fiche du joueur)'], ['gx.rankPlayer', 'Rang des joueurs après leur nom'], ['gx.rankAlly', 'Rang et membres des alliances après leur sigle'],
       ['gx.keys', 'Touches A / D système précédent / suivant, Entrée réaffiche'], ['gx.space', 'Espace : continuer dans le même sens', 'gx.keys'],
       ['gx.recycleDirect', 'Clic sur les débris : recycleurs envoyés directement (nombre donné par le jeu)'],
-      ['galaxy', 'Encadré « Changements » et balayage guidé sous le système'],
-      ['gx.anomalies', 'Répertoire des anomalies Orion vues dans la galaxie (encadré « Anomalies »)'],
+      ['galaxy', 'Encadré « Radar · Galaxie » sous le système : changements et balayage guidé'],
+      ['gx.anomalies', 'Répertoire des anomalies Orion vues dans la galaxie (même encadré)'],
       ['card.spy', 'Fiche joueur : boutons 👁 espionner planète et lune'], ['card.activity', 'Fiche joueur : « Relever l\'activité »'], ['card.missing', 'Fiche joueur : recherche des planètes manquantes']]],
     ['orion', 'Orion (centre de contrôle)', [
       ['orion.value', 'Scanner et missions : MSU par lithium, durée en production de lithium, tri des résultats'], ['orion.danger', 'Danger autour des anomalies : joueurs du système et top militaires proches (envoie galaxie:système à Radar ; désactivé par défaut)']]],
@@ -470,6 +480,7 @@
       section('online', 'Radar Galactique en ligne (jeton)', onlineBox()),
       section('account', 'Mon compte', accountBox()),
       section('design', 'Apparence', [designTab(), sw('launcher', 'Pastille Radar en bas à droite (sinon Alt + R)')]),
+      section('update', 'Mise à jour', updateBox()),
       section('data', 'Données et sauvegarde', dataBox())
     ];
   }
@@ -745,6 +756,19 @@
     const minIn = h('input', { type: 'number', min: '0', step: '1', value: String(anomF.min), style: 'width:70px' });
     minIn.addEventListener('input', () => { anomF.min = +minIn.value || 0; fill(); });
     fill();
+    return h('div', { style: 'display:grid;gap:10px' },
+      h('div', { class: 'filters' }, sel('type', [['all', 'Toutes'], ['pve', 'PvE'], ['pvp', 'PvP']]), 'niveau ≥', minIn,
+        sel('g', [['all', 'Toutes galaxies']].concat(gals.map((x) => [String(x), 'Galaxie ' + x]))),
+        sel('sort', [['dist', 'Plus proches'], ['lvl', 'Niveau'], ['exp', 'Disparition']])),
+      h('table', {}, h('thead', {}, h('tr', {}, ['Position', 'Type', 'Niveau', 'Difficulté', 'Disparaît dans', 'Distance', 'Vue'].map((x) => h('th', {}, x)))), body),
+        list.length ? h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { onclick: () => { const all = Object.assign({}, state.anoms); delete all[host]; delete all[host + '|seen']; api.storage.local.set({ anomalyDir: all }); } }, 'Vider le répertoire')) : null);
+  }
+
+  /** Balayage guidé commun : relève à la fois les anomalies et les changements, une page par appui sur N. */
+  function sweepTab() {
+    const here = (meta('ogame-planet-coordinates') || '1:1:1').split(':').map(Number);
+    const NS = 499;
+    const gxUrl = (c) => { const [G, S] = c.split(':'); return location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + G + '&system=' + S; };
     // Couverture : systèmes de la galaxie choisie vus depuis moins de 24 h
     const seen = (state.anoms || {})[host + '|seen'] || {};
     const g = h('input', { type: 'number', min: '1', max: '50', value: String(here[0]), style: 'width:60px' });
@@ -753,13 +777,7 @@
     const cov = h('span', { class: 'small muted' });
     const covUpd = () => { const G = +g.value || 1, A = Math.max(1, +a.value || 1), B = Math.max(A, +b.value || A); let n = 0; for (let x = A; x <= B; x++) if (Date.now() - (seen[G + ':' + x] || 0) < 86400e3) n++; cov.textContent = n + ' / ' + (B - A + 1) + ' systèmes vus depuis 24 h'; };
     [g, a, b].forEach((e) => e.addEventListener('input', covUpd)); covUpd();
-    return h('div', { style: 'display:grid;gap:10px' },
-      h('div', { class: 'filters' }, sel('type', [['all', 'Toutes'], ['pve', 'PvE'], ['pvp', 'PvP']]), 'niveau ≥', minIn,
-        sel('g', [['all', 'Toutes galaxies']].concat(gals.map((x) => [String(x), 'Galaxie ' + x]))),
-        sel('sort', [['dist', 'Plus proches'], ['lvl', 'Niveau'], ['exp', 'Disparition']])),
-      h('table', {}, h('thead', {}, h('tr', {}, ['Position', 'Type', 'Niveau', 'Difficulté', 'Disparaît dans', 'Distance', 'Vue'].map((x) => h('th', {}, x)))), body),
-      h('div', { style: 'border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px' },
-        h('strong', {}, 'Balayage guidé des anomalies'),
+    return h('div', { style: 'display:grid;gap:8px' },
         h('div', { class: 'filters' }, 'Galaxie', g, 'systèmes', a, 'à', b,
           h('button', { class: 'primary', onclick: async () => {
             const G = +g.value || 1, A = Math.max(1, +a.value || 1), B = Math.max(A, +b.value || A);
@@ -769,33 +787,29 @@
             await api.storage.local.set({ hunt: { host, mode: 'scan', player: '', known: [], found: [], list: lst, idx: 0, max: 0, at: Date.now() } });
             location.href = gxUrl(lst[0]);
           } }, 'Commencer'), cov),
-        h('p', { class: 'small muted' }, 'Les systèmes vus dans l\'heure sont sautés. Appuie sur N (ou « Système suivant ») pour chaque système : c\'est toi qui charges les pages, comme si tu parcourais la galaxie à la main ; l\'extension ne lance aucun scan et n\'envoie rien. Les anomalies disparues ou expirées sont retirées à chaque passage.'),
-        list.length ? h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { onclick: () => { const all = Object.assign({}, state.anoms); delete all[host]; delete all[host + '|seen']; api.storage.local.set({ anomalyDir: all }); } }, 'Vider le répertoire')) : null));
+        h('p', { class: 'small muted' }, 'Les systèmes vus dans l\'heure sont sautés. Appuie sur N (ou « Système suivant ») pour chaque système : c\'est toi qui charges les pages, comme si tu parcourais la galaxie à la main ; l\'extension ne lance aucun scan et n\'envoie rien. Les anomalies disparues ou expirées sont retirées à chaque passage.'));
   }
-
+  /** Encadré unique sous la galaxie : Anomalies · Changements · Balayage. */
+  let gxTab = 'anom';
+  function galaxyTab() {
+    const nA = anomList().length, nD = ((state.mapDiffs || {})[host] || []).length;
+    const pane = h('div');
+    const tabs = [['anom', 'Anomalies', nA], ['diff', 'Changements', nD], ['sweep', 'Balayage guidé', null]];
+    const bar = h('div', { class: 'gxtabs', role: 'tablist' });
+    const show = (k) => { gxTab = k; bar.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.k === k)); pane.replaceChildren(k === 'anom' ? anomTab() : k === 'diff' ? diffTab() : sweepTab()); };
+    tabs.forEach(([k, l, n]) => bar.append(h('button', { type: 'button', role: 'tab', 'data-k': k, onclick: () => show(k) }, l, n != null ? h('span', { class: 'n' }, String(n)) : '')));
+    show(gxTab);
+    return [bar, pane];
+  }
   // ------------------------------------------------------------ Changements depuis la carte publique
   function diffTab() {
     const on = h('input', { type: 'checkbox' }); on.checked = !!state.mapCompare;
     on.addEventListener('change', () => api.storage.local.set({ mapCompare: on.checked }));
     const list = (state.mapDiffs || {})[host] || [];
     const K = { gone: ['partie', 'down'], new: ['nouvelle', 'up'], changed: ['autre joueur', ''] };
-    const g = h('input', { type: 'number', min: '1', max: '50', value: (meta('ogame-planet-coordinates') || '1').split(':')[0], style: 'width:60px' });
-    const a = h('input', { type: 'number', min: '1', max: '999', value: '1', style: 'width:70px' });
-    const b = h('input', { type: 'number', min: '1', max: '999', value: '499', style: 'width:70px' });
     return h('div', { style: 'display:grid;gap:10px' },
       h('label', { class: 'row' }, on, 'Comparer la galaxie avec la carte publique'),
-      h('p', { class: 'small muted' }, 'Quand tu parcours la galaxie, chaque position est comparée à la dernière carte publique du jeu : planète partie (déménagée ou détruite), nouvelle, ou passée à un autre joueur. L\'extension demande au site la carte de la galaxie affichée (une fois toutes les 6 h) ; rien d\'autre n\'est envoyé.'),
-      h('div', { style: 'border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px' },
-        h('strong', {}, 'Balayage guidé'),
-        h('div', { class: 'filters' }, 'Galaxie', g, 'systèmes', a, 'à', b,
-          h('button', { class: 'primary', onclick: async () => {
-            const G = +g.value || 1, A = Math.max(1, +a.value || 1), B = Math.max(A, +b.value || A);
-            const lst = []; for (let x = A; x <= B; x++) lst.push(G + ':' + x);
-            if (!state.mapCompare) await api.storage.local.set({ mapCompare: true });
-            await api.storage.local.set({ hunt: { host, mode: 'scan', player: '', known: [], found: [], list: lst, idx: 0, max: 0, at: Date.now() } });
-            location.href = location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + G + '&system=' + A;
-          } }, 'Commencer')),
-        h('p', { class: 'small muted' }, 'Un bandeau en bas de la galaxie suit ta progression. Appuie sur N (ou clique sur « Système suivant ») pour passer au système suivant : c\'est toi qui charges chaque page, l\'extension ne parcourt rien toute seule.')),
+      h('p', { class: 'small muted' }, 'Chaque système affiché est comparé à la dernière carte publique (une demande au site par galaxie et par 6 h) : planète partie, nouvelle, ou passée à un autre joueur.'),
       h('div', { style: 'border-top:1px solid var(--line);padding-top:10px' },
         h('div', { style: 'display:flex;justify-content:space-between;align-items:center' }, h('strong', {}, list.length + ' changement' + (list.length > 1 ? 's' : '') + ' repéré' + (list.length > 1 ? 's' : '')),
           list.length ? h('button', { onclick: () => { const all = Object.assign({}, state.mapDiffs); delete all[host]; api.storage.local.set({ mapDiffs: all }); } }, 'Vider') : null),
@@ -1215,17 +1229,82 @@
   }
   function renderDrawer() {
     launch.textContent = '';
-    launch.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.5-6.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span class="lbl">Réglages Radar · Alt+R</span>';
+    launch.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.5-6.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span class="lbl">Radar</span><span class="k">Alt+R</span>' + (state.update && state.update.newer ? '<span class="up">Mise à jour</span>' : '');
     launch.style.display = state.ui.launcher === false && !open ? 'none' : '';
     drawer.classList.toggle('open', open);
     if (!open) return;
     drawer.textContent = '';
     drawer.append(
       h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique'), h('span', { class: 'muted small', style: 'color:var(--muted);font-weight:400' }, ' · réglages')),
-        h('button', { class: 'sy-open', title: 'Synthèse du compte (Alt + C)', onclick: () => openSynth(), style: 'margin-left:auto;margin-right:6px;white-space:nowrap' }, 'Compte'),
+        h('button', { title: 'Revoir la présentation et les réglages essentiels', onclick: () => { open = false; renderAll(); openWelcome(); }, style: 'margin-left:auto;margin-right:6px;white-space:nowrap' }, 'Guide'),
+        h('button', { class: 'sy-open', title: 'Synthèse du compte (Alt + C)', onclick: () => openSynth(), style: 'margin-right:6px;white-space:nowrap' }, 'Compte'),
         h('a', { href: bugUrl(), target: '_blank', rel: 'noopener', class: 'bug', title: 'Bêta-test : signaler un bug ou proposer une idée (page du site, version et navigateur préremplis)', style: 'margin-right:8px;font-size:11px;color:var(--muted);text-decoration:none;border:1px solid var(--line, #2a3442);border-radius:6px;padding:2px 8px;white-space:nowrap' }, '🐞 Bug'),
         h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
+      state.update && state.update.newer ? updateBanner() : null,
       h('div', { class: 'db' }, settingsView()));
+  }
+  /** Premier lancement : présentation, réglages essentiels, liaison au site (facultative). Rouvrable par « Guide ». */
+  let welcome = null;
+  function openWelcome() {
+    if (welcome) return;
+    let step = 0;
+    const panel = h('div', { class: 'wel-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Bienvenue dans Radar Galactique' });
+    welcome = h('div', { class: 'wel' }, panel);
+    const finish = () => { api.storage.local.set({ onboarded: Date.now() }); welcome.remove(); welcome = null; };
+    const steps = [
+      ['Bienvenue', () => [
+        h('p', {}, 'Radar Galactique ajoute au jeu des tableaux, des calculs et des raccourcis, sans rien jouer à ta place : tu cliques toujours sur les boutons du jeu.'),
+        h('ul', {},
+          h('li', {}, h('b', {}, 'Le bouton « Radar »'), ' en bas à droite (ou ', h('kbd', {}, 'Alt'), ' + ', h('kbd', {}, 'R'), ') ouvre les réglages. ', h('kbd', {}, 'Alt'), ' + ', h('kbd', {}, 'C'), ' ouvre la synthèse du compte.'),
+          h('li', {}, h('b', {}, 'Des encadrés « Radar »'), ' apparaissent dans les pages du jeu (messages, galaxie, vue d\'ensemble, Orion) : un clic sur leur titre les ouvre ou les ferme.'),
+          h('li', {}, h('b', {}, 'Par défaut, rien n\'est envoyé'), ' : tout reste dans ton navigateur tant que tu ne lies pas ton compte.'))]],
+      ['Apparence et essentiels', () => [
+        designTab(),
+        h('div', { style: 'display:grid;gap:6px;margin-top:8px' },
+          sw('spy.rows', 'Messages d\'espionnage enrichis (butin, transporteurs, flotte, défense)'),
+          sw('gx.anomalies', 'Répertoire des anomalies Orion vues dans la galaxie'),
+          sw('orion.value', 'Orion : rentabilité MSU / lithium des scanners et missions'),
+          (() => { const c = h('input', { type: 'checkbox', class: 'sw' }); c.checked = true; api.storage.local.set({ updateCheck: true }); c.addEventListener('change', () => api.storage.local.set({ updateCheck: c.checked })); return h('label', { class: 'row' }, c, 'Me prévenir quand une nouvelle version sort (lecture du numéro de version sur le site, rien d\'envoyé)'); })()),
+        h('p', { class: 'small muted' }, 'Tout le reste se règle plus tard, fonction par fonction, dans le panneau Radar.')]],
+      ['Ton compte en ligne (facultatif)', () => [
+        h('p', { class: 'small' }, 'Lier l\'extension à radargalactique.com permet de suivre tes combats, recyclages, expéditions et récompenses Orion jour par jour, et de partager ton suivi. Tu peux passer cette étape.'),
+        onlineBox()]]
+    ];
+    const draw = () => {
+      const [title, body] = steps[step];
+      panel.replaceChildren(
+        h('div', { class: 'wel-h' }, h('span', { class: 'wel-dots' }, steps.map((_, i) => h('i', { class: i === step ? 'on' : '' }))), h('button', { class: 'wel-x', title: 'Fermer', onclick: finish }, '✕')),
+        h('h2', {}, title), h('div', { class: 'wel-b' }, body()),
+        h('div', { class: 'wel-f' },
+          step ? h('button', { onclick: () => { step--; draw(); } }, '← Précédent') : h('button', { onclick: finish }, 'Passer'),
+          step < steps.length - 1 ? h('button', { class: 'primary', onclick: () => { step++; draw(); } }, 'Suivant →') : h('button', { class: 'primary', onclick: () => { finish(); open = true; renderAll(); } }, 'Terminer')));
+    };
+    draw();
+    wrap.append(welcome);
+  }
+  /** Mise à jour disponible : l'extension installée « non empaquetée » ne peut pas se remplacer seule. */
+  function updateBanner() {
+    const u = state.update, ff = /Firefox/.test(navigator.userAgent);
+    return h('div', { class: 'upd' },
+      h('div', {}, h('strong', {}, 'Version ' + u.latest + ' disponible'), h('span', { class: 'muted small' }, ' · tu as la ' + u.current)),
+      u.notes ? h('div', { class: 'small' }, u.notes) : null,
+      h('ol', { class: 'small' },
+        h('li', {}, h('a', { href: u.page, target: '_blank', rel: 'noopener' }, 'Télécharge le fichier'), ' (' + (ff ? 'Firefox' : 'Chrome / Edge') + ').'),
+        ff ? h('li', {}, 'Dans about:debugging › Ce Firefox, « Recharger » l\'extension après avoir remplacé ses fichiers, ou charge le nouveau fichier.')
+          : h('li', {}, 'Décompresse-le à la place de l\'ancien dossier de l\'extension (mêmes fichiers, remplacés).'),
+        ff ? null : h('li', {}, 'Ouvre chrome://extensions et clique sur ↻ (Recharger) de Radar Galactique Companion, puis recharge la page du jeu.')),
+      h('div', { class: 'small muted' }, 'Tes réglages, cibles et jeton sont gardés : ils ne sont pas dans le dossier de l\'extension.'));
+  }
+  function updateBox() {
+    const sw0 = h('input', { type: 'checkbox', class: 'sw' }); sw0.checked = !!state.updateCheck;
+    const out = h('span', { class: 'small muted' }, state.update ? (state.update.newer ? 'Version ' + state.update.latest + ' disponible.' : 'À jour (' + state.update.current + ').') : '');
+    sw0.addEventListener('change', () => api.storage.local.set({ updateCheck: sw0.checked }));
+    let v = ''; try { v = api.runtime.getManifest().version; } catch (e) { /* */ }
+    return h('div', { style: 'display:grid;gap:6px' },
+      h('div', { class: 'small' }, 'Version installée : ', h('b', {}, v)),
+      h('label', { class: 'row' }, sw0, 'Vérifier chaque jour s\'il existe une nouvelle version'),
+      h('div', { class: 'filters' }, h('button', { onclick: async () => { out.textContent = 'Vérification…'; const r = await ask({ type: 'checkUpdate' }); out.textContent = r.ok && r.data ? (r.data.newer ? 'Version ' + r.data.latest + ' disponible.' : 'À jour.') : '✗ ' + ((r && r.error) || 'site injoignable'); } }, 'Vérifier maintenant'), out),
+      h('span', { class: 'hint' }, 'Simple lecture du numéro de version sur radargalactique.com : rien n\'est envoyé. L\'extension ne se met jamais à jour toute seule.'));
   }
 
 
@@ -1534,20 +1613,19 @@
     const blTot = bl.reduce((a, x) => a + x.cost.metal + x.cost.crystal + x.cost.deuterium, 0);
     box('buildlist', viewOn('buildlist') && bl.length && blAnchor ? blAnchor : null, 'after', 'Constructions prévues', kpi([bl.length, 'à faire'], [short(blTot), 'au total']), () => buildTab());
     // Galaxie : changements et balayage
-    const gx = viewOn('galaxy') && comp() === 'galaxy' && document.querySelector('#galaxyContent, #galaxytable, .galaxyTable');
-    const nd = ((state.mapDiffs || {})[host] || []).length;
-    box('galaxy', gx, 'after', 'Changements', state.mapCompare ? kpi([nd, 'depuis la carte publique']) : kpi('comparaison coupée'), () => diffTab());
-    // Galaxie : répertoire des anomalies Orion
-    const an = anomList();
-    const gxAnchor = gx && ((boxes.galaxy && boxes.galaxy.host && boxes.galaxy.host.isConnected && boxes.galaxy.host) || gx);
-    box('anomalies', viewOn('gx.anomalies') && gxAnchor ? gxAnchor : null, 'after', 'Anomalies', kpi([an.length, 'répertoriée' + (an.length > 1 ? 's' : '')], an.filter((x) => x.pvp).length ? [an.filter((x) => x.pvp).length, 'PvP'] : null), () => anomTab());
+        const nd = ((state.mapDiffs || {})[host] || []).length;
+    const an = anomList(), anP = an.filter((x) => x.pvp).length;
+    box('galaxy', (viewOn('galaxy') || viewOn('gx.anomalies')) && comp() === 'galaxy' ? document.querySelector('#galaxyContent, #galaxytable, .galaxyTable') : null, 'after', 'Radar · Galaxie',
+      kpi([an.length, 'anomalie' + (an.length > 1 ? 's' : '')], anP ? [anP, 'PvP'] : null, state.mapCompare ? [nd, 'changement' + (nd > 1 ? 's' : '')] : null), () => galaxyTab());
   }
 
   let t = null;
   function renderAll() { wrap.dataset.theme = state.theme; renderDrawer(); renderViews(); }
   const later = () => { clearTimeout(t); t = setTimeout(renderAll, 250); };
-  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist', 'myScore', 'buildList', 'anomalyDir'], (s) => {
+  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist', 'myScore', 'buildList', 'anomalyDir', 'updateAvail', 'updateCheck', 'onboarded'], (s) => {
     s = s || {};
+    state.update = s.updateAvail || null; state.updateCheck = !!s.updateCheck;
+    if (!s.onboarded) setTimeout(openWelcome, 600);
     state.anoms = s.anomalyDir || {};
     state.icHist = s.infoCompteHist || {};
     state.myScore = s.myScore || {};
@@ -1576,6 +1654,8 @@
     if (ch.mapCompare) state.mapCompare = !!ch.mapCompare.newValue;
     if (ch.mapDiffs) state.mapDiffs = ch.mapDiffs.newValue || {};
     if (ch.anomalyDir) state.anoms = ch.anomalyDir.newValue || {};
+    if (ch.updateAvail) state.update = ch.updateAvail.newValue || null;
+    if (ch.updateCheck) state.updateCheck = !!ch.updateCheck.newValue;
     if (ch.infoCompteHist) state.icHist = ch.infoCompteHist.newValue || {};
     if (ch.buildList) state.buildList = ch.buildList.newValue || {};
     if (ch.journal) state.journal = ch.journal.newValue || [];

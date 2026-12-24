@@ -75,3 +75,5 @@ Full, unminified source (no bundler, no obfuscation). The build script only copi
 
 **14. Compliance Declaration**
 I confirm that the tool does not automate gameplay, does not use forbidden functionality (thread 29), makes no request to the game servers, follows the Origin tool guidelines, and is my own work. I will not publish it in a store or use it on a live account before toleration, and the code stays frozen during the review.
+
+- **Vérification de mise à jour** (1.59, option `updateCheck`, proposée cochée dans le guide de premier lancement, décochable) : une requête GET par jour vers `/extension/version` sur radargalactique.com, sans aucune donnée du jeu ni identifiant.
