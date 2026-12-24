@@ -1,5 +1,5 @@
 {
-  "version": "1.59.1",
-  "at": "2026-12-24T14:38:09.700Z",
-  "notes": "Guide en ligne illustré (radargalactique.com/extension/guide) ; correctif d'affichage dans le panneau Radar."
+  "version": "1.59.2",
+  "at": "2026-12-24T15:04:42.660Z",
+  "notes": "Rapports d'espionnage refaits : colonnes titrées et triables, état de la cible en clair, bouton Attaquer libellé, boutons du jeu derrière « ⋯ »."
 }

@@ -1,8 +1,9 @@
 /*
  * Onglet Espionnage, vue compacte du jeu : les lignes d'origine sont enrichies au lieu d'un tableau à part.
- *  - « Ressources » du jeu remplacée par Butin (transporteurs en petit dessous), puis Flotte / Défense.
- *  - Liseré à gauche : vert = ressources seules, orange = défense seule, rouge = flotte ; gris = pas tout vu.
- *  - Activité colorée (actif en rouge, moins d'une heure en orange, plus d'une heure en vert).
+ *  - Chaque ligne devient une grille titrée : Cible (pseudo, état écrit en clair, coordonnées), Butin (+ GT),
+ *    Flotte, Défense (valeur, « aucune » ou « ? » si non vue), Activité (Actif / n min / Inactif), Reçu (âge).
+ *    Les cellules du jeu sont masquées mais toujours lues ; ses boutons restent accessibles par « ⋯ ».
+ *  - Liseré à gauche et étiquette : À nu (vert), Défendue (orange), Flotte (rouge), Non vue (gris).
  *  - Actions Radar dans la colonne Actions : attaquer (page d'envoi préremplie, tu envoies toi-même),
  *    ajouter aux cibles d'alliance (le simulateur reste le bouton du jeu). Ce sont les boutons du bandeau Radar du rapport, déclenchés depuis la ligne.
  *  - Au survol de la ligne : ressources, flotte et défense en détail. Un clic ouvre toujours le rapport en grand (jeu).
@@ -36,17 +37,21 @@
   }
   // Icônes au trait (SVG), comme la maquette
   const svg = (d, w) => '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2.2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
-  const ICON = { go: svg('<path d="M5 19 19 5M12 5h7v7"/>', 2.6), add: svg('<path d="M12 5v14M5 12h14"/>'), done: svg('<path d="m5 12 5 5 9-10"/>', 2.6) };
+  const ICON = { go: svg('<path d="M5 19 19 5M12 5h7v7"/>', 2.6), add: svg('<path d="M12 5v14M5 12h14"/>'), done: svg('<path d="m5 12 5 5 9-10"/>', 2.6), more: svg('<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>', 2.6),
+    ship: svg('<path d="M4 14l8-10 8 10-8 6z"/><path d="M12 4v16"/>', 2), shield: svg('<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>', 2) };
   const kindOf = (x) => !x.seen ? 'unknown' : x.fv > 0 ? 'fleet' : x.dv > 0 ? 'def' : 'res';
   const COLORS = { res: '#46d483', def: '#ffb347', fleet: '#e0524a', unknown: '#6f849a' };
   const list = (o) => Object.entries(o || {}).filter(([, v]) => +v > 0).map(([k, v]) => (+v).toLocaleString('fr-FR') + ' ' + (NAMES[k] || '#' + k)).join(' · ');
 
-  function cell(cls, html, title) {
-    const c = document.createElement('div');
-    c.className = 'msgFilteredHeaderCell msgFilteredHeaderCell_' + cls + ' radar-sr-cell';
-    c.innerHTML = html;
-    if (title) c.title = title;
-    return c;
+  const KIND = { res: ['À nu', 'Ni flotte ni défense : pillage sans pertes'], def: ['Défendue', 'Défense seulement, pas de flotte'], fleet: ['Flotte', 'Flotte à quai'], unknown: ['Non vue', 'Le rapport ne montre pas tout (sondes insuffisantes)'] };
+  const ago = (s) => s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min' : s < 86400 ? Math.floor(s / 3600) + ' h' : Math.floor(s / 86400) + ' j';
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  /** Activité : couleur et libellé clairs (rouge = connecté il y a peu, vert = inactif depuis plus d'une heure). */
+  function activityOf(x, txt) {
+    const t = (txt || '').replace(/\s+/g, ' ').trim();
+    if (x.activity === -1 || /60/.test(t) || (!x.activity && !t)) return ['off', 'Inactif', 'Pas d\'activité depuis plus d\'une heure'];
+    const m = x.activity > 0 ? x.activity : (+(t.match(/\d+/) || [0])[0]);
+    return m <= 15 ? ['hot', 'Actif', 'Activité il y a moins de 15 min : le joueur est peut-être connecté'] : ['warm', m + ' min', 'Dernière activité il y a ' + m + ' min'];
   }
   function decorate(msg) {
     const x = rawOf(msg);
@@ -58,60 +63,63 @@
     msg.dataset.radarAge = x.age;
     msg.dataset.radarAttacking = x.attacking ? 1 : 0;
     const bar0 = msg.querySelector('.radar-bar:not(.radar-combat)');
-    const key = String(x.loot) + k + (bar0 ? 'b' : '');
+    const key = String(x.loot) + k + x.age + (bar0 ? 'b' : '');
     if (box.dataset.radarSr === key) return x;
     box.dataset.radarSr = key;
     box.querySelectorAll('.radar-sr-cell').forEach((n) => n.remove());
     const row = msg.querySelector('.msgFilteredHeaderRow');
-    if (row) row.style.boxShadow = 'inset 3px 0 0 ' + COLORS[k] + ', 0 0 2px 1px black';
+    if (row) { row.style.boxShadow = ''; row.dataset.radarKind = k; }
     const gt = window.RadarCalc ? window.RadarCalc.transportersNeeded(x.loot, 203, 0) : Math.ceil(x.loot / 25000);
-    const fd = k === 'unknown' ? '<span class="radar-sr-pill gray">pas tout vu</span>'
-      : k === 'res' ? '<span class="radar-sr-pill green">à nu</span>'
-      : (x.fv > 0 ? '<span class="radar-sr-pill red" title="Flotte">' + fmt1(x.fv) + '</span>' : '') + (x.dv > 0 ? '<span class="radar-sr-pill amber" title="Défense">' + fmt1(x.dv) + '</span>' : '');
-    const res = box.querySelector('.msgFilteredHeaderCell_resources');
-    // Le butin remplace la colonne « Ressources » du jeu (masquée) ; les transporteurs en petit dessous
-    const add = [
-      cell('radarLoot', '<span class="radar-sr-stack"><b class="radar-sr-loot">' + fmt(x.loot) + '</b><small>' + gt.toLocaleString('fr-FR') + ' GT</small></span>',
-        'Butin à ' + x.pct + ' % : ' + x.loot.toLocaleString('fr-FR') + ' (ressources sur place : ' + (x.metal + x.crystal + x.deuterium).toLocaleString('fr-FR') + ')\n' + gt.toLocaleString('fr-FR') + ' grands transporteurs nécessaires (sans bonus de fret)'),
-      cell('radarFd', fd, 'Valeur de la flotte et de la défense')
-    ];
-    if (res) res.after(...add); else box.append(...add);
-    // Activité en couleur
-    const act = box.querySelector('.msgFilteredHeaderCell_activity');
-    if (act) act.style.color = x.activity === -1 || /60/.test(act.textContent) ? '#46d483' : x.activity > 0 && x.activity <= 15 ? '#e0524a' : '#ffb347';
-    // Détail au survol de la ligne
-    if (row) row.title = 'Métal ' + x.metal.toLocaleString('fr-FR') + ' · Cristal ' + x.crystal.toLocaleString('fr-FR') + ' · Deutérium ' + x.deuterium.toLocaleString('fr-FR')
-      + '\nFlotte : ' + (x.fleet ? list(x.fleet) || 'aucune' : 'non vue') + '\nDéfense : ' + (x.def ? list(x.def) || 'aucune' : 'non vue') + '\nClic : rapport complet';
-    // Actions Radar (boutons du bandeau du rapport, déclenchés d'ici)
+    // Données reprises des cellules du jeu (masquées) : pseudo, coordonnées, activité
+    const nameCell = box.querySelector('.msgFilteredHeaderCell_playerName');
+    const name = nameCell ? (nameCell.innerText || nameCell.textContent || '').replace(/\s+/g, ' ').trim() : '';
+    const coordA = box.querySelector('.msgFilteredHeaderCell_coordinates a');
+    const coords = coordA ? coordA.textContent.trim() : (box.querySelector('.msgFilteredHeaderCell_coordinates') || {}).textContent || '';
+    const actCell = box.querySelector('.msgFilteredHeaderCell_activity');
+    const [ac, al, at] = activityOf(x, actCell && actCell.textContent);
+    const val = (v, seen, icon, label) => !seen ? '<span class="radar-sr-na" title="' + label + ' non vue">?</span>'
+      : v > 0 ? '<span class="radar-sr-val ' + icon + '">' + ICON[icon] + fmt1(v) + '</span>' : '<span class="radar-sr-none">aucune</span>';
+    const g = document.createElement('div');
+    g.className = 'radar-sr-cell radar-sr-grid';
+    g.innerHTML =
+      '<div class="c who"><span class="nm" title="' + esc(name) + '">' + esc(name || '—') + '</span>'
+        + '<span class="sub"><span class="tag ' + k + '" title="' + KIND[k][1] + '">' + KIND[k][0] + '</span>' + (coords ? '<a class="co" href="' + (coordA ? esc(coordA.href) : '#') + '">' + esc(coords.trim()) + '</a>' : '') + '</span></div>'
+      + '<div class="c loot" title="Butin à ' + x.pct + ' % : ' + x.loot.toLocaleString('fr-FR') + ' (sur place : ' + (x.metal + x.crystal + x.deuterium).toLocaleString('fr-FR') + ')"><b>' + fmt(x.loot) + '</b><span class="sub">' + gt.toLocaleString('fr-FR') + ' GT</span></div>'
+      + '<div class="c fd" title="Flotte : ' + (x.fleet ? esc(list(x.fleet)) || 'aucune' : 'non vue') + '">' + val(x.fv, x.fleet !== null, 'ship', 'Flotte') + '</div>'
+      + '<div class="c fd" title="Défense : ' + (x.def ? esc(list(x.def)) || 'aucune' : 'non vue') + '">' + val(x.dv, x.def !== null, 'shield', 'Défense') + '</div>'
+      + '<div class="c act ' + ac + '" title="' + at + ' · rapport reçu il y a ' + ago(x.age) + '"><span class="ln"><i></i>' + al + '</span><span class="sub">rapport : ' + ago(x.age) + '</span></div>'
+      + '<div class="c acts"></div>';
+    const acts = g.querySelector('.acts');
     const bar = msg.querySelector('.radar-bar:not(.radar-combat)');
+    const mk = (html, title, cls, target) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'radar-sr-btn ' + cls; b.title = title; b.setAttribute('aria-label', title);
+      b.innerHTML = html;
+      b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); if (target) { target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); target.click(); } if (cls === 'add') b.innerHTML = ICON.done; });
+      acts.appendChild(b);
+    };
     if (bar) {
-      const wrap = document.createElement('span');
-      wrap.className = 'radar-sr-acts radar-sr-cell';
-      const mk = (label, title, cls, target) => {
-        if (!target) return;
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'radar-sr-btn ' + cls; b.title = title; b.setAttribute('aria-label', title);
-        b.innerHTML = ICON[cls] || label;
-        b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); target.click(); if (cls === 'add') b.innerHTML = ICON.done; });
-        wrap.appendChild(b);
-      };
       const btns = [...bar.querySelectorAll('.radar-btn')];
-      mk('⚔', 'Attaquer : page d\'envoi préremplie (' + gt.toLocaleString('fr-FR') + ' GT), tu cliques sur « Envoyer »', 'go', bar.querySelector('.radar-attack'));
-      mk('＋', 'Ajouter aux cibles d\'alliance', 'add', btns.find((b) => b.textContent.trim() === '＋'));
-      const acts = box.querySelector('.msgFilteredHeaderCell_actions');
-      if (acts) acts.prepend(wrap); else box.appendChild(wrap);
+      if (bar.querySelector('.radar-attack')) mk(ICON.go + '<span>Attaquer</span>', 'Page d\'envoi préremplie (' + gt.toLocaleString('fr-FR') + ' GT) : tu cliques toi-même sur « Envoyer »', 'go', bar.querySelector('.radar-attack'));
+      const plus = btns.find((b) => b.textContent.trim() === '＋');
+      if (plus) mk(ICON.add, 'Ajouter aux cibles', 'add', plus);
     }
+    // ⋯ : affiche les boutons du jeu (favori, simulateur, partage…) sous la ligne
+    const more = document.createElement('button'); more.type = 'button'; more.className = 'radar-sr-btn more'; more.title = 'Autres actions du jeu (simulateur, partage, favori…)'; more.setAttribute('aria-label', more.title); more.innerHTML = ICON.more;
+    more.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); msg.classList.toggle('radar-sr-open'); });
+    acts.appendChild(more);
+    box.prepend(g);
     return x;
   }
 
+  /** En-tête des colonnes, aligné sur les lignes ; clic = tri. */
   function headers() {
-    const hc = document.getElementById('filteredHeadersContainer');
-    if (!hc || hc.querySelector('.radar-sr-h')) return;
-    const res = document.getElementById('filteredHeaderCell_resources');
-    const mk = (id, label, title) => { const d = document.createElement('div'); d.id = 'filteredHeaderCell_' + id; d.className = 'filteredHeaderCell radar-sr-h'; d.textContent = label; d.title = title; return d; };
-    const loot = mk('radarLoot', 'Butin', 'Trier par butin (Radar)');
-    loot.addEventListener('click', (e) => { e.stopPropagation(); CFG.sort = CFG.sort === 'loot' ? '' : 'loot'; save(); run(); });
-    const cells = [loot, mk('radarFd', 'Fl. / Déf.', 'Valeur de la flotte et de la défense')];
-    if (res) res.after(...cells); else hc.append(...cells);
+    let h = document.getElementById('radar-sr-head');
+    if (!h) { h = document.createElement('div'); h.id = 'radar-sr-head'; h.className = 'radar-sr-grid'; }
+    const col = (k, label, title) => '<div class="c' + (k ? ' sort' + (CFG.sort === k ? ' on' : '') : '') + '"' + (k ? ' data-k="' + k + '"' : '') + ' title="' + title + '">' + label + (k ? '<i>' + (CFG.sort === k ? '▼' : '') + '</i>' : '') + '</div>';
+    h.innerHTML = col('', 'Cible', 'Joueur, état de la cible et coordonnées') + col('loot', 'Butin', 'Trier par butin') + col('fleet', 'Flotte', 'Trier par valeur de flotte') + col('def', 'Défense', 'Trier par valeur de défense')
+      + col('age', 'Activité', 'Activité du joueur et âge du rapport · clic : les plus récents d\'abord') + '<div class="c"></div>';
+    h.querySelectorAll('.sort').forEach((c) => c.addEventListener('click', (e) => { e.stopPropagation(); CFG.sort = CFG.sort === c.dataset.k ? '' : c.dataset.k; save(); run(); }));
+    return h;
   }
 
   function summary(msgs, data) {
@@ -129,22 +137,22 @@
     const chips = document.createElement('div'); chips.className = 'radar-sr-chips';
     const tog = (k) => () => { CFG.kinds[k] = !CFG.kinds[k]; };
     chips.append(
-      chip('Butin ↓', CFG.sort === 'loot', () => { CFG.sort = CFG.sort === 'loot' ? '' : 'loot'; }),
-      chip('Ress. seules · ' + count('res'), CFG.kinds.res, tog('res'), COLORS.res),
-      chip('Défense · ' + count('def'), CFG.kinds.def, tog('def'), COLORS.def),
-      chip('Flotte · ' + count('fleet'), CFG.kinds.fleet, tog('fleet'), COLORS.fleet),
-      chip('Moins d\'1 h', CFG.fresh, () => { CFG.fresh = !CFG.fresh; }),
+      chip('À nu · ' + count('res'), CFG.kinds.res, tog('res'), COLORS.res),
+      chip('Défendues · ' + count('def'), CFG.kinds.def, tog('def'), COLORS.def),
+      chip('Avec flotte · ' + count('fleet'), CFG.kinds.fleet, tog('fleet'), COLORS.fleet),
+      chip('Reçus il y a moins d\'1 h', CFG.fresh, () => { CFG.fresh = !CFG.fresh; }),
       chip('Sans les attaquées', CFG.hideAttacked, () => { CFG.hideAttacked = !CFG.hideAttacked; }));
-    bar.replaceChildren(head, chips);
+    const lab = document.createElement('span'); lab.className = 'radar-sr-lab'; lab.textContent = 'Filtrer :';
+    chips.prepend(lab);
+    bar.replaceChildren(head, chips, headers());
   }
 
   function run() {
     document.body.classList.toggle('radar-sr', on());
-    if (!on()) { document.querySelectorAll('.radar-sr-cell, .radar-sr-h, #radar-sr-bar').forEach((n) => n.remove()); document.querySelectorAll('.msgWithFilter').forEach((m) => { m.style.display = ''; const r = m.querySelector('.msgFilteredHeaderRow'); if (r) { r.style.boxShadow = ''; r.title = ''; } const b = m.querySelector('.msgFilteredHeaderContainer'); if (b) delete b.dataset.radarSr; }); return; }
+    if (!on()) { document.querySelectorAll('.radar-sr-cell, #radar-sr-bar').forEach((n) => n.remove()); document.querySelectorAll('.msgWithFilter').forEach((m) => { m.style.display = ''; const r = m.querySelector('.msgFilteredHeaderRow'); if (r) { r.style.boxShadow = ''; r.title = ''; } const b = m.querySelector('.msgFilteredHeaderContainer'); if (b) delete b.dataset.radarSr; }); return; }
     // Seulement là où la liste affichée contient des rapports d'espionnage (pas dans Divers, Combats…) : sinon on retire tout
     const msgs = [...document.querySelectorAll('.msg.msgWithFilter[data-msg-id]')].filter((m) => m.querySelector('.rawMessageData') && m.isConnected && m.getClientRects().length);
-    if (!msgs.length) { document.querySelectorAll('#radar-sr-bar, .radar-sr-h').forEach((n) => n.remove()); document.body.classList.remove('radar-sr'); return; }
-    headers();
+    if (!msgs.length) { document.querySelectorAll('#radar-sr-bar').forEach((n) => n.remove()); document.body.classList.remove('radar-sr'); return; }
     const anyKind = Object.values(CFG.kinds).some(Boolean);
     const data = [];
     msgs.forEach((m) => {
@@ -154,62 +162,78 @@
       m.style.display = hidden ? 'none' : '';
       data.push({ m, x, k, hidden });
     });
-    if (CFG.sort === 'loot') {
+    if (CFG.sort) {
       const parent = msgs[0].parentElement;
-      const sorted = data.filter((d) => d.m.parentElement === parent).sort((a, b) => b.x.loot - a.x.loot).map((d) => d.m);
+      const by = { loot: (d) => -d.x.loot, fleet: (d) => -d.x.fv, def: (d) => -d.x.dv, age: (d) => d.x.age }[CFG.sort] || ((d) => 0);
+      const sorted = data.filter((d) => d.m.parentElement === parent).sort((a, b) => by(a) - by(b)).map((d) => d.m);
       const cur = [...parent.children].filter((n) => sorted.includes(n));
       if (sorted.some((n, i) => n !== cur[i])) sorted.forEach((n) => parent.appendChild(n));
     }
-    const h = document.getElementById('filteredHeaderCell_radarLoot'); if (h) h.classList.toggle('sortBy', CFG.sort === 'loot');
     summary(msgs, data);
   }
   function save() { api.storage.local.get('spyRowsCfg').then((o) => { const all = o.spyRowsCfg || {}; all[location.host] = CFG; api.storage.local.set({ spyRowsCfg: all }); }); }
 
   const css = document.createElement('style');
   css.textContent = `
-    .radar-sr-loot{color:#ffb347;font-weight:700}
-    body.radar-sr .msgFilteredHeaderCell_resources,body.radar-sr #filteredHeaderCell_resources{display:none!important}
-    .radar-sr-stack{display:flex;flex-direction:column;align-items:center;line-height:12px;white-space:nowrap}.radar-sr-stack small{color:#7e93a8;font-size:9px}
-    .radar-sr-pill{display:inline-block;margin:0 1px;padding:0 4px;border-radius:4px;font-size:10px;line-height:16px;white-space:nowrap}
-    .radar-sr-pill.red{background:rgba(224,82,74,.14);color:#f08a82}.radar-sr-pill.amber{background:rgba(255,179,71,.12);color:#e9b46a}.radar-sr-pill.green{background:#132a1c;color:#7fe0a3}.radar-sr-pill.gray{background:#1b2633;color:#9fb2c4}
-    /* Une ligne par cellule, largeurs adaptées (la liste fait ~650 px) */
-    body.radar-sr .msgWithFilter .msgFilteredHeaderCell{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
-    body.radar-sr .msgFilteredHeaderCell_playerName,body.radar-sr #filteredHeaderCell_playerName{flex:1.5 1 0px!important;justify-content:flex-start!important;padding-left:4px}
-    body.radar-sr .msgFilteredHeaderCell_reportAge,body.radar-sr #filteredHeaderCell_reportAge{flex:.75 1 0px!important}
-    body.radar-sr .msgFilteredHeaderCell_radarLoot,body.radar-sr #filteredHeaderCell_radarLoot{flex:.8 1 0px!important}
-    body.radar-sr .msgFilteredHeaderCell_radarFd,body.radar-sr #filteredHeaderCell_radarFd{flex:1.3 1 0px!important}
-    body.radar-sr .msgFilteredHeaderCell_activity,body.radar-sr #filteredHeaderCell_activity{flex:.75 1 0px!important}
-    body.radar-sr .msgFilteredHeaderCell_coordinates,body.radar-sr #filteredHeaderCell_coordinates{flex:1.05 1 0px!important}
-    body.radar-sr #filteredHeaderCell_coordinates{font-size:10px!important}
-    body.radar-sr #filteredHeadersContainer .filteredHeaderCell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;min-width:0}
-    .radar-sr-acts{display:inline-flex;gap:3px;margin-right:5px;padding-right:5px;border-right:1px solid #23344a}
-    body.radar-sr .msgFilteredHeaderCell_actions,body.radar-sr #filteredHeaderCell_actions{flex:0 0 208px!important;justify-content:flex-end!important;padding-right:4px;overflow:visible!important}
-    .radar-sr-btn{width:24px;height:24px;padding:0;display:inline-grid;place-items:center;border-radius:7px;border:1px solid #2a3b4e;background:#152230;color:#cfe3f5;cursor:pointer;transition:border-color .12s,background .12s,transform .08s}
-    .radar-sr-btn:hover{border-color:#ff9600;background:#1b2b3c}.radar-sr-btn:active{transform:scale(.94)}
-    .radar-sr-btn.go{background:linear-gradient(180deg,#ff9b2e,#d36a00);border-color:#ff9600;color:#fff;box-shadow:0 2px 8px rgba(255,150,0,.25)}.radar-sr-btn.go:hover{background:linear-gradient(180deg,#ffab4a,#e07800)}
-    /* Boutons du jeu dans les lignes compactes : même style (le jeu les réduit à 8 px) — apparence seulement, leur action ne change pas */
-    body.radar-sr .msgWithFilter .msgFilteredHeaderCell_actions{flex-wrap:nowrap!important;gap:2px!important}
-    body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button{display:inline-block}
-    body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button{width:22px!important;height:22px!important;min-width:0!important;padding:0!important;display:inline-grid!important;place-items:center;border-radius:7px!important;border:1px solid #2a3b4e!important;background:#152230!important;box-shadow:none!important;cursor:pointer}
-    body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button:hover{border-color:#ff9600!important;background:#1b2b3c!important}
-    body.radar-sr .messagesHolder .msgWithFilter.collapsible .msgFilteredHeaderRow .msgFilteredHeaderContainer .msgFilteredHeaderCell > gradient-button button img,body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button img{width:13px!important;height:13px!important;opacity:.85}
-    body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button:hover img{opacity:1}
-    body.radar-sr .msgWithFilter .msgFilteredHeaderRow{height:38px!important}
-    body.radar-sr .msgWithFilter .msgFilteredHeaderRow .msgAttackIconContainer{display:grid;place-items:center}
-    #radar-sr-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:6px 0 2px;padding:5px 8px;background:#0f1922;border:1px solid #1f2e3e;border-radius:6px;color:#b9c6d4;font:11px Verdana,Arial,sans-serif}
+    /* Lignes Radar : une grille titrée remplace les cellules du jeu (masquées, toujours lues) */
+    body.radar-sr #filteredHeadersRow{display:none!important}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderContainer > .msgFilteredHeaderCell:not(.radar-sr-cell){display:none!important}
+    body.radar-sr .msgWithFilter.radar-sr-open .msgFilteredHeaderContainer > .msgFilteredHeaderCell_actions{display:flex!important;position:absolute;right:8px;top:100%;z-index:5;gap:6px;padding:8px;width:max-content!important;max-width:none!important;min-width:0!important;height:auto!important;flex-wrap:nowrap!important;align-items:center;overflow:visible!important;background:#0f1922;border:1px solid #2a3b4e;border-radius:10px;box-shadow:0 10px 26px rgba(0,0,0,.55)}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderRow{height:auto!important;min-height:48px;position:relative;border-radius:8px;margin:3px 0;background:linear-gradient(180deg,#152130,#111b27)!important;border:1px solid #1f2e3e;box-shadow:none!important;transition:border-color .15s,background .15s}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderRow:hover{border-color:#3a5068;background:linear-gradient(180deg,#18273a,#13202e)!important}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderRow::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--rk,#6f849a)}
+    body.radar-sr .msgFilteredHeaderRow[data-radar-kind="res"]{--rk:#46d483}body.radar-sr .msgFilteredHeaderRow[data-radar-kind="def"]{--rk:#ffb347}body.radar-sr .msgFilteredHeaderRow[data-radar-kind="fleet"]{--rk:#e0524a}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderContainer{display:flex;width:100%;overflow:visible}
+    .radar-sr-grid{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:minmax(110px,1.5fr) minmax(64px,.85fr) minmax(58px,.75fr) minmax(58px,.75fr) minmax(76px,.9fr) 166px;align-items:center;gap:0 8px;padding:6px 8px 6px 12px;font:12px/1.25 Inter,"Segoe UI",Arial,sans-serif;color:#d6e2ee}
+    .radar-sr-grid .c{border:0!important;background:none!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;float:none!important;min-width:0;display:flex;flex-direction:column;justify-content:center;white-space:nowrap}
+    .radar-sr-grid .sub{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:10.5px;color:#7e93a8}
+    .radar-sr-grid .who .nm{font-weight:700;color:#eef4fa;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
+    .radar-sr-grid .co{color:#8fb7dd!important;text-decoration:none}.radar-sr-grid .co:hover{color:#ffb347!important;text-decoration:underline}
+    .radar-sr-grid .tag{padding:0 6px;border-radius:999px;font-weight:700;font-size:9.5px;line-height:15px;letter-spacing:.02em;text-transform:uppercase}
+    .radar-sr-grid .tag.res{background:rgba(70,212,131,.15);color:#6fe3a0}.radar-sr-grid .tag.def{background:rgba(255,179,71,.15);color:#ffc77a}.radar-sr-grid .tag.fleet{background:rgba(224,82,74,.18);color:#ff8f86}.radar-sr-grid .tag.unknown{background:#1f2b38;color:#9fb2c4}
+    .radar-sr-grid .loot b{color:#ffb347;font-size:14px;font-weight:800}
+    .radar-sr-grid .fd{flex-direction:row;align-items:center}
+    .radar-sr-val{display:inline-flex;align-items:center;gap:4px;font-weight:700}.radar-sr-val svg{width:12px;height:12px;flex:none}
+    .radar-sr-val.ship{color:#ff8f86}.radar-sr-val.shield{color:#ffc77a}
+    .radar-sr-none{color:#5f7488;font-style:italic}.radar-sr-na{color:#9fb2c4;font-weight:700}
+    .radar-sr-grid .act .ln{display:flex;align-items:center;gap:6px;font-weight:700}.radar-sr-grid .act .sub{color:#7e93a8;font-weight:400}.radar-sr-grid .act i{width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
+    .radar-sr-grid .act.hot .ln{color:#ff6f64}.radar-sr-grid .act.hot i{box-shadow:0 0 0 3px rgba(255,111,100,.2);animation:radar-sr-pulse 1.6s infinite}.radar-sr-grid .act.warm .ln{color:#ffb347}.radar-sr-grid .act.off .ln{color:#5fd396}
+    @keyframes radar-sr-pulse{50%{box-shadow:0 0 0 6px rgba(255,111,100,0)}}
+    .radar-sr-grid .age{color:#9fb2c4}
+    .radar-sr-grid .acts{flex-direction:row;align-items:center;gap:4px;justify-content:flex-end}
+    .radar-sr-grid .radar-sr-btn{width:auto!important;white-space:nowrap;flex:none}
+    .radar-sr-btn{height:28px;min-width:28px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:8px;border:1px solid #2a3b4e;background:#152230;color:#cfe3f5;cursor:pointer;font:700 11.5px Inter,Arial,sans-serif;transition:border-color .12s,background .12s,transform .08s}
+    .radar-sr-btn:hover{border-color:#ff9600;background:#1b2b3c}.radar-sr-btn:active{transform:scale(.95)}
+    .radar-sr-btn.go{background:linear-gradient(180deg,#ff9b2e,#d36a00);border-color:#ff9600;color:#fff;box-shadow:0 2px 10px rgba(255,150,0,.3);padding:0 10px}.radar-sr-btn.go:hover{background:linear-gradient(180deg,#ffab4a,#e07800)}
+    body.radar-sr .msgWithFilter.radar-sr-open{position:relative;z-index:30}
+    body.radar-sr .msgWithFilter.radar-sr-open .msgFilteredHeaderRow{z-index:30;overflow:visible!important}
+    body.radar-sr .msgWithFilter.radar-sr-open .msgFilteredHeaderCell_actions gradient-button{display:inline-block!important;width:auto!important;margin:0!important;flex:none!important}
+    body.radar-sr .msgWithFilter.radar-sr-open .msgFilteredHeaderCell_actions gradient-button > button{width:30px!important;height:30px!important;min-width:0!important;padding:0!important;display:inline-grid!important;place-items:center;border-radius:8px!important;border:1px solid #2a3b4e!important;background:#152230!important;box-shadow:none!important;cursor:pointer}
+    body.radar-sr .msgWithFilter.radar-sr-open .msgFilteredHeaderCell_actions gradient-button > button:hover{border-color:#ff9600!important}
+    body.radar-sr .msgWithFilter.radar-sr-open .msgFilteredHeaderCell_actions img{width:16px!important;height:16px!important}
+    .radar-sr-open .radar-sr-btn.more{border-color:#ff9600;color:#ffb347}
+    /* En-tête */
+    body.radar-sr .msgWithFilter .msgFilteredHeaderDeleteAction{flex:0 0 30px;display:grid;place-items:center;opacity:.55;transition:opacity .15s}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderRow:hover .msgFilteredHeaderDeleteAction{opacity:1}
+    #radar-sr-head{width:100%;padding:8px 8px 4px 42px;margin-top:4px;border-top:1px solid #1f2e3e;font:700 10px Inter,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7e93a8}
+    #radar-sr-head .c{flex-direction:row;align-items:center;justify-content:flex-start;gap:4px}
+    #radar-sr-head .sort{cursor:pointer;user-select:none}#radar-sr-head .sort:hover{color:#d6e2ee}#radar-sr-head .sort.on{color:#ffb347}#radar-sr-head i{font-style:normal;font-size:8px}
+    #radar-sr-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:6px 0 4px;padding:10px 10px 0;background:#0f1922;border:1px solid #1f2e3e;border-radius:10px;color:#b9c6d4;font:12px Inter,"Segoe UI",Arial,sans-serif}
     #radar-sr-bar b{color:#f2f7fc}#radar-sr-bar b.o{color:#ffb347}#radar-sr-bar b.g{color:#46d483}#radar-sr-bar .m{color:#7e93a8}
-    .radar-sr-chips{display:flex;flex-wrap:wrap;gap:5px}
-    .radar-sr-chip{padding:1px 8px;border-radius:10px;border:1px solid #2a3b4e;background:#152230;color:#b9c6d4;font:11px Verdana,Arial,sans-serif;cursor:pointer}
+    .radar-sr-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.radar-sr-lab{color:#7e93a8;font-size:11px}
+    .radar-sr-chip{padding:3px 10px;border-radius:999px;border:1px solid #2a3b4e;background:#152230;color:#b9c6d4;font:600 11px Inter,Arial,sans-serif;cursor:pointer;transition:border-color .12s,background .12s}
     .radar-sr-chip:hover{border-color:#ff9600}.radar-sr-chip.on{background:#2a2312;color:#ffd08a;border-color:#ff9600}`;
   (document.head || document.documentElement).appendChild(css);
 
+  // Clic ailleurs : referme le menu des actions du jeu
+  document.addEventListener('click', (e) => { if (!e.target.closest || !e.target.closest('.radar-sr-open .msgFilteredHeaderCell_actions, .radar-sr-btn.more')) document.querySelectorAll('.radar-sr-open').forEach((m) => m.classList.remove('radar-sr-open')); });
   let t = 0;
   api.storage.local.get(['inPageUI', 'spyRowsCfg']).then((o) => {
     UI = o.inPageUI || {};
     CFG = Object.assign(CFG, (o.spyRowsCfg || {})[location.host] || {});
     run();
     new MutationObserver((recs) => {
-      if (recs.every((r) => r.target.nodeType === 1 && r.target.closest && r.target.closest('#radar-sr-bar, .radar-sr-cell, .radar-sr-acts'))) return;
+      if (recs.every((r) => r.target.nodeType === 1 && r.target.closest && r.target.closest('#radar-sr-bar, .radar-sr-cell'))) return;
       clearTimeout(t); t = setTimeout(run, 250);
     }).observe(document.body, { childList: true, subtree: true });
   });

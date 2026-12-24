@@ -521,3 +521,6 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 ### 1.59.1
 - Correctif : le panneau Radar affichait « null » sous son titre quand aucune mise à jour n'était connue.
 - Guide en ligne illustré : https://radargalactique.com/extension/guide
+
+### 1.59.2
+- **Rapports d'espionnage refaits** : chaque ligne est une grille titrée (Cible, Butin, Flotte, Défense, Activité) avec un en-tête aligné et triable. L'état de la cible est écrit en clair (À nu, Défendue, Flotte, Non vue), la flotte et la défense ont chacune leur colonne avec icône (« aucune » ou « ? » si non vue), l'activité dit « Actif », « n min » ou « Inactif » avec l'âge du rapport dessous. Bouton « Attaquer » libellé ; les boutons du jeu (simulateur, partage, favori…) sont rangés derrière « ⋯ ».
