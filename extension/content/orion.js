@@ -34,15 +34,26 @@
   const fmt = (n) => n >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + ' Md' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : Math.round(n).toLocaleString('fr-FR');
   const hours = (h) => h < 1 ? Math.max(1, Math.round(h * 60)) + ' min' : h.toFixed(1).replace('.', ',') + ' h';
 
-  // Récompenses d'une liste de .rewardLine : MSU des ressources, et ce qui n'est pas compté
+  // Coût des vaisseaux (métal, cristal, deutérium), par attribut de <technology-icon> du jeu
+  const SHIP = { transportersmall: [2e3, 2e3, 0], transporterlarge: [6e3, 6e3, 0], fighterlight: [3e3, 1e3, 0], fighterheavy: [6e3, 4e3, 0],
+    cruiser: [2e4, 7e3, 2e3], battleship: [45e3, 15e3, 0], colonyship: [1e4, 2e4, 1e4], recycler: [1e4, 6e3, 2e3], espionageprobe: [0, 1e3, 0],
+    bomber: [5e4, 25e3, 15e3], solarsatellite: [0, 2e3, 500], destroyer: [6e4, 5e4, 15e3], deathstar: [5e6, 4e6, 1e6], interceptor: [3e4, 4e4, 15e3],
+    resbuggy: [2e3, 2e3, 1e3], reaper: [85e3, 55e3, 2e4], explorer: [8e3, 15e3, 8e3] };
+  const shipMsu = (c) => c[0] * MSU.metal + c[1] * MSU.crystal + c[2] * MSU.deuterium;
+
+  // Récompenses d'une liste de .rewardLine : MSU des ressources et des vaisseaux connus, et ce qui n'est pas compté
   function rewards(root) {
-    const r = { msu: 0, other: [] };
+    const r = { msu: 0, ships: 0, other: [] };
     root.querySelectorAll('.rewardLine').forEach((l) => {
       const icon = l.querySelector('resource-icon');
       const res = icon && Object.keys(MSU).find((k) => icon.classList.contains(k));
-      const amount = num((l.querySelector('.rewardAmount') || {}).textContent);
+      const amountText = (l.querySelector('.rewardAmount') || {}).textContent || '';
+      const amount = num(amountText);
+      const tech = l.querySelector('technology-icon');
+      const ship = tech && Object.keys(SHIP).find((k) => tech.hasAttribute(k));
       if (res) r.msu += amount * MSU[res];
-      else r.other.push(((l.querySelector('.rewardName') || {}).textContent || 'autre').trim());
+      else if (ship && !/[–-]/.test(amountText)) { const v = amount * shipMsu(SHIP[ship]); r.msu += v; r.ships += v; }
+      else r.other.push(((l.querySelector('.rewardName') || {}).textContent || 'autre').trim() + (/[–-]/.test(amountText) ? ' (' + amountText.trim() + ')' : ''));
     });
     return r;
   }
@@ -96,7 +107,7 @@
       + '\nToi et ton alliance ne sont pas comptés. Source : classements publics, mis à jour chaque heure.';
   }
   function toggleDetails(b) {
-    const anchor = b.closest('.scannerResultTitleContainer, .missionDetailsTitle') || b;
+    const anchor = b.closest('.scannerResultTitleContainer, .radar-orion-line') || b;
     const next = anchor.nextElementSibling;
     if (next && next.classList.contains('radar-orion-box')) { next.remove(); return; }
     const box = document.createElement('div');
@@ -195,22 +206,35 @@
     if (!ms.length) return false;
     const want = [];
     ms.forEach((m) => {
-      const sub = m.querySelector('.missionDetailsSubtitle');
+      let sub = m.querySelector('.missionDetailsSubtitle');
       if (!sub) return;
       const coords = m.querySelector('.feDest .feCoords');
       const mm = coords && /\[(\d+):(\d+):(\d+)\]/.exec(coords.textContent);
       const gs = mm ? mm[1] + ':' + mm[2] : '';
       const rw = rewards(m.querySelector('.possibleRewardsList') || document.createElement('div'));
       const won = rewards(m.querySelector('.rewardsCell') || document.createElement('div'));
-      const cost = liCost(m.querySelector('.rewardCostsValue'));
+      // Mission en cours : ce qui compte, c'est ce qui est déjà gagné face au coût de récupération affiché sur le bouton
+      const claimBtn = m.querySelector('.collectRewards .btnSub');
+      const claim = claimBtn ? num((claimBtn.textContent.split(':').pop() || '')) : 0;
+      const cost = claim || liCost(m.querySelector('.rewardCostsValue'));
       const key = [rw.msu, won.msu, cost, liProd, CFG.target].join('|');
-      if (sub.dataset.radarKey !== key && on('orion.value')) {
-        sub.querySelectorAll(':scope > .radar-orion-val').forEach((n) => n.remove());
-        const b = valueBadge(rw.msu, cost, rw.other);
-        if (won.msu > 0) { b.textContent += ' · gagné ' + fmt(won.msu) + ' MSU'; b.title += '\nDéjà gagné : ' + fmt(won.msu) + ' MSU'; }
-        sub.appendChild(b);
-        sub.dataset.radarKey = key;
+      let line = m.querySelector(':scope .radar-orion-line');
+      if (!line) { line = document.createElement('div'); line.className = 'radar-orion-line'; (m.querySelector('.missionRoute') ? m.querySelector('.missionRoute').before(line) : sub.after(line)); }
+      if (line.dataset.radarKey !== key && on('orion.value')) {
+        line.querySelectorAll('.radar-orion-val').forEach((n) => n.remove());
+        const base = won.msu > 0 ? won : rw;
+        const b = valueBadge(base.msu, cost, base.other);
+        if (won.msu > 0) {
+          b.textContent = b.textContent.replace(' MSU/Li', ' MSU/Li gagnés') + ' · ' + fmt(won.msu) + ' MSU';
+          b.title = 'Déjà gagné : ' + fmt(won.msu) + ' MSU' + (won.ships ? ' (dont vaisseaux ' + fmt(won.ships) + ')' : '')
+            + '\nCoût pour récupérer maintenant : ' + fmt(cost) + ' lithium' + (claim ? ' (bouton « Récupérer les récompenses »)' : '')
+            + '\nRécompenses possibles en fin de mission : ' + fmt(rw.msu) + ' MSU' + (rw.other.length ? ' + ' + rw.other.join(', ') : '')
+            + '\nValeur : métal 1, cristal 1,5, deutérium 3 ; vaisseaux à leur coût de construction.' + (CFG.target > 0 ? '\nSeuil : ' + CFG.target + ' MSU/Li' : '');
+        }
+        line.prepend(b);
+        line.dataset.radarKey = key;
       }
+      sub = line;
       if (gs && on('orion.danger') && !sub.querySelector(':scope > .radar-orion-danger')) sub.appendChild(dangerBadge(gs));
       if (gs) want.push(gs);
     });
@@ -246,7 +270,8 @@
     .radar-orion-box{white-space:pre-wrap;margin:6px 0;padding:6px 8px;background:#0d1620;border:1px solid #3a4a5c;border-radius:4px;color:#cfe3f5;font:11px/1.45 Verdana,Arial,sans-serif;text-align:left}
     .radar-orion-bar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:6px 0 8px;padding:6px 8px;background:#0d1620;border:1px solid #3a4a5c;border-radius:4px;color:#cfe3f5;font:11px Verdana,Arial,sans-serif}
     .radar-orion-bar strong{color:#6cc3ff}.radar-orion-bar select,.radar-orion-bar input[type=number]{background:#16222e;color:#e6f0fa;border:1px solid #3a4a5c;border-radius:3px;font-size:11px;padding:1px 3px}
-    .radar-orion-hint{color:#8aa0b5;font-style:italic}`;
+    .radar-orion-hint{color:#8aa0b5;font-style:italic}
+    .radar-orion-line{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:2px 0 4px}.radar-orion-line .radar-orion-val:first-child,.radar-orion-line .radar-orion-danger:first-child{margin-left:0}`;
   (document.head || document.documentElement).appendChild(css);
 
   api.storage.local.get(['inPageUI', 'orionCfg', 'orionLiProd']).then((o) => {

@@ -424,3 +424,7 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 - **Production de lithium** : la ligne ∑ de l'onglet est mémorisée par univers (`orionLiProd`).
 - **Danger** : badge Calme / Prudence / Danger sur chaque anomalie ; clic = détail (joueurs du système, top militaires à ±portée systèmes, lunes). Calculé par le site : `GET /api/v1/orion-danger?host=&cs=g:s,…&range=&top=&me=&ally=` (données publiques, toi et ton alliance exclus, inactifs/vacances ignorés, univers circulaires gérés). Seules les coordonnées galaxie:système sont envoyées. Résultats gardés 30 min.
 - Idées reprises d'EasyPTRE (GeGe_GM, licence MIT), code réécrit.
+
+### 1.50.1
+- Missions Orion : le badge compare ce qui est **déjà gagné** au **coût de récupération affiché sur le bouton** « Récupérer les récompenses » (et non plus au coût total de la mission). Les vaisseaux gagnés sont comptés à leur coût de construction (MSU) ; seuls les « vaisseaux aléatoires » encore à venir (fourchette) restent hors calcul.
+- Le badge et le danger passent sur une ligne à part sous le titre : le nom de la mission n'est plus tronqué.
