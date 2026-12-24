@@ -452,3 +452,10 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 - Nouveau thème `radar`, **par défaut** pour qui n'a jamais choisi de thème : les couleurs et formes de la maquette (ardoise #0e1620, cartes #121c27 arrondies à 10 px, boutons 26 px arrondis, survol orange, police Inter / Segoe UI, 12 px). Les autres thèmes restent dans Alt+R › Réglages › Apparence.
 - Les modules injectés dans les pages (Orion, lignes d'espionnage, panneau de flotte) utilisent déjà la même palette.
+
+## 1.54 — Refonte visuelle, étape 2
+
+- **Synthèse du compte** (Alt + C, ou bouton « Compte » en haut du tiroir Alt+R) : fenêtre au style de la maquette avec jauge de répartition des points (économie, recherche, militaire, Orion), indestructibles, classements publics s'ils sont connus, production heure / jour / semaine (lithium compris), plan de développement (6 premières lignes), technologies clés, flotte à quai et sa valeur, lithium. Données déjà relevées par l'extension (Empire, vue générale, Orion) ; rien de nouveau n'est envoyé.
+- **Boutons modernes** : bandeau Radar sous les rapports (carte, pastilles douces, boutons 28 px, Attaquer en dégradé orange), boutons ⚔ / ＋ des lignes compactes en icônes au trait, et boutons du jeu de ces lignes restylés (26 px, icônes 14 px au lieu de 8 px ; apparence seulement).
+- **Interrupteurs des réglages** lisibles avec le thème Radar : éteint = piste grise, allumé = piste orange et bouton blanc à droite (le style des boutons masquait l'état).
+- En-tête du tiroir : « Compte » et « 🐞 Bug » sur une ligne.

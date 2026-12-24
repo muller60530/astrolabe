@@ -33,6 +33,9 @@
     return { metal, crystal, deuterium, pct, loot, fleet, def, fv: n('fleetvalue'), dv: n('defensevalue'), activity: n('activity'), age: n('reportage'),
       attacking: n('attacking') > 0, seen: !(hiddenShips === '1' || hiddenDef === '1') && fleet !== null && def !== null };
   }
+  // Icônes au trait (SVG), comme la maquette
+  const svg = (d, w) => '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2.2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
+  const ICON = { go: svg('<path d="M5 19 19 5M12 5h7v7"/>', 2.6), add: svg('<path d="M12 5v14M5 12h14"/>'), done: svg('<path d="m5 12 5 5 9-10"/>', 2.6) };
   const kindOf = (x) => !x.seen ? 'unknown' : x.fv > 0 ? 'fleet' : x.dv > 0 ? 'def' : 'res';
   const COLORS = { res: '#46d483', def: '#ffb347', fleet: '#e0524a', unknown: '#6f849a' };
   const list = (o) => Object.entries(o || {}).filter(([, v]) => +v > 0).map(([k, v]) => (+v).toLocaleString('fr-FR') + ' ' + (NAMES[k] || '#' + k)).join(' · ');
@@ -85,8 +88,9 @@
       wrap.classList.add('radar-sr-acts');
       const mk = (label, title, cls, target) => {
         if (!target) return;
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'radar-sr-btn ' + cls; b.textContent = label; b.title = title;
-        b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); target.click(); if (cls === 'add') b.textContent = '✓'; });
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'radar-sr-btn ' + cls; b.title = title; b.setAttribute('aria-label', title);
+        b.innerHTML = ICON[cls] || label;
+        b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); target.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); target.click(); if (cls === 'add') b.innerHTML = ICON.done; });
         wrap.appendChild(b);
       };
       const btns = [...bar.querySelectorAll('.radar-btn')];
@@ -170,9 +174,20 @@
     .radar-sr-pill{display:inline-block;margin:0 2px;padding:0 5px;border-radius:4px;font-size:10px;line-height:16px;white-space:nowrap}
     .radar-sr-pill.red{background:rgba(224,82,74,.14);color:#f08a82}.radar-sr-pill.amber{background:rgba(255,179,71,.12);color:#e9b46a}.radar-sr-pill.green{background:#132a1c;color:#7fe0a3}.radar-sr-pill.gray{background:#1b2633;color:#9fb2c4}
     .msgFilteredHeaderCell_radarFd{flex:1.6 1 0px!important}
-    .msgFilteredHeaderCell.radar-sr-acts{gap:3px;flex:0 0 50px!important}#filteredHeaderCell_radarActs{flex:0 0 50px!important}
-    .radar-sr-btn{width:20px;height:20px;padding:0;border-radius:4px;border:1px solid #2a3b4e;background:#152230;color:#cfe3f5;font:700 11px/16px Verdana,Arial,sans-serif;cursor:pointer}
-    .radar-sr-btn:hover{border-color:#ff9600}.radar-sr-btn.go{background:#c65f00;border-color:#ff9600;color:#fff}
+    .msgFilteredHeaderCell.radar-sr-acts{gap:4px;flex:0 0 62px!important}#filteredHeaderCell_radarActs{flex:0 0 62px!important}
+    body.radar-sr .msgFilteredHeaderCell_actions,body.radar-sr #filteredHeaderCell_actions{flex:0 0 190px!important;justify-content:flex-end!important;padding-right:6px}
+    .radar-sr-btn{width:26px;height:26px;padding:0;display:inline-grid;place-items:center;border-radius:7px;border:1px solid #2a3b4e;background:#152230;color:#cfe3f5;cursor:pointer;transition:border-color .12s,background .12s,transform .08s}
+    .radar-sr-btn:hover{border-color:#ff9600;background:#1b2b3c}.radar-sr-btn:active{transform:scale(.94)}
+    .radar-sr-btn.go{background:linear-gradient(180deg,#ff9b2e,#d36a00);border-color:#ff9600;color:#fff;box-shadow:0 2px 8px rgba(255,150,0,.25)}.radar-sr-btn.go:hover{background:linear-gradient(180deg,#ffab4a,#e07800)}
+    /* Boutons du jeu dans les lignes compactes : même style (le jeu les réduit à 8 px) — apparence seulement, leur action ne change pas */
+    body.radar-sr .msgWithFilter .msgFilteredHeaderCell_actions{flex-wrap:nowrap!important;gap:4px!important}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button{display:inline-block}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button{width:26px!important;height:26px!important;min-width:0!important;padding:0!important;display:inline-grid!important;place-items:center;border-radius:7px!important;border:1px solid #2a3b4e!important;background:#152230!important;box-shadow:none!important;cursor:pointer}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button:hover{border-color:#ff9600!important;background:#1b2b3c!important}
+    body.radar-sr .messagesHolder .msgWithFilter.collapsible .msgFilteredHeaderRow .msgFilteredHeaderContainer .msgFilteredHeaderCell > gradient-button button img,body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button img{width:14px!important;height:14px!important;opacity:.85}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button:hover img{opacity:1}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderRow{height:38px!important}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderRow .msgAttackIconContainer{display:grid;place-items:center}
     #radar-sr-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:6px 0 2px;padding:5px 8px;background:#0f1922;border:1px solid #1f2e3e;border-radius:6px;color:#b9c6d4;font:11px Verdana,Arial,sans-serif}
     #radar-sr-bar b{color:#f2f7fc}#radar-sr-bar b.o{color:#ffb347}#radar-sr-bar b.g{color:#46d483}#radar-sr-bar .m{color:#7e93a8}
     .radar-sr-chips{display:flex;flex-wrap:wrap;gap:5px}

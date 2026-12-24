@@ -1,14 +1,14 @@
-.radar-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 4px 0; padding: 0; font: 11px/18px Verdana, Arial, sans-serif; color: #cfd8e2; }
-.radar-tag { display: inline-flex; align-items: center; justify-content: center; width: 18px; height: 18px; border-radius: 50%; background: #ff9600; color: #16100a; font: 700 10px/18px Verdana, Arial, sans-serif; cursor: default; }
-.radar-chip { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 7px; border-radius: 9px; background: rgba(13, 18, 24, .75); border: 1px solid #2b3a4a; color: #cfd8e2; white-space: nowrap; }
-.radar-chip b { color: #fff; }
-.radar-chip.good { border-color: #6f9a1a; color: #c4ec5c; } .radar-chip.bad { border-color: #8f2c27; color: #ff9a92; } .radar-chip.amber { border-color: #9a5a00; color: #ffc266; }
-.radar-chip.win { background: #273d0b; border-color: #99cc00; color: #d9f59b; font-weight: 700; } .radar-chip.loss { background: #3d1110; border-color: #e2453c; color: #ffc0bb; font-weight: 700; } .radar-chip.draw { font-weight: 700; }
-.radar-label { color: #cfd8e2; }
-.radar-btn { display: inline-flex; align-items: center; gap: 3px; height: 18px; padding: 0 8px; border-radius: 9px; background: transparent; color: #ffc266; border: 1px solid #9a5a00; cursor: pointer; font: 700 10px/16px Verdana, Arial, sans-serif; text-decoration: none !important; white-space: nowrap; transition: background .12s; }
-.radar-btn:hover { background: #ff9600; color: #16100a !important; border-color: #ff9600; }
-.radar-btn.radar-err { border-color: #e2453c; color: #ff9a92; }
-.radar-btn.done { border-color: #6f9a1a; color: #c4ec5c; }
+.radar-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 8px 0; padding: 7px 8px; background: #0f1922; border: 1px solid #1f2e3e; border-radius: 10px; font: 12px/18px Inter, "Segoe UI", system-ui, Arial, sans-serif; color: #cfdbe7; }
+.radar-tag { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: radial-gradient(circle at 50% 50%, #16314d 0 55%, #0b121a 56%); border: 1.5px solid #4ea3ff; color: #6cb4ff; font: 700 10px/1 Inter, "Segoe UI", Arial, sans-serif; cursor: default; }
+.radar-chip { display: inline-flex; align-items: center; gap: 4px; height: 24px; padding: 0 9px; border-radius: 7px; background: #152230; border: 1px solid #23344a; color: #b9c6d4; white-space: nowrap; }
+.radar-chip b { color: #ffb347; font-weight: 700; }
+.radar-chip.good { background: rgba(70,212,131,.1); border-color: rgba(70,212,131,.35); color: #7fe0a3; } .radar-chip.bad { background: rgba(224,82,74,.1); border-color: rgba(224,82,74,.35); color: #f08a82; } .radar-chip.amber { background: rgba(255,179,71,.1); border-color: rgba(255,179,71,.35); color: #e9b46a; }
+.radar-chip.win { background: rgba(70,212,131,.14); border-color: #46d483; color: #a8f0c4; font-weight: 700; } .radar-chip.loss { background: rgba(224,82,74,.14); border-color: #e0524a; color: #ffc0bb; font-weight: 700; } .radar-chip.draw { font-weight: 700; }
+.radar-label { color: #e9b46a; font-size: 11px; } .radar-label:empty { display: none; }
+.radar-btn { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 12px; border-radius: 7px; background: #152230; color: #e8f1fa; border: 1px solid #2a3b4e; cursor: pointer; font: 600 12px/1 Inter, "Segoe UI", system-ui, Arial, sans-serif; text-decoration: none !important; white-space: nowrap; transition: background .12s, border-color .12s, transform .08s; }
+.radar-btn:hover { background: #1b2b3c; border-color: #ff9600; color: #fff !important; } .radar-btn:active { transform: scale(.96); }
+.radar-btn.radar-err { border-color: #e0524a; color: #f08a82; }
+.radar-btn.done { border-color: rgba(70,212,131,.5); color: #7fe0a3; }
 .radar-spacer { flex: 1; }
 
 /* Alerte d'attaque (bandeau en haut de la page du jeu) */
@@ -21,7 +21,7 @@
 @keyframes rg-pulse { 50% { box-shadow: 0 0 0 6px rgba(255,90,90,.35), 0 10px 30px rgba(0,0,0,.5); } }
 
 a.radar-btn { text-decoration: none; }
-.radar-attack { background: #ff9600 !important; color: #16100a !important; border-color: #ff9600 !important; }
+.radar-attack { background: linear-gradient(180deg, #ff9b2e, #d36a00) !important; color: #fff !important; border-color: #ff9600 !important; box-shadow: 0 2px 10px rgba(255,150,0,.25); }
 .radar-attack:hover { filter: brightness(1.12); }
 
 /* Galaxie : discret, dans le style du jeu */

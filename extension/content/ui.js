@@ -39,12 +39,48 @@
   .t[data-theme="radar"] { --bg:#0e1620; --card:#121c27; --line:#1f2e3e; --ink:#cfdbe7; --muted:#7e93a8; --amber:#ff9600; --blue:#6cb4ff; --good:#46d483; --bad:#e0524a;
     font-size: 12px; line-height: 1.45; }
   .t[data-theme="radar"], .t[data-theme="radar"] * { font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
-  .t[data-theme="radar"] button, .t[data-theme="radar"] select, .t[data-theme="radar"] input, .t[data-theme="radar"] a.btnlike { border-radius: 6px; height: 26px; background: #152230; border-color: #2a3b4e; }
+  .t[data-theme="radar"] button, .t[data-theme="radar"] select, .t[data-theme="radar"] input:not(.sw), .t[data-theme="radar"] a.btnlike { border-radius: 6px; height: 26px; background: #152230; border-color: #2a3b4e; }
+  /* Interrupteurs : éteint = piste grise, bouton gris à gauche ; allumé = piste orange, bouton blanc à droite */
+  .t[data-theme="radar"] .sw { width: 34px !important; height: 20px !important; border-radius: 10px; background: #2a3b4e; border: 1px solid #36495e; }
+  .t[data-theme="radar"] .sw::after { top: 2px; left: 2px; width: 14px; height: 14px; background: #8ea2b6; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
+  .t[data-theme="radar"] .sw:checked { background: #ff9600; border-color: #ffb347; }
+  .t[data-theme="radar"] .sw:checked::after { transform: translateX(14px); background: #fff; }
+  .t[data-theme="radar"] .sw:focus-visible { outline: 2px solid #6cb4ff; outline-offset: 2px; }
   .t[data-theme="radar"] button:hover, .t[data-theme="radar"] a.btnlike:hover { border-color: var(--amber); }
   .t[data-theme="radar"] details.acc, .t[data-theme="radar"] .detail, .t[data-theme="radar"] .inline, .t[data-theme="radar"] .pc-kpis div, .t[data-theme="radar"] button.bk { border-radius: 10px; background: var(--card); }
   .t[data-theme="radar"] .pcard { border-radius: 14px; border-top-width: 1px; border-top-color: var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.55); }
   .t[data-theme="radar"] th { color: var(--muted); font-size: 10px; letter-spacing: .08em; font-weight: 600; }
   .t[data-theme="radar"] .drawer { border-left-color: #223244; box-shadow: -20px 0 60px rgba(0,0,0,.45); }
+  .sy { width: min(1180px, 96vw); max-height: 92vh; overflow: auto; background: #0e1620; border: 1px solid #223244; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.55); color: var(--ink); font-size: 12px; }
+  .sy, .sy * { font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .sy-top { display: flex; align-items: center; gap: 14px; height: 50px; padding: 0 18px; background: #0b121a; border-bottom: 1px solid #1d2b3b; position: sticky; top: 0; z-index: 1; }
+  .sy-top strong { font-size: 15px; letter-spacing: .06em; color: #e8f1fa; }
+  .sy-who { margin-left: auto; color: var(--muted); } .sy-who i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #46d483; margin-right: 6px; } .sy-who b { color: #e8f1fa; font-weight: 600; }
+  .sy-x { width: 28px; height: 28px; border-radius: 6px; font-size: 16px; padding: 0; }
+  .sy-grid { display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr) minmax(240px, 290px); gap: 14px; padding: 16px; }
+  @media (max-width: 900px) { .sy-grid { grid-template-columns: 1fr; } }
+  .sy-col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+  .sy-card { background: #121c27; border: 1px solid #1f2e3e; border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .sy-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 10px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .sy-r { text-transform: none; letter-spacing: 0; font-weight: 400; }
+  .sy-gauge { position: relative; width: 240px; height: 132px; margin: 4px auto 0; }
+  .sy-gv { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; display: grid; } .sy-gv b { font-size: 24px; color: #f2f7fc; } .sy-gv span { font-size: 10px; color: var(--muted); }
+  .sy-leg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; } .sy-leg div { display: flex; align-items: center; gap: 6px; } .sy-leg i { width: 9px; height: 9px; border-radius: 3px; } .sy-leg b { margin-left: auto; color: #e8f1fa; }
+  .sy-sep { height: 1px; background: #1f2e3e; }
+  .sy-kv { display: flex; justify-content: space-between; gap: 8px; } .sy-kv span { color: #9fb2c4; } .sy-kv b { color: #e8f1fa; font-weight: 600; }
+  .sy-t { width: 100%; border-collapse: collapse; } .sy-t th { text-align: right; font-size: 11px; text-transform: none; letter-spacing: 0; padding: 4px 6px; position: static; background: none; border-bottom: 1px solid #1f2e3e; }
+  .sy-t td { text-align: right; padding: 6px; border-top: 1px solid #1f2e3e; color: #e8f1fa; font-variant-numeric: tabular-nums; } .sy-t td:first-child { text-align: left; }
+  .sy-tip { padding: 7px 9px; border-radius: 8px; background: #2a2312; color: #ffc56b; }
+  .sy-plan { display: flex; flex-direction: column; } .sy-pr { display: grid; grid-template-columns: 74px minmax(0,1fr) 60px 48px; gap: 8px; align-items: center; padding: 7px 2px; border-bottom: 1px solid #1f2e3e; }
+  .sy-pr small { display: block; color: var(--muted); font-size: 11px; } .sy-pr > span:nth-child(3), .sy-pr b { text-align: right; }
+  .sy-tag { justify-self: start; padding: 1px 8px; border-radius: 20px; font-size: 10px; font-weight: 600; }
+  .sy-techs { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 6px; } .sy-techs div { background: #0f1821; border: 1px solid #1f2e3e; border-radius: 8px; padding: 6px; text-align: center; display: grid; }
+  .sy-techs span { font-size: 9px; color: var(--muted); } .sy-techs b { font-size: 17px; color: #f2f7fc; }
+  .sy-ships { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; } .sy-ships div { display: flex; align-items: center; gap: 7px; } .sy-ships b { color: #e8f1fa; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .sy-ic { width: 32px; height: 24px; border-radius: 5px; display: grid; place-items: center; font-size: 8px; color: #cfe3f5; background: linear-gradient(135deg,#3a4c60,#1b2633); border: 1px solid #33475c; }
+  .sy-ic.mil { color: #f5cfcf; background: linear-gradient(135deg,#5a3a3a,#2a1b1b); border-color: #5c3333; }
+  .sy-foot { display: flex; justify-content: space-between; padding-top: 8px; border-top: 1px solid #1f2e3e; } .sy-foot span { color: var(--muted); } .sy-foot b { color: #e8f1fa; }
+  .sy-note { padding: 0 18px 14px; }
   .t[data-theme="nuit"] { --bg:#0B1020; --card:#121A30; --line:#1F2947; --ink:#E8ECF6; --muted:#9AA4BD; --amber:#F5B544; --blue:#7fb2ff; --good:#34d399; --bad:#f87171; }
   .t[data-theme="neon"] { --bg:#07000f; --card:#140726; --line:#2a1146; --ink:#f6f0ff; --muted:#a596d0; --amber:#00f0ff; --blue:#ff2bd6; --good:#39ff88; --bad:#ff4d9d; }
   .t[data-theme="classique"] { --bg:#0c1117; --card:#17212b; --line:#24323f; --ink:#d8e3ec; --muted:#7f97a9; --amber:#ff9b00; --blue:#6fb4e6; --good:#8fd14f; --bad:#e8664f; }
@@ -895,6 +931,94 @@
   const probes = () => Math.max(1, +((window.RadarRaid && window.RadarRaid.settings.probes) || 0) || 1);
   const spyUrl = (c, moon) => { const [g, sy, pos] = c.split(':'); return location.origin + '/game/index.php?' + new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: g, system: sy, position: pos, type: moon ? 3 : 1, mission: 6, am210: probes() }).toString(); };
   let cardEl = null;
+  // ---------- Synthèse du compte (refonte visuelle, maquette « Compte ») : Alt + C ou bouton du tiroir ----------
+  let synthEl = null;
+  function gauge(parts, total) {
+    const NS = 'http://www.w3.org/2000/svg', L = Math.PI * 90;
+    const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('width', '240'); svg.setAttribute('height', '132'); svg.setAttribute('viewBox', '0 0 240 132');
+    svg.setAttribute('role', 'img'); svg.setAttribute('aria-label', parts.map(([l, v]) => l + ' ' + Math.round(v / (total || 1) * 100) + ' %').join(', '));
+    const arc = (col, len, off) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', 'M30 122 A90 90 0 0 1 210 122'); p.setAttribute('fill', 'none'); p.setAttribute('stroke', col); p.setAttribute('stroke-width', '24'); p.setAttribute('stroke-dasharray', len + ' 400'); p.setAttribute('stroke-dashoffset', -off); svg.appendChild(p); };
+    arc('#1b2735', L, 0);
+    let off = 0;
+    for (const [, v, col] of parts) { const len = total > 0 ? v / total * L : 0; if (len > 0.5) arc(col, Math.max(0, len - 1.5), off); off += len; }
+    return svg;
+  }
+  function synthView() {
+    const e = state.empire[host] || {};
+    const I = infoCompte();
+    const card = (title, right, ...body) => h('div', { class: 'sy-card' }, h('div', { class: 'sy-h' }, h('span', {}, title), right ? h('span', { class: 'sy-r' }, right) : null), ...body);
+    const kv = (l, v, col) => h('div', { class: 'sy-kv' }, h('span', {}, l), h('b', { style: col ? 'color:' + col : '' }, v));
+    // Points
+    let pointsCard;
+    if (I) {
+      const T = I.tot, parts = [['Économie', T.mines + T.energy + T.buildings + T.lfBuildings + T.moons, '#9aa7b4'], ['Recherche', T.research + T.lfResearch, '#7ccf5a'], ['Militaire', T.fleet + T.defense, '#e0524a'], ['Orion', T.orion, '#b58cff']];
+      const g = h('div', { class: 'sy-gauge' }, gauge(parts, I.total), h('div', { class: 'sy-gv' }, h('b', {}, short(Math.round(I.total))), h('span', {}, I.fleetFromOfficial ? 'points (officiels)' : 'points calculés')));
+      pointsCard = card('Répartition des points', null, g,
+        h('div', { class: 'sy-leg' }, parts.map(([l, v, col]) => h('div', {}, h('i', { style: 'background:' + col }), h('span', {}, l), h('b', {}, Math.round(v / (I.total || 1) * 100) + ' %')))),
+        h('div', { class: 'sy-sep' }), kv('Indestructibles', short(Math.round(I.indestructible))), kv('Flotte', short(Math.round(T.fleet))), kv('Défense', short(Math.round(T.defense))));
+    } else pointsCard = card('Répartition des points', null, h('p', { class: 'muted small' }, 'Ouvre la page Empire du jeu une fois : tes points sont recalculés catégorie par catégorie.'));
+    // Classements (si le site les a donnés)
+    const sc = officialScores && !officialScores.loading ? officialScores : null;
+    const rk = sc && ['total', 'economy', 'research', 'military', 'honor'].filter((k) => sc[k]).map((k) => kv({ total: 'Général', economy: 'Économie', research: 'Recherche', military: 'Militaire', honor: 'Honneur' }[k], h('span', {}, short(sc[k].points || 0) + ' ', h('span', { style: 'color:var(--amber)' }, sc[k].rank ? '#' + sc[k].rank : ''))));
+    const rankCard = rk && rk.length ? card('Classements', 'classements publics', ...rk) : null;
+    // Production
+    const prod = { metal: 0, crystal: 0, deuterium: 0 };
+    (e.planets || []).forEach((p) => { const d = e.seen && e.seen[p.coords] && e.seen[p.coords].prod; if (d) for (const k in prod) prod[k] += d[k] || 0; });
+    const li = state.liProd || 0;
+    const has = prod.metal + prod.crystal + prod.deuterium > 0;
+    const pl = techLevel(122);
+    const prodCard = card('Production de l\'empire', (e.planets || []).length + ' planètes' + (pl != null ? ' · plasma ' + pl : ''), has ? h('table', { class: 'sy-t' },
+      h('thead', {}, h('tr', {}, h('th', {}), h('th', { style: 'color:#b9c4cf' }, 'Métal'), h('th', { style: 'color:#6fb8ff' }, 'Cristal'), h('th', { style: 'color:#4fd1a5' }, 'Deutérium'), li ? h('th', { style: 'color:#c7a6ff' }, 'Lithium') : null)),
+      h('tbody', {}, [['Heure', 1], ['Jour', 24], ['Semaine', 168]].map(([l, f]) => h('tr', {}, h('td', { class: 'muted' }, l), h('td', {}, short(prod.metal * f)), h('td', {}, short(prod.crystal * f)), h('td', {}, short(prod.deuterium * f)), li ? h('td', {}, short(li * f)) : null))))
+      : h('p', { class: 'muted small' }, 'Ouvre la page Empire du jeu pour relever la production de chaque planète.'));
+    // Plan de développement
+    const plan = devPlan();
+    const TAG = { Mine: ['#173022', '#6fe09a'], Recherche: ['#15263a', '#7cc0ff'], Colonie: ['#2b2340', '#c7a6ff'] };
+    const planCard = card('Plan de développement', 'classé par amortissement',
+      plan.tips.map((t) => h('div', { class: 'sy-tip' }, t)),
+      plan.items.length ? h('div', { class: 'sy-plan' }, plan.items.slice(0, 6).map((x) => h('div', { class: 'sy-pr' },
+        h('span', { class: 'sy-tag', style: 'background:' + TAG[x.kind][0] + ';color:' + TAG[x.kind][1] }, x.kind),
+        h('span', {}, x.what + ' ' + x.from + ' → ' + (x.to || x.from + 1), h('small', {}, x.coords ? '[' + x.coords + '] ' + (x.name || '') : x.name || '')),
+        h('span', { class: 'muted' }, short(x.cost)),
+        h('b', { style: 'color:' + (x.days < 150 ? 'var(--good)' : 'var(--amber)') }, Math.round(x.days) + ' j'))))
+      : h('p', { class: 'muted small' }, 'Ouvre la page Empire pour calculer le plan.'));
+    // Technologies clés
+    const TECH = [[109, 'Armes'], [110, 'Bouclier'], [111, 'Coque'], [115, 'Combustion'], [117, 'Impulsion'], [118, 'Hyperespace'], [114, 'Hyperespace (tech.)'], [124, 'Astrophysique'], [120, 'Laser']].filter(([id]) => techLevel(id) != null).slice(0, 6);
+    const techCard = card('Technologies clés', null, TECH.length ? h('div', { class: 'sy-techs' }, TECH.map(([id, l]) => h('div', {}, h('span', {}, l), h('b', {}, String(techLevel(id)))))) : h('p', { class: 'muted small' }, 'Ouvre la page Recherche ou Empire du jeu.'));
+    // Flotte à quai
+    const ships = {};
+    for (const k in e.levels || {}) for (const id in e.levels[k]) { const i = +id; if (i >= 202 && i <= 219 && +e.levels[k][id] > 0) ships[i] = (ships[i] || 0) + +e.levels[k][id]; }
+    const AB = { 202: 'PT', 203: 'GT', 204: 'CLé', 205: 'CLo', 206: 'CR', 207: 'VB', 208: 'COL', 209: 'REC', 210: 'SON', 211: 'BOMB', 212: 'SAT', 213: 'DES', 214: 'EDLM', 215: 'TRA', 217: 'FOR', 218: 'FAU', 219: 'ÉCL' };
+    const CIV = [202, 203, 208, 209, 210, 212, 217, 219];
+    const nShips = Object.values(ships).reduce((a, b) => a + b, 0);
+    const value = Object.entries(ships).reduce((a, [id, n]) => a + n * unitCost(+id), 0);
+    const fleetCard = card('Flotte à quai', nShips ? nShips.toLocaleString('fr-FR') + ' vaisseaux' : null, nShips ? h('div', { class: 'sy-ships' }, Object.keys(ships).sort((a, b) => a - b).map((id) => h('div', { title: AB[id] || id }, h('span', { class: 'sy-ic' + (CIV.includes(+id) ? '' : ' mil') }, AB[id] || id), h('b', {}, ships[id].toLocaleString('fr-FR')))))
+      : h('p', { class: 'muted small' }, 'Ouvre la page Empire du jeu pour compter tes vaisseaux.'), nShips ? h('div', { class: 'sy-foot' }, h('span', {}, 'Valeur (coût de construction)'), h('b', {}, short(value))) : null);
+    // Orion
+    const orionCard = li ? card('Orion', null, kv('Production de lithium', short(li) + ' / h', '#c7a6ff'), kv('Par jour', short(li * 24))) : null;
+    return h('div', { class: 'sy' },
+      h('div', { class: 'sy-top' }, h('strong', {}, 'RADAR'), h('span', { class: 'muted' }, 'Synthèse du compte'), h('span', { class: 'sy-who' }, h('i', {}), h('b', {}, meta('ogame-player-name') || ''), ' · ' + (meta('ogame-universe-name') || host)),
+        h('button', { class: 'sy-x', 'aria-label': 'Fermer', onclick: closeSynth }, '×')),
+      h('div', { class: 'sy-grid' },
+        h('div', { class: 'sy-col' }, pointsCard, rankCard, orionCard),
+        h('div', { class: 'sy-col' }, prodCard, planCard),
+        h('div', { class: 'sy-col' }, techCard, fleetCard)),
+      h('div', { class: 'sy-note muted small' }, 'Données relevées dans tes pages (Empire, vue générale, Orion). Alt + C pour ouvrir ou fermer.'));
+  }
+  function closeSynth() { if (synthEl) { synthEl.remove(); synthEl = null; } }
+  function openSynth() {
+    if (synthEl) { closeSynth(); return; }
+    api.storage.local.get('orionLiProd', (o) => {
+      state.liProd = (((o && o.orionLiProd) || {})[host] || {}).v || 0;
+      synthEl = h('div', { class: 'card-back', onclick: (ev) => { if (ev.target === synthEl) closeSynth(); } }, synthView());
+      wrap.appendChild(synthEl);
+    });
+  }
+  document.addEventListener('keydown', (ev) => {
+    if (ev.altKey && (ev.key === 'c' || ev.key === 'C') && !/^(input|textarea|select)$/i.test((ev.target && ev.target.tagName) || '')) { openSynth(); ev.preventDefault(); }
+    if (ev.key === 'Escape' && synthEl) closeSynth();
+  });
+
   async function openCard(coords) {
     if (cardEl) cardEl.remove();
     cardEl = h('div', { class: 'card-back', onclick: (e) => { if (e.target === cardEl) { cardEl.remove(); cardEl = null; } } }, h('div', { class: 'pcard' }, h('div', { class: 'pc-body' }, h('p', { class: 'muted' }, 'Chargement de la fiche…'))));
@@ -1024,7 +1148,8 @@
     drawer.textContent = '';
     drawer.append(
       h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique'), h('span', { class: 'muted small', style: 'color:var(--muted);font-weight:400' }, ' · réglages')),
-        h('a', { href: bugUrl(), target: '_blank', rel: 'noopener', class: 'bug', title: 'Bêta-test : signaler un bug ou proposer une idée (page du site, version et navigateur préremplis)', style: 'margin-left:auto;margin-right:8px;font-size:11px;color:var(--muted);text-decoration:none;border:1px solid var(--line, #2a3442);border-radius:6px;padding:2px 8px' }, '🐞 Signaler un bug'),
+        h('button', { class: 'sy-open', title: 'Synthèse du compte (Alt + C)', onclick: () => openSynth(), style: 'margin-left:auto;margin-right:6px;white-space:nowrap' }, 'Compte'),
+        h('a', { href: bugUrl(), target: '_blank', rel: 'noopener', class: 'bug', title: 'Bêta-test : signaler un bug ou proposer une idée (page du site, version et navigateur préremplis)', style: 'margin-right:8px;font-size:11px;color:var(--muted);text-decoration:none;border:1px solid var(--line, #2a3442);border-radius:6px;padding:2px 8px;white-space:nowrap' }, '🐞 Bug'),
         h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
       h('div', { class: 'db' }, settingsView()));
   }
