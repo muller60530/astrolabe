@@ -249,6 +249,7 @@ body.tr-noscroll { overflow: hidden; }
 .tr-evo .gd { stroke: rgba(255,255,255,.06); stroke-width: 1; }
 .tr-evo .ax { stroke: rgba(255,255,255,.28); stroke-width: 1; }
 .tr-evo .yl { fill: #8ea3b8; font-size: 11px; text-anchor: end; font-variant-numeric: tabular-nums; }
+.tr-evo .yu { font-size: 10px; font-weight: 700; letter-spacing: .04em; fill: #6f849a; }
 .tr-evo .xl { fill: #8ea3b8; font-size: 11px; text-anchor: middle; }
 .tr-evo .bar { transition: opacity .15s; }
 .tr-evo .hit { fill: transparent; cursor: default; }

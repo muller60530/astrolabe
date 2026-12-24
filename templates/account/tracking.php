@@ -10,6 +10,8 @@ $qs = fn(array $o = []) => $shareBase . '?' . http_build_query(array_filter(arra
     ['univers' => $uni ?: null, 'jours' => $days, 'type' => $kind ?: null, 'resultat' => $res ?: null, 'q' => $q !== '' ? $q : null,
      'tri' => $sort !== 'date' ? $sort : null, 'ordre' => $dir !== 'desc' ? $dir : null], $o), fn($v) => $v !== null && $v !== ''));
 $sign = fn(float $v) => ($v > 0 ? '+' : ($v < 0 ? '−' : '')) . short(abs($v));
+/** Montant en MSU, unité écrite (tout le monde ne parle pas en MSU). */
+$msu = fn(float $v): string => short($v) . ' MSU';
 // Variation par rapport à la période précédente (même durée, juste avant)
 $delta = function (?float $now, ?float $before, bool $lowerIsBetter = false, bool $points = false): string {
     if ($now === null || $before === null) {
@@ -105,10 +107,10 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   <div class="kpi tr-kpi-main"><span class="label">Bilan net</span>
     <span class="value <?= $tot['net'] >= 0 ? 'good' : 'bad' ?>"><?= e($sign($tot['net'])) ?></span>
     <span class="sub"><span>unités standard <?= e($periodLabel) ?></span><?= $delta($tot['net'], $prev['net'] ?? null) ?></span></div>
-  <div class="kpi"><span class="label">Gains</span><span class="value"><?= e(short($tot['gain'])) ?></span>
-    <span class="sub"><span><?= $activeDays ? e(short($tot['gain'] / max(1, $activeDays))) . ' par jour actif' : 'butins, récoltes, trouvailles' ?></span><?= $delta($tot['gain'], $prev['gain'] ?? null) ?></span></div>
-  <div class="kpi"><span class="label">Pertes</span><span class="value"><?= e(short($tot['loss'])) ?></span>
-    <span class="sub"><span><?= $tot['stolen'] > 0 ? 'dont ' . e(short($tot['stolen'])) . ' de butin volé' : 'unités détruites' ?></span><?= $delta($tot['loss'], $prev['loss'] ?? null, true) ?></span></div>
+  <div class="kpi"><span class="label">Gains</span><span class="value"><?= e($msu($tot['gain'])) ?></span>
+    <span class="sub"><span><?= $activeDays ? e($msu($tot['gain'] / max(1, $activeDays))) . ' par jour actif' : 'butins, récoltes, trouvailles' ?></span><?= $delta($tot['gain'], $prev['gain'] ?? null) ?></span></div>
+  <div class="kpi"><span class="label">Pertes</span><span class="value"><?= e($msu($tot['loss'])) ?></span>
+    <span class="sub"><span><?= $tot['stolen'] > 0 ? 'dont ' . e($msu($tot['stolen'])) . ' de butin volé' : 'unités détruites' ?></span><?= $delta($tot['loss'], $prev['loss'] ?? null, true) ?></span></div>
   <div class="kpi"><span class="label">Rentabilité</span><span class="value"><?= $tot['loss'] > 0 ? nf($tot['gain'] / $tot['loss'], 1) . ' ×' : '—' ?></span>
     <span class="sub"><span>gains pour 1 de pertes</span></span></div>
   <div class="kpi"><span class="label">Victoires</span><span class="value"><?= $tot['winrate'] !== null ? nf($tot['winrate'], 0) . ' %' : '—' ?></span>
@@ -124,15 +126,15 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     <div class="tr-act-h"><span class="tr-dot" aria-hidden="true"></span><h2><?= e($l) ?></h2><span class="muted small"><?= nf((int) $r['n']) ?> rapport(s)</span></div>
     <div class="tr-act-net <?= $r['net'] >= 0 ? 'good' : 'bad' ?>"><?= e($sign($r['net'])) ?> <small class="muted">net</small></div>
     <dl class="tr-act-dl">
-      <div><dt>Gains</dt><dd><?= e(short($r['gain'])) ?></dd></div>
+      <div><dt>Gains</dt><dd><?= e($msu($r['gain'])) ?></dd></div>
       <?php if ($k === 'combat'): ?>
-        <div><dt>Pertes</dt><dd><?= e(short($r['lost'] + $r['stolen'])) ?></dd></div>
+        <div><dt>Pertes</dt><dd><?= e($msu($r['lost'] + $r['stolen'])) ?></dd></div>
         <div><dt>Bilan</dt><dd><?= nf((int) $r['wins']) ?> V · <?= nf((int) $r['losses']) ?> D<?= $r['draws'] ? ' · ' . nf((int) $r['draws']) . ' N' : '' ?></dd></div>
-        <div><dt>Infligé</dt><dd><?= e(short($r['enemy_lost'])) ?></dd></div>
+        <div><dt>Infligé</dt><dd><?= e($msu($r['enemy_lost'])) ?></dd></div>
       <?php elseif ($k === 'debris'): ?>
         <div><dt>Recycleurs</dt><dd><?= nf((int) $r['ships']) ?></dd></div>
-        <div><dt>Moyenne</dt><dd><?= $r['n'] ? e(short($r['gain'] / $r['n'])) : '—' ?></dd></div>
-        <div><dt>Débris créés</dt><dd><?= e(short($by['combat']['debris'])) ?></dd></div>
+        <div><dt>Moyenne</dt><dd><?= $r['n'] ? e($msu($r['gain'] / $r['n'])) : '—' ?></dd></div>
+        <div><dt>Débris créés</dt><dd><?= e($msu($by['combat']['debris'])) ?></dd></div>
       <?php elseif ($k === 'anomaly'): ?>
         <div><dt>Ressources</dt><dd><?= e(short($r['metal'] + $r['crystal'] + $r['deuterium'])) ?></dd></div>
         <div><dt>Vaisseaux</dt><dd><?= nf((int) $r['ships']) ?></dd></div>
@@ -143,7 +145,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
         <div><dt>Artéfacts</dt><dd><?= nf((int) $r['artifacts']) ?></dd></div>
         <div><dt>XP formes de vie</dt><dd><?= nf((int) $r['lfexp']) ?></dd></div>
       <?php else: ?>
-        <div><dt>Pertes</dt><dd><?= e(short($r['lost'])) ?></dd></div>
+        <div><dt>Pertes</dt><dd><?= e($msu($r['lost'])) ?></dd></div>
         <div><dt>Antimatière</dt><dd><?= e(short($r['darkmatter'])) ?></dd></div>
         <div><dt>Vaisseaux</dt><dd><?= nf((int) $r['ships']) ?></dd></div>
       <?php endif; ?>
@@ -188,7 +190,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     /** Histogramme par jour : graduations lisibles, dates, barres arrondies, moyenne 7 j seulement s'il y a assez de jours, infobulle au survol. */
     $evo = function (array $vals, string $col, int $w = 720, int $h = 190, bool $signed = false) use (&$cont): string {
       $n = count($vals); if (!$n) return '';
-      $L = 46; $R = 8; $T = 12; $B = 24; $pw = $w - $L - $R; $ph = $h - $T - $B;
+      $L = 46; $R = 8; $T = 22; $B = 24; $pw = $w - $L - $R; $ph = $h - $T - $B;
       $hi = max(0, ...$vals); $lo = $signed ? min(0, ...$vals) : 0;
       $span = max($hi - $lo, 1); $raw = $span / 4; $mag = 10 ** floor(log10($raw)); $f = $raw / $mag;
       $step = ($f <= 1 ? 1 : ($f <= 2 ? 2 : ($f <= 2.5 ? 2.5 : ($f <= 5 ? 5 : 10)))) * $mag;
@@ -200,6 +202,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
         $out .= '<line x1="' . $L . '" x2="' . ($w - $R) . '" y1="' . $y . '" y2="' . $y . '" class="' . (abs($v) < $step / 2 ? 'ax' : 'gd') . '"/>';
         $out .= '<text x="' . ($L - 8) . '" y="' . ($y + 4) . '" class="yl">' . e(abs($v) < $step / 2 ? '0' : preg_replace('/,0+(?=\s|$)/u', '', short($v))) . '</text>';
       }
+      $out .= '<text x="' . ($L - 8) . '" y="10" class="yl yu">MSU</text>';
       $bw = $pw / $n; $gap = min(6, max(2, $bw * .22)); $z = $Y(0);
       $every = max(1, (int) ceil($n / ($w > 500 ? 12 : 5)));
       foreach ($vals as $i => $v) {
@@ -211,7 +214,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
           else { $path = 'M' . $x0 . ',' . $z . 'V' . ($y1 - $r) . 'Q' . $x0 . ',' . $y1 . ' ' . ($x0 + $r) . ',' . $y1 . 'H' . ($x0 + $bwid - $r) . 'Q' . ($x0 + $bwid) . ',' . $y1 . ' ' . ($x0 + $bwid) . ',' . ($y1 - $r) . 'V' . $z . 'Z'; }
           $out .= '<path class="bar" d="' . $path . '" fill="' . ($v < 0 ? '#e0524a' : $col) . '"/>';
         }
-        $out .= '<rect class="hit" x="' . round($x, 1) . '" y="' . $T . '" width="' . round($bw, 1) . '" height="' . $ph . '" data-tip="' . e($d . ' · ' . ($v ? short($v) : 'aucun')) . '"/>';
+        $out .= '<rect class="hit" x="' . round($x, 1) . '" y="' . $T . '" width="' . round($bw, 1) . '" height="' . $ph . '" data-tip="' . e($d . ' · ' . ($v ? short($v) . ' MSU' : 'aucun')) . '"/>';
         if ($i === $n - 1 || ($i % $every === 0 && $n - 1 - $i >= $every / 2)) $out .= '<text x="' . round($x + $bw / 2, 1) . '" y="' . ($h - 7) . '" class="xl">' . e($d) . '</text>';
       }
       if ($n >= 10) {
@@ -239,9 +242,9 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
       <?php if (count($hasOrion ? $orionCont : $cont) >= 10): ?><div class="tr-ot-axis small muted"><span class="tr-key"><i class="bar"></i>par jour <i class="ma"></i>moyenne sur 7 jours</span></div><?php endif; ?>
       <?php if ($hasOrion): ?>
       <div class="tr-ot-kpis small">
-        <span>Total : <b><?= e(short(array_sum($orion))) ?></b></span>
-        <span>Moyenne par jour actif : <b><?= e(short(array_sum($orion) / max(1, $orionActive))) ?></b></span>
-        <span>Par récompense : <b><?= e(short(array_sum($orion) / max(1, $orionN))) ?></b></span>
+        <span>Total : <b><?= e($msu(array_sum($orion))) ?></b></span>
+        <span>Moyenne par jour actif : <b><?= e($msu(array_sum($orion) / max(1, $orionActive))) ?></b></span>
+        <span>Par récompense : <b><?= e($msu(array_sum($orion) / max(1, $orionN))) ?></b></span>
         <span>Récompenses : <b><?= nf($orionN) ?></b> sur <?= nf($orionActive) ?> jour(s)</span>
       </div>
       <?php endif; ?>
@@ -256,7 +259,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   <div class="tr-evo-grid">
     <?php foreach (['combat' => ['Combats', '#e76624'], 'debris' => ['Recyclages', '#00a888'], 'expedition' => ['Expéditions', '#338ced']] as $k => [$label, $col]): $v = $serie($k); if (!array_sum($v)) continue; ?>
     <div class="tr-evo-card">
-      <div class="tr-ot-head"><strong style="color:<?= $col ?>"><?= e($label) ?></strong><span class="muted small"><?= e(short(array_sum($v))) ?></span><span class="tr-trend small"><?= $trendHtml($trend($v)) ?></span></div>
+      <div class="tr-ot-head"><strong style="color:<?= $col ?>"><?= e($label) ?></strong><span class="muted small"><?= e($msu(array_sum($v))) ?></span><span class="tr-trend small"><?= $trendHtml($trend($v)) ?></span></div>
       <?= $evo($v, $col, 520, 130) ?>
     </div>
     <?php endforeach; ?>
@@ -274,8 +277,8 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     <thead><tr>
       <th>Jour</th>
       <th class="num">Combats</th><th class="num">Recyclages</th><th class="num">Expéditions</th>
-      <th class="num orion">Orion</th><th class="num orion">dont vaisseaux</th><th class="num orion">Artefacts · XP</th>
-      <th class="num">Découvertes</th><th class="num">Pertes</th><th class="num">Net</th>
+      <th class="num orion">Orion <small>MSU</small></th><th class="num orion">dont vaisseaux <small>MSU</small></th><th class="num orion">Artefacts · XP</th>
+      <th class="num">Découvertes</th><th class="num">Pertes <small>MSU</small></th><th class="num">Net <small>MSU</small></th>
     </tr></thead>
     <tbody>
     <?php foreach ($daily as $i => $d):
@@ -353,7 +356,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     <?php if ($foes): ?>
     <h3 class="tr-sub">Adversaires</h3>
     <div class="table-wrap"><table class="t tr-foes">
-      <thead><tr><th scope="col">Joueur</th><th class="num" scope="col">Combats</th><th class="num hide-sm" scope="col">Victoires</th><th class="num" scope="col">Net</th></tr></thead>
+      <thead><tr><th scope="col">Joueur</th><th class="num" scope="col">Combats</th><th class="num hide-sm" scope="col">Victoires</th><th class="num" scope="col">Net <small>MSU</small></th></tr></thead>
       <tbody>
       <?php foreach ($foes as $fo): $fn = (float) $fo['gain'] - (float) $fo['lost']; ?>
         <tr><th scope="row"><a href="<?= e($qs(['type' => 'combat', 'q' => $fo['name'], 'resultat' => null, 'page' => null])) ?>#journal"><?= e($fo['name']) ?></a><?= (int) $fo['defenses'] ? ' <span class="chip bad" title="Combats où tu défendais">' . (int) $fo['defenses'] . ' en défense</span>' : '' ?></th>
@@ -376,10 +379,10 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   <?php if ($exd): $k = $exd['k']; $n = max(1, $k['n']); ?>
   <div class="tr-exd-kpis">
     <div><span class="l">Expéditions</span><span class="v"><?= nf((int) $k['n']) ?></span></div>
-    <div><span class="l">Gain moyen</span><span class="v"><?= e(short($k['gain'] / $n)) ?></span><span class="s muted">par expédition, vaisseaux compris</span></div>
+    <div><span class="l">Gain moyen</span><span class="v"><?= e($msu($k['gain'] / $n)) ?></span><span class="s muted">par expédition, vaisseaux compris</span></div>
     <div><span class="l">Sans gain</span><span class="v"><?= nf($k['fails'] / $n * 100, 1) ?> %</span><span class="s muted">rien, retard, pirates, perte</span></div>
     <div><span class="l">Antimatière</span><span class="v"><?= nf((int) $k['dm']) ?></span></div>
-    <div><span class="l">Vaisseaux trouvés</span><span class="v"><?= nf((int) $k['ships']) ?></span><span class="s muted"><?= e(short($k['ships_value'])) ?> en coût</span></div>
+    <div><span class="l">Vaisseaux trouvés</span><span class="v"><?= nf((int) $k['ships']) ?></span><span class="s muted"><?= e($msu($k['ships_value'])) ?> en coût</span></div>
     <div><span class="l">Flottes perdues</span><span class="v <?= $k['lostn'] ? 'bad' : '' ?>"><?= nf((int) $k['lostn']) ?></span><?php if ($k['lost']): ?><span class="s muted"><?= e(short($k['lost'])) ?></span><?php endif; ?></div>
     <div><span class="l">Retour</span><span class="v"><?= nf((int) $k['early']) ?> / <?= nf((int) $k['late']) ?></span><span class="s muted">en avance / en retard</span></div>
     <div><span class="l">Objets</span><span class="v"><?= nf((int) $k['items']) ?></span></div>
@@ -388,7 +391,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     <?php if ($exd['systems']): ?>
     <div><h3 class="tr-sub">Systèmes visés <span class="muted small">(au moins 2 expéditions, par gain moyen)</span></h3>
       <div class="table-wrap"><table class="t">
-        <thead><tr><th scope="col">Système</th><th class="num" scope="col">Exp.</th><th class="num" scope="col">Moyenne</th><th class="num hide-sm" scope="col">Total</th><th class="num hide-sm" scope="col">Sans gain</th></tr></thead>
+        <thead><tr><th scope="col">Système</th><th class="num" scope="col">Exp.</th><th class="num" scope="col">Moyenne <small>MSU</small></th><th class="num hide-sm" scope="col">Total <small>MSU</small></th><th class="num hide-sm" scope="col">Sans gain</th></tr></thead>
         <tbody><?php foreach ($exd['systems'] as $r): ?>
           <tr><th scope="row">[<?= e($r['sys']) ?>:16]</th><td class="num"><?= nf((int) $r['n']) ?></td><td class="num good"><?= e(short((float) $r['avg'])) ?></td>
             <td class="num hide-sm"><?= e(short((float) $r['gain'])) ?></td><td class="num hide-sm"><?= nf((int) $r['fails'] / max(1, (int) $r['n']) * 100) ?> %</td></tr>
@@ -405,14 +408,14 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     <?php if ($exd['sizes']): ?>
     <div><h3 class="tr-sub">Taille des trouvailles</h3>
       <div class="table-wrap"><table class="t">
-        <thead><tr><th scope="col">Taille</th><th class="num" scope="col">Nombre</th><th class="num" scope="col">Gain moyen</th></tr></thead>
+        <thead><tr><th scope="col">Taille</th><th class="num" scope="col">Nombre</th><th class="num" scope="col">Gain moyen <small>MSU</small></th></tr></thead>
         <tbody><?php foreach ($exd['sizes'] as $r): ?><tr><th scope="row"><?= e($SIZE[$r['s']] ?? 'Taille ' . $r['s']) ?></th><td class="num"><?= nf((int) $r['n']) ?></td><td class="num"><?= e(short((float) $r['avg'])) ?></td></tr><?php endforeach; ?></tbody>
       </table></div></div>
     <?php endif; ?>
     <?php if ($exd['depletion']): ?>
     <div><h3 class="tr-sub">Épuisement de la zone <span class="muted small">(plus il monte, moins on trouve)</span></h3>
       <div class="table-wrap"><table class="t">
-        <thead><tr><th scope="col">Niveau</th><th class="num" scope="col">Expéditions</th><th class="num" scope="col">Gain moyen</th></tr></thead>
+        <thead><tr><th scope="col">Niveau</th><th class="num" scope="col">Expéditions</th><th class="num" scope="col">Gain moyen <small>MSU</small></th></tr></thead>
         <tbody><?php foreach ($exd['depletion'] as $r): ?><tr><th scope="row"><?= e((string) $r['d']) ?></th><td class="num"><?= nf((int) $r['n']) ?></td><td class="num"><?= e(short((float) $r['avg'])) ?></td></tr><?php endforeach; ?></tbody>
       </table></div></div>
     <?php endif; ?>
@@ -573,7 +576,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
       echo $th('date', 'Date');
       ?>
       <th scope="col">Type</th><th scope="col">Résultat</th><th scope="col">Lieu</th><th scope="col" class="hide-sm">Adversaire / détail</th>
-      <?= $th('gain', 'Gains', 'num') ?><?= $th('pertes', 'Pertes', 'num') ?><th scope="col"><span class="sr">Détail</span></th>
+      <?= $th('gain', 'Gains (MSU)', 'num') ?><?= $th('pertes', 'Pertes (MSU)', 'num') ?><th scope="col"><span class="sr">Détail</span></th>
     </tr></thead>
     <tbody>
     <?php foreach ($rows as $r): $d = $r['data']; $rk = $r['kind'] === 'debris' ? 'harvest' : ($d['result'] ?? ''); $msu = (float) $r['msu']; ?>

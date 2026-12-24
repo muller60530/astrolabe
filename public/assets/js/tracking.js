@@ -56,7 +56,7 @@
     box.innerHTML = '';
     if (!items.length) { box.append(h('p', { class: 'muted tr-nodata', text: T('Pas de données sur la période.') })); return; }
     const total = items.reduce((t, x) => t + x.value, 0);
-    const fmtV = (v) => unit === 'count' ? full(v) : short(v);
+    const fmtV = (v) => unit === 'count' ? full(v) : unit === 'msu' ? short(v) + ' MSU' : short(v);
     const S = 180, R = 84, r = 56, C = S / 2;
     const wrap = h('div', { class: 'tr-donut' });
     const svg = svgEl('svg', { viewBox: `0 0 ${S} ${S}`, class: 'tr-donut-svg', role: 'img', 'aria-label': box.dataset.title || ((box.closest('.card') || box).querySelector('h2') || {}).textContent || '' });
@@ -64,7 +64,7 @@
     const cv = svgEl('text', { x: C, y: C + 2, 'text-anchor': 'middle', class: 'v' }, center);
     const cl = svgEl('text', { x: C, y: C + 20, 'text-anchor': 'middle', class: 'l' }, center);
     const setCenter = (v, l) => { cv.textContent = v; cl.textContent = l; };
-    const reset = () => setCenter(fmtV(total), unit === 'count' ? T('rapports') : T('au total'));
+    const reset = () => setCenter(unit === 'msu' ? short(total) : fmtV(total), unit === 'count' ? T('rapports') : unit === 'msu' ? T('MSU au total') : T('au total'));
     const paths = [];
     let a0 = -Math.PI / 2;
     const pt = (a, rad) => [C + rad * Math.cos(a), C + rad * Math.sin(a)];
