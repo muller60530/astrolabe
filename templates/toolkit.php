@@ -39,12 +39,11 @@ $features = [
   </figure>
 </section>
 
-<nav class="tk-chips" aria-label="Fonctions">
-  <?php foreach ($features as [$k, $tag]): ?><a href="#f-<?= e($k) ?>"><?= e($tag) ?></a><?php endforeach; ?>
-</nav>
-
+<div data-tabs aria-label="Sections de la page">
+<div data-tab="Fonctions" data-tab-icon="grid" id="fonctions">
+<div data-tabs="pills" aria-label="Fonctions">
 <?php foreach ($features as $i => [$k, $tag, $title, $text, $bullets]): ?>
-<section class="tk-feat<?= $i % 2 ? ' rev' : '' ?>" id="f-<?= e($k) ?>">
+<section class="tk-feat" id="f-<?= e($k) ?>" data-tab="<?= e($tag) ?>">
   <div class="tk-feat-txt">
     <span class="tk-tag"><?= e($tag) ?></span>
     <h2><?= e($title) ?></h2>
@@ -58,8 +57,10 @@ $features = [
   </figure>
 </section>
 <?php endforeach; ?>
+</div>
+</div>
 
-<section class="tk-rules">
+<section class="tk-rules" data-tab="Principes" data-tab-icon="shield" id="principes">
   <h2>Pensée pour jouer dans les règles</h2>
   <div class="tk-rules-grid">
     <div><strong>Toi aux commandes</strong><span>L'extension prépare, tu valides. Aucun envoi de flotte, aucune construction n'est lancé à ta place.</span></div>
@@ -69,7 +70,7 @@ $features = [
   </div>
 </section>
 
-<section class="tk-signup card" id="inscription">
+<section class="tk-signup card" id="inscription" data-tab="Être prévenu" data-tab-icon="bell">
   <div class="tk-signup-txt">
     <h2>Sois prévenu en avant-première</h2>
     <p class="muted">Laisse ton adresse : tu recevras un seul e-mail, le jour de la sortie, avec les liens d'installation pour ton navigateur. Pas de lettre d'information, pas de revente.</p>
@@ -93,7 +94,7 @@ $features = [
   </form>
 </section>
 
-<section class="tk-signup tk-beta card" id="beta">
+<section class="tk-signup tk-beta card" id="beta" data-tab="Bêta-testeur" data-tab-icon="star">
   <div class="tk-signup-txt">
     <span class="tk-tag">Places limitées</span>
     <h2>Deviens bêta-testeur</h2>
@@ -128,7 +129,7 @@ $features = [
   </form>
 </section>
 
-<section class="tk-faq">
+<section class="tk-faq" id="faq" data-tab="Questions" data-tab-icon="help">
   <h2>Questions fréquentes</h2>
   <details><summary>Quand sort l'extension&nbsp;?</summary><p>Elle est en test sur de vrais comptes. Les inscrits sont prévenus en premier, dès qu'elle est publiée sur les boutiques de Chrome et de Firefox.</p></details>
   <details><summary>Est-elle autorisée par le jeu&nbsp;?</summary><p>Elle suit les règles des outils tiers d'OGame : pas d'action automatique à ta place, fonctions activables une à une, code non obscurci. Elle est soumise à la validation de l'équipe du jeu.</p></details>
@@ -136,3 +137,4 @@ $features = [
   <details><summary>Comment devenir bêta-testeur&nbsp;?</summary><p>Propose ta candidature avec le formulaire ci-dessus et confirme ton adresse. Chaque candidature est examinée ; tu reçois la réponse par e-mail, et la version de test si elle est acceptée.</p></details>
   <details><summary>Combien coûte-t-elle&nbsp;?</summary><p>Rien. Elle est gratuite et sans publicité.</p></details>
 </section>
+</div>

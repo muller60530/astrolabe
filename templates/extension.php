@@ -33,8 +33,8 @@ $kb = fn (int $b) => nf(round($b / 1024)) . ' Ko';
   <?php endif; ?>
 </section>
 
-<div class="grid" style="margin-top:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))">
-  <section class="card">
+<div data-tabs="pills" aria-label="Aide" style="margin-top:20px">
+  <section class="card" id="installer" data-tab="Installer (première fois)">
     <div class="card-head"><h2>Installer (première fois)</h2></div>
     <p><strong>Chrome, Edge, Opera, Brave</strong></p>
     <ol>
@@ -50,7 +50,7 @@ $kb = fn (int $b) => nf(round($b / 1024)) . ' Ko';
       <li>Firefox retire les modules temporaires à sa fermeture : recharge-le après chaque redémarrage, en attendant la version signée.</li>
     </ol>
   </section>
-  <section class="card">
+  <section class="card" id="mettre-a-jour" data-tab="Mettre à jour">
     <div class="card-head"><h2>Mettre à jour</h2></div>
     <p>Une extension installée de cette façon ne se met pas à jour toute seule. Pour être prévenu, active <em>Radar › Mise à jour › Vérifier chaque jour</em> : le bouton Radar affiche alors « Mise à jour ».</p>
     <ol>

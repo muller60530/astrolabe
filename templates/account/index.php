@@ -7,10 +7,9 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
 <div class="head"><div><h1>Mon compte</h1><div class="meta"><span><?= e($user['email'] ?? 'Connexion Discord') ?></span><span>Inscrit le <?= e(dt($user['created_at'], 'd/m/Y')) ?></span><?php if ($user['supporter']): ?><span class="chip good">Soutien</span><?php endif; ?></div></div>
   <form method="post" action="/deconnexion"><?= csrf_field() ?><button type="submit">Se déconnecter</button></form></div>
 
-<div class="cols">
-<div class="main">
+<div data-tabs aria-label="Sections du compte">
 
-<section class="card" id="alertes">
+<section class="card" id="alertes" data-tab="Alertes" data-tab-icon="bell">
   <h2>Canaux d'alerte</h2>
   <p class="muted small">Les événements de ta liste de surveillance sont envoyés sur chaque canal actif.</p>
   <table class="t channels"><tbody>
@@ -46,7 +45,7 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
   </div>
 </section>
 
-<section class="card" id="surveillance">
+<section class="card" id="surveillance" data-tab="Surveillance" data-tab-icon="eye">
   <h2>Liste de surveillance <span class="muted small"><?= count($watches) ?> / <?= (int) $maxWatch ?></span></h2>
   <?php if (!$watches): ?><p class="muted">Ouvre la fiche d'un joueur ou d'une alliance et clique sur « Surveiller ».</p><?php endif; ?>
   <div class="stack">
@@ -71,14 +70,14 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
 </section>
 
 <?php if (\Radar\Controller\BetaController::allowed($user)): ?>
-<section class="card" id="beta">
+<section class="card" id="beta" data-tab="Bêta-test" data-tab-icon="star">
   <h2>Bêta-test</h2>
   <p class="muted">Tu fais partie des bêta-testeurs : signale un bug, propose une idée ou pose une question, et suis l'avancement de chaque signalement.</p>
   <p class="row"><a class="btn primary" href="/beta/nouveau">Signaler un bug</a> <a class="btn" href="/beta">Mes signalements</a></p>
 </section>
 <?php endif; ?>
 
-<section class="card" id="extension">
+<section class="card" id="extension" data-tab="Extension" data-tab-icon="key">
   <h2>Extension Companion</h2>
   <p class="muted small">Crée un jeton et colle-le dans les réglages de l'extension. Il donne accès à ton journal, tes espaces et le partage de rapports ; jamais à ton compte de jeu.</p>
   <p><a class="btn small" href="/compte/suivi">Suivi du compte : combats, recyclages, expéditions →</a></p>
@@ -96,16 +95,9 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
     <button type="submit" class="primary">Créer un jeton</button></form>
 </section>
 
-<section class="card" id="danger">
-  <h2>Supprimer mon compte</h2>
-  <p class="muted small">Supprime définitivement ton compte, tes alertes, ta surveillance, tes jetons et ton journal. Tes espaces sont transmis à un autre responsable, ou supprimés s'ils n'ont pas d'autre membre.</p>
-  <form method="post" action="/compte/supprimer" class="row"><?= csrf_field() ?>
-    <label class="sr" for="confirm">Confirmation</label><input id="confirm" type="text" name="confirm" placeholder="Tape SUPPRIMER" style="max-width:220px" autocomplete="off">
-    <button class="danger" type="submit" data-confirm-title="Supprimer ton compte ?" data-confirm="Ton compte, tes jetons, ta surveillance et ton journal seront effacés. C'est définitif." data-confirm-ok="Supprimer définitivement">Supprimer définitivement</button></form>
-</section>
-</div>
 
-<aside class="side">
+
+<div data-tab="Profil" data-tab-icon="users" id="profil">
   <section class="card">
     <h2>Profil</h2>
     <form method="post" action="/compte/profil" class="stack"><?= csrf_field() ?>
@@ -121,5 +113,12 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
     <?php if (!$notifications): ?><li class="muted">Rien pour l'instant.</li><?php endif; ?>
     </ol>
   </section>
-</aside>
+</div>
+<section class="card" id="danger" data-tab="Supprimer" data-tab-icon="shield">
+  <h2>Supprimer mon compte</h2>
+  <p class="muted small">Supprime définitivement ton compte, tes alertes, ta surveillance, tes jetons et ton journal. Tes espaces sont transmis à un autre responsable, ou supprimés s'ils n'ont pas d'autre membre.</p>
+  <form method="post" action="/compte/supprimer" class="row"><?= csrf_field() ?>
+    <label class="sr" for="confirm">Confirmation</label><input id="confirm" type="text" name="confirm" placeholder="Tape SUPPRIMER" style="max-width:220px" autocomplete="off">
+    <button class="danger" type="submit" data-confirm-title="Supprimer ton compte ?" data-confirm="Ton compte, tes jetons, ta surveillance et ton journal seront effacés. C'est définitif." data-confirm-ok="Supprimer définitivement">Supprimer définitivement</button></form>
+</section>
 </div>
