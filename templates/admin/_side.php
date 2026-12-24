@@ -1,0 +1,41 @@
+<?php
+/**
+ * Navigation latérale de l'administration, commune à toutes ses pages.
+ * @var string $active  clé de l'entrée en cours ('tableau', 'beta', 'audience'…)
+ */
+$pending = (int) \Radar\Core\Db::value("SELECT count(*) FROM waitlist WHERE beta = 'pending' AND confirmed_at IS NOT NULL");
+$bugs = (int) (\Radar\Core\Db::value("SELECT count(*) FROM bug_report WHERE status IN ('nouveau', 'confirme')") ?? 0);
+$errs = (int) \Radar\Core\Db::value('SELECT count(DISTINCT universe_id) FROM fetch_state WHERE last_error IS NOT NULL');
+$hasAudience = method_exists(\Radar\Controller\AdminController::class, 'audience');
+$I = [
+    'tableau' => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
+    'audience' => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    'beta' => '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+    'bugs' => '<path d="M8 6a4 4 0 0 1 8 0M6 10h12v4a6 6 0 0 1-12 0zM2 13h4M18 13h4M4 7l3 3M20 7l-3 3M12 10v10"/>',
+    'export' => '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+    'univers' => '<circle cx="12" cy="12" r="6"/><path d="M3 15c3 2 15-4 18-8"/>',
+    'pays' => '<path d="M4 21V4M4 4h13l-2 4 2 4H4"/>',
+    'stockage' => '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
+    'menus' => '<path d="M4 6h16M4 12h16M4 18h10"/>',
+    'extension' => '<path d="M9 3h6v4h-6zM5 7h14v4a7 7 0 0 1-14 0zM12 18v3"/>',
+];
+$groups = [
+    'Pilotage' => [['tableau', 'Tableau de bord', '/admin#tableau', null], $hasAudience ? ['audience', 'Audience du site', '/admin/audience', null] : null],
+    'Joueurs' => [['beta', 'Bêta-testeurs', '/admin#beta', $pending], ['bugs', 'Bugs et idées', '/beta', $bugs], ['export', 'Export avant-première', '/admin/toolkit.csv', null]],
+    'Collecte' => [['univers', 'Univers', '/admin#univers', $errs ?: null], ['pays', 'Pays suivis', '/admin#pays', null], ['stockage', 'Stockage', '/admin#stockage', null]],
+    'Site' => [['menus', 'Menus du site', '/admin#menus', null], ['extension', 'Extension', '/extension', null]],
+];
+?>
+<aside class="admin-side" data-tabs-menu="admin-panels" aria-label="Administration">
+  <a class="admin-brand" href="/admin#tableau"><span>Administration</span></a>
+  <?php foreach ($groups as $g => $items): ?>
+  <div class="admin-group"><span class="admin-gl"><?= e($g) ?></span>
+    <?php foreach (array_filter($items) as [$k, $l, $href, $n]): ?>
+      <a href="<?= e($href) ?>" class="<?= $k === $active ? 'on' : '' ?>"<?= $k === $active ? ' aria-current="page"' : '' ?>>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $I[$k] ?></svg>
+        <span><?= e($l) ?></span><?php if ($n): ?><b class="tab-count<?= $k === 'univers' ? ' bad' : '' ?>"><?= nf($n) ?></b><?php endif; ?>
+      </a>
+    <?php endforeach; ?>
+  </div>
+  <?php endforeach; ?>
+</aside>

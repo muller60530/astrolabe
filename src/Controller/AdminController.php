@@ -214,6 +214,6 @@ final class AdminController extends Base
                 Session::flash('ok', 'Nouvelle collecte complète demandée pour cet univers.');
                 break;
         }
-        return Response::redirect('/admin');
+        return Response::redirect('/admin#univers');
     }
 }
