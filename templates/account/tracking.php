@@ -185,25 +185,38 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     }
     $serie = fn(string $k) => array_map(fn($day) => (float) ($byDay[$day]['k'][$k]['gain'] ?? 0), $cont);
     $netSerie = array_map(fn($day) => isset($byDay[$day]) ? $byDay[$day]['gain'] - $byDay[$day]['loss'] : 0.0, $cont);
-    /** Barres par jour + moyenne glissante 7 j (courbe pleine) + cumul (pointillés, échelle à droite). */
-    $evo = function (array $vals, string $col, int $w = 560, int $h = 150, bool $signed = false) use (&$cont): string {
+    /** Histogramme par jour : graduations lisibles, dates, barres arrondies, moyenne 7 j seulement s'il y a assez de jours, infobulle au survol. */
+    $evo = function (array $vals, string $col, int $w = 960, int $h = 260, bool $signed = false) use (&$cont): string {
       $n = count($vals); if (!$n) return '';
-      $max = max(1, ...array_map('abs', $vals)); $pad = 4; $bw = ($w - 2 * $pad) / $n;
-      $zero = $signed ? $h / 2 : $h - 16; $scale = $signed ? ($h / 2 - 8) / $max : ($h - 24) / $max;
-      $out = '<svg class="tr-evo" viewBox="0 0 ' . $w . ' ' . $h . '" preserveAspectRatio="none" role="img" aria-label="Évolution par jour">';
-      $out .= '<line x1="0" x2="' . $w . '" y1="' . $zero . '" y2="' . $zero . '" class="ax"/>';
-      foreach ($vals as $i => $v) {
-        $bh = abs($v) * $scale; $x = $pad + $i * $bw;
-        $y = $v >= 0 ? $zero - $bh : $zero;
-        $out .= '<rect x="' . round($x + $bw * .15, 1) . '" y="' . round($y, 1) . '" width="' . round(max(1, $bw * .7), 1) . '" height="' . round(max($v ? 1 : 0, $bh), 1) . '" fill="' . ($v < 0 ? '#e0524a' : $col) . '" opacity=".55"><title>' . e(date('d/m', strtotime($cont[$i]))) . ' : ' . e(short($v)) . '</title></rect>';
+      $L = 46; $R = 8; $T = 12; $B = 24; $pw = $w - $L - $R; $ph = $h - $T - $B;
+      $hi = max(0, ...$vals); $lo = $signed ? min(0, ...$vals) : 0;
+      $span = max($hi - $lo, 1); $raw = $span / 4; $mag = 10 ** floor(log10($raw)); $f = $raw / $mag;
+      $step = ($f <= 1 ? 1 : ($f <= 2 ? 2 : ($f <= 2.5 ? 2.5 : ($f <= 5 ? 5 : 10)))) * $mag;
+      $top = ceil($hi / $step) * $step; $bot = floor($lo / $step) * $step; if ($top == $bot) $top = $bot + $step;
+      $Y = fn($v) => round($T + ($top - $v) / ($top - $bot) * $ph, 1);
+      $out = '<svg class="tr-evo" viewBox="0 0 ' . $w . ' ' . $h . '" role="img" aria-label="Évolution par jour">';
+      for ($v = $bot; $v <= $top + $step / 2; $v += $step) {
+        $y = $Y($v);
+        $out .= '<line x1="' . $L . '" x2="' . ($w - $R) . '" y1="' . $y . '" y2="' . $y . '" class="' . (abs($v) < $step / 2 ? 'ax' : 'gd') . '"/>';
+        $out .= '<text x="' . ($L - 8) . '" y="' . ($y + 4) . '" class="yl">' . e(abs($v) < $step / 2 ? '0' : preg_replace('/,0+(?=\s|$)/u', '', short($v))) . '</text>';
       }
-      $ma = []; foreach ($vals as $i => $v) { $sl = array_slice($vals, max(0, $i - 6), min(7, $i + 1)); $ma[] = array_sum($sl) / count($sl); }
-      $pts = []; foreach ($ma as $i => $v) { $pts[] = round($pad + ($i + .5) * $bw, 1) . ',' . round($zero - $v * $scale, 1); }
-      $out .= '<polyline points="' . implode(' ', $pts) . '" fill="none" stroke="' . $col . '" stroke-width="2.2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>';
-      if (!$signed) {
-        $cum = 0; $tot = max(1, array_sum($vals)); $cp = [];
-        foreach ($vals as $i => $v) { $cum += $v; $cp[] = round($pad + ($i + .5) * $bw, 1) . ',' . round($h - 16 - $cum / $tot * ($h - 24), 1); }
-        $out .= '<polyline points="' . implode(' ', $cp) . '" fill="none" stroke="#e8f1fa" stroke-opacity=".55" stroke-width="1.4" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>';
+      $bw = $pw / $n; $gap = min(6, max(2, $bw * .22)); $z = $Y(0);
+      $every = max(1, (int) ceil($n / ($w > 500 ? 12 : 5)));
+      foreach ($vals as $i => $v) {
+        $x = $L + $i * $bw; $x0 = round($x + $gap / 2, 1); $bwid = round(max(1.5, $bw - $gap), 1);
+        $d = date('d/m', strtotime($cont[$i]));
+        if ($v != 0) {
+          $y1 = $Y($v); $hgt = abs($z - $y1); $r = min(4, $bwid / 2, $hgt);
+          if ($v > 0) { $path = 'M' . $x0 . ',' . $z . 'V' . ($y1 + $r) . 'Q' . $x0 . ',' . $y1 . ' ' . ($x0 + $r) . ',' . $y1 . 'H' . ($x0 + $bwid - $r) . 'Q' . ($x0 + $bwid) . ',' . $y1 . ' ' . ($x0 + $bwid) . ',' . ($y1 + $r) . 'V' . $z . 'Z'; }
+          else { $path = 'M' . $x0 . ',' . $z . 'V' . ($y1 - $r) . 'Q' . $x0 . ',' . $y1 . ' ' . ($x0 + $r) . ',' . $y1 . 'H' . ($x0 + $bwid - $r) . 'Q' . ($x0 + $bwid) . ',' . $y1 . ' ' . ($x0 + $bwid) . ',' . ($y1 - $r) . 'V' . $z . 'Z'; }
+          $out .= '<path class="bar" d="' . $path . '" fill="' . ($v < 0 ? '#e0524a' : $col) . '"/>';
+        }
+        $out .= '<rect class="hit" x="' . round($x, 1) . '" y="' . $T . '" width="' . round($bw, 1) . '" height="' . $ph . '" data-tip="' . e($d . ' · ' . ($v ? short($v) : 'aucun')) . '"/>';
+        if ($i === $n - 1 || ($i % $every === 0 && $n - 1 - $i >= $every / 2)) $out .= '<text x="' . round($x + $bw / 2, 1) . '" y="' . ($h - 7) . '" class="xl">' . e($d) . '</text>';
+      }
+      if ($n >= 10) {
+        $pts = []; foreach ($vals as $i => $v) { $sl = array_slice($vals, max(0, $i - 6), min(7, $i + 1)); $pts[] = round($L + ($i + .5) * $bw, 1) . ',' . $Y(array_sum($sl) / count($sl)); }
+        $out .= '<polyline class="ma" points="' . implode(' ', $pts) . '" fill="none" stroke="#e8f1fa" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/>';
       }
       return $out . '</svg>';
     };
@@ -222,8 +235,8 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
       <div class="tr-ot-head"><strong><?= $hasOrion ? 'Orion' : 'Net du jour' ?></strong>
         <span class="muted small"><?= $hasOrion ? 'récompenses d\'anomalie (MSU, vaisseaux compris)' : 'gains − pertes' ?></span>
         <span class="tr-trend small"><?= $trendHtml($trend($hasOrion ? $orionSerie : $netSerie)) ?></span></div>
-      <?= $hasOrion ? $evoFrom($orionSerie, $orionCont, '#e0bd4a') : $evo($netSerie, '#46d483', 560, 150, true) ?>
-      <div class="tr-ot-axis small muted"><span><?= e(date('d/m', strtotime(($hasOrion ? $orionCont : $cont)[0]))) ?></span><span class="tr-key"><i class="bar"></i>par jour <i class="ma"></i>moyenne 7 j<?= $hasOrion ? ' <i class="cum"></i>cumul' : '' ?></span><span><?= e(date('d/m', strtotime(end($cont)))) ?></span></div>
+      <?= $hasOrion ? $evoFrom($orionSerie, $orionCont, '#e0bd4a') : $evo($netSerie, '#46d483', 960, 260, true) ?>
+      <?php if (count($hasOrion ? $orionCont : $cont) >= 10): ?><div class="tr-ot-axis small muted"><span class="tr-key"><i class="bar"></i>par jour <i class="ma"></i>moyenne sur 7 jours</span></div><?php endif; ?>
       <?php if ($hasOrion): ?>
       <div class="tr-ot-kpis small">
         <span>Total : <b><?= e(short(array_sum($orion))) ?></b></span>
@@ -238,13 +251,13 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     <?php foreach (['combat' => ['Combats', '#e76624'], 'debris' => ['Recyclages', '#00a888'], 'expedition' => ['Expéditions', '#338ced']] as $k => [$label, $col]): $v = $serie($k); if (!array_sum($v)) continue; ?>
     <div class="tr-evo-card">
       <div class="tr-ot-head"><strong style="color:<?= $col ?>"><?= e($label) ?></strong><span class="muted small"><?= e(short(array_sum($v))) ?></span><span class="tr-trend small"><?= $trendHtml($trend($v)) ?></span></div>
-      <?= $evo($v, $col, 360, 90) ?>
+      <?= $evo($v, $col, 470, 170) ?>
     </div>
     <?php endforeach; ?>
     <?php if ($hasOrion): ?>
     <div class="tr-evo-card">
       <div class="tr-ot-head"><strong>Net du jour</strong><span class="muted small">gains − pertes</span><span class="tr-trend small"><?= $trendHtml($trend($netSerie)) ?></span></div>
-      <?= $evo($netSerie, '#46d483', 360, 90, true) ?>
+      <?= $evo($netSerie, '#46d483', 470, 170, true) ?>
     </div>
     <?php endif; ?>
   </div>

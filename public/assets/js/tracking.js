@@ -496,3 +496,16 @@ document.querySelectorAll('.tr-more-btn').forEach(function (b) {
     window.addEventListener('scroll', function () { nav.classList.toggle('stuck', window.scrollY > top0 - 1); }, { passive: true });
   }
 })();
+
+/* Infobulle des histogrammes jour par jour */
+(function () {
+  var tip = null;
+  document.addEventListener('mouseover', function (e) {
+    var t = e.target.closest && e.target.closest('.tr-evo .hit'); if (!t) { if (tip) tip.hidden = true; return; }
+    if (!tip) { tip = document.createElement('div'); tip.className = 'tr-tip'; document.body.appendChild(tip); }
+    var r = t.getBoundingClientRect(); tip.textContent = t.getAttribute('data-tip'); tip.hidden = false;
+    var bar = t.previousElementSibling && t.previousElementSibling.classList.contains('bar') ? t.previousElementSibling.getBoundingClientRect() : r;
+    tip.style.left = (r.left + r.width / 2) + 'px'; tip.style.top = Math.max(8, bar.top) + 'px';
+  });
+  window.addEventListener('scroll', function () { if (tip) tip.hidden = true; }, { passive: true });
+})();

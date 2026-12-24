@@ -240,16 +240,23 @@ body.tr-noscroll { overflow: hidden; }
 .tr-evo-card { padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,.025); border: 1px solid var(--line, #243142); min-width: 0; }
 .tr-evo-card.orion { background: rgba(201, 162, 39, .07); border-color: rgba(201, 162, 39, .3); }
 .tr-evo-card.orion .tr-ot-head strong { color: #e0bd4a; }
-.tr-evo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 14px; align-items: start; }
-.tr-evo { display: block; width: 100%; height: 150px; }
-.tr-evo-grid .tr-evo { height: 90px; }
-.tr-evo .ax { stroke: rgba(255,255,255,.12); stroke-width: 1; vector-effect: non-scaling-stroke; }
-.tr-evo rect:hover { opacity: 1; }
+.tr-evo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr)); gap: 12px; margin-bottom: 14px; align-items: start; }
+.tr-evo { display: block; width: 100%; height: auto; overflow: visible; }
+.tr-evo .gd { stroke: rgba(255,255,255,.06); stroke-width: 1; }
+.tr-evo .ax { stroke: rgba(255,255,255,.28); stroke-width: 1; }
+.tr-evo .yl { fill: #8ea3b8; font-size: 11px; text-anchor: end; font-variant-numeric: tabular-nums; }
+.tr-evo .xl { fill: #8ea3b8; font-size: 11px; text-anchor: middle; }
+.tr-evo .bar { transition: opacity .15s; }
+.tr-evo .hit { fill: transparent; cursor: default; }
+.tr-evo .hit:hover { fill: rgba(255,255,255,.05); }
+.tr-evo:hover .bar { opacity: .75; }
+.tr-evo .ma { opacity: .8; pointer-events: none; }
+.tr-tip { position: fixed; z-index: 50; pointer-events: none; padding: 5px 9px; border-radius: 6px; background: #0b121b; border: 1px solid #2a3a4c; color: #e8f1fa; font-size: 12.5px; font-weight: 600; white-space: nowrap; box-shadow: 0 4px 14px rgba(0,0,0,.4); transform: translate(-50%, calc(-100% - 10px)); }
 .tr-trend { margin-left: auto; white-space: nowrap; }
 .tr-key { display: inline-flex; gap: 6px; align-items: center; }
 .tr-key i { display: inline-block; width: 14px; height: 0; margin-left: 6px; }
-.tr-key i.bar { height: 8px; width: 8px; border-radius: 2px; background: currentColor; opacity: .5; }
-.tr-key i.ma { border-top: 2px solid currentColor; }
+.tr-key i.bar { height: 9px; width: 9px; border-radius: 2px; background: #e0bd4a; }
+.tr-key i.ma { border-top: 2px solid #e8f1fa; }
 .tr-key i.cum { border-top: 2px dashed currentColor; opacity: .7; }
 
 /* ---------- Onglets : barre soulignée, onglet actif rattaché au contenu ---------- */
@@ -285,9 +292,10 @@ body.tr-noscroll { overflow: hidden; }
 .tr-kpis.reveal.in .kpi { animation: tr-pop .5s cubic-bezier(.2,.7,.2,1) both; }
 .tr-kpis.reveal.in .kpi:nth-child(2) { animation-delay: .05s; } .tr-kpis.reveal.in .kpi:nth-child(3) { animation-delay: .1s; } .tr-kpis.reveal.in .kpi:nth-child(4) { animation-delay: .15s; } .tr-kpis.reveal.in .kpi:nth-child(5) { animation-delay: .2s; } .tr-kpis.reveal.in .kpi:nth-child(6) { animation-delay: .25s; }
 @keyframes tr-pop { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
-.in .tr-evo rect { transform-box: fill-box; transform-origin: bottom; animation: tr-grow .7s cubic-bezier(.2,.7,.2,1) both; }
+
+.in .tr-evo .bar { transform-box: fill-box; transform-origin: bottom; animation: tr-grow .7s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes tr-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-.in .tr-evo polyline:not([stroke-dasharray]) { stroke-dasharray: 2000; animation: tr-draw 1.2s ease-out both .2s; }
+.in .tr-evo polyline.ma { stroke-dasharray: 2000; animation: tr-draw 1.2s ease-out both .2s; }
 .in .tr-evo polyline[stroke-dasharray] { animation: tr-fade .8s ease-out both .5s; }
 @keyframes tr-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tr-draw { from { stroke-dashoffset: 2000; } to { stroke-dashoffset: 0; } }
@@ -297,7 +305,7 @@ body.tr-noscroll { overflow: hidden; }
 @keyframes tr-shimmer { to { background-position: -150% 0; } }
 @media (prefers-reduced-motion: reduce) {
   .reveal { opacity: 1; transform: none; transition: none; }
-  .tr-kpis.reveal.in .kpi, .in .tr-evo rect, .in .tr-evo polyline, .chart-wrap:not(.drawn), [data-donut]:not(.drawn) { animation: none; }
+  .tr-kpis.reveal.in .kpi, .in .tr-evo .bar, .in .tr-evo polyline, .chart-wrap:not(.drawn), [data-donut]:not(.drawn) { animation: none; }
 }
 
 /* Onglets */
