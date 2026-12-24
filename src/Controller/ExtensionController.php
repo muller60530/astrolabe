@@ -49,6 +49,12 @@ final class ExtensionController extends Base
         return $this->page('extension', ['title' => 'Extension Radar Galactique Companion', 'd' => $d, 'files' => $files, 'user' => $u, 'allowed' => BetaController::allowed($u)]);
     }
 
+    /** Guide en ligne, public : chaque fonction expliquée, captures à l'appui. */
+    public function guide(Request $req): Response
+    {
+        return $this->page('extension_guide', ['title' => 'Guide de l\'extension Radar Galactique Companion']);
+    }
+
     public function file(Request $req): Response
     {
         $u = $this->requireUser();

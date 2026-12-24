@@ -31,7 +31,7 @@ $features = [
       <li>Chaque fonction s'active et se coupe une à une</li>
       <li>Rien ne part de ton navigateur sans ton accord</li>
     </ul>
-    <p class="tk-cta-row"><a class="btn primary tk-cta" href="#inscription">Être prévenu de la sortie</a> <a class="btn tk-cta" href="#beta">Devenir bêta-testeur</a>
+    <p class="tk-cta-row"><a class="btn primary tk-cta" href="#inscription">Être prévenu de la sortie</a> <a class="btn tk-cta" href="#beta">Devenir bêta-testeur</a> <a class="btn ghost tk-cta" href="/extension/guide">Voir le guide</a>
       <?php if ($count >= 20): ?><span class="muted small"><?= nf($count) ?> joueurs déjà inscrits</span><?php endif; ?></p>
   </div>
   <figure class="tk-hero-shot">
@@ -51,9 +51,9 @@ $features = [
     <ul class="tk-checks"><?php foreach ($bullets as $b): ?><li><?= e($b) ?></li><?php endforeach; ?></ul>
   </div>
   <figure class="tk-shot">
-    <img src="<?= $img($k) ?>" alt="<?= e($tag . ' — ' . $title) ?>" loading="lazy">
-    <?php if ($k === 'infocompte'): ?><img class="tk-shot-sub" src="<?= $img('constructions') ?>" alt="Liste de constructions prévues" loading="lazy"><?php endif; ?>
-    <?php if ($k === 'suivi'): ?><img class="tk-shot-sub" src="<?= $img('expeditions') ?>" alt="Expéditions en détail" loading="lazy"><?php endif; ?>
+    <img <?= $i ? 'data-src' : 'src' ?>="<?= $img($k) ?>" alt="<?= e($tag . ' — ' . $title) ?>" loading="lazy">
+    <?php if ($k === 'infocompte'): ?><img class="tk-shot-sub" data-src="<?= $img('constructions') ?>" alt="Liste de constructions prévues" loading="lazy"><?php endif; ?>
+    <?php if ($k === 'suivi'): ?><img class="tk-shot-sub" data-src="<?= $img('expeditions') ?>" alt="Expéditions en détail" loading="lazy"><?php endif; ?>
   </figure>
 </section>
 <?php endforeach; ?>

@@ -30,6 +30,7 @@ $r->get('/r/{pid:[A-Za-z0-9_-]+}/image.png', [Pub::class, 'reportImage']);
 $r->get('/statut', [Pub::class, 'status']);
 $r->get('/mentions', [Pub::class, 'legal']);
 $r->get('/extension', [\Radar\Controller\ExtensionController::class, 'index']);
+$r->get('/extension/guide', [\Radar\Controller\ExtensionController::class, 'guide']);
 $r->get('/extension/version', [\Radar\Controller\ExtensionController::class, 'version']);
 $r->get('/extension/telecharger/{flavor:[a-z-]+}', [\Radar\Controller\ExtensionController::class, 'file']);
 $r->get('/toolkit', [\Radar\Controller\ToolkitController::class, 'show']);

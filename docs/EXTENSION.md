@@ -517,3 +517,7 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 - **Mise à jour** : section « Mise à jour » (version installée, « Vérifier maintenant », vérification quotidienne en option). Simple lecture de `/extension/version` sur le site, aucune donnée envoyée ; l'extension ne se remplace jamais seule, elle affiche la marche à suivre. Téléchargement sur `/extension` (bêta-testeurs).
 - **Galaxie** : un seul encadré « Radar · Galaxie » à onglets (Anomalies, Changements, Balayage guidé) au lieu de deux encadrés et deux balayages.
 - **Envoi des rapports** : après un échec (ex. HTTP 502 pendant une mise à jour du site), nouvel essai automatique une minute plus tard, puis à chaque passage dans la messagerie.
+
+### 1.59.1
+- Correctif : le panneau Radar affichait « null » sous son titre quand aucune mise à jour n'était connue.
+- Guide en ligne illustré : https://radargalactique.com/extension/guide

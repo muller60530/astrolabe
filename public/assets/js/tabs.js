@@ -64,15 +64,33 @@
       nav.appendChild(a);
     });
     if (!ext) box.insertBefore(nav, panels[0]);
+    var ind = document.createElement('span'); ind.className = 'tabs-ind'; ind.setAttribute('aria-hidden', 'true'); nav.appendChild(ind);
     var links = nav.querySelectorAll('a');
+    var moveInd = function (a, instant) {
+      if (!a || !a.offsetWidth) return;
+      if (instant) ind.style.transition = 'none';
+      ind.style.width = a.offsetWidth + 'px'; ind.style.transform = 'translateX(' + a.offsetLeft + 'px)';
+      ind.style.height = pills ? a.offsetHeight + 'px' : ''; ind.style.top = pills ? a.offsetTop + 'px' : '';
+      if (instant) { void ind.offsetWidth; ind.style.transition = ''; }
+    };
+    addEventListener('resize', function () { moveInd(nav.querySelector('a.on'), true); });
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { moveInd(nav.querySelector('a.on'), true); });
     var current = null;
     function show(id, focus, scroll) {
       var p = ids[id] || panels[0];
       if (p === current) return;
+      var dir = current ? (panels.indexOf(p) > panels.indexOf(current) ? 'r' : 'l') : '';
       current = p;
       panels.forEach(function (x) { x.hidden = x !== p; });
+      lazyIn(p);
       links.forEach(function (a) { var on = a.getAttribute('aria-controls') === p.id; a.classList.toggle('on', on); a.setAttribute('aria-selected', String(on)); a.tabIndex = on ? 0 : -1; if (on && a.scrollIntoView && nav.scrollWidth > nav.clientWidth) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
-      if (!reduce) { p.classList.remove('tab-enter'); void p.offsetWidth; p.classList.add('tab-enter'); }
+      var on = nav.querySelector('a[aria-controls="' + p.id + '"]');
+      moveInd(on, !dir);
+      if (!reduce && dir) {
+        p.classList.remove('tab-enter', 'from-l', 'from-r'); void p.offsetWidth;
+        p.classList.add('tab-enter', 'from-' + dir);
+        stagger(p);
+      }
       reveal(p);
       if (menu) menu.querySelectorAll('a[href*="#"]').forEach(function (a) { var on = a.getAttribute('href').split('#')[1] === p.id; a.classList.toggle('on', on); if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
       try { p.dispatchEvent(new CustomEvent('tab:show', { bubbles: true })); window.dispatchEvent(new Event('resize')); } catch (e) { /* vieux navigateurs */ }
@@ -117,6 +135,27 @@
     return opened;
   }
 
+  /** Animation en cascade des éléments d'un panneau (titres, textes, puces, images, cartes). */
+  function stagger(p) {
+    var els = p.querySelectorAll('[data-stagger], :scope > * > h2, :scope > * > p, :scope > * > ul > li, :scope figure, :scope > .card, :scope > section, :scope > h2, :scope > p');
+    var i = 0;
+    els.forEach(function (el) { if (i > 10 || el.closest('[hidden]')) return; el.style.animationDelay = (60 + i * 55) + 'ms'; el.classList.remove('st-in'); void el.offsetWidth; el.classList.add('st-in'); i++; });
+  }
+  /** Images différées : data-src chargées à l'ouverture de leur onglet, puis fondu à l'arrivée. */
+  function lazyIn(root) {
+    (root || document).querySelectorAll('img[data-src]').forEach(function (img) {
+      if (img.closest('[hidden], [data-tab]:not(.tab-panel)')) return;
+      img.src = img.getAttribute('data-src'); img.removeAttribute('data-src');
+    });
+  }
+  function wireImg(img) {
+    if (img.dataset.lz) return; img.dataset.lz = '1';
+    var fig = img.closest('figure') || img.parentElement;
+    if (img.complete && img.naturalWidth && !img.hasAttribute('data-src')) { img.classList.add('lz', 'ok'); return; }
+    img.classList.add('lz'); if (fig) fig.classList.add('lz-wait');
+    img.addEventListener('load', function () { img.classList.add('ok'); if (fig && !fig.querySelector('img.lz:not(.ok)')) fig.classList.remove('lz-wait'); });
+  }
+
   // Apparitions au défilement
   var io = 'IntersectionObserver' in window && !reduce ? new IntersectionObserver(function (es) {
     es.forEach(function (e) { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
@@ -127,6 +166,7 @@
 
   function init() {
     document.querySelectorAll('img:not([loading])').forEach(function (img) { img.loading = 'lazy'; img.decoding = 'async'; });
+    document.querySelectorAll('main img').forEach(wireImg);
     // Cartes et sections principales : apparition douce (une seule fois)
     document.querySelectorAll('main > section.card, main > .grid').forEach(function (el) { if (!el.closest('.tr-panel')) el.classList.add('reveal'); });
     document.querySelectorAll('[data-tabs]').forEach(setup);

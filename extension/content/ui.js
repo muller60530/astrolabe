@@ -1240,7 +1240,7 @@
         h('button', { class: 'sy-open', title: 'Synthèse du compte (Alt + C)', onclick: () => openSynth(), style: 'margin-right:6px;white-space:nowrap' }, 'Compte'),
         h('a', { href: bugUrl(), target: '_blank', rel: 'noopener', class: 'bug', title: 'Bêta-test : signaler un bug ou proposer une idée (page du site, version et navigateur préremplis)', style: 'margin-right:8px;font-size:11px;color:var(--muted);text-decoration:none;border:1px solid var(--line, #2a3442);border-radius:6px;padding:2px 8px;white-space:nowrap' }, '🐞 Bug'),
         h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
-      state.update && state.update.newer ? updateBanner() : null,
+      state.update && state.update.newer ? updateBanner() : '',
       h('div', { class: 'db' }, settingsView()));
   }
   /** Premier lancement : présentation, réglages essentiels, liaison au site (facultative). Rouvrable par « Guide ». */

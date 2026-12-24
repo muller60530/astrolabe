@@ -4,7 +4,7 @@ $kb = fn (int $b) => nf(round($b / 1024)) . ' Ko';
 ?>
 <div class="head"><div>
   <h1>Radar Galactique Companion</h1>
-  <p class="muted">Extension pour OGame · version <strong><?= e((string) $d['version']) ?></strong><?= !empty($d['at']) ? ' du ' . e(date('d/m/Y', strtotime((string) $d['at']))) : '' ?></p>
+  <p class="muted"><a href="/extension/guide">Guide en ligne, captures à l'appui →</a><br>Extension pour OGame · version <strong><?= e((string) $d['version']) ?></strong><?= !empty($d['at']) ? ' du ' . e(date('d/m/Y', strtotime((string) $d['at']))) : '' ?></p>
 </div></div>
 
 <?php if (!empty($d['notes'])): ?>

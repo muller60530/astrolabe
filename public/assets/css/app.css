@@ -960,3 +960,27 @@ div.tab-panel > * { margin-top: 0; margin-bottom: 0; }
 .admin-todo a:hover { border-color: rgba(245,181,68,.5); background: rgba(245,181,68,.05); }
 .admin-todo .go { margin-left: auto; color: var(--amber, #f5b544); }
 .admin-todo .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--amber, #f5b544); flex: none; } .admin-todo .dot.bad { background: #e2453c; }
+
+/* ---------------------------------------------------------------- Onglets : indicateur glissant, transitions, images */
+.tabs-nav, .tabs-pills { position: relative; }
+.tabs-nav a::after { display: none; }
+.tabs-ind { position: absolute; left: 0; pointer-events: none; transition: transform .45s cubic-bezier(.22,1,.36,1), width .45s cubic-bezier(.22,1,.36,1), height .3s; }
+.tabs-nav .tabs-ind { bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: linear-gradient(90deg, #f5b544, #ff8a3d); box-shadow: 0 0 14px rgba(245,181,68,.6); }
+.tabs-pills .tabs-ind { z-index: 0; border-radius: 999px; background: linear-gradient(135deg, #f5b544, #ff8a3d); box-shadow: 0 6px 22px rgba(245,140,40,.35); }
+.tabs-pills a { position: relative; z-index: 1; background: transparent; }
+.tabs-pills a.on { background: transparent; border-color: transparent; color: #16100a; }
+.tab-panel.tab-enter { animation: none; }
+.tab-panel.tab-enter.from-r { animation: tab-from-r .55s cubic-bezier(.22,1,.36,1) both; }
+.tab-panel.tab-enter.from-l { animation: tab-from-l .55s cubic-bezier(.22,1,.36,1) both; }
+@keyframes tab-from-r { from { opacity: 0; transform: translateX(34px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+@keyframes tab-from-l { from { opacity: 0; transform: translateX(-34px); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.st-in { animation: st-in .6s cubic-bezier(.22,1,.36,1) both; }
+figure.st-in, figure .st-in { animation-name: st-zoom; }
+@keyframes st-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@keyframes st-zoom { from { opacity: 0; transform: perspective(1200px) rotateX(8deg) translateY(24px) scale(.96); filter: blur(4px); } to { opacity: 1; transform: none; filter: none; } }
+/* Images : squelette scintillant tant qu'elles chargent, puis fondu net */
+img.lz { opacity: 0; transform: scale(1.015); filter: blur(10px); transition: opacity .6s ease, transform .8s cubic-bezier(.22,1,.36,1), filter .6s ease; }
+img.lz.ok { opacity: 1; transform: none; filter: none; }
+figure.lz-wait { background: linear-gradient(100deg, rgba(255,255,255,.03) 20%, rgba(255,255,255,.08) 40%, rgba(255,255,255,.03) 60%) 0 0 / 300% 100%; animation: lz-shimmer 1.3s linear infinite; border-radius: 14px; min-height: 220px; }
+@keyframes lz-shimmer { to { background-position: -150% 0; } }
+@media (prefers-reduced-motion: reduce) { .tabs-ind { transition: none; } .tab-panel.tab-enter.from-r, .tab-panel.tab-enter.from-l, .st-in { animation: none; } img.lz { opacity: 1; transform: none; filter: none; transition: none; } figure.lz-wait { animation: none; } }
