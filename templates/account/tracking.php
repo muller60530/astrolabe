@@ -95,6 +95,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   <a href="#analyses">Analyses</a>
   <?php if ($exd || $disc): ?><a href="#expeditions">Expéditions</a><?php endif; ?>
   <a href="#infocompte">Compte</a>
+  <?php if (!$share && $uni): ?><a href="#partage">Partager</a><?php endif; ?>
   <?php if (!$share): ?><a href="#journal">Journal</a><?php endif; ?>
 </nav>
 <?php endif; ?>
@@ -350,7 +351,8 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   $SIZE = ['0' => 'Normale', '1' => 'Grande', '2' => 'Très grande'];
   $DTYPE = ['lifeform-xp' => 'Expérience de forme de vie', 'lifeformxp' => 'Expérience de forme de vie', 'lifeform' => 'Nouvelle forme de vie', 'artifacts' => 'Artéfacts', 'nothing' => 'Rien trouvé', 'none' => 'Rien trouvé', 'ship-lost' => 'Vaisseau perdu', 'lost' => 'Vaisseau perdu']; ?>
 <!-- Expéditions et découvertes en détail -->
-<section class="card tr-exd reveal" id="expeditions">
+<h2 class="tr-chapter reveal" id="expeditions"><span>04</span>Expéditions</h2>
+<section class="card tr-exd reveal">
   <h2>Expéditions en détail</h2>
   <?php if ($exd): $k = $exd['k']; $n = max(1, $k['n']); ?>
   <div class="tr-exd-kpis">
@@ -415,7 +417,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 <?php endif; ?>
 
 <!-- InfoCompte : répartition des points -->
-<h2 class="tr-chapter reveal" id="infocompte"><span>04</span>Compte</h2>
+<h2 class="tr-chapter reveal" id="infocompte"><span>05</span>Compte</h2>
 <section class="card tr-ic reveal lazy">
   <div class="card-head"><h2>Répartition des points</h2><?php if ($ic): ?><span class="muted small">InfoCompte du <?= e(dt($ic['at'], 'd/m/Y à H:i')) ?><?= $ic['from'] ? ' · progression depuis le ' . e(dt($ic['from'], 'd/m')) : '' ?></span><?php endif; ?></div>
   <?php if (!$ic): ?>
@@ -461,7 +463,8 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 
 <?php if (!$share && $uni): ?>
 <!-- Partage -->
-<section class="card tr-share" id="partage">
+<h2 class="tr-chapter reveal" id="partage"><span>06</span>Partager</h2>
+<section class="card tr-share">
   <div class="card-head"><h2>Partager ce suivi</h2><span class="muted small">Lecture seule, sans le détail des rapports ni les messages du jeu</span></div>
   <p class="muted small">Quiconque a le lien voit cette page pour l'univers <?= e($uniName) ?> : gains, pertes, graphiques, expéditions, répartition des points et positions de tes planètes. Retire le lien pour couper l'accès.</p>
   <form method="post" action="/compte/suivi/partage" class="row tr-share-new"><?= csrf_field() ?>
@@ -505,7 +508,8 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 
 <?php if (!$share): ?>
 <!-- Journal détaillé -->
-<section class="card" id="journal">
+<h2 class="tr-chapter reveal" id="journal"><span>07</span>Journal</h2>
+<section class="card">
   <div class="card-head">
     <h2>Journal détaillé <span class="muted small"><?= nf($total) ?> rapport(s)</span></h2>
   </div>

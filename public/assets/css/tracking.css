@@ -240,7 +240,7 @@ body.tr-noscroll { overflow: hidden; }
 .tr-evo-card { padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,.025); border: 1px solid var(--line, #243142); min-width: 0; }
 .tr-evo-card.orion { background: rgba(201, 162, 39, .07); border-color: rgba(201, 162, 39, .3); }
 .tr-evo-card.orion .tr-ot-head strong { color: #e0bd4a; }
-.tr-evo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.tr-evo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 14px; align-items: start; }
 .tr-evo { display: block; width: 100%; height: 150px; }
 .tr-evo-grid .tr-evo { height: 90px; }
 .tr-evo .ax { stroke: rgba(255,255,255,.12); stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -277,8 +277,9 @@ body.tr-noscroll { overflow: hidden; }
 @keyframes tr-pop { from { opacity: 0; transform: translateY(10px) scale(.97); } to { opacity: 1; transform: none; } }
 .in .tr-evo rect { transform-box: fill-box; transform-origin: bottom; animation: tr-grow .7s cubic-bezier(.2,.7,.2,1) both; }
 @keyframes tr-grow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
-.in .tr-evo polyline { stroke-dasharray: 2000; animation: tr-draw 1.2s ease-out both .2s; }
-.in .tr-evo polyline[stroke-dasharray="4 3"] { animation: none; }
+.in .tr-evo polyline:not([stroke-dasharray]) { stroke-dasharray: 2000; animation: tr-draw 1.2s ease-out both .2s; }
+.in .tr-evo polyline[stroke-dasharray] { animation: tr-fade .8s ease-out both .5s; }
+@keyframes tr-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes tr-draw { from { stroke-dashoffset: 2000; } to { stroke-dashoffset: 0; } }
 /* Emplacement des graphiques avant leur dessin (chargement à l'approche) */
 .chart-wrap:not(.drawn), [data-donut]:not(.drawn) { min-height: 160px; border-radius: 10px; background: linear-gradient(100deg, rgba(255,255,255,.03) 30%, rgba(255,255,255,.07) 50%, rgba(255,255,255,.03) 70%) 0 0 / 300% 100%; animation: tr-shimmer 1.4s linear infinite; }
@@ -288,3 +289,11 @@ body.tr-noscroll { overflow: hidden; }
   .reveal { opacity: 1; transform: none; transition: none; }
   .tr-kpis.reveal.in .kpi, .in .tr-evo rect, .in .tr-evo polyline, .chart-wrap:not(.drawn), [data-donut]:not(.drawn) { animation: none; }
 }
+
+/* Onglets */
+.tr-panel[hidden] { display: none; }
+.tr-panel.tr-enter { animation: tr-tab .35s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes tr-tab { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+.tr-panel > .tr-chapter { margin-top: 6px; }
+.tr-nav a:focus-visible { outline: 2px solid #6cb4ff; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .tr-panel.tr-enter { animation: none; } }

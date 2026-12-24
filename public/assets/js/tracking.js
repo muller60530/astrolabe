@@ -454,18 +454,42 @@ document.querySelectorAll('.tr-more-btn').forEach(function (b) {
       })(t0);
     });
   }
-  // Sommaire : section en cours surlignée (la dernière dont le titre est passé sous le sommaire)
-  var links = [].slice.call(document.querySelectorAll('.tr-nav a'));
-  var targets = links.map(function (a) { return document.getElementById(a.getAttribute('href').slice(1)); });
-  if (links.length) {
-    var ticking = false;
-    var upd = function () {
-      ticking = false;
-      var cur = 0;
-      targets.forEach(function (t, i) { if (t && t.getBoundingClientRect().top < 140) cur = i; });
-      links.forEach(function (a, i) { a.classList.toggle('on', i === cur); });
+  // Onglets : chaque chapitre (titre .tr-chapter et ce qui le suit) devient un panneau ; un seul affiché à la fois
+  var nav = document.querySelector('.tr-nav');
+  var heads = [].slice.call(document.querySelectorAll('.tr-chapter'));
+  if (nav && heads.length > 1) {
+    var panels = {};
+    heads.forEach(function (h, i) {
+      var p = document.createElement('div');
+      p.className = 'tr-panel'; p.id = 'tab-' + h.id; p.setAttribute('role', 'tabpanel'); p.setAttribute('aria-labelledby', 'tl-' + h.id);
+      h.parentNode.insertBefore(p, h);
+      var n = h.nextSibling;
+      while (n && !(n.nodeType === 1 && (n.classList.contains('tr-chapter') || n.classList.contains('tr-modal-back') || n.hasAttribute('data-modal')))) { var nx = n.nextSibling; p.appendChild(n); n = nx; }
+      p.insertBefore(h, p.firstChild);
+      var num = h.querySelector('span'); if (num) num.textContent = String(i + 1).padStart(2, '0');
+      panels[h.id] = p;
+    });
+    var tabs = [].slice.call(nav.querySelectorAll('a')).filter(function (a) { return panels[a.getAttribute('href').slice(1)]; });
+    nav.setAttribute('role', 'tablist');
+    tabs.forEach(function (a) { var id = a.getAttribute('href').slice(1); a.setAttribute('role', 'tab'); a.id = 'tl-' + id; a.setAttribute('aria-controls', 'tab-' + id); });
+    var show = function (id, push) {
+      if (!panels[id]) id = heads[0].id;
+      Object.keys(panels).forEach(function (k) { panels[k].hidden = k !== id; });
+      tabs.forEach(function (a) { var on = a.getAttribute('href') === '#' + id; a.classList.toggle('on', on); a.setAttribute('aria-selected', String(on)); a.tabIndex = on ? 0 : -1; if (on) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+      var p = panels[id]; p.classList.remove('tr-enter'); void p.offsetWidth; p.classList.add('tr-enter');
+      p.querySelectorAll('.reveal').forEach(function (e) { e.classList.add('in'); });
+      if (push) history.replaceState(null, '', '#' + id);
+      // Graphiques d'un panneau qui devient visible : un léger redimensionnement pour qu'ils prennent la bonne largeur
+      window.dispatchEvent(new Event('scroll'));
     };
-    window.addEventListener('scroll', function () { if (!ticking) { ticking = true; requestAnimationFrame(upd); } }, { passive: true });
-    upd();
+    tabs.forEach(function (a, i) {
+      a.addEventListener('click', function (e) { e.preventDefault(); show(a.getAttribute('href').slice(1), true); var top = nav.getBoundingClientRect().top + window.scrollY - 8; if (window.scrollY > top) window.scrollTo({ top: top, behavior: 'smooth' }); });
+      a.addEventListener('keydown', function (e) { var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1; if (j < 0 || j >= tabs.length) return; e.preventDefault(); tabs[j].focus(); tabs[j].click(); });
+    });
+    // Liens internes (#journal, #partage…) et hash au chargement : ouvrent le bon onglet
+    var fromHash = function () { var id = location.hash.slice(1); var p = id && (panels[id] || (document.getElementById(id) && document.getElementById(id).closest('.tr-panel'))); show(p ? p.id.replace(/^tab-/, '') : heads[0].id, false); };
+    window.addEventListener('hashchange', fromHash);
+    document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || a.closest('.tr-nav')) return; var id = a.getAttribute('href').slice(1); var t = document.getElementById(id); var p = t && t.closest('.tr-panel'); if (p && p.hidden) { e.preventDefault(); show(p.id.replace(/^tab-/, ''), true); setTimeout(function () { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); } });
+    fromHash();
   }
 })();

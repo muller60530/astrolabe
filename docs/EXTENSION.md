@@ -486,3 +486,4 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 ## Site — Suivi plus lisible
 - Page Suivi (et partage) en chapitres numérotés : Vue d'ensemble, Jour par jour, Analyses, Compte ; sommaire collant en pilule qui surligne la section en cours.
 - Tableau jour par jour replié par défaut ; graphiques dessinés seulement à l'approche (emplacement animé pendant le chargement) ; apparitions au défilement, compteurs animés des indicateurs, barres qui montent et courbes qui se tracent, survol des cartes. Animations coupées si le système demande moins d'animations.
+- **Onglets** : Vue d'ensemble, Jour par jour, Analyses, Expéditions, Compte, Partager et Journal (ces deux derniers sur ta page seulement) ; un seul chapitre affiché, transition douce, flèches gauche/droite au clavier, l'onglet ouvert est gardé dans l'adresse (#par-jour…) et les liens internes (#journal depuis les cartes d'activité) ouvrent le bon onglet.
