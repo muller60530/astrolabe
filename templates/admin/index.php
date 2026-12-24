@@ -1,3 +1,8 @@
+<div class="admin-layout">
+<?= \Radar\Core\View::partial('admin/_side', ['active' => 'tableau']) ?>
+<div class="admin-main">
+<div id="admin-panels" data-tabs="external">
+<div data-tab="Tableau de bord" id="tableau">
 <div class="head"><div><h1>Administration</h1><p class="muted">Univers suivis, collecte et chiffres du site.</p></div></div>
 
 <section class="grid" aria-label="Chiffres">
@@ -8,11 +13,27 @@
   <div class="kpi"><span class="label">Base de données</span><span class="value"><?= e($stats['db_size']) ?></span></div>
   <?php $wl = \Radar\Core\Db::one("SELECT count(*) FILTER (WHERE confirmed_at IS NOT NULL) AS ok, count(*) FILTER (WHERE confirmed_at IS NULL) AS wait FROM waitlist"); ?>
   <div class="kpi"><span class="label">Avant-première extension</span><span class="value"><?= nf((int) $wl['ok']) ?></span>
-    <span class="sub"><span><?= nf((int) $wl['wait']) ?> à confirmer · <a href="#beta">bêta</a> · <a href="/admin/toolkit.csv">CSV</a> · <a href="/toolkit">page</a></span></span></div>
+    <span class="sub"><span><?= nf((int) $wl['wait']) ?> à confirmer · <a href="/admin#beta">bêta</a> · <a href="/admin/toolkit.csv">CSV</a> · <a href="/toolkit">page</a></span></span></div>
 </section>
+<?php
+  $todoBeta = (int) \Radar\Core\Db::value("SELECT count(*) FROM waitlist WHERE beta = 'pending' AND confirmed_at IS NOT NULL");
+  $todoBugs = (int) \Radar\Core\Db::value("SELECT count(*) FROM bug_report WHERE status IN ('nouveau', 'confirme')");
+  $todoErr = count($errs);
+  $todo = array_filter([
+      $todoBeta ? ['/admin#beta', $todoBeta . ' candidature' . ($todoBeta > 1 ? 's' : '') . ' bêta à examiner', 'warn'] : null,
+      $todoBugs ? ['/beta', $todoBugs . ' signalement' . ($todoBugs > 1 ? 's' : '') . ' de bêta-testeurs à traiter', 'warn'] : null,
+      $todoErr ? ['/admin#univers', $todoErr . ' univers en erreur de collecte', 'bad'] : null,
+      $stats['failed_7d'] ? ['/admin#tableau', nf($stats['failed_7d']) . ' alertes en échec sur 7 jours', 'bad'] : null,
+  ]);
+?>
+<section class="card" style="margin-top:18px">
+  <div class="card-head"><h2>À traiter</h2></div>
+  <?php if (!$todo): ?><p class="muted">Rien en attente : tout est à jour.</p><?php else: ?>
+  <ul class="admin-todo"><?php foreach ($todo as [$href, $label, $cls]): ?><li><a href="<?= e($href) ?>"><span class="dot <?= $cls ?>" aria-hidden="true"></span><?= e($label) ?><span class="go">→</span></a></li><?php endforeach; ?></ul>
+  <?php endif; ?>
+</section>
+</div>
 
-
-<div data-tabs aria-label="Sections de l'administration" style="margin-top:22px">
 <?php
   $betaRows = \Radar\Core\Db::all("SELECT id, email, game_name, universe, browser, motivation, beta, beta_at, confirmed_at FROM waitlist
       WHERE beta IS NOT NULL AND confirmed_at IS NOT NULL ORDER BY (beta = 'pending') DESC, confirmed_at DESC LIMIT 200");
@@ -111,8 +132,8 @@
   <div class="card-head">
     <h2>Univers (<?= count($universes) ?>)</h2>
     <div class="row">
-      <form method="post" action="/admin/univers" class="row"><?= csrf_field() ?><input type="hidden" name="action" value="add">
-        <label class="sr" for="host">Hôte</label><input id="host" type="text" name="host" placeholder="s166-fr.ogame.gameforge.com" required style="min-width:280px">
+      <form method="post" action="/admin/univers" class="row" style="flex-wrap:nowrap"><?= csrf_field() ?><input type="hidden" name="action" value="add">
+        <label class="sr" for="host">Hôte</label><input id="host" type="text" name="host" placeholder="s166-fr.ogame.gameforge.com" required style="min-width:240px">
         <button type="submit">Ajouter</button></form>
       <form method="post" action="/admin/univers"><?= csrf_field() ?><input type="hidden" name="action" value="sync">
         <button type="submit" class="primary">Découvrir les univers</button></form>
@@ -154,4 +175,6 @@
     </tbody>
   </table></div>
 </section>
+</div>
+</div>
 </div>
