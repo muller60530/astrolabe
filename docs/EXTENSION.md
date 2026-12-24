@@ -527,3 +527,11 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 ### 1.59.3
 - **Correctif important** : avec seulement des recycleurs, l'envoi de flotte forçait la cible en champ de débris et la mission Recycler, même vers sa propre planète ou lune (transfert lune → planète impossible). Désormais : vers ses propres planètes et lunes, mission Stationner (ou la dernière utilisée) sans toucher au type de cible ; vers une autre cible, le champ de débris n'est proposé qu'une fois, et plus jamais si le joueur a choisi lui-même planète, lune ou débris.
+
+### 1.60.0
+- **Ne pas sonder** : bouton « 🚫 Ne pas sonder » dans la fiche d'un joueur (raison facultative : pacte, ami, piège…). Le joueur est signalé dans la galaxie (étiquette, sonde grisée) et dans les rapports d'espionnage ; la sonde du jeu et les liens 👁 de la fiche demandent confirmation. Onglet « Ne pas sonder » dans l'encadré Radar · Galaxie pour gérer la liste. Partage avec l'espace d'alliance en option (`nospy.share`, coupée par défaut).
+- **Anomalies partagées avec l'alliance** (option `anom.share`, coupée par défaut) : les anomalies que tu vois sont envoyées à ton espace d'alliance (position, niveau, PvE/PvP, étoiles, disparition), et celles des autres membres s'ajoutent à ton répertoire (étiquette au nom du membre, filtre « Vues par moi / par l'alliance »). Les systèmes revus sans anomalie retirent celles qui ont disparu.
+- **Phalange** : niveau de la phalange de capteur de tes lunes (page Installations de la lune, ou page Empire) ; en tête de l'encadré Radar · Galaxie : « Ce système est sous ta phalange [x:y:z] » ou la plus proche et sa distance (portée = niveau² − 1 systèmes).
+- **Orion, livraisons** : nombre de grands ou petits transporteurs pour ramener la récompense, avec le bonus de fret de ton hyperespace.
+- **Espionnage** : bouton « Simuler » dans chaque ligne, à côté d'« Attaquer ».
+- **Serveur** : contrôle des doublons à la réception du journal (même événement à 2 s près, même rapport de combat) et des rapports partagés (même clé).

@@ -17,6 +17,8 @@
   const api = globalThis.browser || chrome;
   if (!/component=messages/.test(location.search)) return;
   let UI = {}, CFG = { sort: '', kinds: {}, fresh: false, hideAttacked: true };
+  let NOSPY = [];   // noms des joueurs « Ne pas sonder » (liste perso + alliance si partagée)
+  const loadNoSpy = (o) => { const mine = ((o.noSpy || {})[location.host]) || {}; const sh = UI['nospy.share'] === true && o.noSpyShared ? o.noSpyShared.players || {} : {}; NOSPY = Object.values(Object.assign({}, sh, mine)).map((x) => (x.name || '').toLowerCase()).filter(Boolean); };
   const on = () => UI['spy.rows'] !== false;
   const fmt = (n) => n >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + ' Md' : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(Math.round(n));
   const fmt1 = (n) => n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' Md' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(Math.round(n));
@@ -38,6 +40,7 @@
   // Icônes au trait (SVG), comme la maquette
   const svg = (d, w) => '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="' + (w || 2.2) + '" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>';
   const ICON = { go: svg('<path d="M5 19 19 5M12 5h7v7"/>', 2.6), add: svg('<path d="M12 5v14M5 12h14"/>'), done: svg('<path d="m5 12 5 5 9-10"/>', 2.6), more: svg('<circle cx="5" cy="12" r="1.2"/><circle cx="12" cy="12" r="1.2"/><circle cx="19" cy="12" r="1.2"/>', 2.6),
+    sim: svg('<path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2"/>', 2),
     ship: svg('<path d="M4 14l8-10 8 10-8 6z"/><path d="M12 4v16"/>', 2), shield: svg('<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>', 2) };
   const kindOf = (x) => !x.seen ? 'unknown' : x.fv > 0 ? 'fleet' : x.dv > 0 ? 'def' : 'res';
   const COLORS = { res: '#46d483', def: '#ffb347', fleet: '#e0524a', unknown: '#6f849a' };
@@ -63,7 +66,7 @@
     msg.dataset.radarAge = x.age;
     msg.dataset.radarAttacking = x.attacking ? 1 : 0;
     const bar0 = msg.querySelector('.radar-bar:not(.radar-combat)');
-    const key = String(x.loot) + k + x.age + (bar0 ? 'b' : '');
+    const key = String(x.loot) + k + x.age + (bar0 ? 'b' : '') + NOSPY.length;
     if (box.dataset.radarSr === key) return x;
     box.dataset.radarSr = key;
     box.querySelectorAll('.radar-sr-cell').forEach((n) => n.remove());
@@ -83,7 +86,7 @@
     g.className = 'radar-sr-cell radar-sr-grid';
     g.innerHTML =
       '<div class="c who"><span class="nm" title="' + esc(name) + '">' + esc(name || '—') + '</span>'
-        + '<span class="sub"><span class="tag ' + k + '" title="' + KIND[k][1] + '">' + KIND[k][0] + '</span>' + (coords ? '<a class="co" href="' + (coordA ? esc(coordA.href) : '#') + '">' + esc(coords.trim()) + '</a>' : '') + '</span></div>'
+        + '<span class="sub"><span class="tag ' + k + '" title="' + KIND[k][1] + '">' + KIND[k][0] + '</span>' + (NOSPY.includes(name.toLowerCase()) ? '<span class="tag nospy" title="Joueur dans ta liste « Ne pas sonder »">Ne pas sonder</span>' : '') + (coords ? '<a class="co" href="' + (coordA ? esc(coordA.href) : '#') + '">' + esc(coords.trim()) + '</a>' : '') + '</span></div>'
       + '<div class="c loot" title="Butin à ' + x.pct + ' % : ' + x.loot.toLocaleString('fr-FR') + ' (sur place : ' + (x.metal + x.crystal + x.deuterium).toLocaleString('fr-FR') + ')"><b>' + fmt(x.loot) + '</b><span class="sub">' + gt.toLocaleString('fr-FR') + ' GT</span></div>'
       + '<div class="c fd" title="Flotte : ' + (x.fleet ? esc(list(x.fleet)) || 'aucune' : 'non vue') + '">' + val(x.fv, x.fleet !== null, 'ship', 'Flotte') + '</div>'
       + '<div class="c fd" title="Défense : ' + (x.def ? esc(list(x.def)) || 'aucune' : 'non vue') + '">' + val(x.dv, x.def !== null, 'shield', 'Défense') + '</div>'
@@ -100,6 +103,8 @@
     if (bar) {
       const btns = [...bar.querySelectorAll('.radar-btn')];
       if (bar.querySelector('.radar-attack')) mk(ICON.go + '<span>Attaquer</span>', 'Page d\'envoi préremplie (' + gt.toLocaleString('fr-FR') + ' GT) : tu cliques toi-même sur « Envoyer »', 'go', bar.querySelector('.radar-attack'));
+      const sim = btns.find((b) => /Simuler/.test(b.textContent));
+      if (sim) mk(ICON.sim, 'Simulateur prérempli avec ton compte (touche S)', 'sim', sim);
       const plus = btns.find((b) => b.textContent.trim() === '＋');
       if (plus) mk(ICON.add, 'Ajouter aux cibles', 'add', plus);
     }
@@ -184,13 +189,13 @@
     body.radar-sr .msgWithFilter .msgFilteredHeaderRow::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--rk,#6f849a)}
     body.radar-sr .msgFilteredHeaderRow[data-radar-kind="res"]{--rk:#46d483}body.radar-sr .msgFilteredHeaderRow[data-radar-kind="def"]{--rk:#ffb347}body.radar-sr .msgFilteredHeaderRow[data-radar-kind="fleet"]{--rk:#e0524a}
     body.radar-sr .msgWithFilter .msgFilteredHeaderContainer{display:flex;width:100%;overflow:visible}
-    .radar-sr-grid{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:minmax(110px,1.5fr) minmax(64px,.85fr) minmax(58px,.75fr) minmax(58px,.75fr) minmax(76px,.9fr) 166px;align-items:center;gap:0 8px;padding:6px 8px 6px 12px;font:12px/1.25 Inter,"Segoe UI",Arial,sans-serif;color:#d6e2ee}
+    .radar-sr-grid{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:minmax(110px,1.5fr) minmax(64px,.85fr) minmax(58px,.75fr) minmax(58px,.75fr) minmax(76px,.9fr) 200px;align-items:center;gap:0 8px;padding:6px 8px 6px 12px;font:12px/1.25 Inter,"Segoe UI",Arial,sans-serif;color:#d6e2ee}
     .radar-sr-grid .c{border:0!important;background:none!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;float:none!important;min-width:0;display:flex;flex-direction:column;justify-content:center;white-space:nowrap}
     .radar-sr-grid .sub{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:10.5px;color:#7e93a8}
     .radar-sr-grid .who .nm{font-weight:700;color:#eef4fa;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
     .radar-sr-grid .co{color:#8fb7dd!important;text-decoration:none}.radar-sr-grid .co:hover{color:#ffb347!important;text-decoration:underline}
     .radar-sr-grid .tag{padding:0 6px;border-radius:999px;font-weight:700;font-size:9.5px;line-height:15px;letter-spacing:.02em;text-transform:uppercase}
-    .radar-sr-grid .tag.res{background:rgba(70,212,131,.15);color:#6fe3a0}.radar-sr-grid .tag.def{background:rgba(255,179,71,.15);color:#ffc77a}.radar-sr-grid .tag.fleet{background:rgba(224,82,74,.18);color:#ff8f86}.radar-sr-grid .tag.unknown{background:#1f2b38;color:#9fb2c4}
+    .radar-sr-grid .tag.res{background:rgba(70,212,131,.15);color:#6fe3a0}.radar-sr-grid .tag.def{background:rgba(255,179,71,.15);color:#ffc77a}.radar-sr-grid .tag.fleet{background:rgba(224,82,74,.18);color:#ff8f86}.radar-sr-grid .tag.unknown{background:#1f2b38;color:#9fb2c4}.radar-sr-grid .tag.nospy{background:rgba(226,69,60,.25);color:#ffb1aa}
     .radar-sr-grid .loot b{color:#ffb347;font-size:14px;font-weight:800}
     .radar-sr-grid .fd{flex-direction:row;align-items:center}
     .radar-sr-val{display:inline-flex;align-items:center;gap:4px;font-weight:700}.radar-sr-val svg{width:12px;height:12px;flex:none}
@@ -228,8 +233,9 @@
   // Clic ailleurs : referme le menu des actions du jeu
   document.addEventListener('click', (e) => { if (!e.target.closest || !e.target.closest('.radar-sr-open .msgFilteredHeaderCell_actions, .radar-sr-btn.more')) document.querySelectorAll('.radar-sr-open').forEach((m) => m.classList.remove('radar-sr-open')); });
   let t = 0;
-  api.storage.local.get(['inPageUI', 'spyRowsCfg']).then((o) => {
+  api.storage.local.get(['inPageUI', 'spyRowsCfg', 'noSpy', 'noSpyShared']).then((o) => {
     UI = o.inPageUI || {};
+    loadNoSpy(o);
     CFG = Object.assign(CFG, (o.spyRowsCfg || {})[location.host] || {});
     run();
     new MutationObserver((recs) => {
@@ -237,5 +243,8 @@
       clearTimeout(t); t = setTimeout(run, 250);
     }).observe(document.body, { childList: true, subtree: true });
   });
-  api.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; run(); } });
+  api.storage.onChanged.addListener((ch) => {
+    if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; }
+    if (ch.inPageUI || ch.noSpy || ch.noSpyShared) api.storage.local.get(['noSpy', 'noSpyShared']).then((o) => { loadNoSpy(o); document.querySelectorAll('[data-radar-sr]').forEach((b) => { b.dataset.radarSr = ''; }); run(); });
+  });
 })();

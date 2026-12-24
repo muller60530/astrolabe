@@ -544,6 +544,102 @@ final class ApiController extends Base
         return Response::json(['space' => ['id' => (int) $s['id'], 'name' => $s['name']], 'targets' => $rows]);
     }
 
+    /**
+     * Anomalies Orion partagées dans un espace d'alliance (option de l'extension, coupée par défaut).
+     * Rangées dans app_setting (clé « space:<id>:anomalies »), fusionnées par position ; les expirées sont retirées.
+     * Un membre envoie ce que sa galaxie lui a montré ; tous les membres lisent la liste commune.
+     */
+    public function spaceAnomalies(Request $req): Response
+    {
+        $u = $this->me($req);
+        $s = SpaceRepo::forMember((int) $req->params['id'], (int) $u['id']) ?? throw new NotFound();
+        $key = 'space:' . (int) $s['id'] . ':anomalies';
+        $all = json_decode((string) (Db::value('SELECT value::text FROM app_setting WHERE key = ?', [$key]) ?? '{}'), true) ?: [];
+        $now = time() * 1000;
+        $all = array_filter($all, fn($a) => is_array($a) && (empty($a['exp']) || $a['exp'] > $now) && ($a['t'] ?? 0) > $now - 3 * 86400000);
+        return Response::json(['space' => ['id' => (int) $s['id'], 'name' => $s['name']], 'anomalies' => (object) $all]);
+    }
+
+    public function spaceAnomaliesPush(Request $req): Response
+    {
+        $u = $this->me($req, true);
+        $s = SpaceRepo::forMember((int) $req->params['id'], (int) $u['id']) ?? throw new NotFound();
+        if ($r = $this->limit($req, 'anoms', 60, 3600)) {
+            return $r;
+        }
+        $j = $req->json();
+        $now = time() * 1000;
+        $add = [];
+        foreach (array_slice((array) ($j['anomalies'] ?? []), 0, 400, true) as $c => $a) {
+            if (!preg_match('/^\d{1,2}:\d{1,3}:\d{1,2}$/', (string) $c) || !is_array($a)) {
+                continue;
+            }
+            $exp = isset($a['exp']) && is_numeric($a['exp']) ? (int) $a['exp'] : null;
+            if ($exp !== null && ($exp < $now || $exp > $now + 7 * 86400000)) {
+                continue;
+            }
+            $add[(string) $c] = ['lvl' => (int) ($a['lvl'] ?? 0), 'pvp' => !empty($a['pvp']), 'stars' => min(5, (int) ($a['stars'] ?? 0)),
+                'name' => mb_substr((string) ($a['name'] ?? ''), 0, 40), 'exp' => $exp, 't' => min($now, (int) ($a['t'] ?? $now)), 'by' => mb_substr((string) ($u['display_name'] ?: 'membre'), 0, 30)];
+        }
+        // Systèmes vus sans anomalie : celles qu'on y connaissait ont disparu
+        $gone = array_filter(array_map('strval', array_slice((array) ($j['emptySystems'] ?? []), 0, 600)), fn($x) => preg_match('/^\d{1,2}:\d{1,3}$/', $x));
+        $key = 'space:' . (int) $s['id'] . ':anomalies';
+        Db::pdo()->beginTransaction();
+        $cur = json_decode((string) (Db::value('SELECT value::text FROM app_setting WHERE key = ? FOR UPDATE', [$key]) ?? '{}'), true) ?: [];
+        foreach ($cur as $c => $a) {
+            [$g, $sy] = explode(':', $c);
+            if (in_array($g . ':' . $sy, $gone, true) && !isset($add[$c]) || (!empty($a['exp']) && $a['exp'] < $now)) {
+                unset($cur[$c]);
+            }
+        }
+        $cur = array_replace($cur, $add);
+        if (count($cur) > 3000) {
+            uasort($cur, fn($x, $y) => ($y['t'] ?? 0) <=> ($x['t'] ?? 0));
+            $cur = array_slice($cur, 0, 3000, true);
+        }
+        Db::run('INSERT INTO app_setting (key, value) VALUES (?, CAST(? AS jsonb)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [$key, json_encode((object) $cur, JSON_UNESCAPED_UNICODE)]);
+        Db::pdo()->commit();
+        return Response::json(['stored' => count($add), 'total' => count($cur)]);
+    }
+
+    /** Liste « Ne pas sonder » d'un espace d'alliance (app_setting « space:<id>:nospy »), par identifiant de joueur. */
+    public function spaceNoSpy(Request $req): Response
+    {
+        $u = $this->me($req);
+        $s = SpaceRepo::forMember((int) $req->params['id'], (int) $u['id']) ?? throw new NotFound();
+        $all = json_decode((string) (Db::value('SELECT value::text FROM app_setting WHERE key = ?', ['space:' . (int) $s['id'] . ':nospy']) ?? '{}'), true) ?: [];
+        return Response::json(['space' => ['id' => (int) $s['id'], 'name' => $s['name']], 'players' => (object) $all]);
+    }
+
+    public function spaceNoSpyPush(Request $req): Response
+    {
+        $u = $this->me($req, true);
+        $s = SpaceRepo::forMember((int) $req->params['id'], (int) $u['id']) ?? throw new NotFound();
+        if ($r = $this->limit($req, 'nospy', 120, 3600)) {
+            return $r;
+        }
+        $j = $req->json();
+        $key = 'space:' . (int) $s['id'] . ':nospy';
+        Db::pdo()->beginTransaction();
+        $cur = json_decode((string) (Db::value('SELECT value::text FROM app_setting WHERE key = ? FOR UPDATE', [$key]) ?? '{}'), true) ?: [];
+        foreach (array_slice((array) ($j['add'] ?? []), 0, 100) as $p) {
+            if (!is_array($p) || !preg_match('/^\d{1,12}$/', (string) ($p['id'] ?? ''))) {
+                continue;
+            }
+            $cur[(string) $p['id']] = ['name' => mb_substr((string) ($p['name'] ?? ''), 0, 40), 'reason' => mb_substr((string) ($p['reason'] ?? ''), 0, 80),
+                't' => time() * 1000, 'by' => mb_substr((string) ($u['display_name'] ?: 'membre'), 0, 30)];
+        }
+        foreach (array_slice((array) ($j['remove'] ?? []), 0, 100) as $id) {
+            unset($cur[(string) $id]);
+        }
+        if (count($cur) > 2000) {
+            $cur = array_slice($cur, -2000, null, true);
+        }
+        Db::run('INSERT INTO app_setting (key, value) VALUES (?, CAST(? AS jsonb)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [$key, json_encode((object) $cur, JSON_UNESCAPED_UNICODE)]);
+        Db::pdo()->commit();
+        return Response::json(['players' => (object) $cur]);
+    }
+
     public function spaceTargetPush(Request $req): Response
     {
         $u = $this->me($req, true);

@@ -77,3 +77,5 @@ Full, unminified source (no bundler, no obfuscation). The build script only copi
 I confirm that the tool does not automate gameplay, does not use forbidden functionality (thread 29), makes no request to the game servers, follows the Origin tool guidelines, and is my own work. I will not publish it in a store or use it on a live account before toleration, and the code stays frozen during the review.
 
 - **Vérification de mise à jour** (1.59, option `updateCheck`, proposée cochée dans le guide de premier lancement, décochable) : une requête GET par jour vers `/extension/version` sur radargalactique.com, sans aucune donnée du jeu ni identifiant.
+
+- **Partage d'alliance** (1.60, options `anom.share` et `nospy.share`, coupées par défaut, jeton + accord + espace d'alliance requis) : positions et niveaux des anomalies vues dans la galaxie, et liste « Ne pas sonder » (identifiant de joueur, pseudo, raison), envoyés à l'espace d'alliance de l'utilisateur sur radargalactique.com ; lecture de la liste commune des membres.

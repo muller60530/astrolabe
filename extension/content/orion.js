@@ -16,7 +16,7 @@
   const host = location.host;
   if (!/[?&]component=orion\b/.test(location.search)) return;   // centre de contrôle Orion uniquement
   const MSU = { metal: 1, crystal: 1.5, deuterium: 3 };
-  let UI = {}, CFG = { target: 20, range: 10, top: 100, sort: 'game', deliveryFirst: false }, liProd = 0;
+  let UI = {}, CFG = { target: 20, range: 10, top: 100, sort: 'game', deliveryFirst: false }, liProd = 0, hyper = 0;
   // Le danger interroge le site : désactivé tant que le joueur ne l'a pas coché (rien n'est envoyé par défaut)
   const on = (k) => k === 'orion.danger' ? UI[k] === true : UI[k] !== false;
   const danger = {};          // 'g:s' → { at, data }
@@ -43,7 +43,7 @@
 
   // Récompenses d'une liste de .rewardLine : MSU des ressources et des vaisseaux connus, et ce qui n'est pas compté
   function rewards(root) {
-    const r = { msu: 0, ships: 0, other: [] };
+    const r = { msu: 0, ships: 0, other: [], raw: 0 };
     root.querySelectorAll('.rewardLine').forEach((l) => {
       const icon = l.querySelector('resource-icon');
       const res = icon && Object.keys(MSU).find((k) => icon.classList.contains(k));
@@ -51,7 +51,7 @@
       const amount = num(amountText);
       const tech = l.querySelector('technology-icon');
       const ship = tech && Object.keys(SHIP).find((k) => tech.hasAttribute(k));
-      if (res) r.msu += amount * MSU[res];
+      if (res) { r.msu += amount * MSU[res]; r.raw += amount; }
       else if (ship && !/[–-]/.test(amountText)) { const v = amount * shipMsu(SHIP[ship]); r.msu += v; r.ships += v; }
       else r.other.push(((l.querySelector('.rewardName') || {}).textContent || 'autre').trim() + (/[–-]/.test(amountText) ? ' (' + amountText.trim() + ')' : ''));
     });
@@ -157,7 +157,7 @@
       // Bandeau Radar sous le titre : rentabilité en grand, détail, danger à droite
       let strip = card.querySelector(':scope .radar-orion-strip');
       if (!strip) { strip = document.createElement('div'); strip.className = 'radar-orion-strip'; head.after(strip); }
-      const key = [rw.msu, cost, liProd, CFG.target].join('|');
+      const key = [rw.msu, cost, liProd, CFG.target, hyper].join('|');
       if (strip.dataset.radarKey !== key && on('orion.value')) {
         strip.querySelectorAll('.radar-orion-big, .radar-orion-sub').forEach((n) => n.remove());
         const ratio = cost > 0 && rw.msu > 0 ? rw.msu / cost : 0;
@@ -168,6 +168,14 @@
         sub.textContent = fmt(rw.msu) + ' MSU pour ' + fmt(cost) + ' Li' + (liProd > 0 && cost > 0 ? ' · ' + hours(cost / liProd) + ' de production' : '') + (rw.other.length ? ' · ＋ ' + rw.other.join(', ') : '');
         big.title = sub.title = valueBadge(rw.msu, cost, rw.other).title;
         strip.prepend(big, sub);
+        // Livraison : transporteurs pour tout ramener (capacité avec ton hyperespace)
+        if (+card.dataset.radarDelivery && rw.raw > 0 && window.RadarCalc) {
+          const gt = window.RadarCalc.transportersNeeded(rw.raw, 203, hyper), pt = window.RadarCalc.transportersNeeded(rw.raw, 202, hyper);
+          const tr = document.createElement('span'); tr.className = 'radar-orion-sub radar-orion-cargo';
+          tr.textContent = '🚚 ' + fmt(gt) + ' GT ou ' + fmt(pt) + ' PT';
+          tr.title = 'Transporteurs pour ramener ' + fmt(rw.raw) + ' de ressources' + (hyper ? ' (fret +' + (hyper * 5) + ' % avec hyperespace ' + hyper + ')' : ' (sans bonus d\'hyperespace connu : ouvre la page Recherche ou Empire)') + '. Seuls les transporteurs reçoivent la récompense.';
+          sub.after(tr);
+        }
         strip.dataset.radarKey = key;
       }
       if (gs && on('orion.danger') && !strip.querySelector('.radar-orion-danger')) strip.appendChild(dangerBadge(gs));
@@ -308,7 +316,7 @@
     .radar-orion-opts label{display:flex;justify-content:space-between;gap:12px;align-items:center}
     .radar-orion-bar input[type=number]{height:26px;background:#0b121a;color:#e8f1fa;border:1px solid #2a3b4e;border-radius:6px;font-size:12px;padding:0 6px}
     .radar-orion-strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 4px;padding:8px 12px;background:linear-gradient(90deg,#141e2a,#0f1821);border:1px solid #1f2e3e;border-radius:10px;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif}
-    .radar-orion-strip .radar-orion-big{font-size:15px}.radar-orion-strip .radar-orion-sub{font-size:11px}.radar-orion-strip .radar-orion-danger{margin-left:auto}
+    .radar-orion-strip .radar-orion-cargo{color:#ffc77a;font-weight:700}.radar-orion-strip .radar-orion-big{font-size:15px}.radar-orion-strip .radar-orion-sub{font-size:11px}.radar-orion-strip .radar-orion-danger{margin-left:auto}
     .radar-orion-hint{color:#8aa0b5;font-style:italic}
     .radar-orion-panel{display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:150px;padding:4px 10px;background:linear-gradient(#141e28,#0b121a);border:1px solid #2c3b4b;border-radius:4px;font-family:Verdana,Arial,sans-serif;text-align:center;line-height:1.2}
     .radar-orion-big{font-weight:700;font-size:13px;cursor:help}.radar-orion-big.radar-orion-unknown{color:#8aa0b5}
@@ -317,7 +325,10 @@
     .missionActionBar .actionLeft:has(.radar-orion-panel){display:flex;align-items:center;justify-content:center}`;
   (document.head || document.documentElement).appendChild(css);
 
-  api.storage.local.get(['inPageUI', 'orionCfg', 'orionLiProd']).then((o) => {
+  api.storage.local.get(['inPageUI', 'orionCfg', 'orionLiProd', 'myAccount', 'empire']).then((o) => {
+    // Hyperespace (114) : bonus de capacité de fret des transporteurs
+    const acc = ((o.myAccount || {})[host] || {}).tech || {};
+    hyper = +(acc[114] != null ? acc[114] : (() => { const lv = (((o.empire || {})[host] || {}).levels) || {}; for (const k in lv) if (lv[k][114] != null) return lv[k][114]; return 0; })()) || 0;
     UI = o.inPageUI || {};
     CFG = Object.assign(CFG, (o.orionCfg || {})[host] || {});
     liProd = ((o.orionLiProd || {})[host] || {}).v || 0;

@@ -1,5 +1,5 @@
 {
-  "version": "1.59.3",
-  "at": "2026-12-24T15:13:56.406Z",
-  "notes": "Correctif : les recycleurs seuls n'imposent plus le champ de débris ni la mission Recycler vers tes propres planètes et lunes."
+  "version": "1.60.0",
+  "at": "2026-12-24T17:47:19.663Z",
+  "notes": "Ne pas sonder, anomalies partagées avec l'alliance (en option), phalange la plus proche, transporteurs pour les livraisons Orion, bouton Simuler dans les rapports d'espionnage."
 }

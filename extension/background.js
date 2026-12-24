@@ -222,6 +222,23 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
           spied_at: Math.floor(Date.now() / 1000) } });
         break;
       }
+      // Partage d'alliance (options « anom.share » et « nospy.share », coupées par défaut) : espace choisi, jeton et accord requis
+      case 'spaceAnoms':
+      case 'spaceNoSpy': {
+        const s = await settings();
+        const { inPageUI: ui = {} } = await api.storage.local.get('inPageUI');
+        const opt = msg.type === 'spaceAnoms' ? 'anom.share' : 'nospy.share';
+        if (ui[opt] !== true) { reply({ ok: false, error: 'off' }); return; }
+        if (!s.consent || !/^rg_[a-f0-9]{48}$/.test(s.token || '') || !s.spaceId) { reply({ ok: false, error: 'Relie l\'extension au site et choisis un espace d\'alliance (panneau Radar › en ligne).' }); return; }
+        const path = '/api/v1/spaces/' + s.spaceId + (msg.type === 'spaceAnoms' ? '/anomalies' : '/nospy');
+        try {
+          const data = msg.payload ? await call(path, { method: 'POST', body: msg.payload }) : await call(path);
+          if (msg.type === 'spaceAnoms' && data.anomalies) await api.storage.local.set({ anomalyShared: { at: Date.now(), space: s.spaceId, list: data.anomalies } });
+          if (msg.type === 'spaceNoSpy' && data.players) await api.storage.local.set({ noSpyShared: { at: Date.now(), space: s.spaceId, players: data.players } });
+          reply({ ok: true, data });
+        } catch (e) { reply({ ok: false, error: String(e.message || e) }); }
+        return;
+      }
       case 'checkUpdate': {
         try { reply({ ok: true, data: await checkUpdate(true) }); } catch (e) { reply({ ok: false, error: String(e.message || e) }); }
         return;

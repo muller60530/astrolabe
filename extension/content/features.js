@@ -130,6 +130,7 @@
     try { debrisCells(g, s); ranks(); observeSystem(g, s); } catch (e) { /* jamais gêner la galaxie */ }
     recordSystem(g, s);
     try { recordAnomalies(g, s); } catch (e) { /* jamais gêner la galaxie */ }
+    try { markNoSpy(); } catch (e) { /* */ }
   }
 
   // ------------------------------------------------------------ Champs de débris (AntiGame G45 : G46 image / G47 nombre / G48 nombre court)
@@ -326,7 +327,62 @@
       all[host] = mine; all[host + '|seen'] = seen;
       api.storage.local.set({ anomalyDir: all });
     });
+    // Partage avec l'espace d'alliance (option « anom.share », coupée par défaut) : envoi groupé toutes les 20 s au plus
+    if (UI['anom.share'] === true) {
+      Object.assign(shareQ.anomalies, found);
+      if (!Object.keys(found).length) shareQ.empty.add(g + ':' + s);
+      clearTimeout(shareQ.t);
+      shareQ.t = setTimeout(() => {
+        const payload = { anomalies: shareQ.anomalies, emptySystems: [...shareQ.empty] };
+        shareQ.anomalies = {}; shareQ.empty = new Set();
+        send('spaceAnoms', payload);
+      }, 20000);
+    }
   }
+  const shareQ = { anomalies: {}, empty: new Set(), t: 0 };
+  // ------------------------------------------------------------ Phalange de capteur (42) des lunes : niveau lu sur la page Installations
+  (function readPhalanx() {
+    if (page.get('component') !== 'facilities' || meta('ogame-planet-type') !== 'moon') return;
+    const el = document.querySelector('li.technology[data-technology="42"] .level[data-value], li[data-technology="42"] [data-value].level');
+    const c = meta('ogame-planet-coordinates');
+    if (!el || !/^\d+:\d+:\d+$/.test(c || '')) return;
+    const lv = +el.getAttribute('data-value') || 0;
+    api.storage.local.get('phalanxLv', (st) => { const all = (st && st.phalanxLv) || {}; all[host] = Object.assign({}, all[host], { [c]: lv }); api.storage.local.set({ phalanxLv: all }); });
+  })();
+
+  // ------------------------------------------------------------ « Ne pas sonder » (liste perso + liste de l'espace d'alliance)
+  // Les joueurs de la liste sont signalés dans la galaxie ; un clic sur la sonde du jeu demande confirmation.
+  let noSpy = {};
+  const loadNoSpy = (st) => {
+    const mine = ((st.noSpy || {})[host]) || {};
+    const shared = UI['nospy.share'] === true && st.noSpyShared ? st.noSpyShared.players || {} : {};
+    noSpy = Object.assign({}, shared, mine);
+  };
+  api.storage.local.get(['noSpy', 'noSpyShared'], (st) => loadNoSpy(st || {}));
+  api.storage.onChanged.addListener((ch) => { if (ch.noSpy || ch.noSpyShared || ch.inPageUI) api.storage.local.get(['noSpy', 'noSpyShared'], (st) => { loadNoSpy(st || {}); markNoSpy(); }); });
+  const noSpyOf = (id, name) => noSpy[String(id)] || (name && Object.values(noSpy).find((x) => (x.name || '').toLowerCase() === String(name).toLowerCase())) || null;
+  function markNoSpy() {
+    document.querySelectorAll('#galaxyContent .galaxyRow').forEach((row) => {
+      const pl = row.querySelector('.cellPlayerName span.playerName[rel^="player"]');
+      const id = pl ? num(pl.getAttribute('rel')) : 0;
+      const ns = id ? noSpyOf(id, pl.textContent.trim()) : null;
+      row.classList.toggle('radar-nospy', !!ns);
+      let b = row.querySelector('.radar-nospy-tag');
+      if (ns && !b && pl) { b = document.createElement('span'); b.className = 'radar-nospy-tag'; b.textContent = 'ne pas sonder'; pl.after(b); }
+      if (b) { if (!ns) b.remove(); else b.title = 'Dans la liste « Ne pas sonder »' + (ns.reason ? ' : ' + ns.reason : '') + (ns.by ? ' (ajouté par ' + ns.by + ')' : ''); }
+    });
+  }
+  // Sonde du jeu sur un joueur de la liste : confirmation (le joueur garde la main)
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest && e.target.closest('.sendProbe, a.espionage');
+    if (!a) return;
+    const row = a.closest('.galaxyRow'); if (!row || !row.classList.contains('radar-nospy')) return;
+    const pl = row.querySelector('.cellPlayerName span.playerName[rel^="player"]');
+    const ns = pl ? noSpyOf(num(pl.getAttribute('rel')), pl.textContent.trim()) : null;
+    if (ns && !window.confirm((pl.textContent.trim() || 'Ce joueur') + ' est dans ta liste « Ne pas sonder »' + (ns.reason ? ' (' + ns.reason + ')' : '') + '.\nSonder quand même ?')) { e.preventDefault(); e.stopImmediatePropagation(); }
+  }, true);
+  (() => { const st = document.createElement('style'); st.textContent = '.radar-nospy-tag{display:inline-block;margin-left:5px;padding:0 5px;border-radius:8px;background:rgba(226,69,60,.18);color:#ff8f86;font:700 9px/14px Arial,sans-serif;text-transform:uppercase;vertical-align:middle}.galaxyRow.radar-nospy .sendProbe{opacity:.35;filter:grayscale(1)}'; (document.head || document.documentElement).appendChild(st); })();
+
 
   /** Système parcouru : qui occupe quelle position (pour retrouver les planètes absentes de la carte publique). */
   function recordSystem(g, s) {

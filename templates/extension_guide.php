@@ -31,6 +31,9 @@ $sections = [
             ['Anomalies', 'Chaque système que tu affiches est relu : position, PvE ou PvP, niveau, difficulté et heure de disparition. Filtre par type, niveau et galaxie ; trie par distance, niveau ou disparition.'],
             ['Balayage guidé', 'Choisis une galaxie et une plage de systèmes, puis passe au suivant avec la touche <kbd>N</kbd>. Les systèmes vus dans l\'heure sont sautés. C\'est toi qui charges chaque page : rien n\'est parcouru tout seul.'],
             ['Changements', 'Planètes parties, nouvelles ou passées à un autre joueur depuis la dernière carte publique du jeu.'],
+            ['Phalange', 'En tête de l\'encadré : si le système est sous la phalange d\'une de tes lunes, ou la plus proche et sa distance (portée = niveau² − 1). Ouvre une fois la page Installations de tes lunes.'],
+            ['Ne pas sonder', 'Bouton « 🚫 Ne pas sonder » dans la fiche d\'un joueur : il est signalé dans la galaxie et les rapports, et la sonde demande confirmation. Liste partageable avec ton alliance.'],
+            ['Avec ton alliance', 'En option, les anomalies que tu vois et la liste « Ne pas sonder » sont partagées avec ton espace d\'alliance, et tu vois les leurs.'],
             ['Dans le tableau du jeu', 'Débris en chiffres, rang des joueurs et des alliances, joueurs marqués en couleur, système précédent / suivant au clavier.'],
         ],
         [[$g('anomalies'), 'Répertoire des anomalies Orion', true], [$g('balayage'), 'Balayage guidé : une page par appui sur N', true], [$t('galaxie'), 'Débris, rangs et marques de couleur dans la galaxie', true]]],
@@ -39,6 +42,7 @@ $sections = [
         [
             ['Scanner', 'Au-dessus de chaque résultat : MSU par lithium, MSU totaux pour le lithium dépensé, et durée en production de lithium (ouvre une fois l\'onglet « Production de lithium »).'],
             ['Tri', 'Ordre du jeu, MSU / lithium ou MSU total, et « Livraisons d\'abord ». Les réglages fixent la cible de ratio et le nombre de résultats mis en avant.'],
+            ['Livraisons', 'Le nombre de grands ou petits transporteurs pour ramener la récompense, avec le bonus de fret de ton hyperespace.'],
             ['Missions', 'Le gain réel en MSU, vaisseaux compris à leur coût de construction, comparé au coût de récupération affiché par le jeu.'],
         ],
         [[$g('orion-scanner'), 'Scanner : rentabilité et tri', true], [$g('orion-mission'), 'Mission : gain réel en MSU par lithium', true]]],
@@ -120,7 +124,7 @@ $keys = [
     <header class="gd-head"><h2>Ce qui reste chez toi, ce qui part</h2><p>Par défaut, l'extension n'envoie rien : tout est rangé dans ton navigateur.</p></header>
     <div class="gd-keys gd-data">
       <div><strong>Gardé dans le navigateur</strong><span>Rapports lus, cibles, réglages, répertoire des anomalies, marques de couleur, liste de constructions.</span></div>
-      <div><strong>Envoyé seulement si tu l'actives</strong><span>Journal (combats, recyclages, expéditions, Orion), position de tes planètes, systèmes parcourus, InfoCompte : avec ton jeton et ton accord, case par case.</span></div>
+      <div><strong>Envoyé seulement si tu l'actives</strong><span>Journal (combats, recyclages, expéditions, Orion), position de tes planètes, systèmes parcourus, InfoCompte, anomalies et liste « Ne pas sonder » partagées avec ton alliance : avec ton jeton et ton accord, case par case.</span></div>
       <div><strong>Vérification de version</strong><span>Si tu la coches, une lecture par jour du numéro de version sur le site, sans aucune donnée du jeu.</span></div>
       <div><strong>Tout effacer</strong><span>Panneau Radar › Données et sauvegarde ; sur le site, Mon compte › Supprimer.</span></div>
     </div>

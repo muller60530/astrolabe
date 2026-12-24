@@ -109,6 +109,8 @@
   .wel-card h2 { margin: 4px 0 8px; font-size: 19px; } .wel-card ul { padding-left: 18px; display: grid; gap: 6px; } .wel-card kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font-size: 11.5px; }
   .wel-h { display: flex; align-items: center; } .wel-dots { display: flex; gap: 5px; } .wel-dots i { width: 22px; height: 4px; border-radius: 2px; background: var(--line, #1f2e3e); } .wel-dots i.on { background: #ff9600; }
   .wel-x { margin-left: auto; } .wel-f { display: flex; justify-content: space-between; margin-top: 14px; gap: 8px; }
+  .pc-head button.nospy { margin-left: auto; margin-right: 6px; white-space: nowrap; } .pc-head button.nospy.on { border-color: #e2453c; color: #ff8f86; }
+  .phx { padding: 6px 10px; margin-bottom: 8px; border-radius: 8px; background: rgba(255,255,255,.03); border: 1px solid var(--line); } .phx.ok { border-color: rgba(70,212,131,.35); background: rgba(70,212,131,.06); }
   .apill { display:inline-block; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:700; } .apill.ok { background:rgba(70,212,131,.15); color:var(--good); } .apill.bad { background:rgba(226,69,60,.18); color:var(--bad); }
   /* Interrupteur (case à cocher en glissière) */
   .sw { position: relative; appearance: none; -webkit-appearance: none; width: 26px !important; height: 14px !important; border-radius: 7px; background: var(--line); border: 0; cursor: pointer; flex: none; transition: background .15s; }
@@ -420,6 +422,8 @@
       ['gx.recycleDirect', 'Clic sur les débris : recycleurs envoyés directement (nombre donné par le jeu)'],
       ['galaxy', 'Encadré « Radar · Galaxie » sous le système : changements et balayage guidé'],
       ['gx.anomalies', 'Répertoire des anomalies Orion vues dans la galaxie (même encadré)'],
+      ['anom.share', 'Partager les anomalies vues avec ton espace d\'alliance et voir les leurs (envoie positions et niveaux au site ; désactivé par défaut)'],
+      ['nospy.share', 'Partager la liste « Ne pas sonder » avec ton espace d\'alliance (désactivé par défaut)'],
       ['card.spy', 'Fiche joueur : boutons 👁 espionner planète et lune'], ['card.activity', 'Fiche joueur : « Relever l\'activité »'], ['card.missing', 'Fiche joueur : recherche des planètes manquantes']]],
     ['orion', 'Orion (centre de contrôle)', [
       ['orion.value', 'Scanner et missions : MSU par lithium, durée en production de lithium, tri des résultats'], ['orion.danger', 'Danger autour des anomalies : joueurs du système et top militaires proches (envoie galaxie:système à Radar ; désactivé par défaut)']]],
@@ -444,7 +448,7 @@
     ['empire', 'Empire et expéditions', [
       ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Plan de développement : mines, plasma et colonies classées par amortissement', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['buildlist', 'Liste de constructions (＋ dans la fiche d\'un bâtiment ou d\'une recherche, liste dans la vue d\'ensemble)'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
   ];
-  const OFF_BY_DEFAULT = { dispatch: true, 'dispatch.plan': true, 'orion.danger': true, 'fleet.targetInfo': true, inline: true };
+  const OFF_BY_DEFAULT = { dispatch: true, 'dispatch.plan': true, 'orion.danger': true, 'fleet.targetInfo': true, inline: true, 'anom.share': true, 'nospy.share': true };
   const viewOn = (k) => OFF_BY_DEFAULT[k] ? state.ui[k] === true : state.ui[k] !== false;
   const setUI = (k, v) => { state.ui = Object.assign({}, state.ui, { [k]: v }); api.storage.local.set({ inPageUI: state.ui }); };
   const sw = (k, label, parent) => {
@@ -722,10 +726,32 @@
 
   // ------------------------------------------------------------ Répertoire des anomalies Orion
   // Relevé local de ce que la galaxie a montré : aucune page chargée par l'extension, rien envoyé.
-  const anomF = { type: 'all', min: 0, g: 'all', sort: 'dist' };
+  const anomF = { type: 'all', min: 0, g: 'all', sort: 'dist', src: 'all' };
   function anomList() {
     const all = (state.anoms || {})[host] || {}, now = Date.now();
-    return Object.entries(all).filter(([, a]) => !a.exp || a.exp > now).map(([c, a]) => Object.assign({ c }, a));
+    const mine = Object.entries(all).filter(([, a]) => !a.exp || a.exp > now).map(([c, a]) => Object.assign({ c }, a));
+    if (viewOn('anom.share') !== true || !state.anomShared || !state.anomShared.list) return mine;
+    const seen = new Set(mine.map((x) => x.c));
+    // Anomalies de l'alliance : ajoutées si tu ne les as pas vues toi-même (ta vue, plus fraîche, l'emporte)
+    const shared = Object.entries(state.anomShared.list).filter(([c, a]) => !seen.has(c) && (!a.exp || a.exp > now)).map(([c, a]) => Object.assign({ c, shared: true }, a));
+    return mine.concat(shared);
+  }
+  /** Liste « Ne pas sonder » : la tienne et, si partagée, celle de l'espace d'alliance. */
+  function noSpyList() {
+    const mine = (state.noSpy || {})[host] || {};
+    const shared = viewOn('nospy.share') === true && state.noSpyShared ? state.noSpyShared.players || {} : {};
+    return Object.assign({}, shared, mine);
+  }
+  function noSpyOf(id, name) {
+    const l = noSpyList();
+    return (id && l[String(id)]) || (name && Object.values(l).find((x) => (x.name || '').toLowerCase() === String(name).toLowerCase())) || null;
+  }
+  async function noSpySet(id, name, on, reason) {
+    const all = Object.assign({}, state.noSpy); const mine = Object.assign({}, all[host]);
+    const key = String(id || 'n:' + String(name).toLowerCase());
+    if (on) mine[key] = { name, reason: reason || '', t: Date.now() }; else delete mine[key];
+    all[host] = mine; await api.storage.local.set({ noSpy: all });
+    if (viewOn('nospy.share') === true && id) ask({ type: 'spaceNoSpy', payload: on ? { add: [{ id: String(id), name, reason: reason || '' }] } : { remove: [String(id)] } });
   }
   function anomTab() {
     const here = (meta('ogame-planet-coordinates') || '1:1:1').split(':').map(Number);
@@ -733,7 +759,7 @@
     const dist = (c) => { const [G, S] = c.split(':').map(Number); if (G !== here[0]) return 100000 + Math.abs(G - here[0]) * 1000 + Math.abs(S - here[1]); const d = Math.abs(S - here[1]); return Math.min(d, NS - d); };
     const list = anomList();
     const gals = [...new Set(list.map((x) => +x.c.split(':')[0]))].sort((a, b) => a - b);
-    const rowsOf = () => list.filter((x) => (anomF.type === 'all' || (anomF.type === 'pvp') === !!x.pvp) && x.lvl >= anomF.min && (anomF.g === 'all' || +x.c.split(':')[0] === +anomF.g))
+    const rowsOf = () => list.filter((x) => (anomF.src === 'all' || (anomF.src === 'ally') === !!x.shared) && (anomF.type === 'all' || (anomF.type === 'pvp') === !!x.pvp) && x.lvl >= anomF.min && (anomF.g === 'all' || +x.c.split(':')[0] === +anomF.g))
       .sort((a, b) => anomF.sort === 'lvl' ? b.lvl - a.lvl || dist(a.c) - dist(b.c) : anomF.sort === 'exp' ? (a.exp || 9e15) - (b.exp || 9e15) : dist(a.c) - dist(b.c));
     const left = (t) => { if (!t) return '—'; const m = Math.max(0, Math.round((t - Date.now()) / 60000)); return m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : Math.floor(m / 1440) + ' j ' + Math.floor(m % 1440 / 60) + ' h'; };
     const gxUrl = (c) => { const [G, S] = c.split(':'); return location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + G + '&system=' + S; };
@@ -748,7 +774,7 @@
           h('td', {}, x.stars ? '★'.repeat(x.stars) : ''),
           h('td', { class: 'num' }, left(x.exp)),
           h('td', { class: 'num muted' }, d >= 100000 ? 'G' + x.c.split(':')[0] : d ? d + ' syst.' : 'ici'),
-          h('td', { class: 'num muted', title: 'Vue dans la galaxie il y a…' }, ago(x.t)));
+          h('td', { class: 'num muted', title: x.shared ? 'Vue par ' + (x.by || 'un membre de l\'alliance') : 'Vue par toi dans la galaxie' }, x.shared ? h('span', { class: 'apill ok', style: 'background:rgba(108,180,255,.15);color:#8fc6ff' }, x.by || 'alliance') : null, ' ', ago(x.t)));
       }));
       if (!body.children.length) body.append(h('tr', {}, h('td', { colspan: '7', class: 'muted' }, list.length ? 'Aucune anomalie pour ces filtres.' : 'Aucune anomalie vue pour l\'instant : parcours la galaxie, ou lance un balayage ci-dessous.')));
     };
@@ -759,7 +785,9 @@
     return h('div', { style: 'display:grid;gap:10px' },
       h('div', { class: 'filters' }, sel('type', [['all', 'Toutes'], ['pve', 'PvE'], ['pvp', 'PvP']]), 'niveau ≥', minIn,
         sel('g', [['all', 'Toutes galaxies']].concat(gals.map((x) => [String(x), 'Galaxie ' + x]))),
-        sel('sort', [['dist', 'Plus proches'], ['lvl', 'Niveau'], ['exp', 'Disparition']])),
+        sel('sort', [['dist', 'Plus proches'], ['lvl', 'Niveau'], ['exp', 'Disparition']]),
+        viewOn('anom.share') === true ? sel('src', [['all', 'Moi et l\'alliance'], ['mine', 'Vues par moi'], ['ally', 'Vues par l\'alliance']]) : ''),
+      viewOn('anom.share') === true ? h('p', { class: 'small muted' }, 'Partage actif avec ton espace d\'alliance' + (state.anomShared ? ' · liste commune mise à jour il y a ' + ago(state.anomShared.at) : '') + '.') : h('p', { class: 'small muted' }, 'Astuce : active « Partager les anomalies » dans les réglages (Galaxie) pour voir aussi celles repérées par ton alliance.'),
       h('table', {}, h('thead', {}, h('tr', {}, ['Position', 'Type', 'Niveau', 'Difficulté', 'Disparaît dans', 'Distance', 'Vue'].map((x) => h('th', {}, x)))), body),
         list.length ? h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { onclick: () => { const all = Object.assign({}, state.anoms); delete all[host]; delete all[host + '|seen']; api.storage.local.set({ anomalyDir: all }); } }, 'Vider le répertoire')) : null);
   }
@@ -789,17 +817,56 @@
           } }, 'Commencer'), cov),
         h('p', { class: 'small muted' }, 'Les systèmes vus dans l\'heure sont sautés. Appuie sur N (ou « Système suivant ») pour chaque système : c\'est toi qui charges les pages, comme si tu parcourais la galaxie à la main ; l\'extension ne lance aucun scan et n\'envoie rien. Les anomalies disparues ou expirées sont retirées à chaque passage.'));
   }
+  /** Onglet « Ne pas sonder » : joueurs de la liste (les tiens et ceux de l'alliance si partagée). */
+  function noSpyTab() {
+    const mine = (state.noSpy || {})[host] || {};
+    const all = noSpyList();
+    const ids = Object.keys(all).sort((a, b) => (all[a].name || '').localeCompare(all[b].name || ''));
+    return h('div', { style: 'display:grid;gap:10px' },
+      h('p', { class: 'small muted' }, 'Les joueurs de cette liste sont signalés dans la galaxie ; un clic sur la sonde du jeu demande confirmation. Ajoute un joueur depuis sa fiche Radar (clic sur son nom dans la galaxie).'),
+      ids.length ? h('table', {}, h('thead', {}, h('tr', {}, ['Joueur', 'Raison', 'Ajouté', ''].map((x) => h('th', {}, x)))),
+        h('tbody', {}, ids.map((id) => {
+          const x = all[id], own = !!mine[id];
+          return h('tr', {}, h('td', {}, h('b', {}, x.name || id)), h('td', { class: 'small' }, x.reason || '—'),
+            h('td', { class: 'small muted' }, (own ? 'par toi' : 'par ' + (x.by || 'l\'alliance')) + ' · ' + ago(x.t || Date.now())),
+            h('td', {}, h('button', { title: 'Retirer de la liste', onclick: () => noSpySet(/^\d+$/.test(id) ? id : 0, x.name, false) }, 'Retirer')));
+        }))) : h('p', { class: 'muted' }, 'Liste vide.'),
+      h('p', { class: 'small muted' }, viewOn('nospy.share') === true ? 'Liste partagée avec ton espace d\'alliance.' : 'Liste gardée dans ton navigateur. Pour la partager avec ton alliance : réglages › Galaxie › « Partager la liste Ne pas sonder ».'));
+  }
+  /** Tes phalanges : lunes avec phalange de capteur (page Installations de la lune, ou page Empire). Portée : niveau² − 1 systèmes. */
+  function phalanxes() {
+    const out = Object.assign({}, (state.phalanx || {})[host]);
+    const lv = ((state.empire || {})[host] || {}).levels || {};
+    for (const k in lv) if (/L$/.test(k) && lv[k][42] != null && out[k.slice(0, -1)] == null) out[k.slice(0, -1)] = +lv[k][42];
+    return Object.entries(out).filter(([, l]) => l > 0).map(([c, l]) => ({ c, l, range: l * l - 1 }));
+  }
+  function phalanxLine() {
+    const G = +((document.querySelector('#galaxy_input') || {}).value || 0), S = +((document.querySelector('#system_input') || {}).value || 0);
+    const NS = 499, list = phalanxes();
+    if (!G || !S) return null;
+    if (!list.length) return h('div', { class: 'phx small muted' }, 'Phalange : aucune connue. Ouvre la page Installations de tes lunes (ou la page Empire) pour que Radar connaisse leur niveau.');
+    const d = (c) => { const [g, s] = c.split(':').map(Number); if (g !== G) return Infinity; const x = Math.abs(s - S); return Math.min(x, NS - x); };
+    const best = list.map((p) => Object.assign(p, { d: d(p.c) })).sort((a, b) => (a.d <= a.range ? 0 : 1) - (b.d <= b.range ? 0 : 1) || a.d - b.d)[0];
+    const ok = best.d <= best.range;
+    return h('div', { class: 'phx small ' + (ok ? 'ok' : '') },
+      ok ? ['📡 Ce système est sous ta phalange ', h('b', {}, '[' + best.c + ']'), ' (niv. ' + best.l + ', portée ' + best.range + ' syst., à ' + best.d + ' syst.)']
+        : best.d === Infinity ? ['📡 Aucune de tes phalanges n\'est dans cette galaxie (' + list.length + ' connue' + (list.length > 1 ? 's' : '') + ').']
+          : ['📡 Hors de portée : ta phalange la plus proche ', h('b', {}, '[' + best.c + ']'), ' (niv. ' + best.l + ', portée ' + best.range + ') est à ' + best.d + ' systèmes.']);
+  }
   /** Encadré unique sous la galaxie : Anomalies · Changements · Balayage. */
   let gxTab = 'anom';
   function galaxyTab() {
+    if (viewOn('anom.share') === true && (!state.anomShared || Date.now() - state.anomShared.at > 5 * 60e3)) ask({ type: 'spaceAnoms' });
+    if (viewOn('nospy.share') === true && (!state.noSpyShared || Date.now() - state.noSpyShared.at > 10 * 60e3)) ask({ type: 'spaceNoSpy' });
     const nA = anomList().length, nD = ((state.mapDiffs || {})[host] || []).length;
     const pane = h('div');
-    const tabs = [['anom', 'Anomalies', nA], ['diff', 'Changements', nD], ['sweep', 'Balayage guidé', null]];
+    const nN = Object.keys(noSpyList()).length;
+    const tabs = [['anom', 'Anomalies', nA], ['diff', 'Changements', nD], ['sweep', 'Balayage guidé', null], ['nospy', 'Ne pas sonder', nN || null]];
     const bar = h('div', { class: 'gxtabs', role: 'tablist' });
-    const show = (k) => { gxTab = k; bar.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.k === k)); pane.replaceChildren(k === 'anom' ? anomTab() : k === 'diff' ? diffTab() : sweepTab()); };
+    const show = (k) => { gxTab = k; bar.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.k === k)); pane.replaceChildren(k === 'anom' ? anomTab() : k === 'diff' ? diffTab() : k === 'nospy' ? noSpyTab() : sweepTab()); };
     tabs.forEach(([k, l, n]) => bar.append(h('button', { type: 'button', role: 'tab', 'data-k': k, onclick: () => show(k) }, l, n != null ? h('span', { class: 'n' }, String(n)) : '')));
     show(gxTab);
-    return [bar, pane];
+    return [phalanxLine() || '', bar, pane];
   }
   // ------------------------------------------------------------ Changements depuis la carte publique
   function diffTab() {
@@ -1162,7 +1229,7 @@
         h('td', {}, actCell(p.coords), p.moon ? h('div', { class: 'small muted' }, 'lune : ', actCell(p.coords + 'L')) : null),
         h('td', { class: 'num' }, sp ? [short(loot), h('div', { class: 'muted small' }, rel(sp.at) + (sp.fleet === 0 && sp.defense === 0 ? ' · à nu' : ''))] : h('span', { class: 'muted small' }, 'pas de rapport')),
         h('td', { class: 'acts' },
-          viewOn('card.spy') === false ? null : h('a', { class: 'spy', href: spyUrl(p.coords, false), title: 'Espionner la planète (page d\'envoi du jeu préremplie : ' + probes() + ' sonde(s), tu cliques sur « Envoyer »)' }, '👁'),
+          viewOn('card.spy') === false ? null : h('a', { class: 'spy', onclick: (e) => { const ns = noSpyOf(P.game_id, P.name); if (ns && !window.confirm(P.name + ' est dans « Ne pas sonder »' + (ns.reason ? ' (' + ns.reason + ')' : '') + '. Sonder quand même ?')) e.preventDefault(); }, href: spyUrl(p.coords, false), title: 'Espionner la planète (page d\'envoi du jeu préremplie : ' + probes() + ' sonde(s), tu cliques sur « Envoyer »)' }, '👁'),
           p.moon && viewOn('card.spy') ? h('a', { class: 'spy', href: spyUrl(p.coords, true), title: 'Espionner la lune' }, '👁L') : null,
           sp && window.RadarRaid ? h('button', { class: 'go', title: window.RadarRaid.label(sp), onclick: () => attack(sp) }, '🚀') : null, sp ? h('button', { title: 'Simuler', onclick: () => send('simulate', sp) }, '⚔') : null)));
     }
@@ -1174,6 +1241,15 @@
       h('div', { class: 'pc-head' },
         h('div', {}, h('h2', {}, P.alliance ? h('span', { class: 'tag' }, '[' + P.alliance.tag + ']') : '', P.name),
           h('div', { class: 'small muted' }, [status, P.last_progress ? 'points en hausse ' + rel(new Date(P.last_progress).getTime()) : 'points stables depuis 7 jours', d.map_at ? 'carte du ' + new Date(d.map_at).toLocaleDateString('fr-FR') : ''].filter(Boolean).join(' · '))),
+        (() => {
+          const ns = noSpyOf(P.game_id, P.name);
+          return h('button', { class: ns ? 'nospy on' : 'nospy', title: ns ? 'Dans « Ne pas sonder »' + (ns.reason ? ' : ' + ns.reason : '') + ' · clic pour retirer' : 'Ajouter à la liste « Ne pas sonder » (pacte, ami, piège…)',
+            onclick: async () => {
+              if (ns) await noSpySet(P.game_id, P.name, false);
+              else { const r = window.prompt('Ne pas sonder ' + P.name + ' : raison (facultatif, ex. pacte, ami, piège)', ''); if (r === null) return; await noSpySet(P.game_id, P.name, true, r.trim().slice(0, 80)); }
+              cardEl.querySelector('.nospy').replaceWith(h('span', { class: 'small muted' }, ns ? 'Retiré de « Ne pas sonder »' : '✓ Ajouté à « Ne pas sonder »'));
+            } }, ns ? '🚫 Ne pas sonder ✓' : '🚫 Ne pas sonder');
+        })(),
         h('button', { title: 'Fermer (Échap)', onclick: () => { cardEl.remove(); cardEl = null; } }, '✕')),
       h('div', { class: 'pc-body' },
         h('div', { class: 'pc-kpis' }, k('Total', sc.total), k('Économie', sc.economy), k('Recherche', sc.research), k('Militaire', sc.military)),
@@ -1622,8 +1698,10 @@
   let t = null;
   function renderAll() { wrap.dataset.theme = state.theme; renderDrawer(); renderViews(); }
   const later = () => { clearTimeout(t); t = setTimeout(renderAll, 250); };
-  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist', 'myScore', 'buildList', 'anomalyDir', 'updateAvail', 'updateCheck', 'onboarded'], (s) => {
+  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist', 'myScore', 'buildList', 'anomalyDir', 'updateAvail', 'updateCheck', 'onboarded', 'anomalyShared', 'noSpy', 'noSpyShared', 'phalanxLv'], (s) => {
     s = s || {};
+    state.phalanx = s.phalanxLv || {};
+    state.anomShared = s.anomalyShared || null; state.noSpy = s.noSpy || {}; state.noSpyShared = s.noSpyShared || null;
     state.update = s.updateAvail || null; state.updateCheck = !!s.updateCheck;
     if (!s.onboarded) setTimeout(openWelcome, 600);
     state.anoms = s.anomalyDir || {};
@@ -1655,6 +1733,10 @@
     if (ch.mapDiffs) state.mapDiffs = ch.mapDiffs.newValue || {};
     if (ch.anomalyDir) state.anoms = ch.anomalyDir.newValue || {};
     if (ch.updateAvail) state.update = ch.updateAvail.newValue || null;
+    if (ch.anomalyShared) state.anomShared = ch.anomalyShared.newValue || null;
+    if (ch.noSpy) state.noSpy = ch.noSpy.newValue || {};
+    if (ch.phalanxLv) state.phalanx = ch.phalanxLv.newValue || {};
+    if (ch.noSpyShared) state.noSpyShared = ch.noSpyShared.newValue || null;
     if (ch.updateCheck) state.updateCheck = !!ch.updateCheck.newValue;
     if (ch.infoCompteHist) state.icHist = ch.infoCompteHist.newValue || {};
     if (ch.buildList) state.buildList = ch.buildList.newValue || {};
