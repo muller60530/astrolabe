@@ -73,7 +73,7 @@
   let hovered = null;
   document.addEventListener('keydown', (e) => {
     if (!opt('keys.spy') || !hovered || !hovered.isConnected || e.ctrlKey || e.metaKey || e.altKey) return;
-    const t = e.target; if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
+    const t = e.composedPath ? e.composedPath()[0] : e.target; if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
     const k = e.key.toLowerCase();
     if (k === 'a') { e.preventDefault(); hovered.__radar.go.dispatchEvent(new MouseEvent('mousedown')); location.href = hovered.__radar.go.href; }
     else if (k === 's') { e.preventDefault(); hovered.__radar.sim.click(); }

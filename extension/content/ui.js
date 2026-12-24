@@ -1023,7 +1023,7 @@
     });
   }
   document.addEventListener('keydown', (ev) => {
-    if (ev.altKey && (ev.key === 'c' || ev.key === 'C') && !/^(input|textarea|select)$/i.test((ev.target && ev.target.tagName) || '')) { openSynth(); ev.preventDefault(); }
+    if (ev.altKey && (ev.key === 'c' || ev.key === 'C') && !/^(input|textarea|select)$/i.test(((ev.composedPath ? ev.composedPath()[0] : ev.target) || {}).tagName || '')) { openSynth(); ev.preventDefault(); }
     if (ev.key === 'Escape' && synthEl) closeSynth();
   });
 

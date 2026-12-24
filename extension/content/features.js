@@ -382,7 +382,8 @@
   // Touche N : système suivant du balayage (c'est le joueur qui appuie ; une page par appui)
   document.addEventListener('keydown', (e) => {
     if (!huntNext || e.ctrlKey || e.metaKey || e.altKey || (e.key !== 'n' && e.key !== 'N')) return;
-    const t = e.target;
+    // composedPath : la vraie cible, même dans les champs de Radar (Shadow DOM), sinon taper « n » dans un champ changeait de système
+    const t = e.composedPath ? e.composedPath()[0] : e.target;
     if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
     e.preventDefault();
     goSystem(huntNext);

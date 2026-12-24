@@ -408,7 +408,7 @@
   const KEYS = [15, 7, 8, 3, 4, 6, 5, 1, 2, 9];
   document.addEventListener('keydown', (e) => {
     if (!step2() || !on('fleet.keys') || e.ctrlKey || e.altKey || e.metaKey) return;
-    const t = e.target; if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
+    const t = e.composedPath ? e.composedPath()[0] : e.target; if (t && (t.isContentEditable || /^(input|textarea|select)$/i.test(t.tagName))) return;
     const d = '1234567890'.indexOf(e.key); if (d < 0) return;
     const li = $('#missions #button' + KEYS[d]);
     if (li && !li.classList.contains('off')) { const a = $('#missionButton' + KEYS[d]); if (a) { a.click(); e.preventDefault(); } }
