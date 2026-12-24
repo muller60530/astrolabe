@@ -177,6 +177,8 @@
     .o { background: linear-gradient(180deg, #ff9b2e, #d36a00); box-shadow: 0 2px 8px rgba(255,150,0,.25); } .r { background: rgba(224,82,74,.18); border: 1px solid rgba(224,82,74,.5) !important; color: #ffc0bb !important; }
     .sp { display: grid; grid-template-columns: repeat(10, 1fr); gap: 1px; }
     .sp button { height: 22px; padding: 0; font-size: 10px; border-radius: 5px; }
+    .fs { display: grid; gap: 3px; margin-top: 2px; font-size: 11px; } .fs b.ok { color: #46d483; } .fs-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+    .fs input[type=time] { width: 78px; height: 20px; padding: 0 4px; } .fs-out { display: inline-flex; align-items: center; gap: 4px; } .fs-out button { height: 20px; padding: 0 6px; font-size: 10.5px; }
     .sp button.on { background: #ff9600; border-color: #ff9600; color: #16100a; font-weight: 700; }
     .rt { display: grid; grid-template-rows: auto auto 1fr; gap: 10px; min-width: 0; }
     .mi { display: flex; gap: 3px; flex-wrap: nowrap; }
@@ -205,6 +207,42 @@
   let hostEl = null, lastKey = '';
   function header1() { const h = $('#fleet1 #planet') || $('#fleet1 .planet-header'); return visible(h) ? h : null; }
   function el(tag, attrs, ...kids) { const n = document.createElement(tag); for (const a in attrs || {}) { if (a.startsWith('on')) n.addEventListener(a.slice(2), attrs[a]); else if (attrs[a] != null) n.setAttribute(a, attrs[a]); } kids.flat(Infinity).forEach((k) => k != null && k !== false && k !== '' && n.append(k.nodeType ? k : String(k))); return n; }
+  /**
+   * Fleetsave : durée à une autre vitesse, déduite de celle que le jeu calcule à la vitesse actuelle.
+   * Formule du jeu : durée = (35 000 / vitesse % × √(10 × distance / vitesse max) + 10) / facteur de l'univers,
+   * donc T(v) = (T0 − 10/U) × v0 / v + 10/U (à 1 ou 2 secondes près, le jeu arrondit).
+   */
+  const UNI_FLEET = +(document.querySelector('meta[name="ogame-universe-speed-fleet-peaceful"]') || document.querySelector('meta[name="ogame-universe-speed-fleet"]') || {}).content || 1;
+  const durAt = (S, v) => { if (!S.dur || !S.speed) return 0; const c = 10 / UNI_FLEET; return Math.max(1, (S.dur - c) * S.speed / v + c); };
+  const ONE_WAY = new Set([4, 7]);   // stationner, coloniser : pas de retour automatique
+  const clock = (t) => { const d = new Date(t); const same = new Date().toDateString() === d.toDateString(); return (same ? '' : ['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][d.getDay()] + ' ') + d.toLocaleTimeString('fr-FR'); };
+  let fsWant = '';   // heure de retour souhaitée (HH:MM), gardée pendant la page
+  function fleetsaveRow(S) {
+    if (!S.ships || !S.dur) return null;
+    const oneWay = ONE_WAY.has(+S.mission), now = Date.now();
+    const at = (v) => { const d = durAt(S, v) * 1000; return { arr: now + d, ret: now + 2 * d }; };
+    const cur = at(S.speed);
+    const line = el('div', { class: 'fs-now' }, el('span', { class: 'lb' }, 'Arrivée '), el('b', {}, clock(cur.arr)),
+      oneWay ? el('span', { class: 'lb' }, ' · sans retour') : [el('span', { class: 'lb' }, ' · Retour '), el('b', { class: 'ok' }, clock(cur.ret))]);
+    // Retour à une heure choisie : la vitesse (par pas de 10 %) qui ramène la flotte au plus près, après l'heure demandée
+    const inp = el('input', { type: 'time', value: fsWant, title: 'Heure de retour souhaitée (heure de ton ordinateur)' });
+    const out = el('span', { class: 'fs-out' });
+    const pick = () => {
+      fsWant = inp.value; out.replaceChildren();
+      if (!fsWant) return;
+      const [hh, mm] = fsWant.split(':').map(Number);
+      let target = new Date(); target.setHours(hh, mm, 0, 0); if (target.getTime() < now + 60e3) target = new Date(target.getTime() + 86400e3);
+      const key = oneWay ? 'arr' : 'ret';
+      const opts = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => Object.assign({ v }, at(v))).filter((o) => o[key] >= target.getTime());
+      const best = opts.sort((a, b) => a[key] - b[key])[0];
+      if (!best) { out.append(el('span', { class: 'red' }, 'Trop tôt : même à 10 %, ' + (oneWay ? 'l\'arrivée' : 'le retour') + ' est à ' + clock(at(1)[key]))); return; }
+      out.append(el('button', { class: 'o', title: 'Régler la vitesse à ' + best.v * 10 + ' %', onclick: () => cmd({ op: 'speed', v: best.v }) }, best.v * 10 + ' %'),
+        el('span', { class: 'lb' }, ' → ' + (oneWay ? 'arrivée ' : 'retour ') + clock(best[key]) + ' (+' + hms((best[key] - target.getTime()) / 1000) + ')'));
+    };
+    inp.addEventListener('change', pick); inp.addEventListener('keydown', (e) => e.stopPropagation());
+    if (fsWant) pick();
+    return el('div', { class: 'fs' }, line, el('div', { class: 'fs-pick' }, el('span', { class: 'lb' }, oneWay ? 'Arriver vers ' : 'Revenir vers '), inp, out));
+  }
   const hms = (s) => { s = Math.max(0, Math.round(s)); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (d ? d + 'j ' : '') + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
   const fmt = (n) => Math.round(n || 0).toLocaleString('fr-FR');
   const parseAmt = (t) => { const m = String(t).trim().toLowerCase().replace(/\s/g, '').replace(',', '.').match(/^([\d.]+)([kmg]?)$/); if (!m) return 0; const raw = m[2] ? parseFloat(m[1]) : +m[1].replace(/\./g, ''); return Math.round(raw * (m[2] === 'g' ? 1e9 : m[2] === 'm' ? 1e6 : m[2] === 'k' ? 1e3 : 1)) || 0; };
@@ -293,7 +331,8 @@
       on('fleet.reserve') ? reserveRow(R0, shipsNow) : null,
       on('fleet.templates') ? tplRow(shipsNow) : null,
       on('fleet.collect') ? collectRow(planet) : null,
-      el('div', { class: 'sp' }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => el('button', { class: S.speed === v ? 'on' : '', onclick: () => cmd({ op: 'speed', v }) }, String(v * 10)))),
+      el('div', { class: 'sp' }, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((v) => el('button', { class: S.speed === v ? 'on' : '', title: S.ships && S.dur ? 'Durée ' + hms(durAt(S, v)) + ' · arrivée ' + clock(Date.now() + durAt(S, v) * 1000) + (ONE_WAY.has(+S.mission) ? '' : ' · retour ' + clock(Date.now() + 2 * durAt(S, v) * 1000)) : '', onclick: () => cmd({ op: 'speed', v }) }, String(v * 10)))),
+      on('fleet.save') ? fleetsaveRow(S) : null,
       el('div', { class: 'kv' }, el('span', { class: 'lb' }, 'Conso.'), el('b', { class: S.fuel > planet.deuterium ? 'red' : '' }, S.ships ? fmt(S.fuel) : '—')),
       el('div', { class: 'kv' }, el('span', { class: 'lb' }, 'Durée'), el('b', {}, S.ships && S.dur ? hms(S.dur) : '—')));
 

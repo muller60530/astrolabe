@@ -538,3 +538,7 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 ### 1.60.1
 - **Correctif** : un rapport d'espionnage ouvert en détail pouvait être enregistré comme expédition (il contient « Technologie d'expédition » et les ressources de la cible), d'où de faux gains et de fausses « meilleures expéditions ». La lecture du texte n'est plus utilisée que pour les vieux messages sans bloc de données du jeu, et jamais pour un rapport d'espionnage. Le site refuse aussi ces entrées et l'admin (Stockage) les retrouve et les supprime.
+
+### 1.61.0
+- **Fleetsave** (panneau d'envoi, réglage `fleet.save`) : sous les vitesses, heure d'arrivée et de retour à la vitesse choisie ; au survol de chaque vitesse, sa durée et ses heures ; champ « Revenir vers HH:MM » qui propose la vitesse ramenant la flotte au plus près après l'heure voulue, un clic la règle (missions sans retour : heure d'arrivée). Calcul depuis la durée donnée par le jeu, à une ou deux secondes près ; heures de ton ordinateur.
+- **Phalanges ennemies** : la phalange de capteur des lunes espionnées est retenue (même après suppression du rapport). Dans l'encadré Radar · Galaxie, alerte « Sous phalange ennemie » quand le système affiché est à portée ; dans la synthèse (Alt + C), carte « Phalanges ennemies » : tes planètes observables et par qui.

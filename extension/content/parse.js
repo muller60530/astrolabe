@@ -147,6 +147,8 @@
       inactive: status.some((x) => /inactive/i.test(x)) || null, honorable: status.includes('honorableTarget') || null,
       apiKey: a('hashcode') || null, playerGameId: a('targetplayerid') || null
     };
+    // Lune espionnée : niveau de sa phalange de capteur (42), pour savoir quelles planètes elle peut observer
+    if (r.moon) { let b = null; try { b = JSON.parse(a('buildings') || 'null'); } catch (e) { b = null; } if (b && +b[42] > 0) r.phalanx = +b[42]; }
     // Recherches (astrophysique…) : seulement dans le texte du rapport détaillé
     const R = root.RadarReport;
     if (R && R.parseSpy && container) { const S = R.parseSpy(container.innerText || container.textContent || ''); r.tech = S.tech || {}; }

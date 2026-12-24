@@ -110,7 +110,7 @@
   .wel-h { display: flex; align-items: center; } .wel-dots { display: flex; gap: 5px; } .wel-dots i { width: 22px; height: 4px; border-radius: 2px; background: var(--line, #1f2e3e); } .wel-dots i.on { background: #ff9600; }
   .wel-x { margin-left: auto; } .wel-f { display: flex; justify-content: space-between; margin-top: 14px; gap: 8px; }
   .pc-head button.nospy { margin-left: auto; margin-right: 6px; white-space: nowrap; } .pc-head button.nospy.on { border-color: #e2453c; color: #ff8f86; }
-  .phx { padding: 6px 10px; margin-bottom: 8px; border-radius: 8px; background: rgba(255,255,255,.03); border: 1px solid var(--line); } .phx.ok { border-color: rgba(70,212,131,.35); background: rgba(70,212,131,.06); }
+  .phx { padding: 6px 10px; margin-bottom: 8px; border-radius: 8px; background: rgba(255,255,255,.03); border: 1px solid var(--line); } .phx.ok { border-color: rgba(70,212,131,.35); background: rgba(70,212,131,.06); } .phx.foe { border-color: rgba(226,69,60,.45); background: rgba(226,69,60,.08); color: #ffb1aa; }
   .apill { display:inline-block; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:700; } .apill.ok { background:rgba(70,212,131,.15); color:var(--good); } .apill.bad { background:rgba(226,69,60,.18); color:var(--bad); }
   /* Interrupteur (case à cocher en glissière) */
   .sw { position: relative; appearance: none; -webkit-appearance: none; width: 26px !important; height: 14px !important; border-radius: 7px; background: var(--line); border: 0; cursor: pointer; flex: none; transition: background .15s; }
@@ -428,7 +428,7 @@
     ['orion', 'Orion (centre de contrôle)', [
       ['orion.value', 'Scanner et missions : MSU par lithium, durée en production de lithium, tri des résultats'], ['orion.danger', 'Danger autour des anomalies : joueurs du système et top militaires proches (envoie galaxie:système à Radar ; désactivé par défaut)']]],
     ['fleet', 'Envoi de flotte', [
-      ['fleet.agr', 'Panneau d\'envoi façon AntiGame (tout régler à l\'étape 1, rempli à l\'étape 2)'], ['fleet.target', 'Joueur ciblé sous les coordonnées (nom vu en galaxie)', 'fleet.agr'], ['fleet.targetInfo', 'Joueur ciblé : rang, rang militaire, statut et alliance (interroge Radar ; désactivé par défaut)', 'fleet.target'], ['fleet.keys', 'Touches 1 à 0 pour choisir la mission'], ['fleet.short', 'Raccourcis de destination : derniers vols et mes planètes'], ['fleet.remain', 'Vaisseaux restants sur les images'], ['fleet.arrows', 'Flèches ↑ ↓ dans les champs (Maj ×10, Ctrl ×100)'], ['fleet.collect', 'Collecte guidée : préparer le transport vers une planète, puis planète suivante'], ['collect.ship', 'Collecte : transporteur préféré', 'fleet.collect', [['203', 'Grand transporteur'], ['202', 'Petit transporteur']], '203'], ['fleet.templates', 'Modèles de flotte (expédition guidée : vaisseaux, cible :16 et mission préremplis)'], ['fleet.reserve', 'Réserve par planète : vaisseaux et ressources laissés par « Tous » (réglée dans le panneau d\'envoi)'],
+      ['fleet.agr', 'Panneau d\'envoi façon AntiGame (tout régler à l\'étape 1, rempli à l\'étape 2)'], ['fleet.target', 'Joueur ciblé sous les coordonnées (nom vu en galaxie)', 'fleet.agr'], ['fleet.targetInfo', 'Joueur ciblé : rang, rang militaire, statut et alliance (interroge Radar ; désactivé par défaut)', 'fleet.target'], ['fleet.keys', 'Touches 1 à 0 pour choisir la mission'], ['fleet.short', 'Raccourcis de destination : derniers vols et mes planètes'], ['fleet.remain', 'Vaisseaux restants sur les images'], ['fleet.arrows', 'Flèches ↑ ↓ dans les champs (Maj ×10, Ctrl ×100)'], ['fleet.collect', 'Collecte guidée : préparer le transport vers une planète, puis planète suivante'], ['collect.ship', 'Collecte : transporteur préféré', 'fleet.collect', [['203', 'Grand transporteur'], ['202', 'Petit transporteur']], '203'], ['fleet.save', 'Fleetsave : heure d\'arrivée et de retour à chaque vitesse, vitesse pour revenir à l\'heure voulue', 'fleet.agr'], ['fleet.templates', 'Modèles de flotte (expédition guidée : vaisseaux, cible :16 et mission préremplis)'], ['fleet.reserve', 'Réserve par planète : vaisseaux et ressources laissés par « Tous » (réglée dans le panneau d\'envoi)'],
       ['dispatch', 'Barre Radar sur la page d\'envoi (désactivée par défaut, refonte en cours)'], ['dispatch.target', 'Ligne Cible (rapport, butin, activité, Simuler avec cette flotte)', 'dispatch'],
       ['dispatch.cargo', 'Ligne Fret (capacité, GT / PT / ÉCL en un clic, deutérium gardé)', 'dispatch'], ['dispatch.flight', 'Ligne Vol (arrivée, retour, vitesse pour une heure)', 'dispatch'],
       ['dispatch.plan', 'Préparer tout à l\'étape 1 (destination, mission, ressources, vitesse), rempli à l\'étape 2', 'dispatch'], ['dispatch.templates', 'Flottes enregistrées', 'dispatch'],
@@ -833,6 +833,24 @@
         }))) : h('p', { class: 'muted' }, 'Liste vide.'),
       h('p', { class: 'small muted' }, viewOn('nospy.share') === true ? 'Liste partagée avec ton espace d\'alliance.' : 'Liste gardée dans ton navigateur. Pour la partager avec ton alliance : réglages › Galaxie › « Partager la liste Ne pas sonder ».'));
   }
+  /** Phalanges ennemies : lunes espionnées dont le rapport montre une phalange de capteur (gardées même après le rapport). */
+  function enemyPhx() {
+    const out = Object.assign({}, (state.enemyPhx || {})[host]);
+    for (const r of state.spyTable[host] || []) if (r.moon && r.phalanx > 0 && (!out[r.coords] || out[r.coords].at < r.at)) out[r.coords] = { lvl: r.phalanx, player: r.player || '', at: r.at };
+    return out;
+  }
+  function savePhx() {
+    const cur = enemyPhx(), all = Object.assign({}, state.enemyPhx);
+    if (JSON.stringify(cur) === JSON.stringify(all[host] || {})) return;
+    all[host] = cur; state.enemyPhx = all; api.storage.local.set({ enemyPhalanx: all });
+  }
+  const sysDist = (a, b, NS = 499) => { const x = Math.abs(a - b); return Math.min(x, NS - x); };
+  /** Phalanges ennemies qui couvrent le système g:s (portée niveau² − 1). */
+  function phxCovering(G, S) {
+    const me = (meta('ogame-player-name') || '').toLowerCase();
+    return Object.entries(enemyPhx()).map(([c, x]) => { const [g, sy] = c.split(':').map(Number); return Object.assign({ c, d: g === G ? sysDist(sy, S) : Infinity, range: x.lvl * x.lvl - 1 }, x); })
+      .filter((x) => x.d <= x.range && (x.player || '').toLowerCase() !== me).sort((a, b) => b.lvl - a.lvl);
+  }
   /** Tes phalanges : lunes avec phalange de capteur (page Installations de la lune, ou page Empire). Portée : niveau² − 1 systèmes. */
   function phalanxes() {
     const out = Object.assign({}, (state.phalanx || {})[host]);
@@ -844,14 +862,22 @@
     const G = +((document.querySelector('#galaxy_input') || {}).value || 0), S = +((document.querySelector('#system_input') || {}).value || 0);
     const NS = 499, list = phalanxes();
     if (!G || !S) return null;
-    if (!list.length) return h('div', { class: 'phx small muted' }, 'Phalange : aucune connue. Ouvre la page Installations de tes lunes (ou la page Empire) pour que Radar connaisse leur niveau.');
+    if (!list.length) {
+      const f0 = phxCovering(G, S);
+      const none = h('div', { class: 'phx small muted' }, 'Ta phalange : aucune connue. Ouvre la page Installations de tes lunes (ou la page Empire) pour que Radar connaisse leur niveau.');
+      return f0.length ? [none, h('div', { class: 'phx small foe' }, '⚠ Sous phalange ennemie : ', f0.slice(0, 3).map((f, i) => [i ? ' · ' : '', h('b', {}, f.player || '?'), ' [' + f.c + '] L niv. ' + f.lvl + ' (portée ' + f.range + ')']))] : none;
+    }
     const d = (c) => { const [g, s] = c.split(':').map(Number); if (g !== G) return Infinity; const x = Math.abs(s - S); return Math.min(x, NS - x); };
     const best = list.map((p) => Object.assign(p, { d: d(p.c) })).sort((a, b) => (a.d <= a.range ? 0 : 1) - (b.d <= b.range ? 0 : 1) || a.d - b.d)[0];
     const ok = best.d <= best.range;
-    return h('div', { class: 'phx small ' + (ok ? 'ok' : '') },
+    const foes = phxCovering(G, S);
+    const foeLine = foes.length ? h('div', { class: 'phx small foe' }, '⚠ Sous phalange ennemie : ', foes.slice(0, 3).map((f, i) => [i ? ' · ' : '', h('b', {}, f.player || '?'), ' [' + f.c + '] L niv. ' + f.lvl + ' (portée ' + f.range + ')'])) : null;
+    if (foeLine) return [mineLine(), foeLine];
+    return mineLine();
+    function mineLine() { return h('div', { class: 'phx small ' + (ok ? 'ok' : '') },
       ok ? ['📡 Ce système est sous ta phalange ', h('b', {}, '[' + best.c + ']'), ' (niv. ' + best.l + ', portée ' + best.range + ' syst., à ' + best.d + ' syst.)']
         : best.d === Infinity ? ['📡 Aucune de tes phalanges n\'est dans cette galaxie (' + list.length + ' connue' + (list.length > 1 ? 's' : '') + ').']
-          : ['📡 Hors de portée : ta phalange la plus proche ', h('b', {}, '[' + best.c + ']'), ' (niv. ' + best.l + ', portée ' + best.range + ') est à ' + best.d + ' systèmes.']);
+          : ['📡 Hors de portée : ta phalange la plus proche ', h('b', {}, '[' + best.c + ']'), ' (niv. ' + best.l + ', portée ' + best.range + ') est à ' + best.d + ' systèmes.']); }
   }
   /** Encadré unique sous la galaxie : Anomalies · Changements · Balayage. */
   let gxTab = 'anom';
@@ -866,7 +892,7 @@
     const show = (k) => { gxTab = k; bar.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.k === k)); pane.replaceChildren(k === 'anom' ? anomTab() : k === 'diff' ? diffTab() : k === 'nospy' ? noSpyTab() : sweepTab()); };
     tabs.forEach(([k, l, n]) => bar.append(h('button', { type: 'button', role: 'tab', 'data-k': k, onclick: () => show(k) }, l, n != null ? h('span', { class: 'n' }, String(n)) : '')));
     show(gxTab);
-    return [phalanxLine() || '', bar, pane];
+    return [].concat(phalanxLine() || [], bar, pane);
   }
   // ------------------------------------------------------------ Changements depuis la carte publique
   function diffTab() {
@@ -1150,6 +1176,15 @@
     const fleetCard = card('Flotte à quai', nShips ? nShips.toLocaleString('fr-FR') + ' vaisseaux' : null, nShips ? h('div', { class: 'sy-ships' }, Object.keys(ships).sort((a, b) => a - b).map((id) => h('div', { title: AB[id] || id }, h('span', { class: 'sy-ic' + (CIV.includes(+id) ? '' : ' mil') }, AB[id] || id), h('b', {}, ships[id].toLocaleString('fr-FR')))))
       : h('p', { class: 'muted small' }, 'Ouvre la page Empire du jeu pour compter tes vaisseaux.'), nShips ? h('div', { class: 'sy-foot' }, h('span', {}, 'Valeur (coût de construction)'), h('b', {}, short(value))) : null);
     // Orion
+    // Tes planètes observables par une phalange ennemie connue (rapports d'espionnage de lunes)
+    const mine = (e.planets || []);
+    const exposed = mine.map((p) => { const [g, sy] = String(p.coords).split(':').map(Number); return { p, foes: phxCovering(g, sy) }; }).filter((x) => x.foes.length);
+    const nPhx = Object.keys(enemyPhx()).length;
+    const phxCard = card('Phalanges ennemies', nPhx ? nPhx + ' connue' + (nPhx > 1 ? 's' : '') : null,
+      !nPhx ? h('p', { class: 'muted small' }, 'Espionne des lunes : chaque phalange de capteur vue dans un rapport est retenue ici.')
+        : exposed.length ? exposed.slice(0, 8).map((x) => kv('[' + x.p.coords + '] ' + (x.p.name || ''), x.foes[0].player + ' · niv. ' + x.foes[0].lvl, '#ff8f86'))
+          : h('p', { class: 'small', style: 'color:#46d483' }, 'Aucune de tes planètes n\'est à portée d\'une phalange ennemie connue.'),
+      exposed.length ? h('p', { class: 'muted small' }, 'Tes flottes en vol vers ou depuis ces planètes peuvent être vues : pour un fleetsave, pars d\'une lune ou d\'une planète hors portée.') : null);
     const orionCard = li ? card('Orion', null, kv('Production de lithium', short(li) + ' / h', '#c7a6ff'), kv('Par jour', short(li * 24))) : null;
     return h('div', { class: 'sy' },
       h('div', { class: 'sy-top' }, h('strong', {}, 'RADAR'), h('span', { class: 'muted' }, 'Synthèse du compte'), h('span', { class: 'sy-who' }, h('i', {}), h('b', {}, meta('ogame-player-name') || ''), ' · ' + (meta('ogame-universe-name') || host)),
@@ -1157,7 +1192,7 @@
       h('div', { class: 'sy-grid' },
         h('div', { class: 'sy-col' }, pointsCard, rankCard, orionCard),
         h('div', { class: 'sy-col' }, prodCard, planCard),
-        h('div', { class: 'sy-col' }, techCard, fleetCard)),
+        h('div', { class: 'sy-col' }, techCard, fleetCard, phxCard)),
       h('div', { class: 'sy-note muted small' }, 'Données relevées dans tes pages (Empire, vue générale, Orion). Alt + C pour ouvrir ou fermer.'));
   }
   function closeSynth() { if (synthEl) { synthEl.remove(); synthEl = null; } }
@@ -1698,8 +1733,9 @@
   let t = null;
   function renderAll() { wrap.dataset.theme = state.theme; renderDrawer(); renderViews(); }
   const later = () => { clearTimeout(t); t = setTimeout(renderAll, 250); };
-  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist', 'myScore', 'buildList', 'anomalyDir', 'updateAvail', 'updateCheck', 'onboarded', 'anomalyShared', 'noSpy', 'noSpyShared', 'phalanxLv'], (s) => {
+  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist', 'myScore', 'buildList', 'anomalyDir', 'updateAvail', 'updateCheck', 'onboarded', 'anomalyShared', 'noSpy', 'noSpyShared', 'phalanxLv', 'enemyPhalanx'], (s) => {
     s = s || {};
+    state.enemyPhx = s.enemyPhalanx || {};
     state.phalanx = s.phalanxLv || {};
     state.anomShared = s.anomalyShared || null; state.noSpy = s.noSpy || {}; state.noSpyShared = s.noSpyShared || null;
     state.update = s.updateAvail || null; state.updateCheck = !!s.updateCheck;
@@ -1736,6 +1772,8 @@
     if (ch.anomalyShared) state.anomShared = ch.anomalyShared.newValue || null;
     if (ch.noSpy) state.noSpy = ch.noSpy.newValue || {};
     if (ch.phalanxLv) state.phalanx = ch.phalanxLv.newValue || {};
+    if (ch.enemyPhalanx) state.enemyPhx = ch.enemyPhalanx.newValue || {};
+    if (ch.spyTable) setTimeout(savePhx, 0);
     if (ch.noSpyShared) state.noSpyShared = ch.noSpyShared.newValue || null;
     if (ch.updateCheck) state.updateCheck = !!ch.updateCheck.newValue;
     if (ch.infoCompteHist) state.icHist = ch.infoCompteHist.newValue || {};
