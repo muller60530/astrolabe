@@ -500,3 +500,6 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 - Galaxie : rond de fiche joueur bleu Radar (survol animé), pastilles de butin arrondies aux couleurs douces (vert à nu, rouge risqué, barré si déjà attaqué), rangs en petites étiquettes, débris dans la police et les couleurs Radar, cadres envoyé / échec arrondis.
 - Liste des événements : résumé en carte (chiffres mis en avant, ressources en orange), bouton de rappel 28 px en dégradé orange, sous-lignes en police Radar.
+
+### 1.57.1
+- Thème Radar : les boutons principaux (« Relever l'activité », « Fiche complète sur Radar Galactique », « Ouvrir la vue des planètes »…) avaient perdu leur fond orange et restaient en texte sombre sur fond sombre ; ils sont de nouveau en dégradé orange, texte blanc, 30 px. Fiche joueur : texte 13 px, gris plus clair, lignes plus aérées. Boutons désactivés à demi-transparents.

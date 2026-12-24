@@ -39,7 +39,15 @@
   .t[data-theme="radar"] { --bg:#0e1620; --card:#121c27; --line:#1f2e3e; --ink:#cfdbe7; --muted:#7e93a8; --amber:#ff9600; --blue:#6cb4ff; --good:#46d483; --bad:#e0524a;
     font-size: 12px; line-height: 1.45; }
   .t[data-theme="radar"], .t[data-theme="radar"] * { font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
-  .t[data-theme="radar"] button, .t[data-theme="radar"] select, .t[data-theme="radar"] input:not(.sw), .t[data-theme="radar"] a.btnlike { border-radius: 6px; height: 26px; background: #152230; border-color: #2a3b4e; }
+  .t[data-theme="radar"] button:not(.primary), .t[data-theme="radar"] select, .t[data-theme="radar"] input:not(.sw), .t[data-theme="radar"] a.btnlike:not(.primary) { border-radius: 6px; height: 26px; background: #152230; border-color: #2a3b4e; color: var(--ink); }
+  .t[data-theme="radar"] button.primary, .t[data-theme="radar"] a.btnlike.primary { border-radius: 7px; height: 30px; padding: 0 14px; background: linear-gradient(180deg, #ff9b2e, #d36a00); border: 1px solid #ff9600; color: #fff; font-weight: 600; box-shadow: 0 2px 10px rgba(255,150,0,.25); display: inline-flex; align-items: center; }
+  .t[data-theme="radar"] button.primary:hover, .t[data-theme="radar"] a.btnlike.primary:hover { filter: brightness(1.1); }
+  .t[data-theme="radar"] button:disabled { opacity: .5; cursor: default; }
+  /* Fiche joueur : texte plus grand et plus contrasté */
+  .t[data-theme="radar"] .pcard { font-size: 13px; }
+  .t[data-theme="radar"] .pcard .small, .t[data-theme="radar"] .pcard .hint { font-size: 12px; color: #9fb2c4; }
+  .t[data-theme="radar"] .pcard .muted { color: #9fb2c4; }
+  .t[data-theme="radar"] .pcard td { padding-top: 6px; padding-bottom: 6px; }
   /* Interrupteurs : éteint = piste grise, bouton gris à gauche ; allumé = piste orange, bouton blanc à droite */
   .t[data-theme="radar"] .sw { width: 34px !important; height: 20px !important; border-radius: 10px; background: #2a3b4e; border: 1px solid #36495e; }
   .t[data-theme="radar"] .sw::after { top: 2px; left: 2px; width: 14px; height: 14px; background: #8ea2b6; box-shadow: 0 1px 3px rgba(0,0,0,.4); }
