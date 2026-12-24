@@ -15,10 +15,8 @@ use Radar\Core\Response;
 final class ExtensionController extends Base
 {
     public const FLAVORS = [
-        'chrome' => ['Chrome, Edge, Opera, Brave', 'Version complète'],
-        'firefox' => ['Firefox', 'Version complète'],
-        'public-chrome' => ['Chrome, Edge, Opera, Brave', 'Version publique (sans alertes)'],
-        'public-firefox' => ['Firefox', 'Version publique (sans alertes)'],
+        'chrome' => ['Chrome, Edge, Opera, Brave', 'Extension'],
+        'firefox' => ['Firefox', 'Extension'],
     ];
 
     public static function latest(): array

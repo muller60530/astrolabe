@@ -29,7 +29,6 @@ $kb = fn (int $b) => nf(round($b / 1024)) . ' Ko';
       </a>
     <?php endforeach; ?>
     </div>
-    <p class="muted small">La version complète a en plus les alertes d'attaque. Prends une seule des deux.</p>
   <?php endif; ?>
 </section>
 
