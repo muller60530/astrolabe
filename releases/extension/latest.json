@@ -1,5 +1,5 @@
 {
-  "version": "1.61.0",
-  "at": "2026-12-24T18:04:34.353Z",
-  "notes": "Fleetsave (heure de retour, vitesse pour revenir à l'heure voulue) et phalanges ennemies (alerte en galaxie, planètes exposées dans la synthèse)."
+  "version": "1.61.1",
+  "at": "2026-12-24T18:46:10.508Z",
+  "notes": "Recycleurs : nombre calculé avec le fret réel des recycleurs, lu sur la page Flotte (bonus de classe et formes de vie compris)"
 }

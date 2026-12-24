@@ -50,6 +50,12 @@
   const G = {};
   function readPage() {
     G.ships = pageVar('shipsData') || {};
+    // Fret réel de chaque vaisseau (hyperespace, classe, formes de vie compris), retenu pour les calculs hors de cette page
+    try {
+      const cg = {};
+      for (const id in G.ships) { const x = G.ships[id] || {}; const c = Math.max(+x.cargoCapacity || 0, +x.baseCargoCapacity || 0); if (c > 0) cg[id] = c; }
+      if (Object.keys(cg).length) api.storage.local.get('shipCargo', (st) => { const all = (st && st.shipCargo) || {}; all[location.host] = Object.assign({}, all[location.host], cg, { at: Date.now() }); api.storage.local.set({ shipCargo: all }); });
+    } catch (e) { /* */ }
     G.planets = pageVar('planets') || [];
     G.current = pageVar('currentPlanet') || null;
     G.target = pageVar('targetPlanet') || null;

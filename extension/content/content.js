@@ -44,8 +44,13 @@
   let ACC = {};
   // Le compte arrive après le premier passage : on refait alors les bandeaux de combat (fret des faucheurs et recycleurs)
   const redoCombats = window.__radarRedo = () => { document.querySelectorAll('.radar-bar.radar-combat').forEach((b) => b.remove()); if (typeof decorate === 'function') decorate(); };
-  chrome.storage.local.get('myAccount', (s) => { ACC = ((s && s.myAccount) || {})[location.host] || {}; redoCombats(); });
-  chrome.storage.onChanged.addListener((ch) => { if (ch.myAccount) { ACC = (ch.myAccount.newValue || {})[location.host] || {}; redoCombats(); } });
+  let CARGO = {};   // fret réel par vaisseau, lu sur la page d'envoi de flotte (tous bonus compris)
+  chrome.storage.local.get(['myAccount', 'shipCargo'], (s) => { ACC = ((s && s.myAccount) || {})[location.host] || {}; CARGO = ((s && s.shipCargo) || {})[location.host] || {}; redoCombats(); });
+  chrome.storage.onChanged.addListener((ch) => {
+    if (ch.myAccount) ACC = (ch.myAccount.newValue || {})[location.host] || {};
+    if (ch.shipCargo) CARGO = (ch.shipCargo.newValue || {})[location.host] || {};
+    if (ch.myAccount || ch.shipCargo) redoCombats();
+  });
   const accCargo = () => {
     const t = ACC.techV === 2 ? (ACC.tech || {}) : {}, lf = ACC.lfShips || {};
     return { hyperTech: t.hyperTech || 0, cargoRec: (lf[209] && lf[209].cargo) || 0, cargoReap: (lf[218] && lf[218].cargo) || 0 };
@@ -277,7 +282,9 @@
       let recNeeded = opt('combat.recycle') ? Math.ceil(debris / 20000) : 0;
       if (debris && opt('combat.debris')) {
         const A = accCargo();
-        const cap = (id, base) => base * (1 + 0.05 * A.hyperTech + ((id === 218 ? A.cargoReap : A.cargoRec) || 0) / 100);
+        // Fret réel lu sur la page d'envoi de flotte s'il est connu ; sinon estimation (hyperespace + bonus de formes de vie, sans la classe)
+        const cap = (id, base) => +CARGO[id] > 0 ? +CARGO[id] : base * (1 + 0.05 * A.hyperTech + ((id === 218 ? A.cargoReap : A.cargoRec) || 0) / 100);
+        const capExact = +CARGO[209] > 0;
         // Faucheurs survivants de mon camp : ils récoltent jusqu'à 30 % du champ, dans la limite de leur fret
         const myFleets = fleets.filter((f) => isMe(f) && f.side === mine);
         const lostMine = lost(mine);
@@ -292,7 +299,7 @@
         if (small || !opt('combat.recycle')) recNeeded = 0;
         if (reaped && !small) bar.append(chip('faucheurs ≈ <b>' + fmt(reaped) + '</b>', 'good', nReap.toLocaleString('fr-FR') + ' faucheurs : jusqu\'à 30 % du champ, dans la limite de leur fret (' + fmt(nReap * cap(218, 10000)) + ')'));
         if (!small && opt('combat.recycle')) recNeeded = Math.max(1, Math.ceil(left / cap(209, 20000)));
-        if (!small) bar.append(chip('<b>' + recNeeded.toLocaleString('fr-FR') + '</b> recycleurs', '', (reaped ? 'Pour le reste du champ (' + fmt(left) + ')' : 'Pour tout le champ') + ' · ' + fmt(cap(209, 20000)) + ' par recycleur (technologie hyperespace et bonus de fret compris)'));
+        if (!small) bar.append(chip('<b>' + recNeeded.toLocaleString('fr-FR') + '</b> recycleurs', '', (reaped ? 'Pour le reste du champ (' + fmt(left) + ')' : 'Pour tout le champ') + ' · ' + fmt(cap(209, 20000)) + ' par recycleur' + (capExact ? ' (fret réel lu sur ta page d\'envoi de flotte)' : ' (estimation : ouvre une fois la page Flotte pour le fret exact, bonus de classe compris)')));
       }
       if (res.moonCreation && +res.moonCreation.chance) bar.append(chip('🌙 ' + res.moonCreation.chance + ' %', '', 'Chance de lune'));
       const sp = document.createElement('span'); sp.className = 'radar-spacer'; bar.appendChild(sp);
