@@ -491,5 +491,8 @@ document.querySelectorAll('.tr-more-btn').forEach(function (b) {
     window.addEventListener('hashchange', fromHash);
     document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || a.closest('.tr-nav')) return; var id = a.getAttribute('href').slice(1); var t = document.getElementById(id); var p = t && t.closest('.tr-panel'); if (p && p.hidden) { e.preventDefault(); show(p.id.replace(/^tab-/, ''), true); setTimeout(function () { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); } });
     fromHash();
+    // Fond de la barre seulement quand elle est collée en haut
+    var top0 = nav.getBoundingClientRect().top + window.scrollY;
+    window.addEventListener('scroll', function () { nav.classList.toggle('stuck', window.scrollY > top0 - 1); }, { passive: true });
   }
 })();

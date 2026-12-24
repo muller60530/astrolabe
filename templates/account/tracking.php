@@ -90,13 +90,13 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 
 <?php if ($universes && (int) $tot['n'] > 0): ?>
 <nav class="tr-nav" aria-label="Sections du suivi">
-  <a href="#vue">Vue d'ensemble</a>
-  <?php if (!empty($daily)): ?><a href="#par-jour">Jour par jour</a><?php endif; ?>
-  <a href="#analyses">Analyses</a>
-  <?php if ($exd || $disc): ?><a href="#expeditions">Expéditions</a><?php endif; ?>
-  <a href="#infocompte">Compte</a>
-  <?php if (!$share && $uni): ?><a href="#partage">Partager</a><?php endif; ?>
-  <?php if (!$share): ?><a href="#journal">Journal</a><?php endif; ?>
+  <a href="#vue"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span>Vue d'ensemble</span></a>
+  <?php if (!empty($daily)): ?><a href="#par-jour"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>Jour par jour</span></a><?php endif; ?>
+  <a href="#analyses"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span>Analyses</span></a>
+  <?php if ($exd || $disc): ?><a href="#expeditions"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span>Expéditions</span></a><?php endif; ?>
+  <a href="#infocompte"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Compte</span></a>
+  <?php if (!$share && $uni): ?><a href="#partage"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/></svg><span>Partager</span></a><?php endif; ?>
+  <?php if (!$share): ?><a href="#journal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Journal</span><b class="tr-badge"><?= nf((int) $tot['n']) ?></b></a><?php endif; ?>
 </nav>
 <?php endif; ?>
 <h2 class="tr-chapter reveal" id="vue"><span>01</span>Vue d'ensemble</h2>
