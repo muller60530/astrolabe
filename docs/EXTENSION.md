@@ -475,3 +475,7 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 - Au-dessus, la **courbe Orion** : gains des récompenses d'anomalie par jour, jours sans récompense en creux, dates de début et de fin, dernier jour, moyenne par jour actif et nombre de récompenses.
 - Graphiques d'évolution au-dessus du tableau : Orion en grand (barres par jour, **moyenne glissante 7 jours** en courbe, **cumul** en pointillés, tendance des 7 derniers jours contre les 7 précédents), puis Combats, Recyclages, Expéditions et Net du jour en petit, avec leur tendance. Affichés à partir de 3 jours de période.
 - Nouvelle période **« Aujourd'hui »** (depuis minuit, heure de Paris), à côté de « 24 h » ; elle est comparée à hier de minuit à la même heure, et le graphique est par heure.
+
+## 1.55 — Refonte visuelle, étape 3 : panneau d'envoi de flotte
+
+- Panneau d'envoi au thème Radar : fond ardoise arrondi, champs sombres (fini les champs gris clair), boutons 24 px arrondis avec survol orange, « tout charger » en dégradé orange, « tout à 0 » en rouge discret, vitesses en pastilles, icônes de mission arrondies, chiffres alignés.

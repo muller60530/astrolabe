@@ -157,30 +157,30 @@
   // ------------------------------------------------------------ Étape 1 : le panneau
   const CSS = `
     :host { all: initial; position: absolute; inset: 0; z-index: 5; display: block; }
-    * { box-sizing: border-box; font-family: Verdana, Arial, sans-serif; }
+    * { box-sizing: border-box; font-family: Inter, "Segoe UI", system-ui, Arial, sans-serif; }
     .w { height: 100%; display: grid; grid-template-columns: 228px 1fr; gap: 10px; padding: 8px 10px; color: #b9c6d4; font-size: 11px;
-      background: linear-gradient(180deg, #0e151d 0%, #0a1017 100%); }
+      background: #0e1620; border-radius: 10px; }
     .l { display: grid; grid-auto-rows: min-content; gap: 3px; }
-    .kv { display: flex; justify-content: space-between; height: 15px; align-items: center; } .kv b { color: #fff; font-weight: 400; } .kv b.red { color: #e2453c; } .kv b.ok { color: #99cc00; }
-    .lb { color: #6f9fc8; }
+    .kv { display: flex; justify-content: space-between; height: 15px; align-items: center; } .kv b { color: #e8f1fa; font-weight: 600; font-variant-numeric: tabular-nums; } .kv b.red { color: #e2453c; } .kv b.ok { color: #99cc00; }
+    .lb { color: #7e93a8; }
     .top { display: flex; justify-content: space-between; } .top b { color: #99cc00; font-weight: 400; } .top b.full { color: #e2453c; }
-    input { height: 20px; border: 1px solid #3a4c5e; border-radius: 3px; background: #c9d3dd; color: #0b1016; font: 11px Verdana, Arial, sans-serif; text-align: center; padding: 0 3px; }
-    input:focus { outline: 1px solid #ff9600; background: #fff; }
+    input { height: 24px; border: 1px solid #2a3b4e; border-radius: 6px; background: #0b121a; color: #e8f1fa; font: 12px Inter, "Segoe UI", system-ui, Arial, sans-serif; text-align: center; padding: 0 4px; }
+    input:focus { outline: none; border-color: #ff9600; box-shadow: 0 0 0 2px rgba(255,150,0,.25); }
     .co { display: flex; gap: 4px; align-items: center; } .co input { width: 30px; } .co input.s { width: 40px; }
     .ty { margin-left: auto; display: flex; gap: 3px; }
     .ty button { width: 22px; height: 22px; padding: 0; border-radius: 50%; }
-    button { cursor: pointer; border: 1px solid #34475a; border-radius: 3px; background: #1a2430; color: #b9c6d4; font: 11px Verdana, Arial, sans-serif; height: 20px; padding: 0 6px; }
-    button:hover { border-color: #ff9600; color: #fff; }
-    button.on { border-color: #ff9600; color: #fff; background: #3a2a10; }
+    button { cursor: pointer; border: 1px solid #2a3b4e; border-radius: 6px; background: #152230; color: #cfdbe7; font: 600 11px Inter, "Segoe UI", system-ui, Arial, sans-serif; height: 24px; padding: 0 8px; transition: border-color .12s, background .12s, transform .08s; }
+    button:hover { border-color: #ff9600; color: #fff; background: #1b2b3c; } button:active { transform: scale(.96); }
+    button.on { border-color: #ff9600; color: #ffd08a; background: #2a2312; }
     .ld { display: flex; gap: 4px; }
     .ld button, .rb button { width: 26px; padding: 0; font-weight: 700; color: #fff; border: 0; }
-    .o { background: linear-gradient(#ff9b2e, #c75d00); } .r { background: linear-gradient(#d84a3a, #8f1f17); }
+    .o { background: linear-gradient(180deg, #ff9b2e, #d36a00); box-shadow: 0 2px 8px rgba(255,150,0,.25); } .r { background: rgba(224,82,74,.18); border: 1px solid rgba(224,82,74,.5) !important; color: #ffc0bb !important; }
     .sp { display: grid; grid-template-columns: repeat(10, 1fr); gap: 1px; }
-    .sp button { height: 18px; padding: 0; font-size: 10px; border-radius: 2px; }
-    .sp button.on { background: #ff9600; color: #111; font-weight: 700; }
+    .sp button { height: 22px; padding: 0; font-size: 10px; border-radius: 5px; }
+    .sp button.on { background: #ff9600; border-color: #ff9600; color: #16100a; font-weight: 700; }
     .rt { display: grid; grid-template-rows: auto auto 1fr; gap: 10px; min-width: 0; }
     .mi { display: flex; gap: 3px; flex-wrap: nowrap; }
-    .ic { position: relative; width: 38px; height: 38px; overflow: hidden; border-radius: 3px; cursor: pointer; flex: none; border: 1px solid transparent; }
+    .ic { position: relative; width: 38px; height: 38px; overflow: hidden; border-radius: 7px; cursor: pointer; flex: none; border: 1px solid transparent; }
     .ic span { position: absolute; left: 0; top: 0; width: 54px; height: 54px; transform: scale(.7037); transform-origin: 0 0; background-repeat: no-repeat; }
     .ic.sel { border-color: #ff9600; box-shadow: 0 0 6px rgba(255,150,0,.6); } .ic.off { cursor: default; opacity: .75; }
     .ic b { position: absolute; left: 1px; top: 0; font: 700 9px Verdana; color: #fff; text-shadow: 0 0 2px #000, 0 0 2px #000; }
