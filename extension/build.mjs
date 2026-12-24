@@ -27,14 +27,14 @@ function strictify(dir, strict) {
   for (const f of readdirSync(dir, { withFileTypes: true })) {
     const p = join(dir, f.name);
     if (f.isDirectory()) { strictify(p, strict); continue; }
-    if (!f.name.endsWith('.js')) continue;
+    if (!/\.(js|css)$/.test(f.name)) continue;
     const src = readFileSync(p, 'utf8');
     if (!src.includes('@strict-')) continue;   // lignes « // @strict-… » et marques en ligne « /*@strict-remove*/…/*@strict-end*/ »
     const out = []; let skip = false;
     for (const line of src.split('\n')) {
       const t = line.trim();
-      if (t === '// @strict-remove') { skip = strict; continue; }
-      if (t === '// @strict-end') { skip = false; continue; }
+      if (t === '// @strict-remove' || t === '/* @strict-remove */') { skip = strict; continue; }
+      if (t === '// @strict-end' || t === '/* @strict-end */') { skip = false; continue; }
       if (t.startsWith('// @strict-add ')) { if (strict) out.push(line.replace('// @strict-add ', '')); continue; }
       if (!skip) out.push(line);
     }

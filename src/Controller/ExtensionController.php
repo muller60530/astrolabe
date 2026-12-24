@@ -15,7 +15,7 @@ use Radar\Core\Response;
 final class ExtensionController extends Base
 {
     public const FLAVORS = [
-        // Version publique seulement (conforme aux règles ToolDev : sans alertes, rappels, envois directs ni requêtes au jeu)
+        // Paquets proposés au téléchargement
         'public-chrome' => ['Chrome, Edge, Opera, Brave', 'Extension'],
         'public-firefox' => ['Firefox', 'Extension'],
     ];

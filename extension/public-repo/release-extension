@@ -1,0 +1,13 @@
+#!/bin/sh
+# Construit les paquets de l'extension et les range dans releases/extension avec latest.json (lu par la page /extension).
+# Usage : bin/release-extension "Nouveautés en une ou deux phrases"
+set -e
+cd "$(dirname "$0")/.."
+V=$(node -e 'console.log(require("./extension/manifest.json").version)')
+node bin/build-extension.mjs >/dev/null
+mkdir -p releases/extension && rm -f releases/extension/*.zip
+for f in chrome firefox; do
+  (cd dist/$f && zip -qr "../../releases/extension/radar-galactique-companion-$V-public-$f.zip" .)
+done
+NOTES="$1" V="$V" node -e 'require("fs").writeFileSync("releases/extension/latest.json", JSON.stringify({ version: process.env.V, at: new Date().toISOString(), notes: process.env.NOTES || "" }, null, 2) + "\n")'
+echo "Version $V prête dans releases/extension"

@@ -171,7 +171,7 @@
     d.id = 'radar-orion-diag';
     const sr = d.attachShadow({ mode: 'open' });
     sr.innerHTML = '<style>:host{all:initial;position:fixed;left:16px;bottom:16px;z-index:2147482000}button{font:600 12px/1.4 Inter,Arial,sans-serif;color:#E8ECF6;background:#0B1020;border:1px solid #F5B544;border-radius:10px;padding:8px 12px;cursor:pointer;max-width:340px;text-align:left}</style>'
-      + '<button type="button">Radar : je ne trouve pas les missions sur cette page. Clique pour copier un diagnostic, puis colle-le à Claude.</button>';
+      + '<button type="button">Radar : je ne trouve pas les missions sur cette page. Clique pour copier un diagnostic, puis envoie-le au support Radar Galactique.</button>';
     const b = sr.querySelector('button');
     b.addEventListener('click', async () => {
       const root = document.querySelector('#orioncomponent, #middle, #contentWrapper') || document.body;
@@ -185,7 +185,7 @@
       };
       walk(root, 0);
       const text = 'Radar diagnostic Orion · ' + location.search + '\n' + lines.join('\n');
-      try { await navigator.clipboard.writeText(text); b.textContent = '✓ Diagnostic copié : colle-le dans la conversation avec Claude.'; }
+      try { await navigator.clipboard.writeText(text); b.textContent = '✓ Diagnostic copié : envoie-le au support Radar Galactique (signalement de bug sur le site).'; }
       catch (e) { b.textContent = 'Copie refusée par le navigateur.'; }
     });
     document.body.appendChild(d);

@@ -539,6 +539,15 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 ### 1.60.1
 - **Correctif** : un rapport d'espionnage ouvert en détail pouvait être enregistré comme expédition (il contient « Technologie d'expédition » et les ressources de la cible), d'où de faux gains et de fausses « meilleures expéditions ». La lecture du texte n'est plus utilisée que pour les vieux messages sans bloc de données du jeu, et jamais pour un rapport d'espionnage. Le site refuse aussi ces entrées et l'admin (Stockage) les retrouve et les supprime.
 
+### 1.64.3
+
+- Récupération des missions Orion : le diagnostic s'envoie au support Radar Galactique.
+
+### 1.64.2
+
+- Version publique : styles des fonctions absentes retirés (`/* @strict-remove */` dans les CSS).
+- Dépôt propre : site complet + version publique de l'extension (`bin/export-public-repo`, fichiers dans `extension/public-repo/`).
+
 ### 1.64.1
 
 - Version publique : restes retirés (réglages d'envoi direct, état des alertes et des rappels, rafraîchissement de l'onglet Alertes du panneau qui provoquait une erreur) ; marques en ligne `/*@strict-remove*/…/*@strict-end*/` ; `lib/flavor.js` réduit au nom de la version.

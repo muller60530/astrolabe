@@ -1,72 +1,23 @@
 #!/bin/sh
-# Crée le dépôt de la version publique de l'extension (celle soumise aux ToolDev) : un dossier neuf, un seul commit,
-# avec le code de dist/public-chrome, un script de construction Chrome / Firefox, README et licence.
-# Usage : bin/export-public-repo [dossier]   (par défaut ../radar-galactique-companion)
+# Met à jour le dépôt propre (github.com/muller60530/radar-galactique-companion) : site complet + version publique
+# de l'extension, sans l'historique de développement ni la version complète de l'extension.
+# Usage : bin/export-public-repo [dossier]   (par défaut ../radar-galactique-companion ; son .git est gardé)
 set -e
 cd "$(dirname "$0")/.."
 ROOT=$(pwd)
 OUT=${1:-../radar-galactique-companion}
 V=$(node -e 'console.log(require("./extension/manifest.json").version)')
 node extension/build.mjs >/dev/null
-rm -rf "$OUT"; mkdir -p "$OUT"
+mkdir -p "$OUT"
+# Tout vider sauf .git, puis recopier
+find "$OUT" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
+git ls-files | grep -v -E '^(extension/|releases/|docs/EXTENSION\.md$|docs/forum/|bin/export-public-repo$|bin/release-extension$)' | while read -r f; do
+  mkdir -p "$OUT/$(dirname "$f")"; cp -p "$f" "$OUT/$f"
+done
 cp -r extension/dist/public-chrome "$OUT/extension"
-cp LICENSE "$OUT/LICENSE"
-cat > "$OUT/build.mjs" <<'JS'
-// Construit les paquets Chrome et Firefox à partir de extension/ (copie des fichiers ; manifeste adapté pour Firefox).
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
-const here = dirname(fileURLToPath(import.meta.url));
-const src = join(here, 'extension'), dist = join(here, 'dist');
-rmSync(dist, { recursive: true, force: true });
-for (const target of ['chrome', 'firefox']) {
-  const out = join(dist, target);
-  mkdirSync(out, { recursive: true });
-  cpSync(src, out, { recursive: true });
-  const m = JSON.parse(readFileSync(join(src, 'manifest.json'), 'utf8'));
-  if (target === 'firefox') {
-    m.background = { scripts: ['background.js'] };
-    delete m.side_panel;
-    m.permissions = m.permissions.filter((p) => p !== 'sidePanel');
-    m.sidebar_action = { default_panel: 'sidepanel/panel.html', default_title: 'Radar Galactique', default_icon: 'icons/icon.png' };
-    m.browser_specific_settings = { gecko: { id: 'companion@radargalactique.com', strict_min_version: '128.0' } };
-  }
-  writeFileSync(join(out, 'manifest.json'), JSON.stringify(m, null, 2));
-  console.log('Ready:', out);
-}
-JS
-cat > "$OUT/README.md" <<MD
-# Radar Galactique Companion
-
-Browser extension (Manifest V3) for OGame, companion of https://radargalactique.com.
-Version $V — plain, unminified JavaScript, no bundler, no dependency.
-
-It adds information panels to the OGame pages the player opens (spy and combat reports, galaxy, fleet dispatch,
-empire, Orion control centre). It never sends a fleet, never clicks for the player and makes no request of its own
-to the game servers. Uploads to radargalactique.com are off by default and need a personal token and an explicit consent.
-
-## Build
-
-    node build.mjs
-
-- Chrome / Edge / Brave / Opera: \`chrome://extensions\` › Developer mode › Load unpacked › \`dist/chrome\`
-- Firefox 128+: \`about:debugging#/runtime/this-firefox\` › Load temporary add-on › \`dist/firefox/manifest.json\`
-
-## Layout
-
-- \`extension/manifest.json\` — permissions: \`storage\`, \`sidePanel\`; hosts: \`*.ogame.gameforge.com\`, \`radargalactique.com\`
-- \`extension/background.js\` — service worker: local storage, calls to the radargalactique.com API (opt-in uploads)
-- \`extension/content/\` — scripts injected in the game pages (\`page-bridge.js\` runs in the page to use the game's fleet form functions)
-- \`extension/sidepanel/\` — side panel (Chromium) / sidebar (Firefox)
-- \`extension/lib/\` — loot, cargo, flight and combat calculations (shared with the website)
-
-## License
-
-AGPL-3.0 — see LICENSE.
-MD
-printf 'dist/\n*.zip\n' > "$OUT/.gitignore"
-cd "$OUT"
-git init -q -b main
-git -c user.name="$(git -C "$ROOT" config user.name)" -c user.email="$(git -C "$ROOT" config user.email)" add -A
-git -c user.name="$(git -C "$ROOT" config user.name)" -c user.email="$(git -C "$ROOT" config user.email)" commit -qm "Radar Galactique Companion $V"
-echo "Dépôt prêt : $(pwd) ($(git rev-parse --short HEAD))"
+cp extension/public-repo/build-extension.mjs "$OUT/bin/build-extension.mjs"
+cp extension/public-repo/release-extension "$OUT/bin/release-extension"
+cp extension/public-repo/EXTENSION.md "$OUT/docs/EXTENSION.md"
+chmod +x "$OUT/bin/release-extension"
+printf '\n# Paquets de l'"'"'extension (construits par bin/release-extension)\ndist/\nreleases/\n' >> "$OUT/.gitignore"
+echo "Dépôt mis à jour : $OUT (version $V) — vérifier puis committer"
