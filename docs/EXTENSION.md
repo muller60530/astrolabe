@@ -436,3 +436,11 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 - Panneau d'envoi, sous « Cible » : ligne **Joueur** avec le pseudo donné par le jeu (« Pseudo du joueur ») ou vu dans tes passages en galaxie. Réglage `fleet.target` (actif par défaut, purement local).
 - Option `fleet.targetInfo` (**désactivée par défaut**, car elle interroge Radar) : alliance, rang général, rang militaire et statut (inactif en gris, vacances en bleu, hors-la-loi en rouge), via `/api/v1/planetes-joueur`. Une requête par coordonnées, gardée pour la page.
+
+## 1.52 — Espionnage : les lignes du jeu enrichies (au lieu du tableau « Cibles »)
+
+- Nouveau module `content/spyrows.js` (réglage `spy.rows`, actif par défaut), sur la vue compacte des messages d'espionnage. Il lit les données que le jeu place dans chaque ligne (`.rawMessageData`).
+- Colonnes ajoutées dans l'en-tête et dans chaque ligne, après « Ressources » : **Butin**, **Transp.** (GT), **Fl. / Déf.** (pastilles rouge/orange, « à nu » en vert, « pas tout vu » en gris), puis une colonne **Radar** avant « Actions » : ⚔ attaquer (page d'envoi préremplie, tu envoies), ≈ simuler, ＋ cibles d'alliance (ce sont les boutons du bandeau Radar du rapport).
+- Liseré à gauche selon le contenu, activité colorée, détail ressources / flotte / défense au survol. Un clic sur la ligne ouvre toujours le rapport complet (comportement du jeu).
+- Barre au-dessus de la liste : résumé (cibles, à piller, à nu, attaquées masquées), tri par butin, filtres ressources seules / défense / flotte, moins d'1 h, masquer les attaquées. Choix mémorisés par univers (`spyRowsCfg`).
+- L'ancien tableau « Cibles » (`inline`) passe **désactivé par défaut** (doublon des lignes du jeu).

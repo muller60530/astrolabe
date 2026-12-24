@@ -342,7 +342,7 @@
     ['spy', 'Espionnage', [
       ['spybar', 'Bandeau sous chaque rapport d\'espionnage'], ['spybar.cargo', 'Transporteurs nécessaires (GT / PT)', 'spybar'], ['spybar.fd', 'Flotte et défense, « à nu »', 'spybar'],
       ['spybar.attack', 'Bouton 🚀 Attaquer', 'spybar'], ['spybar.sim', 'Bouton ⚔ Simuler', 'spybar'], ['spybar.target', 'Bouton ＋ Ajouter aux cibles', 'spybar'],
-      ['keys.spy', 'Raccourcis A (attaquer) et S (simuler) au survol d\'un rapport'], ['inline', 'Tableau « Cibles » au-dessus des rapports']]],
+      ['keys.spy', 'Raccourcis A (attaquer) et S (simuler) au survol d\'un rapport'], ['spy.rows', 'Vue compacte : butin, transporteurs, flotte/défense et actions dans les lignes du jeu, barre de tri et filtres'], ['inline', 'Ancien tableau « Cibles » au-dessus des rapports (désactivé par défaut)']]],
     ['combat', 'Combats', [
       ['combat', 'Bandeau sous chaque rapport de combat'], ['combat.lootIf', 'Butin contre une cible honorable (75 %) ou un bandit (100 %)', 'combat'],
       ['combat.debris', 'Débris, faucheurs, recycleurs', 'combat'], ['combat.convert', 'Bouton 📋 Convertir', 'combat'], ['combat.recycle', 'Bouton ♻ Recycler', 'combat'], ['combat.recycleDirect', '♻ envoie les recycleurs directement (sinon fenêtre de la galaxie)', 'combat.recycle']]],
@@ -378,7 +378,7 @@
     ['empire', 'Empire et expéditions', [
       ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Plan de développement : mines, plasma et colonies classées par amortissement', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['buildlist', 'Liste de constructions (＋ dans la fiche d\'un bâtiment ou d\'une recherche, liste dans la vue d\'ensemble)'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
   ];
-  const OFF_BY_DEFAULT = { dispatch: true, 'dispatch.plan': true, 'orion.danger': true, 'fleet.targetInfo': true };
+  const OFF_BY_DEFAULT = { dispatch: true, 'dispatch.plan': true, 'orion.danger': true, 'fleet.targetInfo': true, inline: true };
   const viewOn = (k) => OFF_BY_DEFAULT[k] ? state.ui[k] === true : state.ui[k] !== false;
   const setUI = (k, v) => { state.ui = Object.assign({}, state.ui, { [k]: v }); api.storage.local.set({ inPageUI: state.ui }); };
   const sw = (k, label, parent) => {
