@@ -1286,7 +1286,8 @@
   const kpi = (...parts) => h('span', { class: 'kpi' }, parts.filter((x) => x != null && x !== '').map((x, i) => [i ? ' · ' : '', Array.isArray(x) ? [h('b', {}, String(x[0])), ' ' + x[1]] : x]).flat());
   function renderViews() {
     // Messagerie, onglet Espionnage : tableau des cibles
-    const sp = viewOn('inline') && window.RadarParse ? window.RadarParse.spyReportsInPage() : [];
+    // Le tableau « Cibles » ne s'affiche pas avec les lignes enrichies (spy.rows) : il ferait doublon
+    const sp = viewOn('inline') && !viewOn('spy.rows') && window.RadarParse ? window.RadarParse.spyReportsInPage() : [];
     const msg = sp.length && sp[0].el && sp[0].el.closest('[data-msg-id]');
     const { list: l } = rows();
     const nude = l.filter(({ r }) => r.fleet === 0 && r.defense === 0).length;

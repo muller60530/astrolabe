@@ -1,10 +1,10 @@
 /*
  * Onglet Espionnage, vue compacte du jeu : les lignes d'origine sont enrichies au lieu d'un tableau à part.
- *  - Trois colonnes ajoutées après « Ressources » : Butin, Transporteurs (GT), Flotte / Défense.
+ *  - « Ressources » du jeu remplacée par Butin (transporteurs en petit dessous), puis Flotte / Défense.
  *  - Liseré à gauche : vert = ressources seules, orange = défense seule, rouge = flotte ; gris = pas tout vu.
  *  - Activité colorée (actif en rouge, moins d'une heure en orange, plus d'une heure en vert).
  *  - Actions Radar dans la colonne Actions : attaquer (page d'envoi préremplie, tu envoies toi-même),
- *    simuler, ajouter aux cibles d'alliance. Ce sont les boutons du bandeau Radar du rapport, déclenchés depuis la ligne.
+ *    ajouter aux cibles d'alliance (le simulateur reste le bouton du jeu). Ce sont les boutons du bandeau Radar du rapport, déclenchés depuis la ligne.
  *  - Au survol de la ligne : ressources, flotte et défense en détail. Un clic ouvre toujours le rapport en grand (jeu).
  *  - Barre au-dessus de la liste : résumé (cibles, à piller, à nu), tri par butin, filtres par contenu et âge,
  *    masquer les cibles déjà attaquées.
@@ -53,8 +53,10 @@
     msg.dataset.radarLoot = x.loot;
     msg.dataset.radarAge = x.age;
     msg.dataset.radarAttacking = x.attacking ? 1 : 0;
-    if (box.dataset.radarSr === String(x.loot) + k) return x;
-    box.dataset.radarSr = String(x.loot) + k;
+    const bar0 = msg.querySelector('.radar-bar:not(.radar-combat)');
+    const key = String(x.loot) + k + (bar0 ? 'b' : '');
+    if (box.dataset.radarSr === key) return x;
+    box.dataset.radarSr = key;
     box.querySelectorAll('.radar-sr-cell').forEach((n) => n.remove());
     const row = msg.querySelector('.msgFilteredHeaderRow');
     if (row) row.style.boxShadow = 'inset 3px 0 0 ' + COLORS[k] + ', 0 0 2px 1px black';
@@ -63,9 +65,10 @@
       : k === 'res' ? '<span class="radar-sr-pill green">à nu</span>'
       : (x.fv > 0 ? '<span class="radar-sr-pill red">fl. ' + fmt(x.fv) + '</span>' : '') + (x.dv > 0 ? '<span class="radar-sr-pill amber">déf. ' + fmt(x.dv) + '</span>' : '');
     const res = box.querySelector('.msgFilteredHeaderCell_resources');
+    // Le butin remplace la colonne « Ressources » du jeu (masquée) ; les transporteurs en petit dessous
     const add = [
-      cell('radarLoot', '<b class="radar-sr-loot">' + fmt(x.loot) + '</b>', 'Butin à ' + x.pct + ' % : ' + x.loot.toLocaleString('fr-FR')),
-      cell('radarCargo', gt.toLocaleString('fr-FR') + ' GT', 'Grands transporteurs nécessaires (sans bonus de fret)'),
+      cell('radarLoot', '<span class="radar-sr-stack"><b class="radar-sr-loot">' + fmt(x.loot) + '</b><small>' + gt.toLocaleString('fr-FR') + ' GT</small></span>',
+        'Butin à ' + x.pct + ' % : ' + x.loot.toLocaleString('fr-FR') + ' (ressources sur place : ' + (x.metal + x.crystal + x.deuterium).toLocaleString('fr-FR') + ')\n' + gt.toLocaleString('fr-FR') + ' grands transporteurs nécessaires (sans bonus de fret)'),
       cell('radarFd', fd, 'Valeur de la flotte et de la défense')
     ];
     if (res) res.after(...add); else box.append(...add);
@@ -88,7 +91,6 @@
       };
       const btns = [...bar.querySelectorAll('.radar-btn')];
       mk('⚔', 'Attaquer : page d\'envoi préremplie (' + gt.toLocaleString('fr-FR') + ' GT), tu cliques sur « Envoyer »', 'go', bar.querySelector('.radar-attack'));
-      mk('≈', 'Simuler avec ton compte', 'sim', btns.find((b) => /Simuler/.test(b.textContent)));
       mk('＋', 'Ajouter aux cibles d\'alliance', 'add', btns.find((b) => b.textContent.trim() === '＋'));
       const acts = box.querySelector('.msgFilteredHeaderCell_actions');
       if (acts) acts.before(wrap); else box.appendChild(wrap);
@@ -103,9 +105,9 @@
     const mk = (id, label, title) => { const d = document.createElement('div'); d.id = 'filteredHeaderCell_' + id; d.className = 'filteredHeaderCell radar-sr-h'; d.textContent = label; d.title = title; return d; };
     const loot = mk('radarLoot', 'Butin', 'Trier par butin (Radar)');
     loot.addEventListener('click', (e) => { e.stopPropagation(); CFG.sort = CFG.sort === 'loot' ? '' : 'loot'; save(); run(); });
-    const cells = [loot, mk('radarCargo', 'Transp.', 'Grands transporteurs nécessaires'), mk('radarFd', 'Fl. / Déf.', 'Valeur de la flotte et de la défense')];
+    const cells = [loot, mk('radarFd', 'Fl. / Déf.', 'Valeur de la flotte et de la défense')];
     if (res) res.after(...cells); else hc.append(...cells);
-    const ra = mk('radarActs', 'Radar', 'Attaquer (préremplie), simuler, ajouter aux cibles d\'alliance');
+    const ra = mk('radarActs', '', 'Radar : attaquer (page d\'envoi préremplie), ajouter aux cibles d\'alliance');
     const ac = document.getElementById('filteredHeaderCell_actions');
     if (ac) ac.before(ra); else hc.append(ra);
   }
@@ -126,16 +128,17 @@
     const tog = (k) => () => { CFG.kinds[k] = !CFG.kinds[k]; };
     chips.append(
       chip('Butin ↓', CFG.sort === 'loot', () => { CFG.sort = CFG.sort === 'loot' ? '' : 'loot'; }),
-      chip('Ressources seules · ' + count('res'), CFG.kinds.res, tog('res'), COLORS.res),
+      chip('Ress. seules · ' + count('res'), CFG.kinds.res, tog('res'), COLORS.res),
       chip('Défense · ' + count('def'), CFG.kinds.def, tog('def'), COLORS.def),
       chip('Flotte · ' + count('fleet'), CFG.kinds.fleet, tog('fleet'), COLORS.fleet),
       chip('Moins d\'1 h', CFG.fresh, () => { CFG.fresh = !CFG.fresh; }),
-      chip('Masquer les attaquées', CFG.hideAttacked, () => { CFG.hideAttacked = !CFG.hideAttacked; }));
+      chip('Sans les attaquées', CFG.hideAttacked, () => { CFG.hideAttacked = !CFG.hideAttacked; }));
     bar.replaceChildren(head, chips);
   }
 
   function run() {
-    if (!on()) { document.querySelectorAll('.radar-sr-cell, .radar-sr-h, .radar-sr-acts, #radar-sr-bar').forEach((n) => n.remove()); document.querySelectorAll('.msgWithFilter').forEach((m) => { m.style.display = ''; const r = m.querySelector('.msgFilteredHeaderRow'); if (r) { r.style.boxShadow = ''; r.title = ''; } const b = m.querySelector('.msgFilteredHeaderContainer'); if (b) delete b.dataset.radarSr; }); return; }
+    document.body.classList.toggle('radar-sr', on());
+    if (!on()) { document.querySelectorAll('.radar-sr-cell, .radar-sr-h, #radar-sr-bar').forEach((n) => n.remove()); document.querySelectorAll('.msgWithFilter').forEach((m) => { m.style.display = ''; const r = m.querySelector('.msgFilteredHeaderRow'); if (r) { r.style.boxShadow = ''; r.title = ''; } const b = m.querySelector('.msgFilteredHeaderContainer'); if (b) delete b.dataset.radarSr; }); return; }
     const msgs = [...document.querySelectorAll('.msg.msgWithFilter[data-msg-id]')].filter((m) => m.querySelector('.rawMessageData'));
     if (!msgs.length) return;
     headers();
@@ -162,16 +165,18 @@
   const css = document.createElement('style');
   css.textContent = `
     .radar-sr-loot{color:#ffb347;font-weight:700}
+    body.radar-sr .msgFilteredHeaderCell_resources,body.radar-sr #filteredHeaderCell_resources{display:none!important}
+    .radar-sr-stack{display:flex;flex-direction:column;line-height:12px}.radar-sr-stack small{color:#7e93a8;font-size:9px}
     .radar-sr-pill{display:inline-block;margin:0 2px;padding:0 5px;border-radius:4px;font-size:10px;line-height:16px;white-space:nowrap}
-    .radar-sr-pill.red{background:#3a1717;color:#ff8a80}.radar-sr-pill.amber{background:#33240f;color:#ffbf66}.radar-sr-pill.green{background:#132a1c;color:#7fe0a3}.radar-sr-pill.gray{background:#1b2633;color:#9fb2c4}
+    .radar-sr-pill.red{background:rgba(224,82,74,.14);color:#f08a82}.radar-sr-pill.amber{background:rgba(255,179,71,.12);color:#e9b46a}.radar-sr-pill.green{background:#132a1c;color:#7fe0a3}.radar-sr-pill.gray{background:#1b2633;color:#9fb2c4}
     .msgFilteredHeaderCell_radarFd{flex:1.6 1 0px!important}
-    .msgFilteredHeaderCell.radar-sr-acts{gap:3px;flex:.9 1 0px!important}#filteredHeaderCell_radarActs{flex:.9 1 0px!important}
+    .msgFilteredHeaderCell.radar-sr-acts{gap:3px;flex:0 0 50px!important}#filteredHeaderCell_radarActs{flex:0 0 50px!important}
     .radar-sr-btn{width:20px;height:20px;padding:0;border-radius:4px;border:1px solid #2a3b4e;background:#152230;color:#cfe3f5;font:700 11px/16px Verdana,Arial,sans-serif;cursor:pointer}
     .radar-sr-btn:hover{border-color:#ff9600}.radar-sr-btn.go{background:#c65f00;border-color:#ff9600;color:#fff}
-    #radar-sr-bar{display:flex;flex-direction:column;gap:6px;margin:6px 0 2px;padding:7px 10px;background:#0f1922;border:1px solid #1f2e3e;border-radius:6px;color:#b9c6d4;font:11px Verdana,Arial,sans-serif}
+    #radar-sr-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:6px 0 2px;padding:5px 8px;background:#0f1922;border:1px solid #1f2e3e;border-radius:6px;color:#b9c6d4;font:11px Verdana,Arial,sans-serif}
     #radar-sr-bar b{color:#f2f7fc}#radar-sr-bar b.o{color:#ffb347}#radar-sr-bar b.g{color:#46d483}#radar-sr-bar .m{color:#7e93a8}
     .radar-sr-chips{display:flex;flex-wrap:wrap;gap:5px}
-    .radar-sr-chip{padding:2px 10px;border-radius:12px;border:1px solid #2a3b4e;background:#152230;color:#b9c6d4;font:11px Verdana,Arial,sans-serif;cursor:pointer}
+    .radar-sr-chip{padding:1px 8px;border-radius:10px;border:1px solid #2a3b4e;background:#152230;color:#b9c6d4;font:11px Verdana,Arial,sans-serif;cursor:pointer}
     .radar-sr-chip:hover{border-color:#ff9600}.radar-sr-chip.on{background:#2a2312;color:#ffd08a;border-color:#ff9600}`;
   (document.head || document.documentElement).appendChild(css);
 

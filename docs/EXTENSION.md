@@ -444,3 +444,6 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 - Liseré à gauche selon le contenu, activité colorée, détail ressources / flotte / défense au survol. Un clic sur la ligne ouvre toujours le rapport complet (comportement du jeu).
 - Barre au-dessus de la liste : résumé (cibles, à piller, à nu, attaquées masquées), tri par butin, filtres ressources seules / défense / flotte, moins d'1 h, masquer les attaquées. Choix mémorisés par univers (`spyRowsCfg`).
 - L'ancien tableau « Cibles » (`inline`) passe **désactivé par défaut** (doublon des lignes du jeu).
+
+### 1.52.1
+- Allègement : la colonne « Ressources » du jeu est remplacée par le Butin (transporteurs en petit dessous), le simulateur reste le bouton du jeu (Radar garde ⚔ et ＋), pastilles adoucies, barre de filtres sur une ligne. Le tableau « Cibles » ne s'affiche plus quand les lignes enrichies sont actives. Correction : les boutons Radar manquaient quand la ligne était traitée avant le bandeau du rapport.
