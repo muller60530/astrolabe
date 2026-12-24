@@ -26,7 +26,7 @@
   };
   const meta = (n) => { const el = document.querySelector('meta[name="' + n + '"]'); return el ? el.getAttribute('content') : null; };
 
-  let state = { spyTable: {}, filters: { age: 0, sort: 'loot', clean: false, hide: true, min: 0, minText: '' }, alertSettings: { alerts: true, sound: true, spy: false }, theme: 'jeu', ui: { launcher: true, inline: true }, empire: {}, journal: [], reminders: { on: true, before: 1, returnsOnly: true } };
+  let state = { spyTable: {}, filters: { age: 0, sort: 'loot', clean: false, hide: true, min: 0, minText: '' }, alertSettings: { alerts: true, sound: true, spy: false }, theme: 'radar', ui: { launcher: true, inline: true }, empire: {}, journal: [], reminders: { on: true, before: 1, returnsOnly: true } };
 
   // ------------------------------------------------------------ Style (isolé)
   const CSS = `
@@ -35,6 +35,16 @@
   /* Thème « Jeu » par défaut : les couleurs de l'interface d'OGame, pour se fondre dans la page */
   .t { --bg:#0d1218; --card:#141c26; --line:#243142; --ink:#cfd8e2; --muted:#7f8fa1; --amber:#ff9600; --blue:#6f9fc8; --good:#99cc00; --bad:#e2453c;
     color: var(--ink); font-size: 11px; line-height: 1.35; }
+  /* Thème « Radar » (défaut depuis 1.53) : la maquette de la refonte — ardoise, cartes arrondies, couleurs de ressources fixes */
+  .t[data-theme="radar"] { --bg:#0e1620; --card:#121c27; --line:#1f2e3e; --ink:#cfdbe7; --muted:#7e93a8; --amber:#ff9600; --blue:#6cb4ff; --good:#46d483; --bad:#e0524a;
+    font-size: 12px; line-height: 1.45; }
+  .t[data-theme="radar"], .t[data-theme="radar"] * { font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
+  .t[data-theme="radar"] button, .t[data-theme="radar"] select, .t[data-theme="radar"] input, .t[data-theme="radar"] a.btnlike { border-radius: 6px; height: 26px; background: #152230; border-color: #2a3b4e; }
+  .t[data-theme="radar"] button:hover, .t[data-theme="radar"] a.btnlike:hover { border-color: var(--amber); }
+  .t[data-theme="radar"] details.acc, .t[data-theme="radar"] .detail, .t[data-theme="radar"] .inline, .t[data-theme="radar"] .pc-kpis div, .t[data-theme="radar"] button.bk { border-radius: 10px; background: var(--card); }
+  .t[data-theme="radar"] .pcard { border-radius: 14px; border-top-width: 1px; border-top-color: var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.55); }
+  .t[data-theme="radar"] th { color: var(--muted); font-size: 10px; letter-spacing: .08em; font-weight: 600; }
+  .t[data-theme="radar"] .drawer { border-left-color: #223244; box-shadow: -20px 0 60px rgba(0,0,0,.45); }
   .t[data-theme="nuit"] { --bg:#0B1020; --card:#121A30; --line:#1F2947; --ink:#E8ECF6; --muted:#9AA4BD; --amber:#F5B544; --blue:#7fb2ff; --good:#34d399; --bad:#f87171; }
   .t[data-theme="neon"] { --bg:#07000f; --card:#140726; --line:#2a1146; --ink:#f6f0ff; --muted:#a596d0; --amber:#00f0ff; --blue:#ff2bd6; --good:#39ff88; --bad:#ff4d9d; }
   .t[data-theme="classique"] { --bg:#0c1117; --card:#17212b; --line:#24323f; --ink:#d8e3ec; --muted:#7f97a9; --amber:#ff9b00; --blue:#6fb4e6; --good:#8fd14f; --bad:#e8664f; }
@@ -562,7 +572,7 @@
   }
   function uiTab() { return settingsView(); }
   function designTab() {
-    const themes = [['jeu', 'Jeu (fondu dans OGame)'], ['nuit', 'Nuit'], ['classique', 'Classique'], ['neon', 'Néon'], ['empire', 'Empire'], ['clair', 'Clair']];
+    const themes = [['radar', 'Radar (nouveau)'], ['jeu', 'Jeu (fondu dans OGame)'], ['nuit', 'Nuit'], ['classique', 'Classique'], ['neon', 'Néon'], ['empire', 'Empire'], ['clair', 'Clair']];
     return h('div', { style: 'display:grid;gap:6px' }, h('span', { class: 'hint' }, 'Couleurs'),
       h('div', { style: 'display:flex;flex-wrap:wrap;gap:4px' }, themes.map(([k, l]) => h('button', { class: 'chip', 'aria-pressed': String(state.theme === k), onclick: () => api.storage.local.set({ panelTheme: k }) }, l))),
       h('span', { class: 'hint' }, 'Les encadrés Radar dans le jeu restent fermés sur une ligne ; ils se souviennent de ton choix d\'ouverture.'));
@@ -1346,7 +1356,7 @@
     state.spyTable = Object.assign({}, s.spyTable || {}, state.spyTable);
     if (s.spyFilters) state.filters = Object.assign(state.filters, s.spyFilters);
     if (s.alertSettings) state.alertSettings = Object.assign(state.alertSettings, s.alertSettings);
-    state.theme = s.panelTheme || 'jeu';
+    state.theme = s.panelTheme || 'radar';
     if (s.inPageUI) state.ui = Object.assign(state.ui, s.inPageUI);
     renderAll();
   });
@@ -1354,7 +1364,7 @@
     if (ch.spyTable) state.spyTable = ch.spyTable.newValue || {};
     if (ch.spyFilters) state.filters = Object.assign(state.filters, ch.spyFilters.newValue || {});
     if (ch.alertSettings) state.alertSettings = Object.assign(state.alertSettings, ch.alertSettings.newValue || {});
-    if (ch.panelTheme) state.theme = ch.panelTheme.newValue || 'jeu';
+    if (ch.panelTheme) state.theme = ch.panelTheme.newValue || 'radar';
     if (ch.inPageUI) state.ui = Object.assign(state.ui, ch.inPageUI.newValue || {});
     if (ch.raidSettings) setTimeout(later, 50);
     if (ch.empire) state.empire = ch.empire.newValue || {};

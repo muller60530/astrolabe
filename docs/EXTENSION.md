@@ -447,3 +447,8 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 ### 1.52.1
 - Allègement : la colonne « Ressources » du jeu est remplacée par le Butin (transporteurs en petit dessous), le simulateur reste le bouton du jeu (Radar garde ⚔ et ＋), pastilles adoucies, barre de filtres sur une ligne. Le tableau « Cibles » ne s'affiche plus quand les lignes enrichies sont actives. Correction : les boutons Radar manquaient quand la ligne était traitée avant le bandeau du rapport.
+
+## 1.53 — Thème « Radar » (refonte visuelle, étape 1)
+
+- Nouveau thème `radar`, **par défaut** pour qui n'a jamais choisi de thème : les couleurs et formes de la maquette (ardoise #0e1620, cartes #121c27 arrondies à 10 px, boutons 26 px arrondis, survol orange, police Inter / Segoe UI, 12 px). Les autres thèmes restent dans Alt+R › Réglages › Apparence.
+- Les modules injectés dans les pages (Orion, lignes d'espionnage, panneau de flotte) utilisent déjà la même palette.
