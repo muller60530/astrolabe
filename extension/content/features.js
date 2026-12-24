@@ -137,7 +137,9 @@
   // ------------------------------------------------------------ Champs de débris (AntiGame G45 : G46 image / G47 nombre / G48 nombre court)
   // Le jeu met le contenu du champ dans l'infobulle cachée de la case (.debris-content : métal, cristal, deutérium).
   // Nombre : métal / cristal / deutérium à la place de l'icône, comme AntiGame. Surligné au-delà du seuil réglé.
+  // @strict-remove
   // Clic (réglage gx.recycleDirect) : recycleurs envoyés par la fonction d'envoi du jeu, au nombre qu'il indique.
+  // @strict-end
   const fullN = (n) => Math.round(n).toLocaleString('fr-FR');
   const shortN = (n) => n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace('.', ',') + ' G' : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n);
   function debrisCells(g, s) {

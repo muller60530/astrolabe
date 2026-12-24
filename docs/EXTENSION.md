@@ -539,6 +539,11 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 ### 1.60.1
 - **Correctif** : un rapport d'espionnage ouvert en détail pouvait être enregistré comme expédition (il contient « Technologie d'expédition » et les ressources de la cible), d'où de faux gains et de fausses « meilleures expéditions ». La lecture du texte n'est plus utilisée que pour les vieux messages sans bloc de données du jeu, et jamais pour un rapport d'espionnage. Le site refuse aussi ces entrées et l'admin (Stockage) les retrouve et les supprime.
 
+### 1.64.1
+
+- Version publique : restes retirés (réglages d'envoi direct, état des alertes et des rappels, rafraîchissement de l'onglet Alertes du panneau qui provoquait une erreur) ; marques en ligne `/*@strict-remove*/…/*@strict-end*/` ; `lib/flavor.js` réduit au nom de la version.
+- Dépôt séparé pour la version publique (voir `bin/export-public-repo`).
+
 ### 1.64.0 — version publique conforme aux règles ToolDev
 
 - La version publique (`dist/public-*`, paquets `public-chrome` / `public-firefox`) est construite sans ce que les règles du forum Origin interdisent (fil 29) : blocs `// @strict-remove … // @strict-end` retirés à la construction, lignes `// @strict-add` activées (`build.mjs`, `strictify`).

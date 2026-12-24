@@ -29,7 +29,7 @@ function strictify(dir, strict) {
     if (f.isDirectory()) { strictify(p, strict); continue; }
     if (!f.name.endsWith('.js')) continue;
     const src = readFileSync(p, 'utf8');
-    if (!src.includes('@strict-')) continue;
+    if (!src.includes('@strict-')) continue;   // lignes « // @strict-… » et marques en ligne « /*@strict-remove*/…/*@strict-end*/ »
     const out = []; let skip = false;
     for (const line of src.split('\n')) {
       const t = line.trim();
@@ -38,7 +38,9 @@ function strictify(dir, strict) {
       if (t.startsWith('// @strict-add ')) { if (strict) out.push(line.replace('// @strict-add ', '')); continue; }
       if (!skip) out.push(line);
     }
-    writeFileSync(p, out.join('\n'));
+    let txt = out.join('\n');
+    if (strict) txt = txt.replace(/\/\*@strict-remove\*\/[\s\S]*?\/\*@strict-end\*\//g, '');
+    writeFileSync(p, txt);
   }
 }
 for (const [flavor, flags] of Object.entries(FLAVORS)) for (const target of ['chrome', 'firefox']) {
@@ -47,7 +49,7 @@ for (const [flavor, flags] of Object.entries(FLAVORS)) for (const target of ['ch
   for (const f of files) cpSync(join(here, f), join(out, f), { recursive: true });
   const m = structuredClone(base);
   // Drapeaux de la version : un petit fichier lu en premier par les pages, le panneau et le service de fond
-  const flavorJs = '/* Version de l\'extension (généré par build.mjs) */\nglobalThis.RadarFlavor = ' + JSON.stringify(Object.assign({ name: flavor }, flags)) + ';\n';
+  const flavorJs = '/* Version de l\'extension (généré par build.mjs) */\nglobalThis.RadarFlavor = ' + JSON.stringify(flags.strict ? { name: flavor } : Object.assign({ name: flavor }, flags)) + ';\n';
   writeFileSync(join(out, 'lib', 'flavor.js'), flavorJs);
   writeFileSync(join(out, 'background.js'), flavorJs + readFileSync(join(here, 'background.js'), 'utf8'));
   const panel = join(out, 'sidepanel', 'panel.html');

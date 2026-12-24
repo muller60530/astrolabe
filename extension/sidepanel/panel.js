@@ -364,7 +364,9 @@
     if (ch.selectedReport) { state.selectedReport = ch.selectedReport.newValue; renderReport(); tab('report'); }
     if (ch.journal && !document.querySelector('[data-panel=journal]').hidden) renderJournal();
     if (ch.journalAuto || ch.autoJournal) api.storage.local.get(['autoJournal', 'journalAuto']).then((a) => showAuto(a.journalAuto, a.autoJournal));
+    // @strict-remove
     if ((ch.alertLog || ch.anomalies || ch.alertSettings) && !document.querySelector('[data-panel=alerts]').hidden) renderAlerts();
+    // @strict-end
   });
   init();
 })();

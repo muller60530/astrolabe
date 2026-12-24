@@ -1,5 +1,5 @@
 {
-  "version": "1.64.0",
-  "at": "2026-12-24T23:05:25.483Z",
-  "notes": "Version publique conforme aux règles ToolDev (sans alertes, rappels, envois directs ni requêtes au jeu) ; correctifs galaxie et fret réel"
+  "version": "1.64.1",
+  "at": "2026-12-24T23:16:31.912Z",
+  "notes": "Version publique : derniers restes retirés (réglages et états liés aux fonctions absentes)"
 }

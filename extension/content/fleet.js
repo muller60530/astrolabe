@@ -16,9 +16,8 @@
   const C = window.RadarCalc;
   const host = location.host;
   let UI = {};
-  const FOFF = (globalThis.RadarFlavor && globalThis.RadarFlavor.off) || [];
   const on = (k) => UI[k] !== false;
-  const tiOn = () => UI['fleet.targetInfo'] === true && !FOFF.includes('fleet.targetInfo');
+  const tiOn = () => UI['fleet.targetInfo'] === true;
 
   // ------------------------------------------------------------ Données de la page (scripts du jeu)
   function pageVar(name) {

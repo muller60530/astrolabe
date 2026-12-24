@@ -26,7 +26,7 @@
   };
   const meta = (n) => { const el = document.querySelector('meta[name="' + n + '"]'); return el ? el.getAttribute('content') : null; };
 
-  let state = { spyTable: {}, filters: { age: 0, sort: 'loot', clean: false, hide: true, min: 0, minText: '' }, alertSettings: { alerts: true, sound: true, spy: false }, theme: 'radar', ui: { launcher: true, inline: true }, empire: {}, journal: [], reminders: { on: true, before: 1, returnsOnly: true } };
+  let state = { spyTable: {}, filters: { age: 0, sort: 'loot', clean: false, hide: true, min: 0, minText: '' }, /*@strict-remove*/alertSettings: { alerts: true, sound: true, spy: false }, /*@strict-end*/theme: 'radar', ui: { launcher: true, inline: true }, empire: {}, journal: [], /*@strict-remove*/reminders: { on: true, before: 1, returnsOnly: true } /*@strict-end*/};
 
   // ------------------------------------------------------------ Style (isolé)
   const CSS = `
@@ -414,14 +414,16 @@
       ['keys.spy', 'Raccourcis A (attaquer) et S (simuler) au survol d\'un rapport'], ['spy.rows', 'Vue compacte : butin, transporteurs, flotte/défense et actions dans les lignes du jeu, barre de tri et filtres'], ['inline', 'Ancien tableau « Cibles » au-dessus des rapports (désactivé par défaut)']]],
     ['combat', 'Combats', [
       ['combat', 'Bandeau sous chaque rapport de combat'], ['combat.lootIf', 'Butin contre une cible honorable (75 %) ou un bandit (100 %)', 'combat'],
-      ['combat.debris', 'Débris, faucheurs, recycleurs', 'combat'], ['combat.convert', 'Bouton 📋 Convertir', 'combat'], ['combat.recycle', 'Bouton ♻ Recycler', 'combat'], ['combat.recycleDirect', '♻ envoie les recycleurs directement (sinon fenêtre de la galaxie)', 'combat.recycle']]],
+      ['combat.debris', 'Débris, faucheurs, recycleurs', 'combat'], ['combat.convert', 'Bouton 📋 Convertir', 'combat'], ['combat.recycle', 'Bouton ♻ Recycler', 'combat']/*@strict-remove*/, ['combat.recycleDirect', '♻ envoie les recycleurs directement (sinon fenêtre de la galaxie)', 'combat.recycle']/*@strict-end*/]],
     ['galaxy', 'Galaxie et joueurs', [
-      ['gx.chip', 'Pastille de butin à côté des planètes espionnées'], ['gx.who', 'Rond pour ouvrir la fiche du joueur'], ['gx.planets', 'Clic sur un pseudo : ses planètes sous le menu'], ['gx.spyDirect', 'Bloc des planètes : 👁 envoie les sondes directement (sinon page d\'envoi préremplie)', 'gx.planets'], ['gx.marks', 'Marques ✕ + ⇄ des changements depuis la carte publique'],
+      ['gx.chip', 'Pastille de butin à côté des planètes espionnées'], ['gx.who', 'Rond pour ouvrir la fiche du joueur'], ['gx.planets', 'Clic sur un pseudo : ses planètes sous le menu'], /*@strict-remove*/['gx.spyDirect', 'Bloc des planètes : 👁 envoie les sondes directement (sinon page d\'envoi préremplie)', 'gx.planets'],/*@strict-end*/ ['gx.marks', 'Marques ✕ + ⇄ des changements depuis la carte publique'],
       ['gx.debris', 'Taille des champs de débris', null, [['num', 'Un nombre'], ['short', 'Un nombre (court)'], ['img', 'Une image de plus en plus grande'], ['off', '—']], 'num'],
       ['gx.debrisMin', 'Surligner les débris à partir de', null, [['0', '—'], ['10000', '10 k'], ['50000', '50 k'], ['100000', '100 k'], ['500000', '500 k'], ['1000000', '1 M'], ['5000000', '5 M']], '100000'],
       ['gx.colors', 'Joueurs et alliances marqués en couleur (marquer depuis la fiche du joueur)'], ['gx.rankPlayer', 'Rang des joueurs après leur nom'], ['gx.rankAlly', 'Rang et membres des alliances après leur sigle'],
       ['gx.keys', 'Touches A / D système précédent / suivant, Entrée réaffiche'], ['gx.space', 'Espace : continuer dans le même sens', 'gx.keys'],
+      // @strict-remove
       ['gx.recycleDirect', 'Clic sur les débris : recycleurs envoyés directement (nombre donné par le jeu)'],
+      // @strict-end
       ['galaxy', 'Encadré « Radar · Galaxie » sous le système : changements et balayage guidé'],
       ['gx.anomalies', 'Répertoire des anomalies Orion vues dans la galaxie (même encadré)'],
       ['anom.share', 'Partager les anomalies vues avec ton espace d\'alliance et voir les leurs (envoie positions et niveaux au site ; désactivé par défaut)'],
@@ -451,7 +453,9 @@
       ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Plan de développement : mines, plasma et colonies classées par amortissement', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['buildlist', 'Liste de constructions (＋ dans la fiche d\'un bâtiment ou d\'une recherche, liste dans la vue d\'ensemble)'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
   ];
   const OFF_BY_DEFAULT = { dispatch: true, 'dispatch.plan': true, 'orion.danger': true, 'fleet.targetInfo': true, inline: true, 'anom.share': true, 'nospy.share': true };
+  // @strict-remove
   // Version publique : fonctions retirées (envois directs, partages automatiques) toujours coupées et sans réglage
+  // @strict-end
   const FOFF = (globalThis.RadarFlavor && globalThis.RadarFlavor.off) || [];
   const viewOn = (k) => FOFF.includes(k) ? false : OFF_BY_DEFAULT[k] ? state.ui[k] === true : state.ui[k] !== false;
   const setUI = (k, v) => { state.ui = Object.assign({}, state.ui, { [k]: v }); api.storage.local.set({ inPageUI: state.ui }); };
@@ -605,7 +609,7 @@
     return [h('label', { class: 'row' }, cmp, 'Comparer avec la carte publique'), h('span', { class: 'hint' }, 'Une demande au site par galaxie et par 6 h ; rien d\'autre n\'est envoyé.')];
   }
   // Sauvegarde : tout ce que l'extension garde dans le navigateur, dans un fichier ; restauration ; remise à zéro des réglages
-  const SETTING_KEYS = ['inPageUI', 'raidSettings', 'alertSettings', 'fleetReminders', 'panelTheme', 'mapCompare', 'spyFilters'];
+  const SETTING_KEYS = ['inPageUI', 'raidSettings', /*@strict-remove*/'alertSettings', 'fleetReminders', /*@strict-end*/'panelTheme', 'mapCompare', 'spyFilters'];
   function dataBox() {
     const out = h('span', { class: 'hint' });
     const file = h('input', { type: 'file', accept: 'application/json,.json', style: 'display:none' });
@@ -1742,7 +1746,7 @@
   let t = null;
   function renderAll() { wrap.dataset.theme = state.theme; renderDrawer(); renderViews(); }
   const later = () => { clearTimeout(t); t = setTimeout(renderAll, 250); };
-  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist', 'myScore', 'buildList', 'anomalyDir', 'updateAvail', 'updateCheck', 'onboarded', 'anomalyShared', 'noSpy', 'noSpyShared', 'phalanxLv', 'enemyPhalanx'], (s) => {
+  api.storage.local.get(['spyTable', 'spyFilters', /*@strict-remove*/'alertSettings', /*@strict-end*/'panelTheme', 'inPageUI', 'empire', 'journal', /*@strict-remove*/'fleetReminders', /*@strict-end*/'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist', 'myScore', 'buildList', 'anomalyDir', 'updateAvail', 'updateCheck', 'onboarded', 'anomalyShared', 'noSpy', 'noSpyShared', 'phalanxLv', 'enemyPhalanx'], (s) => {
     s = s || {};
     state.enemyPhx = s.enemyPhalanx || {};
     state.phalanx = s.phalanxLv || {};
@@ -1757,10 +1761,14 @@
     state.account = s.myAccount || {};
     // Fusion : une donnée arrivée entre-temps par onChanged ne doit pas être écrasée par une lecture plus ancienne.
     state.empire = Object.assign({}, s.empire || {}, state.empire); state.journal = s.journal || state.journal;
+    // @strict-remove
     if (s.fleetReminders) state.reminders = Object.assign(state.reminders, s.fleetReminders);
+    // @strict-end
     state.spyTable = Object.assign({}, s.spyTable || {}, state.spyTable);
     if (s.spyFilters) state.filters = Object.assign(state.filters, s.spyFilters);
+    // @strict-remove
     if (s.alertSettings) state.alertSettings = Object.assign(state.alertSettings, s.alertSettings);
+    // @strict-end
     state.theme = s.panelTheme || 'radar';
     if (s.inPageUI) state.ui = Object.assign(state.ui, s.inPageUI);
     renderAll();
@@ -1768,7 +1776,9 @@
   api.storage.onChanged.addListener((ch) => {
     if (ch.spyTable) state.spyTable = ch.spyTable.newValue || {};
     if (ch.spyFilters) state.filters = Object.assign(state.filters, ch.spyFilters.newValue || {});
+    // @strict-remove
     if (ch.alertSettings) state.alertSettings = Object.assign(state.alertSettings, ch.alertSettings.newValue || {});
+    // @strict-end
     if (ch.panelTheme) state.theme = ch.panelTheme.newValue || 'radar';
     if (ch.inPageUI) state.ui = Object.assign(state.ui, ch.inPageUI.newValue || {});
     if (ch.raidSettings) setTimeout(later, 50);
@@ -1788,7 +1798,9 @@
     if (ch.infoCompteHist) state.icHist = ch.infoCompteHist.newValue || {};
     if (ch.buildList) state.buildList = ch.buildList.newValue || {};
     if (ch.journal) state.journal = ch.journal.newValue || [];
+    // @strict-remove
     if (ch.fleetReminders) state.reminders = Object.assign(state.reminders, ch.fleetReminders.newValue || {});
+    // @strict-end
     later();
   });
   // La messagerie se charge par morceaux : on replace le tableau quand des rapports apparaissent.

@@ -1,20 +1,20 @@
-# Submission — Radar Galactique Companion 1.64.0
+# Submission — Radar Galactique Companion 1.64.1
 
 > À poster dans **Submissions & API Requests** (forum Origin), nouveau sujet, label « Submission », en suivant le gabarit du fil 332.
 > Avant de poster :
 > - remplacer les `<…>` (pseudo forum, e-mail) ;
-> - joindre les deux paquets publics `radar-galactique-companion-1.64.0-public-chrome.zip` et `…-public-firefox.zip` (ce sont aussi les sources : code non minifié) ;
+> - joindre les deux paquets publics `radar-galactique-companion-1.64.1-public-chrome.zip` et `…-public-firefox.zip` (ce sont aussi les sources : code non minifié) ;
 > - joindre 4 à 6 captures (guide en ligne : https://radargalactique.com/extension/guide) ;
-> - **geler le code** : tag git `companion-1.64.0`, plus aucune version publiée jusqu'à la fin de la revue.
+> - **geler le code** : dépôt public séparé (un seul commit 1.64.1), plus aucune version publiée jusqu'à la fin de la revue.
 > Le texte est en anglais (forum international). Titre proposé : **[Submission] Radar Galactique Companion – browser extension + radargalactique.com**
 
 ---
 
 **1. Tool Information**
 - Tool Name: Radar Galactique Companion
-- Current Version: 1.64.0
+- Current Version: 1.64.1
 - Author / Team: <forum name> (solo developer)
-- Website / Repository: https://radargalactique.com — repository is private; full source is the attached package (unminified), and read access to the GitHub repository can be given to the reviewing ToolDev on request
+- Website / Repository: https://radargalactique.com — source: the attached package (unminified); read access to the extension's GitHub repository can be given to the reviewing ToolDev on request
 - Support / Contact: <forum name> (private message) / <e-mail>
 - License: AGPL-3.0
 - Download Link: attached to this thread (Chrome and Firefox packages). Not published in any extension store; it will not be before toleration.
@@ -123,13 +123,11 @@ Then open any game page: a 3-step first-run guide appears (appearance, main feat
 - No analytics, no telemetry, no ads, no fees. Data can be deleted from the website account page.
 
 **12. Source Availability**
-Source available to reviewers: the packages are the source (plain, unminified JavaScript, no bundler, no obfuscation; the build script only copies files and removes the developer-only blocks). Read access to the GitHub repository on request.
+Source available to reviewers: the packages are the source (plain, unminified JavaScript, no bundler, no obfuscation; the build script only copies files and adapts the manifest for Firefox). Read access to the GitHub repository on request.
 
 **13. Changelog**
-Version 1.64.0 (first submitted version)
+Version 1.64.1 (first submitted version)
 - Added: everything listed in 6.
-- Removed (compared with my development builds, to follow the Forbidden Features list): attack and Orion threat alerts, fleet return reminders and desktop notifications (`notifications` and `alarms` permissions removed); one-click probe and recycler sending through the game's quick-send function; every request made by the extension to the game servers (Orion missions reload, target check, event box reload); bulk deletion of messages.
-- Changed: update check (opt-in) without timer, at most once a day when a game page is opened.
 
 **14. Compliance Declaration**
 I confirm that the tool does not automate gameplay, does not provide forbidden functionality (Forbidden Features thread), does not exceed permitted API usage, complies with the current OGame Origin tool guidelines, and is my own work. Some interface ideas are inspired by existing tolerated tools (AntiGame, EasyPTRE — MIT), but no code was copied. The code is frozen during the review and the extension will not be published in any store before toleration.
