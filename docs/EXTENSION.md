@@ -428,3 +428,6 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 ### 1.50.1
 - Missions Orion : le badge compare ce qui est **déjà gagné** au **coût de récupération affiché sur le bouton** « Récupérer les récompenses » (et non plus au coût total de la mission). Les vaisseaux gagnés sont comptés à leur coût de construction (MSU) ; seuls les « vaisseaux aléatoires » encore à venir (fourchette) restent hors calcul.
 - Le badge et le danger passent sur une ligne à part sous le titre : le nom de la mission n'est plus tronqué.
+
+### 1.50.2
+- Missions Orion : rentabilité et danger regroupés dans un encadré à gauche de « Récupérer les récompenses » (espace vide du jeu) : MSU/Li en gros et en couleur, « gagné … MSU · durée de lithium » en dessous, puis le badge de danger. L'en-tête de la mission reste celui du jeu ; le détail du danger s'ouvre sous la barre d'actions.

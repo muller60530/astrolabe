@@ -107,7 +107,7 @@
       + '\nToi et ton alliance ne sont pas comptés. Source : classements publics, mis à jour chaque heure.';
   }
   function toggleDetails(b) {
-    const anchor = b.closest('.scannerResultTitleContainer, .radar-orion-line') || b;
+    const anchor = b.closest('.scannerResultTitleContainer') || b.closest('.missionActionBar') || b;
     const next = anchor.nextElementSibling;
     if (next && next.classList.contains('radar-orion-box')) { next.remove(); return; }
     const box = document.createElement('div');
@@ -218,20 +218,28 @@
       const claim = claimBtn ? num((claimBtn.textContent.split(':').pop() || '')) : 0;
       const cost = claim || liCost(m.querySelector('.rewardCostsValue'));
       const key = [rw.msu, won.msu, cost, liProd, CFG.target].join('|');
-      let line = m.querySelector(':scope .radar-orion-line');
-      if (!line) { line = document.createElement('div'); line.className = 'radar-orion-line'; (m.querySelector('.missionRoute') ? m.querySelector('.missionRoute').before(line) : sub.after(line)); }
+      // Encadré dans l'espace vide à gauche de « Récupérer les récompenses » (sinon au-dessus du trajet)
+      let line = m.querySelector(':scope .radar-orion-panel');
+      if (!line) {
+        line = document.createElement('div'); line.className = 'radar-orion-panel';
+        const left = m.querySelector('.missionActionBar .actionLeft');
+        if (left) left.appendChild(line); else if (m.querySelector('.missionRoute')) m.querySelector('.missionRoute').before(line); else sub.after(line);
+      }
       if (line.dataset.radarKey !== key && on('orion.value')) {
-        line.querySelectorAll('.radar-orion-val').forEach((n) => n.remove());
+        line.querySelectorAll('.radar-orion-big, .radar-orion-sub').forEach((n) => n.remove());
         const base = won.msu > 0 ? won : rw;
-        const b = valueBadge(base.msu, cost, base.other);
-        if (won.msu > 0) {
-          b.textContent = b.textContent.replace(' MSU/Li', ' MSU/Li gagnés') + ' · ' + fmt(won.msu) + ' MSU';
-          b.title = 'Déjà gagné : ' + fmt(won.msu) + ' MSU' + (won.ships ? ' (dont vaisseaux ' + fmt(won.ships) + ')' : '')
-            + '\nCoût pour récupérer maintenant : ' + fmt(cost) + ' lithium' + (claim ? ' (bouton « Récupérer les récompenses »)' : '')
-            + '\nRécompenses possibles en fin de mission : ' + fmt(rw.msu) + ' MSU' + (rw.other.length ? ' + ' + rw.other.join(', ') : '')
-            + '\nValeur : métal 1, cristal 1,5, deutérium 3 ; vaisseaux à leur coût de construction.' + (CFG.target > 0 ? '\nSeuil : ' + CFG.target + ' MSU/Li' : '');
-        }
-        line.prepend(b);
+        const ratio = cost > 0 && base.msu > 0 ? base.msu / cost : 0;
+        const lvl = !ratio ? 'unknown' : CFG.target > 0 ? (ratio >= CFG.target ? 'ok' : ratio >= CFG.target / 2 ? 'mid' : 'low') : 'ok';
+        const big = document.createElement('div'); big.className = 'radar-orion-big radar-orion-' + lvl;
+        big.textContent = ratio ? ratio.toFixed(1).replace('.', ',') + ' MSU/Li' : '— MSU/Li';
+        const sub2 = document.createElement('div'); sub2.className = 'radar-orion-sub';
+        sub2.textContent = (won.msu > 0 ? 'gagné ' + fmt(won.msu) + ' MSU' : 'possible ' + fmt(rw.msu) + ' MSU') + (liProd > 0 && cost > 0 ? ' · ' + hours(cost / liProd) + ' de Li' : '');
+        big.title = sub2.title = (won.msu > 0 ? 'Déjà gagné : ' + fmt(won.msu) + ' MSU' + (won.ships ? ' (dont vaisseaux ' + fmt(won.ships) + ')' : '') + '\n' : '')
+          + 'Coût pour récupérer' + (claim ? ' maintenant' : '') + ' : ' + fmt(cost) + ' lithium' + (liProd > 0 ? ' (' + hours(cost / liProd) + ' de ta production)' : '')
+          + '\nRécompenses possibles en fin de mission : ' + fmt(rw.msu) + ' MSU' + (rw.other.length ? ' + ' + rw.other.join(', ') : '')
+          + '\nValeur : métal 1, cristal 1,5, deutérium 3 ; vaisseaux à leur coût de construction.'
+          + (CFG.target > 0 ? '\nCouleur : vert à partir de ' + CFG.target + ' MSU/Li, orange à partir de ' + CFG.target / 2 + ', rouge en dessous (seuil réglable dans le scanner).' : '');
+        line.prepend(big, sub2);
         line.dataset.radarKey = key;
       }
       sub = line;
@@ -271,7 +279,11 @@
     .radar-orion-bar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:6px 0 8px;padding:6px 8px;background:#0d1620;border:1px solid #3a4a5c;border-radius:4px;color:#cfe3f5;font:11px Verdana,Arial,sans-serif}
     .radar-orion-bar strong{color:#6cc3ff}.radar-orion-bar select,.radar-orion-bar input[type=number]{background:#16222e;color:#e6f0fa;border:1px solid #3a4a5c;border-radius:3px;font-size:11px;padding:1px 3px}
     .radar-orion-hint{color:#8aa0b5;font-style:italic}
-    .radar-orion-line{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;margin:2px 0 4px}.radar-orion-line .radar-orion-val:first-child,.radar-orion-line .radar-orion-danger:first-child{margin-left:0}`;
+    .radar-orion-panel{display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:150px;padding:4px 10px;background:linear-gradient(#141e28,#0b121a);border:1px solid #2c3b4b;border-radius:4px;font-family:Verdana,Arial,sans-serif;text-align:center;line-height:1.2}
+    .radar-orion-big{font-weight:700;font-size:13px;cursor:help}.radar-orion-big.radar-orion-unknown{color:#8aa0b5}
+    .radar-orion-sub{color:#8aa0b5;font-size:10px;cursor:help;white-space:nowrap}
+    .radar-orion-panel .radar-orion-danger{margin:2px 0 0;font-size:10px;line-height:15px}
+    .missionActionBar .actionLeft:has(.radar-orion-panel){display:flex;align-items:center;justify-content:center}`;
   (document.head || document.documentElement).appendChild(css);
 
   api.storage.local.get(['inPageUI', 'orionCfg', 'orionLiProd']).then((o) => {
