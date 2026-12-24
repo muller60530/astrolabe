@@ -143,8 +143,9 @@
   function run() {
     document.body.classList.toggle('radar-sr', on());
     if (!on()) { document.querySelectorAll('.radar-sr-cell, .radar-sr-h, #radar-sr-bar').forEach((n) => n.remove()); document.querySelectorAll('.msgWithFilter').forEach((m) => { m.style.display = ''; const r = m.querySelector('.msgFilteredHeaderRow'); if (r) { r.style.boxShadow = ''; r.title = ''; } const b = m.querySelector('.msgFilteredHeaderContainer'); if (b) delete b.dataset.radarSr; }); return; }
-    const msgs = [...document.querySelectorAll('.msg.msgWithFilter[data-msg-id]')].filter((m) => m.querySelector('.rawMessageData'));
-    if (!msgs.length) return;
+    // Seulement là où la liste affichée contient des rapports d'espionnage (pas dans Divers, Combats…) : sinon on retire tout
+    const msgs = [...document.querySelectorAll('.msg.msgWithFilter[data-msg-id]')].filter((m) => m.querySelector('.rawMessageData') && m.isConnected && m.getClientRects().length);
+    if (!msgs.length) { document.querySelectorAll('#radar-sr-bar, .radar-sr-h').forEach((n) => n.remove()); document.body.classList.remove('radar-sr'); return; }
     headers();
     const anyKind = Object.values(CFG.kinds).some(Boolean);
     const data = [];

@@ -459,3 +459,6 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 - **Boutons modernes** : bandeau Radar sous les rapports (carte, pastilles douces, boutons 28 px, Attaquer en dégradé orange), boutons ⚔ / ＋ des lignes compactes en icônes au trait, et boutons du jeu de ces lignes restylés (26 px, icônes 14 px au lieu de 8 px ; apparence seulement).
 - **Interrupteurs des réglages** lisibles avec le thème Radar : éteint = piste grise, allumé = piste orange et bouton blanc à droite (le style des boutons masquait l'état).
 - En-tête du tiroir : « Compte » et « 🐞 Bug » sur une ligne.
+
+### 1.54.1
+- Espionnage : la barre de tri et de filtres et les colonnes Radar disparaissent dès que la liste affichée ne contient plus de rapports d'espionnage (onglets Divers, Combats…) ; elles restaient affichées après un changement d'onglet.
