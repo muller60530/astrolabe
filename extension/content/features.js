@@ -83,7 +83,6 @@
       spies.forEach((r) => { if (!byCoords[r.coords] || (byCoords[r.coords].at || 0) < (r.at || 0)) byCoords[r.coords] = r; });
       const act = (st && st.activityLog) || {};
       const log = act[host] || {};
-      let changed = false;
       document.querySelectorAll('.galaxyRow, #galaxytable tr.row, #galaxyContent .row').forEach((row) => {
         const posEl = row.querySelector('.cellPosition, .position');
         const pos = posEl ? num(posEl.textContent) : 0;
@@ -130,6 +129,7 @@
     });
     try { debrisCells(g, s); ranks(); observeSystem(g, s); } catch (e) { /* jamais gêner la galaxie */ }
     recordSystem(g, s);
+    try { recordAnomalies(g, s); } catch (e) { /* jamais gêner la galaxie */ }
   }
 
   // ------------------------------------------------------------ Champs de débris (AntiGame G45 : G46 image / G47 nombre / G48 nombre court)
@@ -273,6 +273,59 @@
     if (ca && B.startsWith(A)) return true;
     if (cb && A.startsWith(B)) return true;
     return false;
+  }
+
+  /**
+   * Répertoire des anomalies Orion : chaque système affiché dans la galaxie (par toi) est relu,
+   * et ses anomalies gardées dans le navigateur (niveau, PvE / PvP, étoiles, disparition).
+   * Aucune page n'est chargée par l'extension, rien n'est envoyé : c'est le relevé de ce que tu as vu.
+   */
+  function despawnSecs(txt) {
+    const t = String(txt || '').replace(/^[^:]*:\s*(?=\d)/, '').trim();
+    if (!t) return null;
+    const u = [...t.matchAll(/(\d+)\s*(j|d|h|m(?!s)|min|s)\b/gi)];
+    if (u.length) return u.reduce((a, [, n, k]) => a + +n * ({ j: 86400, d: 86400, h: 3600, m: 60, min: 60, s: 1 }[k.toLowerCase()] || 0), 0);
+    const c = t.match(/\d+(?::\d+)+/);
+    if (c) return c[0].split(':').reduce((a, n) => a * 60 + +n, 0);
+    return null;
+  }
+  function recordAnomalies(g, s) {
+    if (!on('gx.anomalies')) return;
+    const found = {};
+    document.querySelectorAll('#galaxyContent .galaxyRow, .galaxyRow').forEach((row) => {
+      const cell = row.querySelector('.cellAnomaly');
+      const m = cell && cell.querySelector('.microanomaly, [data-anomaly-id]');
+      if (!m) return;
+      const posEl = row.querySelector('.cellPosition, .position');
+      const pos = posEl ? num(posEl.textContent) : 0;
+      if (!pos) return;
+      const tip = cell.querySelector('.anomalyTooltip') || document.getElementById('anomaly' + pos);
+      const q = (sel) => { const n = tip && tip.querySelector(sel); return n ? n.textContent.trim() : ''; };
+      const lvlEl = cell.querySelector('.anomalyLevel');
+      const lvl = lvlEl ? num(lvlEl.textContent) : num(q('.anomalyTooltipLevel'));
+      const lc = lvlEl && (/anomalyLevel_(\w+)/.exec(lvlEl.className) || [])[1];
+      const secs = despawnSecs(q('.anomalyDespawn'));
+      found[g + ':' + s + ':' + pos] = {
+        t: Date.now(), lvl, lc: lc || '', pvp: !!cell.querySelector('.anomalyPvp'),
+        stars: (q('.anomalyStars').match(/★/g) || []).length, name: q('.spaceObjectName').slice(0, 40),
+        exp: secs != null ? Date.now() + secs * 1000 : null,
+        act: (() => { const a = cell.querySelector('.activity'); return a ? (a.textContent.trim() || '*') : ''; })()
+      };
+    });
+    api.storage.local.get('anomalyDir', (st) => {
+      const all = (st && st.anomalyDir) || {};
+      const mine = Object.assign({}, all[host]);
+      const now = Date.now(), pre = g + ':' + s + ':';
+      for (const k in mine) {
+        if ((k.startsWith(pre) && !found[k]) || (mine[k].exp && mine[k].exp < now) || now - mine[k].t > 7 * 86400e3) delete mine[k];
+      }
+      for (const k in found) mine[k] = found[k];
+      // Systèmes vides : on retient qu'ils ont été vus, pour la couverture du balayage
+      const seen = Object.assign({}, all[host + '|seen']); seen[g + ':' + s] = now;
+      const sk = Object.keys(seen); if (sk.length > 6000) sk.sort((a, b) => seen[a] - seen[b]).slice(0, sk.length - 6000).forEach((k) => delete seen[k]);
+      all[host] = mine; all[host + '|seen'] = seen;
+      api.storage.local.set({ anomalyDir: all });
+    });
   }
 
   /** Système parcouru : qui occupe quelle position (pour retrouver les planètes absentes de la carte publique). */

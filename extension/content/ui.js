@@ -102,6 +102,7 @@
   .muted { color: var(--muted); } .small { font-size: 10px; } strong { font-weight: 700; }
   .coords { color: var(--amber); font-weight: 700; cursor: pointer; text-decoration: none; }
   .up { color: var(--good); } .down { color: var(--bad); }
+  .apill { display:inline-block; padding:1px 7px; border-radius:999px; font-size:11px; font-weight:700; } .apill.ok { background:rgba(70,212,131,.15); color:var(--good); } .apill.bad { background:rgba(226,69,60,.18); color:var(--bad); }
   /* Interrupteur (case à cocher en glissière) */
   .sw { position: relative; appearance: none; -webkit-appearance: none; width: 26px !important; height: 14px !important; border-radius: 7px; background: var(--line); border: 0; cursor: pointer; flex: none; transition: background .15s; }
   .sw::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--ink); transition: transform .15s; }
@@ -408,6 +409,7 @@
       ['gx.keys', 'Touches A / D système précédent / suivant, Entrée réaffiche'], ['gx.space', 'Espace : continuer dans le même sens', 'gx.keys'],
       ['gx.recycleDirect', 'Clic sur les débris : recycleurs envoyés directement (nombre donné par le jeu)'],
       ['galaxy', 'Encadré « Changements » et balayage guidé sous le système'],
+      ['gx.anomalies', 'Répertoire des anomalies Orion vues dans la galaxie (encadré « Anomalies »)'],
       ['card.spy', 'Fiche joueur : boutons 👁 espionner planète et lune'], ['card.activity', 'Fiche joueur : « Relever l\'activité »'], ['card.missing', 'Fiche joueur : recherche des planètes manquantes']]],
     ['orion', 'Orion (centre de contrôle)', [
       ['orion.value', 'Scanner et missions : MSU par lithium, durée en production de lithium, tri des résultats'], ['orion.danger', 'Danger autour des anomalies : joueurs du système et top militaires proches (envoie galaxie:système à Radar ; désactivé par défaut)']]],
@@ -706,6 +708,70 @@
         h('p', { class: 'small muted' }, 'Les rapports que tu ouvres ou fais défiler dans la messagerie s\'ajoutent tout seuls ; cet import sert pour les anciens, d\'un coup.')));
   }
 
+
+  // ------------------------------------------------------------ Répertoire des anomalies Orion
+  // Relevé local de ce que la galaxie a montré : aucune page chargée par l'extension, rien envoyé.
+  const anomF = { type: 'all', min: 0, g: 'all', sort: 'dist' };
+  function anomList() {
+    const all = (state.anoms || {})[host] || {}, now = Date.now();
+    return Object.entries(all).filter(([, a]) => !a.exp || a.exp > now).map(([c, a]) => Object.assign({ c }, a));
+  }
+  function anomTab() {
+    const here = (meta('ogame-planet-coordinates') || '1:1:1').split(':').map(Number);
+    const NS = +(meta('ogame-universe-systems') || 499) || 499;
+    const dist = (c) => { const [G, S] = c.split(':').map(Number); if (G !== here[0]) return 100000 + Math.abs(G - here[0]) * 1000 + Math.abs(S - here[1]); const d = Math.abs(S - here[1]); return Math.min(d, NS - d); };
+    const list = anomList();
+    const gals = [...new Set(list.map((x) => +x.c.split(':')[0]))].sort((a, b) => a - b);
+    const rowsOf = () => list.filter((x) => (anomF.type === 'all' || (anomF.type === 'pvp') === !!x.pvp) && x.lvl >= anomF.min && (anomF.g === 'all' || +x.c.split(':')[0] === +anomF.g))
+      .sort((a, b) => anomF.sort === 'lvl' ? b.lvl - a.lvl || dist(a.c) - dist(b.c) : anomF.sort === 'exp' ? (a.exp || 9e15) - (b.exp || 9e15) : dist(a.c) - dist(b.c));
+    const left = (t) => { if (!t) return '—'; const m = Math.max(0, Math.round((t - Date.now()) / 60000)); return m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0') : Math.floor(m / 1440) + ' j ' + Math.floor(m % 1440 / 60) + ' h'; };
+    const gxUrl = (c) => { const [G, S] = c.split(':'); return location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + G + '&system=' + S; };
+    const body = h('tbody');
+    const fill = () => {
+      body.replaceChildren(...rowsOf().slice(0, 150).map((x) => {
+        const d = dist(x.c);
+        return h('tr', {},
+          h('td', {}, h('a', { class: 'coords', href: gxUrl(x.c), title: x.name || '' }, '[' + x.c + ']')),
+          h('td', {}, h('span', { class: 'apill ' + (x.pvp ? 'bad' : 'ok') }, x.pvp ? 'PvP' : 'PvE')),
+          h('td', { class: 'num' }, h('b', {}, String(x.lvl || '—'))),
+          h('td', {}, x.stars ? '★'.repeat(x.stars) : ''),
+          h('td', { class: 'num' }, left(x.exp)),
+          h('td', { class: 'num muted' }, d >= 100000 ? 'G' + x.c.split(':')[0] : d ? d + ' syst.' : 'ici'),
+          h('td', { class: 'num muted', title: 'Vue dans la galaxie il y a…' }, ago(x.t)));
+      }));
+      if (!body.children.length) body.append(h('tr', {}, h('td', { colspan: '7', class: 'muted' }, list.length ? 'Aucune anomalie pour ces filtres.' : 'Aucune anomalie vue pour l\'instant : parcours la galaxie, ou lance un balayage ci-dessous.')));
+    };
+    const sel = (k, opts) => { const e = h('select', {}, opts.map(([v, l]) => h('option', { value: v }, l))); e.value = String(anomF[k]); e.addEventListener('change', () => { anomF[k] = k === 'min' ? +e.value : e.value; fill(); }); return e; };
+    const minIn = h('input', { type: 'number', min: '0', step: '1', value: String(anomF.min), style: 'width:70px' });
+    minIn.addEventListener('input', () => { anomF.min = +minIn.value || 0; fill(); });
+    fill();
+    // Couverture : systèmes de la galaxie choisie vus depuis moins de 24 h
+    const seen = (state.anoms || {})[host + '|seen'] || {};
+    const g = h('input', { type: 'number', min: '1', max: '50', value: String(here[0]), style: 'width:60px' });
+    const a = h('input', { type: 'number', min: '1', max: String(NS), value: '1', style: 'width:70px' });
+    const b = h('input', { type: 'number', min: '1', max: String(NS), value: String(NS), style: 'width:70px' });
+    const cov = h('span', { class: 'small muted' });
+    const covUpd = () => { const G = +g.value || 1, A = Math.max(1, +a.value || 1), B = Math.max(A, +b.value || A); let n = 0; for (let x = A; x <= B; x++) if (Date.now() - (seen[G + ':' + x] || 0) < 86400e3) n++; cov.textContent = n + ' / ' + (B - A + 1) + ' systèmes vus depuis 24 h'; };
+    [g, a, b].forEach((e) => e.addEventListener('input', covUpd)); covUpd();
+    return h('div', { style: 'display:grid;gap:10px' },
+      h('div', { class: 'filters' }, sel('type', [['all', 'Toutes'], ['pve', 'PvE'], ['pvp', 'PvP']]), 'niveau ≥', minIn,
+        sel('g', [['all', 'Toutes galaxies']].concat(gals.map((x) => [String(x), 'Galaxie ' + x]))),
+        sel('sort', [['dist', 'Plus proches'], ['lvl', 'Niveau'], ['exp', 'Disparition']])),
+      h('table', {}, h('thead', {}, h('tr', {}, ['Position', 'Type', 'Niveau', 'Difficulté', 'Disparaît dans', 'Distance', 'Vue'].map((x) => h('th', {}, x)))), body),
+      h('div', { style: 'border-top:1px solid var(--line);padding-top:10px;display:grid;gap:6px' },
+        h('strong', {}, 'Balayage guidé des anomalies'),
+        h('div', { class: 'filters' }, 'Galaxie', g, 'systèmes', a, 'à', b,
+          h('button', { class: 'primary', onclick: async () => {
+            const G = +g.value || 1, A = Math.max(1, +a.value || 1), B = Math.max(A, +b.value || A);
+            const fresh = (x) => Date.now() - (seen[G + ':' + x] || 0) < 3600e3;
+            const lst = []; for (let x = A; x <= B; x++) if (!fresh(x)) lst.push(G + ':' + x);
+            if (!lst.length) { cov.textContent = 'Tous ces systèmes ont été vus dans l\'heure.'; return; }
+            await api.storage.local.set({ hunt: { host, mode: 'scan', player: '', known: [], found: [], list: lst, idx: 0, max: 0, at: Date.now() } });
+            location.href = gxUrl(lst[0]);
+          } }, 'Commencer'), cov),
+        h('p', { class: 'small muted' }, 'Les systèmes vus dans l\'heure sont sautés. Appuie sur N (ou « Système suivant ») pour chaque système : c\'est toi qui charges les pages, comme si tu parcourais la galaxie à la main ; l\'extension ne lance aucun scan et n\'envoie rien. Les anomalies disparues ou expirées sont retirées à chaque passage.'),
+        list.length ? h('div', { style: 'display:flex;justify-content:flex-end' }, h('button', { onclick: () => { const all = Object.assign({}, state.anoms); delete all[host]; delete all[host + '|seen']; api.storage.local.set({ anomalyDir: all }); } }, 'Vider le répertoire')) : null));
+  }
 
   // ------------------------------------------------------------ Changements depuis la carte publique
   function diffTab() {
@@ -1471,13 +1537,18 @@
     const gx = viewOn('galaxy') && comp() === 'galaxy' && document.querySelector('#galaxyContent, #galaxytable, .galaxyTable');
     const nd = ((state.mapDiffs || {})[host] || []).length;
     box('galaxy', gx, 'after', 'Changements', state.mapCompare ? kpi([nd, 'depuis la carte publique']) : kpi('comparaison coupée'), () => diffTab());
+    // Galaxie : répertoire des anomalies Orion
+    const an = anomList();
+    const gxAnchor = gx && ((boxes.galaxy && boxes.galaxy.host && boxes.galaxy.host.isConnected && boxes.galaxy.host) || gx);
+    box('anomalies', viewOn('gx.anomalies') && gxAnchor ? gxAnchor : null, 'after', 'Anomalies', kpi([an.length, 'répertoriée' + (an.length > 1 ? 's' : '')], an.filter((x) => x.pvp).length ? [an.filter((x) => x.pvp).length, 'PvP'] : null), () => anomTab());
   }
 
   let t = null;
   function renderAll() { wrap.dataset.theme = state.theme; renderDrawer(); renderViews(); }
   const later = () => { clearTimeout(t); t = setTimeout(renderAll, 250); };
-  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist', 'myScore', 'buildList'], (s) => {
+  api.storage.local.get(['spyTable', 'spyFilters', 'alertSettings', 'panelTheme', 'inPageUI', 'empire', 'journal', 'fleetReminders', 'myAccount', 'mapCompare', 'mapDiffs', 'infoCompteHist', 'myScore', 'buildList', 'anomalyDir'], (s) => {
     s = s || {};
+    state.anoms = s.anomalyDir || {};
     state.icHist = s.infoCompteHist || {};
     state.myScore = s.myScore || {};
     state.buildList = s.buildList || {};
@@ -1504,6 +1575,7 @@
     if (ch.myAccount) state.account = ch.myAccount.newValue || {};
     if (ch.mapCompare) state.mapCompare = !!ch.mapCompare.newValue;
     if (ch.mapDiffs) state.mapDiffs = ch.mapDiffs.newValue || {};
+    if (ch.anomalyDir) state.anoms = ch.anomalyDir.newValue || {};
     if (ch.infoCompteHist) state.icHist = ch.infoCompteHist.newValue || {};
     if (ch.buildList) state.buildList = ch.buildList.newValue || {};
     if (ch.journal) state.journal = ch.journal.newValue || [];

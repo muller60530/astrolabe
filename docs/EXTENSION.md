@@ -506,3 +506,7 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 ### 1.57.2
 - **Correctif important** : les raccourcis clavier (N = système suivant du balayage, touches de mission 1 à 0, Alt+C, raccourcis des messages) prenaient la frappe dans les champs de Radar (Shadow DOM : la page voit le panneau, pas le champ). Taper un « n » dans la clé API pendant un balayage de galaxie changeait de système et rechargeait la page. Tous les raccourcis lisent maintenant la vraie cible (`composedPath()[0]`) et ignorent la saisie dans un champ.
+
+### 1.58.0
+- **Répertoire des anomalies Orion** (Galaxie, encadré « Anomalies », réglage `gx.anomalies`) : chaque système que tu affiches est relu et ses anomalies sont gardées dans le navigateur — position, PvE / PvP, niveau, difficulté (étoiles), heure de disparition, date du relevé. Filtres (type, niveau minimum, galaxie), tri (plus proches, niveau, disparition), lien vers le système. Anomalies disparues ou expirées retirées à chaque passage.
+- **Balayage guidé des anomalies** : galaxie et plage de systèmes, systèmes vus dans l'heure sautés, couverture « n / N systèmes vus depuis 24 h ». Comme le balayage existant : touche N ou bouton, une page par appui ; aucun scan automatique, n'utilise pas le scanner d'anomalies du jeu, rien n'est envoyé.
