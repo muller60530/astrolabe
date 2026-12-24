@@ -107,7 +107,7 @@
       + '\nToi et ton alliance ne sont pas comptés. Source : classements publics, mis à jour chaque heure.';
   }
   function toggleDetails(b) {
-    const anchor = b.closest('.scannerResultTitleContainer') || b.closest('.missionActionBar') || b;
+    const anchor = b.closest('.radar-orion-strip') || b.closest('.missionActionBar') || b;
     const next = anchor.nextElementSibling;
     if (next && next.classList.contains('radar-orion-box')) { next.remove(); return; }
     const box = document.createElement('div');
@@ -152,15 +152,25 @@
       card.dataset.radarMsu = rw.msu;
       card.dataset.radarRatio = cost > 0 ? rw.msu / cost : 0;
       card.dataset.radarDelivery = card.querySelector('.scannerResultRow:not(.header) .scannerResultTypeIcon.delivery') ? 1 : 0;
-      const title = card.querySelector('.scannerResultTitle') || card.querySelector('.scannerResultTitleContainer');
-      if (!title) return;
+      const head = card.querySelector('.scannerResultTitleContainer') || card.querySelector('.scannerResultTitle');
+      if (!head) return;
+      // Bandeau Radar sous le titre : rentabilité en grand, détail, danger à droite
+      let strip = card.querySelector(':scope .radar-orion-strip');
+      if (!strip) { strip = document.createElement('div'); strip.className = 'radar-orion-strip'; head.after(strip); }
       const key = [rw.msu, cost, liProd, CFG.target].join('|');
-      if (title.dataset.radarKey !== key && on('orion.value')) {
-        title.querySelectorAll(':scope > .radar-orion-val').forEach((n) => n.remove());
-        title.appendChild(valueBadge(rw.msu, cost, rw.other));
-        title.dataset.radarKey = key;
+      if (strip.dataset.radarKey !== key && on('orion.value')) {
+        strip.querySelectorAll('.radar-orion-big, .radar-orion-sub').forEach((n) => n.remove());
+        const ratio = cost > 0 && rw.msu > 0 ? rw.msu / cost : 0;
+        const lvl = !ratio ? 'unknown' : CFG.target > 0 ? (ratio >= CFG.target ? 'ok' : ratio >= CFG.target / 2 ? 'mid' : 'low') : 'ok';
+        const big = document.createElement('span'); big.className = 'radar-orion-big radar-orion-' + lvl;
+        big.textContent = ratio ? ratio.toFixed(1).replace('.', ',') + ' MSU/Li' : '— MSU/Li';
+        const sub = document.createElement('span'); sub.className = 'radar-orion-sub';
+        sub.textContent = fmt(rw.msu) + ' MSU pour ' + fmt(cost) + ' Li' + (liProd > 0 && cost > 0 ? ' · ' + hours(cost / liProd) + ' de production' : '') + (rw.other.length ? ' · ＋ ' + rw.other.join(', ') : '');
+        big.title = sub.title = valueBadge(rw.msu, cost, rw.other).title;
+        strip.prepend(big, sub);
+        strip.dataset.radarKey = key;
       }
-      if (gs && on('orion.danger') && !title.querySelector(':scope > .radar-orion-danger')) title.appendChild(dangerBadge(gs));
+      if (gs && on('orion.danger') && !strip.querySelector('.radar-orion-danger')) strip.appendChild(dangerBadge(gs));
       if (gs) want.push(gs);
     });
     if (on('orion.value')) { sortBar(cards[0].parentElement); sortCards(cards[0].parentElement); }
@@ -178,13 +188,23 @@
       i.onchange = () => { CFG[key] = Math.max(min, Math.min(max, +i.value || 0)); save(); if (key !== 'target') { Object.keys(danger).forEach((k) => delete danger[k]); document.querySelectorAll('.radar-orion-danger').forEach(paintDanger); } run(true); };
       w.appendChild(i); return w;
     };
-    const t = document.createElement('strong'); t.textContent = 'Radar ·';
-    const first = document.createElement('label'); const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = CFG.deliveryFirst;
-    cb.onchange = () => { CFG.deliveryFirst = cb.checked; save(); sortCards(parent); }; first.append(cb, ' Livraisons d\'abord');
-    bar.append(t, ' Tri ', sel([['game', 'ordre du jeu'], ['ratio', 'MSU par lithium'], ['msu', 'MSU total']], CFG.sort, (v) => { CFG.sort = v; save(); sortCards(parent); }), first,
-      numIn('Seuil', 'target', 0, 1000, 'MSU par lithium visé : vert au-dessus, orange au-dessus de la moitié, rouge en dessous (0 = sans couleur)'),
-      on('orion.danger') ? numIn('Portée', 'range', 0, 50, 'Systèmes regardés de part et d\'autre de l\'anomalie pour le danger') : '',
-      on('orion.danger') ? numIn('Top', 'top', 1, 1000, 'Rang militaire à partir duquel un joueur compte comme danger') : '');
+    const t = document.createElement('strong'); t.textContent = 'Radar';
+    const seg = document.createElement('div'); seg.className = 'radar-orion-seg'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', 'Tri des anomalies');
+    [['game', 'Ordre du jeu'], ['ratio', 'MSU / lithium'], ['msu', 'MSU total']].forEach(([v, l]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = l; b.setAttribute('aria-pressed', String(CFG.sort === v));
+      b.onclick = () => { CFG.sort = v; save(); seg.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); sortCards(parent); };
+      seg.appendChild(b);
+    });
+    const first = document.createElement('button'); first.type = 'button'; first.className = 'radar-orion-chip'; first.textContent = 'Livraisons d\'abord'; first.setAttribute('aria-pressed', String(!!CFG.deliveryFirst));
+    first.onclick = () => { CFG.deliveryFirst = !CFG.deliveryFirst; first.setAttribute('aria-pressed', String(CFG.deliveryFirst)); save(); sortCards(parent); };
+    const opts = document.createElement('details'); opts.className = 'radar-orion-opts';
+    const sm = document.createElement('summary'); sm.textContent = 'Réglages'; opts.appendChild(sm);
+    const box = document.createElement('div');
+    box.append(numIn('Seuil MSU/Li', 'target', 0, 1000, 'MSU par lithium visé : vert au-dessus, orange au-dessus de la moitié, rouge en dessous (0 = sans couleur)'),
+      on('orion.danger') ? numIn('Portée (systèmes)', 'range', 0, 50, 'Systèmes regardés de part et d\'autre de l\'anomalie pour le danger') : '',
+      on('orion.danger') ? numIn('Top militaire', 'top', 1, 1000, 'Rang militaire à partir duquel un joueur compte comme danger') : '');
+    opts.appendChild(box);
+    bar.append(t, seg, first, opts);
     if (!liProd) { const h = document.createElement('span'); h.className = 'radar-orion-hint'; h.textContent = 'Ouvre l\'onglet « Production de lithium » une fois pour voir les durées.'; bar.appendChild(h); }
     parent.before(bar);
   }
@@ -276,8 +296,19 @@
     .radar-orion-ok{color:#5fe08a;border-color:#2f7a48}.radar-orion-mid{color:#ffb84d;border-color:#8a6420}.radar-orion-low{color:#ff6b6b;border-color:#8a2f2f}
     .radar-orion-danger{cursor:pointer}.radar-orion-safe{color:#5fe08a;border-color:#2f7a48}.radar-orion-warning{color:#ffb84d;border-color:#8a6420}.radar-orion-dangerous{color:#fff;background:#8a1f1f;border-color:#c43a3a}.radar-orion-unknown{color:#8aa0b5}
     .radar-orion-box{white-space:pre-wrap;margin:6px 0;padding:6px 8px;background:#0d1620;border:1px solid #3a4a5c;border-radius:4px;color:#cfe3f5;font:11px/1.45 Verdana,Arial,sans-serif;text-align:left}
-    .radar-orion-bar{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:6px 0 8px;padding:6px 8px;background:#0d1620;border:1px solid #3a4a5c;border-radius:4px;color:#cfe3f5;font:11px Verdana,Arial,sans-serif}
-    .radar-orion-bar strong{color:#6cc3ff}.radar-orion-bar select,.radar-orion-bar input[type=number]{background:#16222e;color:#e6f0fa;border:1px solid #3a4a5c;border-radius:3px;font-size:11px;padding:1px 3px}
+    .radar-orion-bar{position:relative;z-index:40;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0 10px;padding:8px 10px;background:#0f1922;border:1px solid #1f2e3e;border-radius:10px;color:#cfdbe7;font:12px Inter,"Segoe UI",system-ui,Arial,sans-serif}
+    .radar-orion-bar strong{color:#6cb4ff;letter-spacing:.04em}
+    .radar-orion-seg{display:inline-flex;padding:2px;border-radius:8px;background:#0b121a;border:1px solid #23344a}
+    .radar-orion-seg button,.radar-orion-chip{height:26px;padding:0 11px;border:0;border-radius:6px;background:transparent;color:#9fb2c4;font:600 12px Inter,"Segoe UI",system-ui,Arial,sans-serif;cursor:pointer;transition:background .15s,color .15s}
+    .radar-orion-seg button:hover,.radar-orion-chip:hover{color:#fff}
+    .radar-orion-seg button[aria-pressed="true"]{background:#ff9600;color:#16100a}
+    .radar-orion-chip{border:1px solid #2a3b4e;background:#152230}.radar-orion-chip[aria-pressed="true"]{border-color:#ff9600;background:#2a2312;color:#ffd08a}
+    .radar-orion-opts{margin-left:auto;position:relative}.radar-orion-opts summary{cursor:pointer;list-style:none;color:#9fb2c4;padding:4px 8px;border-radius:6px}.radar-orion-opts summary:hover{color:#fff;background:#152230}.radar-orion-opts summary::-webkit-details-marker{display:none}
+    .radar-orion-opts > div{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;gap:8px;padding:10px 12px;background:#0f1922;border:1px solid #2a3b4e;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.5);white-space:nowrap}
+    .radar-orion-opts label{display:flex;justify-content:space-between;gap:12px;align-items:center}
+    .radar-orion-bar input[type=number]{height:26px;background:#0b121a;color:#e8f1fa;border:1px solid #2a3b4e;border-radius:6px;font-size:12px;padding:0 6px}
+    .radar-orion-strip{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:6px 0 4px;padding:8px 12px;background:linear-gradient(90deg,#141e2a,#0f1821);border:1px solid #1f2e3e;border-radius:10px;font-family:Inter,"Segoe UI",system-ui,Arial,sans-serif}
+    .radar-orion-strip .radar-orion-big{font-size:15px}.radar-orion-strip .radar-orion-sub{font-size:11px}.radar-orion-strip .radar-orion-danger{margin-left:auto}
     .radar-orion-hint{color:#8aa0b5;font-style:italic}
     .radar-orion-panel{display:inline-flex;flex-direction:column;align-items:center;gap:2px;min-width:150px;padding:4px 10px;background:linear-gradient(#141e28,#0b121a);border:1px solid #2c3b4b;border-radius:4px;font-family:Verdana,Arial,sans-serif;text-align:center;line-height:1.2}
     .radar-orion-big{font-weight:700;font-size:13px;cursor:help}.radar-orion-big.radar-orion-unknown{color:#8aa0b5}

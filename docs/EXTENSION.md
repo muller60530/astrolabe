@@ -490,3 +490,8 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 ### 1.55.2
 - Envoi du journal : les gros rapports (combats d'anomalie à vagues) bloquaient l'envoi (« ✗ Radar ») : un lot de 25 rapports complets pouvait dépasser la limite de 2 Mo du serveur, et tout le lot était refusé. Désormais, les données complètes de plus de 60 ko ne sont pas envoyées (le serveur ne les gardait pas), les lots sont limités à ~1,2 Mo, et un lot refusé pour sa taille est renvoyé sans les données complètes au lieu de bloquer la file.
+
+## 1.56 — Refonte visuelle, étape 4 : scanner Orion
+
+- Chaque anomalie du scanner a un bandeau Radar sous son titre : MSU par lithium en grand et en couleur, « X MSU pour Y Li · durée de production », danger à droite (si activé). L'en-tête du jeu n'est plus encombré.
+- Barre de tri en sélecteur segmenté (Ordre du jeu / MSU / lithium / MSU total), « Livraisons d'abord » en pastille, seuil, portée et top rangés dans un menu « Réglages ».
