@@ -30,8 +30,11 @@ $bw = $pw / max(1, $n); $gap = min(6, max(1, $bw * .25)); $every = max(1, (int) 
 @media (max-width: 900px) { .au-two { grid-template-columns: 1fr; } }
 </style>
 
+<div class="admin-layout">
+<?= \Radar\Core\View::partial('admin/_side', ['active' => 'audience']) ?>
+<div class="admin-main">
 <div class="head"><div><h1>Audience du site</h1>
-  <p class="muted"><a href="/admin">← Administration</a> · mesure anonyme, sans cookie ni adresse IP stockée ; robots, API, administration et « ne pas suivre » exclus.</p></div></div>
+  <p class="muted">mesure anonyme, sans cookie ni adresse IP stockée ; robots, API, administration et « ne pas suivre » exclus.</p></div></div>
 
 <div class="row" role="group" aria-label="Période" style="gap:6px;flex-wrap:wrap;margin-bottom:14px">
   <?php foreach ([1 => "Aujourd'hui", 7 => '7 jours', 30 => '30 jours', 90 => '90 jours', 365 => '1 an'] as $d => $l): ?>
@@ -90,4 +93,6 @@ $bw = $pw / max(1, $n); $gap = min(6, max(1, $bw * .25)); $every = max(1, (int) 
     </table></div>
     <?php endif; ?>
   </section>
+</div>
+</div>
 </div>
