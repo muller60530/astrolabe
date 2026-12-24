@@ -17,7 +17,7 @@ final class TrackingController extends Base
 {
     /** Valeur en métal : 1 cristal = 1,5 métal, 1 deutérium = 3 métal (taux 3:2:1). */
     public const RATE = ['metal' => 1.0, 'crystal' => 1.5, 'deuterium' => 3.0];
-    public const PERIODS = ['1' => '24 h', '7' => '7 jours', '30' => '30 jours', '90' => '90 jours', '0' => 'Tout'];
+    public const PERIODS = ['j' => 'Aujourd\'hui', '1' => '24 h', '7' => '7 jours', '30' => '30 jours', '90' => '90 jours', '0' => 'Tout'];
     public const KINDS = ['combat' => 'Combats', 'debris' => 'Recyclages', 'expedition' => 'Expéditions', 'anomaly' => 'Récompenses Orion', 'discovery' => 'Découvertes'];
     /** Libellés des résultats (combat et expédition). */
     public const RESULTS = ['reward' => 'Récompense', 'win' => 'Victoire', 'loss' => 'Défaite', 'draw' => 'Match nul', 'resources' => 'Ressources', 'ships' => 'Vaisseaux',
@@ -136,7 +136,11 @@ final class TrackingController extends Base
         $days = (string) $req->get('jours', '30');
         $days = isset(self::PERIODS[$days]) ? $days : '30';
         $now = time();
-        $since = $days === '0' ? '1970-01-01T00:00:00Z' : gmdate('c', $now - (int) $days * 86400);
+        // « Aujourd'hui » : depuis minuit (heure de Paris) ; comparé à hier, de minuit à la même heure
+        $today = $days === 'j';
+        $midnight = (new \DateTimeImmutable('today', new \DateTimeZone('Europe/Paris')))->getTimestamp();
+        $sinceTs = $days === '0' ? 0 : ($today ? $midnight : $now - (int) $days * 86400);
+        $since = $days === '0' ? '1970-01-01T00:00:00Z' : gmdate('c', $sinceTs);
 
         // Univers où le joueur a du journal ; le plus récent par défaut
         $universes = Db::all(
@@ -180,7 +184,7 @@ final class TrackingController extends Base
         $prev = null;
         if ($days !== '0') {
             $p = Db::one("SELECT $agg FROM journal_entry WHERE $base AND happened_at >= ? AND happened_at < ?",
-                [...$bargs, gmdate('c', $now - 2 * (int) $days * 86400), $since]);
+                [...$bargs, gmdate('c', $today ? $midnight - 86400 : $now - 2 * (int) $days * 86400), $today ? gmdate('c', $now - 86400) : $since]);
             if ($p && (int) $p['n'] > 0) {
                 $p = array_map('floatval', array_intersect_key($p, $zero));
                 $prev = ['n' => $p['n'], 'gain' => $p['gain'], 'loss' => $p['lost'] + $p['stolen'], 'net' => $p['gain'] - $p['stolen'] - $p['lost'], 'darkmatter' => $p['darkmatter'],
@@ -232,7 +236,7 @@ final class TrackingController extends Base
         }
 
         // --- Série temporelle : par heure sur 24 h, sinon par jour (heure de Paris), jours vides compris ---
-        $hourly = $days === '1';
+        $hourly = $days === '1' || $today;
         $bucket = $hourly ? "date_trunc('hour', happened_at AT TIME ZONE 'Europe/Paris')" : "(happened_at AT TIME ZONE 'Europe/Paris')::date";
         $series = [];
         $rows = Db::all("SELECT to_char($bucket, " . ($hourly ? "'YYYY-MM-DD\"T\"HH24'" : "'YYYY-MM-DD'") . ") AS t, kind,
@@ -240,7 +244,7 @@ final class TrackingController extends Base
                 FROM journal_entry WHERE $where GROUP BY 1, 2 ORDER BY 1", $args);
         if ($rows) {
             $tz = new \DateTimeZone('Europe/Paris');
-            $first = $days === '0' ? new \DateTimeImmutable($rows[0]['t'] . ($hourly ? ':00' : ''), $tz) : (new \DateTimeImmutable('@' . ($now - (int) $days * 86400)))->setTimezone($tz);
+            $first = $days === '0' ? new \DateTimeImmutable($rows[0]['t'] . ($hourly ? ':00' : ''), $tz) : (new \DateTimeImmutable('@' . $sinceTs))->setTimezone($tz);
             $end = (new \DateTimeImmutable('@' . $now))->setTimezone($tz);
             $step = $hourly ? 'PT1H' : 'P1D';
             $fmt = $hourly ? 'Y-m-d\TH' : 'Y-m-d';

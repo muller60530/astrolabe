@@ -235,3 +235,19 @@ body.tr-noscroll { overflow: hidden; }
 .tr-ot-bar.empty { height: 3px !important; background: rgba(201, 162, 39, .25); }
 .tr-ot-axis { display: flex; justify-content: space-between; margin-top: 4px; }
 .tr-more-btn { margin-top: 8px; }
+/* Graphiques d'évolution (barres par jour, moyenne 7 j, cumul) */
+.tr-evo-main { margin: 4px 0 12px; }
+.tr-evo-card { padding: 12px 14px; border-radius: 10px; background: rgba(255,255,255,.025); border: 1px solid var(--line, #243142); min-width: 0; }
+.tr-evo-card.orion { background: rgba(201, 162, 39, .07); border-color: rgba(201, 162, 39, .3); }
+.tr-evo-card.orion .tr-ot-head strong { color: #e0bd4a; }
+.tr-evo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 14px; }
+.tr-evo { display: block; width: 100%; height: 150px; }
+.tr-evo-grid .tr-evo { height: 90px; }
+.tr-evo .ax { stroke: rgba(255,255,255,.12); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.tr-evo rect:hover { opacity: 1; }
+.tr-trend { margin-left: auto; white-space: nowrap; }
+.tr-key { display: inline-flex; gap: 6px; align-items: center; }
+.tr-key i { display: inline-block; width: 14px; height: 0; margin-left: 6px; }
+.tr-key i.bar { height: 8px; width: 8px; border-radius: 2px; background: currentColor; opacity: .5; }
+.tr-key i.ma { border-top: 2px solid currentColor; }
+.tr-key i.cum { border-top: 2px dashed currentColor; opacity: .7; }
