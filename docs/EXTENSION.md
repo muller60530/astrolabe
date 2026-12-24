@@ -495,3 +495,8 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 - Chaque anomalie du scanner a un bandeau Radar sous son titre : MSU par lithium en grand et en couleur, « X MSU pour Y Li · durée de production », danger à droite (si activé). L'en-tête du jeu n'est plus encombré.
 - Barre de tri en sélecteur segmenté (Ordre du jeu / MSU / lithium / MSU total), « Livraisons d'abord » en pastille, seuil, portée et top rangés dans un menu « Réglages ».
+
+## 1.57 — Refonte visuelle, étape 5 : galaxie et liste des événements
+
+- Galaxie : rond de fiche joueur bleu Radar (survol animé), pastilles de butin arrondies aux couleurs douces (vert à nu, rouge risqué, barré si déjà attaqué), rangs en petites étiquettes, débris dans la police et les couleurs Radar, cadres envoyé / échec arrondis.
+- Liste des événements : résumé en carte (chiffres mis en avant, ressources en orange), bouton de rappel 28 px en dégradé orange, sous-lignes en police Radar.

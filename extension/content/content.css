@@ -94,16 +94,16 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 #galaxyContent .galaxyRow .cellDebris.radar-debris-wide { width: 52px; min-width: 52px; }
 #galaxyContent .cellDebris.radar-debris-wide > a { display: flex !important; align-items: center; justify-content: center; height: 100%; width: 100%; }
 #galaxyContent .cellDebris .microdebris.radar-debris-num { height: auto !important; min-height: 30px; margin: 0 !important; background: none !important; display: flex !important; align-items: center; justify-content: center; width: 100% !important; }
-#galaxyContent .cellDebris .radar-debris { display: flex; flex-direction: column; align-items: center; color: #cfcbc2; font: 10px/12px Verdana, Arial, sans-serif; white-space: nowrap; pointer-events: none; }
-#galaxyContent .cellDebris .radar-debris .rd1 { color: #9fc7e6; } #galaxyContent .cellDebris .radar-debris .rd2 { color: #8fe0c6; }
+#galaxyContent .cellDebris .radar-debris { display: flex; flex-direction: column; align-items: center; color: #cfdbe7; font: 600 10px/12px Inter, "Segoe UI", system-ui, Arial, sans-serif; white-space: nowrap; pointer-events: none; }
+#galaxyContent .cellDebris .radar-debris .rd1 { color: #b9c4cf; } #galaxyContent .cellDebris .radar-debris .rd2 { color: #6fb8ff; }
 #galaxyContent .cellDebris.radar-debris-hi .radar-debris { color: #ffcf6b; font-weight: 700; }
-#galaxyContent .cellDebris.radar-debris-hi .radar-debris span { background: rgba(255,150,0,.16); border-radius: 2px; padding: 0 2px; }
+#galaxyContent .cellDebris.radar-debris-hi .radar-debris span { background: rgba(255,179,71,.14); border-radius: 4px; padding: 0 3px; }
 #galaxyContent .cellDebris .microdebris.radar-debris-img { width: var(--rdsz) !important; height: var(--rdsz) !important; background-size: var(--rdsz) !important; margin: auto; }
 #galaxyContent .cellDebris.radar-debris-hi .microdebris.radar-debris-img { filter: drop-shadow(0 0 3px #ff9600); }
-#galaxyContent .cellDebris.radar-debris-sent { box-shadow: inset 0 0 0 2px #7cd34a; border-radius: 4px; }
-#galaxyContent .cellDebris.radar-debris-fail { box-shadow: inset 0 0 0 2px #e2453c; border-radius: 4px; }
-#galaxyContent .radar-rank { margin-left: 4px; font: 10px Verdana, Arial, sans-serif; color: #848484 !important; text-decoration: none !important; white-space: nowrap; }
-#galaxyContent .radar-rank:hover { color: #ff9600 !important; }
+#galaxyContent .cellDebris.radar-debris-sent { box-shadow: inset 0 0 0 2px #46d483; border-radius: 6px; }
+#galaxyContent .cellDebris.radar-debris-fail { box-shadow: inset 0 0 0 2px #e0524a; border-radius: 6px; }
+#galaxyContent .radar-rank { display: inline-block; margin-left: 5px; padding: 0 5px; border-radius: 5px; background: rgba(255,255,255,.05); font: 600 9px/14px Inter, "Segoe UI", system-ui, Arial, sans-serif; color: #8ea2b6 !important; text-decoration: none !important; white-space: nowrap; vertical-align: middle; transition: color .15s, background .15s; }
+#galaxyContent .radar-rank:hover { color: #ffb347 !important; background: rgba(255,179,71,.12); }
 
 /* Menaces sur les missions d'anomalie, rappelées sur toutes les pages (alerts.js) */
 #rg-orion-threats { position: fixed; top: 6px; left: 50%; transform: translateX(-50%); z-index: 100000; display: flex; flex-direction: column; gap: 3px; max-width: 760px; padding: 6px 30px 6px 8px; background: #2a0c0c; border: 1px solid #e2453c; border-radius: 6px; box-shadow: 0 4px 18px rgba(0,0,0,.6); font: 12px Verdana, Arial, sans-serif; }
@@ -116,12 +116,13 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 #eventContent tr.radar-ev-col td:first-child { box-shadow: inset 3px 0 0 var(--rg-ev); }
 #eventContent tr.radar-ev-col td.missionFleet { background: linear-gradient(90deg, color-mix(in srgb, var(--rg-ev) 22%, transparent), transparent); }
 #eventContent tr.radar-ev-back { opacity: .58; }
-#eventContent tr.radar-ev-sub td { padding: 0 6px 4px 14px !important; font: 10px/13px Verdana, Arial, sans-serif; color: #8c9eaa; text-align: left; box-shadow: inset 3px 0 0 var(--rg-ev, transparent); }
+#eventContent tr.radar-ev-sub td { padding: 0 6px 4px 14px !important; font: 11px/14px Inter, "Segoe UI", system-ui, Arial, sans-serif; color: #8ea2b6; text-align: left; box-shadow: inset 3px 0 0 var(--rg-ev, transparent); }
 #eventContent tr.radar-ev-sub .rg-ships { color: #b9c6d4; }
-#eventContent tr.radar-ev-sub .rg-cargo { float: right; color: #d7c38a; }
-#radar-ev-summary { display: flex; gap: 14px; flex-wrap: wrap; padding: 4px 8px; margin: 2px 0 4px; font: 11px Verdana, Arial, sans-serif; color: #b9c6d4; background: linear-gradient(#192026, #0d1014); border: 1px solid #050505; border-radius: 4px; }
-#radar-ev-summary i { color: #6f9fc8; font-style: normal; } #radar-ev-summary b { color: #fff; font-weight: 400; } #radar-ev-summary b.res { color: #d7c38a; }
-#radar-ev-recall { margin: 2px 0 2px 2px; height: 20px; padding: 0 8px; border: 1px solid #6b3a12; border-radius: 3px; background: linear-gradient(#c75d00, #8a3d00); color: #fff; font: 11px Verdana, Arial, sans-serif; cursor: pointer; }
+#eventContent tr.radar-ev-sub .rg-cargo { float: right; color: #ffb347; }
+#radar-ev-summary { display: flex; gap: 6px 16px; flex-wrap: wrap; align-items: center; padding: 7px 10px; margin: 4px 0 6px; font: 12px Inter, "Segoe UI", system-ui, Arial, sans-serif; color: #b9c6d4; background: #0f1922; border: 1px solid #1f2e3e; border-radius: 10px; }
+#radar-ev-summary i { color: #7e93a8; font-style: normal; } #radar-ev-summary b { color: #e8f1fa; font-weight: 600; } #radar-ev-summary b.res { color: #ffb347; }
+#radar-ev-recall { margin: 2px 0 2px 2px; height: 28px; padding: 0 12px; border: 1px solid #ff9600; border-radius: 7px; background: linear-gradient(180deg, #ff9b2e, #d36a00); color: #fff; font: 600 12px Inter, "Segoe UI", system-ui, Arial, sans-serif; cursor: pointer; box-shadow: 0 2px 8px rgba(255,150,0,.25); transition: filter .15s, transform .08s; }
+#radar-ev-recall:hover { filter: brightness(1.1); } #radar-ev-recall:active { transform: scale(.97); }
 #radar-ev-recall:disabled { opacity: .45; cursor: default; }
 
 /* Mouvements de flotte (movement.js, comme AntiGame E10/E11/E13) */

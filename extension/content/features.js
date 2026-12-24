@@ -56,15 +56,15 @@
   // ------------------------------------------------------------ Galaxie : cibles signalées, activité notée
   const CHIP_CSS = `
     :host { all: initial; display: inline-flex; align-items: center; gap: 4px; margin-left: 5px; vertical-align: middle; }
-    .who { all: unset; box-sizing: border-box; width: 13px; height: 13px; border-radius: 50%; cursor: pointer; border: 1px solid #F5B544;
-      background: radial-gradient(circle, #F5B544 0 2px, transparent 2.6px), #0b1020; opacity: .85; }
-    .who:hover { opacity: 1; box-shadow: 0 0 0 2px rgba(245,181,68,.35); }
-    .chip { all: unset; box-sizing: border-box; display: inline-block; padding: 0 5px; height: 15px; border-radius: 3px; font: 700 10px/13px Verdana, Arial, sans-serif;
-      white-space: nowrap; background: #0b1020; border: 1px solid #F5B544; color: #FFD58A; cursor: default; }
+    .who { all: unset; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; cursor: pointer; border: 1.5px solid #4ea3ff;
+      background: radial-gradient(circle, #6cb4ff 0 2.5px, transparent 3px), #0b121a; opacity: .9; transition: box-shadow .15s, transform .15s; }
+    .who:hover { opacity: 1; box-shadow: 0 0 0 3px rgba(78,163,255,.3); transform: scale(1.08); }
+    .chip { all: unset; box-sizing: border-box; display: inline-flex; align-items: center; padding: 0 7px; height: 18px; border-radius: 6px; font: 700 10px/1 Inter, "Segoe UI", system-ui, Arial, sans-serif;
+      white-space: nowrap; background: rgba(255,179,71,.12); border: 1px solid rgba(255,179,71,.45); color: #ffc56b; cursor: default; transition: filter .15s; }
     .chip[href] { cursor: pointer; } .chip[href]:hover { filter: brightness(1.25); }
-    .chip.clean { border-color: #34d399; color: #6ff2b4; background: #062417; }
-    .chip.risky { border-color: #f87171; color: #ffc2ba; background: #2a0c0c; }
-    .chip.done { border-color: #64748b; color: #a3adc2; text-decoration: line-through; }
+    .chip.clean { border-color: rgba(70,212,131,.5); color: #7fe0a3; background: rgba(70,212,131,.12); }
+    .chip.risky { border-color: rgba(224,82,74,.55); color: #f08a82; background: rgba(224,82,74,.12); }
+    .chip.done { border-color: #36495e; color: #8ea2b6; background: transparent; text-decoration: line-through; }
     .chip[hidden] { display: none; }`;
   let galaxyTimer = null;
   let lastGx = { key: '', sig: '' };
