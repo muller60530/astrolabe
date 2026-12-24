@@ -18,6 +18,7 @@
   let UI = {}, CFG = { sort: '', kinds: {}, fresh: false, hideAttacked: true };
   const on = () => UI['spy.rows'] !== false;
   const fmt = (n) => n >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + ' Md' : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(Math.round(n));
+  const fmt1 = (n) => n >= 1e9 ? (n / 1e9).toFixed(1).replace('.', ',') + ' Md' : n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(Math.round(n));
   const NAMES = { 202: 'PT', 203: 'GT', 204: 'chasseurs légers', 205: 'chasseurs lourds', 206: 'croiseurs', 207: 'VB', 208: 'colonisateurs', 209: 'recycleurs', 210: 'sondes', 211: 'bombardiers', 212: 'satellites', 213: 'destructeurs', 214: 'EDLM', 215: 'traqueurs', 217: 'foreuses', 218: 'faucheurs', 219: 'éclaireurs',
     401: 'lanceurs', 402: 'LLé', 403: 'LLo', 404: 'Gauss', 405: 'ions', 406: 'plasma', 407: 'petit bouclier', 408: 'grand bouclier', 502: 'missiles d\'interception', 503: 'missiles interplanétaires' };
 
@@ -66,7 +67,7 @@
     const gt = window.RadarCalc ? window.RadarCalc.transportersNeeded(x.loot, 203, 0) : Math.ceil(x.loot / 25000);
     const fd = k === 'unknown' ? '<span class="radar-sr-pill gray">pas tout vu</span>'
       : k === 'res' ? '<span class="radar-sr-pill green">à nu</span>'
-      : (x.fv > 0 ? '<span class="radar-sr-pill red">fl. ' + fmt(x.fv) + '</span>' : '') + (x.dv > 0 ? '<span class="radar-sr-pill amber">déf. ' + fmt(x.dv) + '</span>' : '');
+      : (x.fv > 0 ? '<span class="radar-sr-pill red" title="Flotte">' + fmt1(x.fv) + '</span>' : '') + (x.dv > 0 ? '<span class="radar-sr-pill amber" title="Défense">' + fmt1(x.dv) + '</span>' : '');
     const res = box.querySelector('.msgFilteredHeaderCell_resources');
     // Le butin remplace la colonne « Ressources » du jeu (masquée) ; les transporteurs en petit dessous
     const add = [
@@ -84,8 +85,8 @@
     // Actions Radar (boutons du bandeau du rapport, déclenchés d'ici)
     const bar = msg.querySelector('.radar-bar:not(.radar-combat)');
     if (bar) {
-      const wrap = cell('radarActs', '', 'Actions Radar');
-      wrap.classList.add('radar-sr-acts');
+      const wrap = document.createElement('span');
+      wrap.className = 'radar-sr-acts radar-sr-cell';
       const mk = (label, title, cls, target) => {
         if (!target) return;
         const b = document.createElement('button'); b.type = 'button'; b.className = 'radar-sr-btn ' + cls; b.title = title; b.setAttribute('aria-label', title);
@@ -97,7 +98,7 @@
       mk('⚔', 'Attaquer : page d\'envoi préremplie (' + gt.toLocaleString('fr-FR') + ' GT), tu cliques sur « Envoyer »', 'go', bar.querySelector('.radar-attack'));
       mk('＋', 'Ajouter aux cibles d\'alliance', 'add', btns.find((b) => b.textContent.trim() === '＋'));
       const acts = box.querySelector('.msgFilteredHeaderCell_actions');
-      if (acts) acts.before(wrap); else box.appendChild(wrap);
+      if (acts) acts.prepend(wrap); else box.appendChild(wrap);
     }
     return x;
   }
@@ -111,9 +112,6 @@
     loot.addEventListener('click', (e) => { e.stopPropagation(); CFG.sort = CFG.sort === 'loot' ? '' : 'loot'; save(); run(); });
     const cells = [loot, mk('radarFd', 'Fl. / Déf.', 'Valeur de la flotte et de la défense')];
     if (res) res.after(...cells); else hc.append(...cells);
-    const ra = mk('radarActs', '', 'Radar : attaquer (page d\'envoi préremplie), ajouter aux cibles d\'alliance');
-    const ac = document.getElementById('filteredHeaderCell_actions');
-    if (ac) ac.before(ra); else hc.append(ra);
   }
 
   function summary(msgs, data) {
@@ -171,21 +169,30 @@
   css.textContent = `
     .radar-sr-loot{color:#ffb347;font-weight:700}
     body.radar-sr .msgFilteredHeaderCell_resources,body.radar-sr #filteredHeaderCell_resources{display:none!important}
-    .radar-sr-stack{display:flex;flex-direction:column;line-height:12px}.radar-sr-stack small{color:#7e93a8;font-size:9px}
-    .radar-sr-pill{display:inline-block;margin:0 2px;padding:0 5px;border-radius:4px;font-size:10px;line-height:16px;white-space:nowrap}
+    .radar-sr-stack{display:flex;flex-direction:column;align-items:center;line-height:12px;white-space:nowrap}.radar-sr-stack small{color:#7e93a8;font-size:9px}
+    .radar-sr-pill{display:inline-block;margin:0 1px;padding:0 4px;border-radius:4px;font-size:10px;line-height:16px;white-space:nowrap}
     .radar-sr-pill.red{background:rgba(224,82,74,.14);color:#f08a82}.radar-sr-pill.amber{background:rgba(255,179,71,.12);color:#e9b46a}.radar-sr-pill.green{background:#132a1c;color:#7fe0a3}.radar-sr-pill.gray{background:#1b2633;color:#9fb2c4}
-    .msgFilteredHeaderCell_radarFd{flex:1.6 1 0px!important}
-    .msgFilteredHeaderCell.radar-sr-acts{gap:4px;flex:0 0 62px!important}#filteredHeaderCell_radarActs{flex:0 0 62px!important}
-    body.radar-sr .msgFilteredHeaderCell_actions,body.radar-sr #filteredHeaderCell_actions{flex:0 0 190px!important;justify-content:flex-end!important;padding-right:6px}
-    .radar-sr-btn{width:26px;height:26px;padding:0;display:inline-grid;place-items:center;border-radius:7px;border:1px solid #2a3b4e;background:#152230;color:#cfe3f5;cursor:pointer;transition:border-color .12s,background .12s,transform .08s}
+    /* Une ligne par cellule, largeurs adaptées (la liste fait ~650 px) */
+    body.radar-sr .msgWithFilter .msgFilteredHeaderCell{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+    body.radar-sr .msgFilteredHeaderCell_playerName,body.radar-sr #filteredHeaderCell_playerName{flex:1.5 1 0px!important;justify-content:flex-start!important;padding-left:4px}
+    body.radar-sr .msgFilteredHeaderCell_reportAge,body.radar-sr #filteredHeaderCell_reportAge{flex:.75 1 0px!important}
+    body.radar-sr .msgFilteredHeaderCell_radarLoot,body.radar-sr #filteredHeaderCell_radarLoot{flex:.8 1 0px!important}
+    body.radar-sr .msgFilteredHeaderCell_radarFd,body.radar-sr #filteredHeaderCell_radarFd{flex:1.3 1 0px!important}
+    body.radar-sr .msgFilteredHeaderCell_activity,body.radar-sr #filteredHeaderCell_activity{flex:.75 1 0px!important}
+    body.radar-sr .msgFilteredHeaderCell_coordinates,body.radar-sr #filteredHeaderCell_coordinates{flex:1.05 1 0px!important}
+    body.radar-sr #filteredHeaderCell_coordinates{font-size:10px!important}
+    body.radar-sr #filteredHeadersContainer .filteredHeaderCell{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px;min-width:0}
+    .radar-sr-acts{display:inline-flex;gap:3px;margin-right:5px;padding-right:5px;border-right:1px solid #23344a}
+    body.radar-sr .msgFilteredHeaderCell_actions,body.radar-sr #filteredHeaderCell_actions{flex:0 0 208px!important;justify-content:flex-end!important;padding-right:4px;overflow:visible!important}
+    .radar-sr-btn{width:24px;height:24px;padding:0;display:inline-grid;place-items:center;border-radius:7px;border:1px solid #2a3b4e;background:#152230;color:#cfe3f5;cursor:pointer;transition:border-color .12s,background .12s,transform .08s}
     .radar-sr-btn:hover{border-color:#ff9600;background:#1b2b3c}.radar-sr-btn:active{transform:scale(.94)}
     .radar-sr-btn.go{background:linear-gradient(180deg,#ff9b2e,#d36a00);border-color:#ff9600;color:#fff;box-shadow:0 2px 8px rgba(255,150,0,.25)}.radar-sr-btn.go:hover{background:linear-gradient(180deg,#ffab4a,#e07800)}
     /* Boutons du jeu dans les lignes compactes : même style (le jeu les réduit à 8 px) — apparence seulement, leur action ne change pas */
-    body.radar-sr .msgWithFilter .msgFilteredHeaderCell_actions{flex-wrap:nowrap!important;gap:4px!important}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderCell_actions{flex-wrap:nowrap!important;gap:2px!important}
     body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button{display:inline-block}
-    body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button{width:26px!important;height:26px!important;min-width:0!important;padding:0!important;display:inline-grid!important;place-items:center;border-radius:7px!important;border:1px solid #2a3b4e!important;background:#152230!important;box-shadow:none!important;cursor:pointer}
+    body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button{width:22px!important;height:22px!important;min-width:0!important;padding:0!important;display:inline-grid!important;place-items:center;border-radius:7px!important;border:1px solid #2a3b4e!important;background:#152230!important;box-shadow:none!important;cursor:pointer}
     body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button:hover{border-color:#ff9600!important;background:#1b2b3c!important}
-    body.radar-sr .messagesHolder .msgWithFilter.collapsible .msgFilteredHeaderRow .msgFilteredHeaderContainer .msgFilteredHeaderCell > gradient-button button img,body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button img{width:14px!important;height:14px!important;opacity:.85}
+    body.radar-sr .messagesHolder .msgWithFilter.collapsible .msgFilteredHeaderRow .msgFilteredHeaderContainer .msgFilteredHeaderCell > gradient-button button img,body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button img{width:13px!important;height:13px!important;opacity:.85}
     body.radar-sr .msgWithFilter .msgFilteredHeaderRow gradient-button > button:hover img{opacity:1}
     body.radar-sr .msgWithFilter .msgFilteredHeaderRow{height:38px!important}
     body.radar-sr .msgWithFilter .msgFilteredHeaderRow .msgAttackIconContainer{display:grid;place-items:center}

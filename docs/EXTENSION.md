@@ -462,3 +462,6 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 ### 1.54.1
 - Espionnage : la barre de tri et de filtres et les colonnes Radar disparaissent dès que la liste affichée ne contient plus de rapports d'espionnage (onglets Divers, Combats…) ; elles restaient affichées après un changement d'onglet.
+
+### 1.54.2
+- Lignes d'espionnage moins tassées : une seule ligne par cellule (pseudo en entier ou coupé proprement), largeurs ajustées, flotte et défense en deux pastilles courtes (titre au survol), boutons ⚔ et ＋ regroupés au début de la colonne Actions avec un séparateur, boutons du jeu 22 px.
