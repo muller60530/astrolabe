@@ -11,9 +11,8 @@ $metrics = ['total' => 'Points', 'economy' => 'Économie', 'research' => 'Recher
   <?php if ($s['role'] !== 'owner'): ?><form method="post" action="/espaces/<?= $sid ?>/quitter"><?= csrf_field() ?><button type="submit" class="small">Quitter l'espace</button></form><?php endif; ?>
 </div>
 
-<div class="cols">
-<div class="main">
-  <section class="card" id="cibles">
+<div data-tabs aria-label="Sections de l'espace">
+  <section class="card" id="cibles" data-tab="Cibles" data-tab-icon="rocket">
     <div class="card-head"><h2>Cibles partagées</h2><span class="muted small">Réserve une cible avant de partir pour éviter les doublons.</span></div>
     <form method="post" action="/espaces/<?= $sid ?>/cibles" class="fields" style="margin-bottom:14px"><?= csrf_field() ?>
       <label class="field">Coordonnées<input type="text" name="coords" required placeholder="2:488:7" pattern="\d{1,2}:\d{1,3}:\d{1,2}"></label>
@@ -47,7 +46,7 @@ $metrics = ['total' => 'Points', 'economy' => 'Économie', 'research' => 'Recher
     </table></div>
   </section>
 
-  <section class="card" id="objectifs">
+  <section class="card" id="objectifs" data-tab="Objectifs" data-tab-icon="trophy">
     <h2>Objectifs</h2>
     <?php if (!$s['alliance_id']): ?><p class="muted small">Associe un tag d'alliance à la création de l'espace pour suivre la progression automatiquement.</p><?php endif; ?>
     <div class="stack">
@@ -71,9 +70,7 @@ $metrics = ['total' => 'Points', 'economy' => 'Économie', 'research' => 'Recher
     </form>
     <?php endif; ?>
   </section>
-</div>
-
-<aside class="side">
+<div data-tab="Membres et rapports" data-tab-icon="users" id="membres">
   <section class="card">
     <h2>Membres</h2>
     <ul class="feed">
@@ -96,8 +93,9 @@ $metrics = ['total' => 'Points', 'economy' => 'Économie', 'research' => 'Recher
       <?php if (!$reports): ?><li class="muted small">Partage un rapport depuis l'extension en choisissant cet espace.</li><?php endif; ?>
     </ul>
   </section>
+</div>
   <?php if ($isAdmin): ?>
-  <section class="card" id="reglages">
+  <section class="card" id="reglages" data-tab="Réglages" data-tab-icon="gear">
     <h2>Réglages</h2>
     <form method="post" action="/espaces/<?= $sid ?>/reglages" class="stack"><?= csrf_field() ?><input type="hidden" name="action" value="webhook">
       <label>Webhook Discord de l'alliance<input type="url" name="webhook" value="<?= e($s['discord_webhook'] ?? '') ?>" placeholder="https://discord.com/api/webhooks/…"></label>
@@ -109,5 +107,4 @@ $metrics = ['total' => 'Points', 'economy' => 'Économie', 'research' => 'Recher
     <?php endif; ?>
   </section>
   <?php endif; ?>
-</aside>
 </div>

@@ -12,12 +12,13 @@
 </section>
 
 
+<div data-tabs aria-label="Sections de l'administration" style="margin-top:22px">
 <?php
   $betaRows = \Radar\Core\Db::all("SELECT id, email, game_name, universe, browser, motivation, beta, beta_at, confirmed_at FROM waitlist
       WHERE beta IS NOT NULL AND confirmed_at IS NOT NULL ORDER BY (beta = 'pending') DESC, confirmed_at DESC LIMIT 200");
   $BS = ['pending' => ['à examiner', 'warn'], 'approved' => ['acceptée', 'good'], 'rejected' => ['refusée', 'bad']];
 ?>
-<section class="card" style="margin-top:24px" id="beta">
+<section class="card" id="beta" data-tab="Bêta" data-tab-icon="star">
   <div class="card-head"><h2>Candidatures bêta-testeur (<?= count(array_filter($betaRows, fn ($r) => $r['beta'] === 'pending')) ?> à examiner)</h2><a class="small" href="/admin/toolkit.csv">Export CSV</a></div>
   <?php if (!$betaRows): ?><p class="muted">Aucune candidature confirmée pour l'instant (page <a href="/toolkit#beta">/toolkit</a>).</p><?php else: ?>
   <p class="muted small">Accepter ou refuser envoie un e-mail au candidat. Le message facultatif remplace le texte par défaut (pour une acceptation : lien de la version de test, marche à suivre).</p>
@@ -47,7 +48,7 @@
 </section>
 
 <?php $st = \Radar\Service\Storage::report(); $H = [\Radar\Service\Storage::class, 'human']; ?>
-<section class="card" style="margin-top:24px" id="stockage">
+<section class="card" id="stockage" data-tab="Stockage" data-tab-icon="grid">
   <div class="card-head"><h2>Stockage : <?= e($H($st['db'])) ?></h2><span class="muted small"><?= nf($st['universes']) ?> univers actifs · <?= nf($st['players']) ?> joueurs suivis</span></div>
   <?php if ($st['hyper']): ?>
   <div class="table-wrap"><table class="t">
@@ -72,7 +73,7 @@
   </details>
 </section>
 
-<section class="card" style="margin-top:24px" id="menus">
+<section class="card" id="menus" data-tab="Menus" data-tab-icon="list">
   <div class="card-head"><h2>Menus du site</h2></div>
   <p class="muted small">Un menu décoché disparaît de la navigation pour tout le monde (haut de page et barre du bas sur mobile). Ses pages restent joignables par leur adresse ; dans ton menu d'administrateur, il reste visible et marqué « masqué ».</p>
   <form method="post" action="/admin/menus"><?= csrf_field() ?>
@@ -85,7 +86,7 @@
   </form>
 </section>
 
-<section class="card" style="margin-top:24px" id="pays">
+<section class="card" id="pays" data-tab="Pays" data-tab-icon="planet">
   <div class="card-head"><h2>Pays suivis</h2></div>
   <p class="muted small">Chaque pays coché est collecté en entier. Décocher un pays arrête ses univers sans effacer leur historique ; le recocher les relance.
     <?php if ($fromEnv): ?>Choix actuel lu dans le fichier .env (OGAME_COMMUNITIES) : il sera remplacé par celui-ci.<?php endif; ?></p>
@@ -106,7 +107,7 @@
   </form>
 </section>
 
-<section class="card" style="margin-top:24px">
+<section class="card" id="univers" data-tab="Univers" data-tab-icon="chart" data-tab-count="<?= count($universes) ?>">
   <div class="card-head">
     <h2>Univers (<?= count($universes) ?>)</h2>
     <div class="row">
@@ -153,3 +154,4 @@
     </tbody>
   </table></div>
 </section>
+</div>

@@ -1,6 +1,7 @@
-.env
 /var/
 !/var/.gitkeep
 /extension/dist/
 *.zip
+!/releases/extension/*.zip
 .DS_Store
+.env

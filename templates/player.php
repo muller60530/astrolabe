@@ -62,8 +62,8 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
   <?= View::partial('partials/scoreboard', ['cur' => $p, 'refs' => $refs, 'id' => 'pl']) ?>
 </div>
 
-<div class="cols" style="margin-top:24px">
-  <div class="main">
+<div data-tabs aria-label="Sections de la fiche" style="margin-top:20px">
+  <div data-tab="Progression" data-tab-icon="chart" id="progression">
     <section class="card" data-chart data-src="/api/v1/u/<?= (int) $u['id'] ?>/players/<?= (int) $p['id'] ?>/series">
       <div class="card-head">
         <div><h2>Progression des points</h2><div class="chart-tip" aria-live="polite"></div></div>
@@ -101,6 +101,8 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
     <?= View::partial('partials/hourly', ['rows' => $breakdown]) ?>
     <?= View::partial('partials/history', ['h' => $history]) ?>
 
+    </div>
+  <div data-tab="Planètes et lunes" data-tab-icon="planet" id="planetes">
     <section class="card">
       <div class="card-head"><h2>Planètes et lunes</h2><?php if ($home): ?><a class="small" href="<?= e(ub($u, '/galaxie/' . (int) $home['galaxy'] . '/' . (int) $home['system']) . '?repere=' . rawurlencode($p['name']) . '#p=' . (int) $home['system'] . '-' . (int) $home['position']) ?>">Voir dans la galaxie</a><?php endif; ?></div>
       <div class="table-wrap"><table class="t">
@@ -117,8 +119,7 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
       </table></div>
     </section>
   </div>
-
-  <aside class="side">
+  <div data-tab="Historique" data-tab-icon="clock" id="historique">
     <section class="card"><h2>Journal</h2><?= View::partial('partials/events', ['events' => $events, 'uid' => (int) $u['id']]) ?></section>
     <section class="card">
       <h2>Alliances successives</h2>
@@ -135,6 +136,6 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
       <ul class="feed"><?php foreach ($names as $n): ?><li class="row between"><span><?= e($n['old_name']) ?> → <?= e($n['new_name']) ?></span><span class="muted small"><?= e(dt($n['changed_at'], 'd/m/y')) ?></span></li><?php endforeach; ?></ul>
     </section>
     <?php endif; ?>
-  </aside>
+  </div>
 </div>
 <script src="<?= asset('js/chart.js') ?>" defer></script>

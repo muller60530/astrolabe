@@ -895,3 +895,37 @@ html, body { overflow-x: clip; }
   .channels th { grid-column: 1 / -1; }
   .channels .ch-acts { text-align: right; display: flex; gap: 6px; justify-content: flex-end; flex-wrap: wrap; }
 }
+
+/* ---------------------------------------------------------------- Onglets communs (tabs.js) */
+.tabs-nav { position: sticky; top: 0; z-index: 30; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin: 8px 0 22px; padding: 0 2px; border-bottom: 1px solid var(--line, #243142); transition: background .2s, box-shadow .2s; }
+.tabs-nav::-webkit-scrollbar { display: none; }
+.tabs-nav.stuck { background: rgba(10,15,24,.94); backdrop-filter: blur(10px); box-shadow: 0 8px 20px rgba(0,0,0,.35); }
+.tabs-nav a { position: relative; flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 13px 17px 12px; color: var(--muted, #8ea2b6); text-decoration: none; font-size: 14px; font-weight: 600; border-radius: 10px 10px 0 0; transition: color .2s, background .2s; }
+.tabs-nav a:hover { color: var(--ink, #e8f1fa); background: rgba(255,255,255,.035); }
+.tabs-nav a svg { opacity: .8; transition: opacity .2s, transform .2s; }
+.tabs-nav a:hover svg { opacity: 1; transform: translateY(-1px); }
+.tabs-nav a::after { content: ""; position: absolute; left: 14px; right: 14px; bottom: -1px; height: 3px; border-radius: 3px 3px 0 0; background: var(--amber, #f5b544); transform: scaleX(0); transition: transform .25s cubic-bezier(.2,.7,.2,1); }
+.tabs-nav a.on { color: var(--ink, #f2f7fc); background: linear-gradient(180deg, rgba(245,181,68,.10), rgba(245,181,68,0)); }
+.tabs-nav a.on svg { color: var(--amber, #f5b544); opacity: 1; }
+.tabs-nav a.on::after { transform: scaleX(1); }
+.tabs-nav a:focus-visible, .tabs-pills a:focus-visible { outline: 2px solid #6cb4ff; outline-offset: -2px; }
+.tab-count { min-width: 20px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; background: rgba(255,255,255,.08); color: var(--muted, #8ea2b6); text-align: center; }
+.tabs-nav a.on .tab-count, .tabs-pills a.on .tab-count { background: var(--amber, #f5b544); color: #16100a; }
+.tabs-pills { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 20px; }
+.tabs-pills a { display: inline-flex; align-items: center; gap: 7px; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line, #243142); color: var(--muted, #8ea2b6); text-decoration: none; font-weight: 600; font-size: 14px; transition: color .2s, border-color .2s, background .2s; }
+.tabs-pills a:hover { color: var(--ink, #e8f1fa); border-color: rgba(245,181,68,.5); }
+.tabs-pills a.on { color: #16100a; background: var(--amber, #f5b544); border-color: var(--amber, #f5b544); }
+.tab-panel[hidden] { display: none !important; }
+.tab-panel { scroll-margin-top: 70px; }
+.tab-panel.tab-enter { animation: tab-in .35s cubic-bezier(.2,.7,.2,1) both; }
+@keyframes tab-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (max-width: 700px) { .tabs-nav a { padding: 11px 12px 10px; font-size: 13px; } .tabs-nav a svg + span { display: none; } .tabs-nav a.on svg + span { display: inline; } }
+/* Apparitions au défilement */
+.reveal { opacity: 0; transform: translateY(16px); transition: opacity .5s ease, transform .5s cubic-bezier(.2,.7,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { .reveal { opacity: 1; transform: none; transition: none; } .tab-panel.tab-enter { animation: none; } }
+div.tab-panel { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+div.tab-panel > * { margin-top: 0; margin-bottom: 0; }
+
+/* Avant l'initialisation des onglets : seul le premier panneau s'affiche (pas de saut de mise en page) */
+[data-tabs]:not(.tabs-ready) > [data-tab] ~ [data-tab] { display: none; }

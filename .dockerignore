@@ -4,3 +4,4 @@ var/*
 !var/.gitkeep
 extension/dist
 *.zip
+!releases/extension/*.zip

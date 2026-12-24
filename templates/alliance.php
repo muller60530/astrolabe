@@ -32,8 +32,8 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
 
 <?= \Radar\Core\View::partial('partials/scoreboard', ['cur' => $a, 'refs' => $refs, 'id' => 'al']) ?>
 
-<div class="cols" style="margin-top:24px">
-  <div class="main">
+<div data-tabs aria-label="Sections de l'alliance" style="margin-top:20px">
+  <div data-tab="Progression" data-tab-icon="chart" id="progression">
     <section class="card" data-chart data-src="/api/v1/u/<?= (int) $u['id'] ?>/alliances/<?= (int) $a['id'] ?>/series">
       <div class="card-head">
         <div><h2>Progression de l'alliance</h2><div class="chart-tip" aria-live="polite"></div></div>
@@ -48,6 +48,8 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
     <?= \Radar\Core\View::partial('partials/minis', ['src' => '/api/v1/u/' . (int) $u['id'] . '/alliances/' . (int) $a['id'] . '/series']) ?>
     <?= \Radar\Core\View::partial('partials/hourly', ['rows' => $breakdown]) ?>
     <?= \Radar\Core\View::partial('partials/history', ['h' => $history]) ?>
+    </div>
+  <div data-tab="Membres" data-tab-icon="users" id="membres">
     <section class="card">
       <?php $tot = max(1, array_sum(array_map(fn ($m) => (int) $m['total'], $members)));
             $inact = count(array_filter($members, fn ($m) => preg_match('/[iI]/', (string) $m['status'])));
@@ -73,7 +75,7 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
       </table></div>
     </section>
   </div>
-  <aside class="side">
+  <div data-tab="Galaxies et événements" data-tab-icon="clock" id="evenements">
     <section class="card">
       <h2>Répartition par galaxie</h2>
       <div class="stack">
@@ -84,6 +86,6 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
       </div>
     </section>
     <section class="card"><h2>Arrivées, départs et événements</h2><?= View::partial('partials/events', ['events' => $events, 'uid' => (int) $u['id'], 'showWho' => true]) ?></section>
-  </aside>
+  </div>
 </div>
 <script src="<?= asset('js/chart.js') ?>" defer></script>

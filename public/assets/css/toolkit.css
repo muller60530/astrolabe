@@ -63,3 +63,7 @@
 
 .tk-beta { background: linear-gradient(135deg, rgba(92,200,255,.10), rgba(167,139,250,.10)), var(--card); }
 .tk-field textarea { width: 100%; font: inherit; font-size: 15px; resize: vertical; }
+/* Page en onglets : pas de séparateurs ni de grands espaces entre sections */
+[data-tabs] > .tk-rules, [data-tabs] .tk-feat { border-top: 0; padding: 12px 0 8px; }
+[data-tabs="pills"] .tabs-pills { justify-content: center; }
+[data-tabs] > .tk-faq { padding-top: 4px; }

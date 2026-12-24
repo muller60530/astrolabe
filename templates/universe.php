@@ -39,7 +39,9 @@
 </section>
 <?php endif; ?>
 
-<div class="cols" style="margin-top:24px">
+<div data-tabs aria-label="Sections de l'univers" style="margin-top:20px">
+<div data-tab="Classements" data-tab-icon="trophy" id="classements">
+<div class="cols">
   <div class="main">
     <section class="card news-rank" id="classement" aria-labelledby="h-classement">
       <div class="card-head"><h2 id="h-classement">Classement : top et baisses</h2><a class="small" href="<?= $b ?>/classement">Classement complet</a></div>
@@ -89,6 +91,8 @@
   </aside>
 </div>
 
+</div>
+<div data-tab="Tendances" data-tab-icon="chart" id="tendances">
 <div class="insights">
     <section class="card overtakes">
     <div class="card-head"><h2>Dépassements en vue</h2></div>
@@ -129,5 +133,9 @@
   </section>
 </div>
 
+</div>
+<div data-tab="Mouvements" data-tab-icon="clock" id="actualites">
 <?= \Radar\Core\View::partial('partials/news', compact('u', 'kind', 'cat', 'period', 'n', 'lists', 'hours', 'counts', 'galaxyCounts', 'weekMap', 'activity')) ?>
 <script src="<?= asset('js/charts.js') ?>" defer></script>
+</div>
+</div>
