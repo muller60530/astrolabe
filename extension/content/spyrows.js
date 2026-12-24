@@ -66,12 +66,13 @@
     msg.dataset.radarAge = x.age;
     msg.dataset.radarAttacking = x.attacking ? 1 : 0;
     const bar0 = msg.querySelector('.radar-bar:not(.radar-combat)');
-    const key = String(x.loot) + k + x.age + (bar0 ? 'b' : '') + NOSPY.length;
+    const key = String(x.loot) + k + x.age + (bar0 ? 'b' + bar0.childElementCount : '') + NOSPY.length;
     if (box.dataset.radarSr === key) return x;
     box.dataset.radarSr = key;
     box.querySelectorAll('.radar-sr-cell').forEach((n) => n.remove());
     const row = msg.querySelector('.msgFilteredHeaderRow');
     if (row) { row.style.boxShadow = ''; row.dataset.radarKind = k; }
+    const w2 = (msg.querySelector('.radar-bar:not(.radar-combat)') || document).querySelector('.radar-wave2');
     const gt = window.RadarCalc ? window.RadarCalc.transportersNeeded(x.loot, 203, 0) : Math.ceil(x.loot / 25000);
     // Données reprises des cellules du jeu (masquées) : pseudo, coordonnées, activité
     const nameCell = box.querySelector('.msgFilteredHeaderCell_playerName');
@@ -87,11 +88,12 @@
     g.innerHTML =
       '<div class="c who"><span class="nm" title="' + esc(name) + '">' + esc(name || '—') + '</span>'
         + '<span class="sub"><span class="tag ' + k + '" title="' + KIND[k][1] + '">' + KIND[k][0] + '</span>' + (NOSPY.includes(name.toLowerCase()) ? '<span class="tag nospy" title="Joueur dans ta liste « Ne pas sonder »">Ne pas sonder</span>' : '') + (coords ? '<a class="co" href="' + (coordA ? esc(coordA.href) : '#') + '">' + esc(coords.trim()) + '</a>' : '') + '</span></div>'
-      + '<div class="c loot" title="Butin à ' + x.pct + ' % : ' + x.loot.toLocaleString('fr-FR') + ' (sur place : ' + (x.metal + x.crystal + x.deuterium).toLocaleString('fr-FR') + ')"><b>' + fmt(x.loot) + '</b><span class="sub">' + gt.toLocaleString('fr-FR') + ' GT</span></div>'
+      + '<div class="c loot" title="Butin à ' + x.pct + ' % : ' + x.loot.toLocaleString('fr-FR') + ' (sur place : ' + (x.metal + x.crystal + x.deuterium).toLocaleString('fr-FR') + ')"><b>' + fmt(x.loot) + '</b><span class="sub">' + gt.toLocaleString('fr-FR') + ' GT' + (w2 ? '<a class="w2" href="' + esc(w2.href) + '" title="' + esc(w2.title) + '">2e ' + fmt(+w2.dataset.loot) + '</a>' : '') + '</span></div>'
       + '<div class="c fd" title="Flotte : ' + (x.fleet ? esc(list(x.fleet)) || 'aucune' : 'non vue') + '">' + val(x.fv, x.fleet !== null, 'ship', 'Flotte') + '</div>'
       + '<div class="c fd" title="Défense : ' + (x.def ? esc(list(x.def)) || 'aucune' : 'non vue') + '">' + val(x.dv, x.def !== null, 'shield', 'Défense') + '</div>'
       + '<div class="c act ' + ac + '" title="' + at + ' · rapport reçu il y a ' + ago(x.age) + '"><span class="ln"><i></i>' + al + '</span><span class="sub">rapport : ' + ago(x.age) + '</span></div>'
       + '<div class="c acts"></div>';
+    const w2a = g.querySelector('a.w2'); if (w2a) w2a.addEventListener('click', (e) => e.stopPropagation());
     const acts = g.querySelector('.acts');
     const bar = msg.querySelector('.radar-bar:not(.radar-combat)');
     const mk = (html, title, cls, target) => {
@@ -192,6 +194,7 @@
     .radar-sr-grid{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:minmax(110px,1.5fr) minmax(64px,.85fr) minmax(58px,.75fr) minmax(58px,.75fr) minmax(76px,.9fr) 200px;align-items:center;gap:0 8px;padding:6px 8px 6px 12px;font:12px/1.25 Inter,"Segoe UI",Arial,sans-serif;color:#d6e2ee}
     .radar-sr-grid .c{border:0!important;background:none!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;float:none!important;min-width:0;display:flex;flex-direction:column;justify-content:center;white-space:nowrap}
     .radar-sr-grid .sub{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:10.5px;color:#7e93a8}
+    .radar-sr-grid .loot .sub{flex-wrap:wrap;row-gap:1px;min-width:0}.radar-sr-grid a.w2{white-space:nowrap;color:#ffb35c!important;text-decoration:none;border-bottom:1px dashed rgba(255,150,0,.5)}.radar-sr-grid a.w2:hover{color:#ffd08f!important}
     .radar-sr-grid .who .nm{font-weight:700;color:#eef4fa;overflow:hidden;text-overflow:ellipsis;font-size:12.5px}
     .radar-sr-grid .co{color:#8fb7dd!important;text-decoration:none}.radar-sr-grid .co:hover{color:#ffb347!important;text-decoration:underline}
     .radar-sr-grid .tag{padding:0 6px;border-radius:999px;font-weight:700;font-size:9.5px;line-height:15px;letter-spacing:.02em;text-transform:uppercase}

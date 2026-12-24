@@ -1,5 +1,5 @@
 {
-  "version": "1.61.1",
-  "at": "2026-12-24T18:46:10.508Z",
-  "notes": "Recycleurs : nombre calculé avec le fret réel des recycleurs, lu sur la page Flotte (bonus de classe et formes de vie compris)"
+  "version": "1.62.0",
+  "at": "2026-12-24T19:03:37.067Z",
+  "notes": "Raids : 2e vague (butin restant et transporteurs) sur chaque rapport d'espionnage ; transporteurs comptés avec le fret réel lu sur la page Flotte"
 }

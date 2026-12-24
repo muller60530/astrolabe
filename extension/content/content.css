@@ -23,6 +23,8 @@
 a.radar-btn { text-decoration: none; }
 .radar-attack { background: linear-gradient(180deg, #ff9b2e, #d36a00) !important; color: #fff !important; border-color: #ff9600 !important; box-shadow: 0 2px 10px rgba(255,150,0,.25); }
 .radar-attack:hover { filter: brightness(1.12); }
+.radar-wave2 { background: transparent !important; color: #ffb35c !important; border: 1px dashed #d36a00 !important; }
+.radar-wave2:hover { background: rgba(255,150,0,.12) !important; }
 
 /* Galaxie : discret, dans le style du jeu */
 .radar-gx { display: inline-block; margin-left: 5px; padding: 0 4px; height: 14px; border-radius: 3px; font: 700 10px/14px Verdana, Arial, sans-serif; letter-spacing: .2px;

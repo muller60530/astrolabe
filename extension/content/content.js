@@ -23,18 +23,22 @@
   chrome.storage.onChanged.addListener((ch) => { if (ch.raidSettings) { Object.assign(RAID, ch.raidSettings.newValue || {}); if (window.__radarRedo) window.__radarRedo(); } });
   window.RadarRaid = {
     settings: RAID,
-    count(r) {
-      const loot = RadarCalc.plunder({ metal: r.metal || 0, crystal: r.crystal || 0, deuterium: r.deuterium || 0 }, Infinity, (r.lootPct || 50) / 100).available;
+    // Vague n : après chaque raid gagné, il reste (1 − pillage) des ressources sur place (production ignorée)
+    left(r, n) { const k = Math.pow(1 - (r.lootPct || 50) / 100, Math.max(0, (n || 1) - 1)); return { metal: (r.metal || 0) * k, crystal: (r.crystal || 0) * k, deuterium: (r.deuterium || 0) * k }; },
+    loot(r, n) { return RadarCalc.plunder(this.left(r, n), Infinity, (r.lootPct || 50) / 100).available; },
+    count(r, n) {
+      const loot = this.loot(r, n);
       return Math.max(1, RadarCalc.transportersNeeded(Math.ceil(loot * (1 + (+RAID.margin || 0) / 100)), +RAID.ship || 203, +RAID.hyper || 0));
     },
-    url(r) {
+    url(r, n) {
       const c = RadarCalc.parseCoords(r.coords || '');
       if (!c) return null;
       const q = new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: c[0], system: c[1], position: c[2], type: r.moon ? 3 : 1, mission: 1 });
-      q.set('am' + (+RAID.ship || 203), this.count(r));
+      q.set('am' + (+RAID.ship || 203), this.count(r, n));
       return location.origin + '/game/index.php?' + q.toString();
     },
-    label(r) { return '🚀 Attaquer · ' + this.count(r).toLocaleString('fr-FR') + ' ' + ({ 202: 'PT', 203: 'GT', 219: 'ÉCL' }[+RAID.ship] || 'GT'); }
+    short() { return { 202: 'PT', 203: 'GT', 219: 'ÉCL' }[+RAID.ship] || 'GT'; },
+    label(r, n) { return (n > 1 ? n + 'e vague · ' : '🚀 Attaquer · ') + this.count(r, n).toLocaleString('fr-FR') + ' ' + this.short(); }
   };
 
   // Intégrations coupables dans les réglages (tiroir Radar → Général)
@@ -45,10 +49,10 @@
   // Le compte arrive après le premier passage : on refait alors les bandeaux de combat (fret des faucheurs et recycleurs)
   const redoCombats = window.__radarRedo = () => { document.querySelectorAll('.radar-bar.radar-combat').forEach((b) => b.remove()); if (typeof decorate === 'function') decorate(); };
   let CARGO = {};   // fret réel par vaisseau, lu sur la page d'envoi de flotte (tous bonus compris)
-  chrome.storage.local.get(['myAccount', 'shipCargo'], (s) => { ACC = ((s && s.myAccount) || {})[location.host] || {}; CARGO = ((s && s.shipCargo) || {})[location.host] || {}; redoCombats(); });
+  chrome.storage.local.get(['myAccount', 'shipCargo'], (s) => { ACC = ((s && s.myAccount) || {})[location.host] || {}; CARGO = ((s && s.shipCargo) || {})[location.host] || {}; RadarCalc.setRealCargo(CARGO); redoCombats(); });
   chrome.storage.onChanged.addListener((ch) => {
     if (ch.myAccount) ACC = (ch.myAccount.newValue || {})[location.host] || {};
-    if (ch.shipCargo) CARGO = (ch.shipCargo.newValue || {})[location.host] || {};
+    if (ch.shipCargo) { CARGO = (ch.shipCargo.newValue || {})[location.host] || {}; RadarCalc.setRealCargo(CARGO); }
     if (ch.myAccount || ch.shipCargo) redoCombats();
   });
   const accCargo = () => {
@@ -123,6 +127,18 @@
       go.title = 'Ouvre la page d\'envoi de flotte du jeu, préremplie. Tu choisis la vitesse et tu cliques sur « Envoyer ».';
       go.addEventListener('mousedown', () => { go.href = window.RadarRaid.url(r) || '#'; send('markAttacked', { msgId: r.msgId, coords: r.coords, at: r.at }); });
       if (opt('spybar.attack')) bar.appendChild(go);
+      // 2e vague : ce qu'il restera après le premier raid gagné, avec les transporteurs qu'il faut
+      const w2loot = window.RadarRaid.loot(r, 2);
+      if (opt('spybar.attack') && opt('spybar.wave2') && w2loot >= (+RAID.wave2Min || 0) && w2loot > 0) {
+        const w2 = document.createElement('a');
+        w2.className = 'radar-btn radar-wave2';
+        w2.dataset.loot = Math.round(w2loot);
+        w2.href = window.RadarRaid.url(r, 2) || '#';
+        w2.textContent = window.RadarRaid.label(r, 2);
+        w2.title = 'Deuxième raid sur la même cible : il restera environ ' + fmt(w2loot) + ' à piller après le premier (production pendant le vol non comptée). Envoie-le après la première vague, il arrive juste derrière.';
+        w2.addEventListener('mousedown', () => { w2.href = window.RadarRaid.url(r, 2) || '#'; });
+        bar.appendChild(w2);
+      }
       const sim = btn('⚔ Simuler', 'simulate'); sim.title = 'Simulateur prérempli avec ton compte'; if (opt('spybar.sim')) bar.appendChild(sim);
       const add = btn('＋', 'addTarget'); add.title = 'Ajouter aux cibles de l\'alliance'; if (opt('spybar.target')) bar.appendChild(add);
       // Sous l'en-tête du message (liste ou « Plus de détails »), comme les autres modules ; sinon à la fin.

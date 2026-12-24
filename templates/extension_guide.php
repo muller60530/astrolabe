@@ -21,7 +21,7 @@ $sections = [
         [
             ['La barre de tri et de filtres', 'En haut de la liste : nombre de cibles, butin total, cibles « à nu ». Trie par butin, garde les ressources seules, masque les cibles déjà attaquées.'],
             ['Une ligne par rapport', 'Colonnes titrées : la cible avec son état écrit en clair (À nu, Défendue, Flotte, Non vue), le butin et les grands transporteurs (GT) nécessaires, la flotte et la défense, l\'activité du joueur et l\'âge du rapport. Clic sur un titre de colonne pour trier.'],
-            ['Attaquer en un clic', 'Le bouton « Attaquer » ouvre la page d\'envoi préremplie (cible, mission, transporteurs) : c\'est toi qui cliques sur « Envoyer ». + ajoute la cible à ta liste ; ⋯ affiche les boutons du jeu (simulateur, partage, favori).'],
+            ['Attaquer en un clic', 'Le bouton « Attaquer » ouvre la page d\'envoi préremplie (cible, mission, transporteurs) : c\'est toi qui cliques sur « Envoyer ». Le lien « 2e » sous le butin prépare la deuxième vague sur ce qu\'il restera après le premier raid. + ajoute la cible à ta liste ; ⋯ affiche les boutons du jeu (simulateur, partage, favori).'],
             ['Au clavier', 'Survole un rapport : <kbd>A</kbd> prépare l\'attaque, <kbd>S</kbd> ouvre le simulateur prérempli avec ton compte.'],
         ],
         [[$g('espionnage'), 'Rapports d\'espionnage enrichis et barre de filtres', true], [$t('espionnage'), 'Le tableau des cibles, trié par contenu et par ancienneté', true]]],

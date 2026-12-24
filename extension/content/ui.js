@@ -408,7 +408,7 @@
   const SECTIONS = [
     ['spy', 'Espionnage', [
       ['spybar', 'Bandeau sous chaque rapport d\'espionnage'], ['spybar.cargo', 'Transporteurs nécessaires (GT / PT)', 'spybar'], ['spybar.fd', 'Flotte et défense, « à nu »', 'spybar'],
-      ['spybar.attack', 'Bouton 🚀 Attaquer', 'spybar'], ['spybar.sim', 'Bouton ⚔ Simuler', 'spybar'], ['spybar.target', 'Bouton ＋ Ajouter aux cibles', 'spybar'],
+      ['spybar.attack', 'Bouton 🚀 Attaquer', 'spybar'], ['spybar.wave2', 'Bouton 2e vague (ce qu\'il reste après le premier raid)', 'spybar'], ['spybar.sim', 'Bouton ⚔ Simuler', 'spybar'], ['spybar.target', 'Bouton ＋ Ajouter aux cibles', 'spybar'],
       ['keys.spy', 'Raccourcis A (attaquer) et S (simuler) au survol d\'un rapport'], ['spy.rows', 'Vue compacte : butin, transporteurs, flotte/défense et actions dans les lignes du jeu, barre de tri et filtres'], ['inline', 'Ancien tableau « Cibles » au-dessus des rapports (désactivé par défaut)']]],
     ['combat', 'Combats', [
       ['combat', 'Bandeau sous chaque rapport de combat'], ['combat.lootIf', 'Butin contre une cible honorable (75 %) ou un bandit (100 %)', 'combat'],
