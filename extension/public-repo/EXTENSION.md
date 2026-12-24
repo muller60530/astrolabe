@@ -7,6 +7,10 @@ Extension de navigateur (Manifest V3) qui ajoute des panneaux d'information aux 
 - Elle ne fait aucune requête au serveur du jeu.
 - Les envois vers radargalactique.com sont coupés par défaut : il faut un jeton personnel, la case « J'autorise les envois vers Radar Galactique », puis activer chaque envoi.
 
+## Langues
+
+Interface en français et en anglais. Les textes sont écrits en français dans le code ; `lib/i18n.js` les traduit à l'affichage avec le dictionnaire `lib/i18n-en.js`, seulement dans ce que Radar dessine (encadrés « radar-… », Shadow DOM, panneau latéral, boîtes de dialogue). Langue : celle du jeu (français si le jeu est en français, sinon anglais), ou forcée dans Radar › Apparence › Langue.
+
 ## Construire
 
 ```sh

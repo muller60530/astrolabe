@@ -539,6 +539,10 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 ### 1.60.1
 - **Correctif** : un rapport d'espionnage ouvert en détail pouvait être enregistré comme expédition (il contient « Technologie d'expédition » et les ressources de la cible), d'où de faux gains et de fausses « meilleures expéditions ». La lecture du texte n'est plus utilisée que pour les vieux messages sans bloc de données du jeu, et jamais pour un rapport d'espionnage. Le site refuse aussi ces entrées et l'admin (Stockage) les retrouve et les supprime.
 
+### 1.65.0
+
+- Interface en anglais : `lib/i18n.js` traduit à l'affichage les textes de Radar (encadrés, Shadow DOM, panneau, boîtes de dialogue) avec `lib/i18n-en.js` (≈ 1 100 textes). Langue du jeu par défaut, réglage Radar › Apparence › Langue (auto / français / English). Les pages du jeu ne sont pas touchées.
+
 ### 1.64.3
 
 - Récupération des missions Orion : le diagnostic s'envoie au support Radar Galactique.
