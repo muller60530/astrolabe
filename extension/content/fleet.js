@@ -16,7 +16,9 @@
   const C = window.RadarCalc;
   const host = location.host;
   let UI = {};
+  const FOFF = (globalThis.RadarFlavor && globalThis.RadarFlavor.off) || [];
   const on = (k) => UI[k] !== false;
+  const tiOn = () => UI['fleet.targetInfo'] === true && !FOFF.includes('fleet.targetInfo');
 
   // ------------------------------------------------------------ Données de la page (scripts du jeu)
   function pageVar(name) {
@@ -264,7 +266,7 @@
     // Le jeu affiche le pseudo de la cible (« Pseudo du joueur ») après sa vérification ; sinon, tes passages en galaxie
     const shown = ((document.querySelector('#fleetdispatchcomponent .targetPlayerName, .targetPlayerName') || {}).textContent || '').trim();
     const local = (shown && !/^[-–—?]*$/.test(shown) ? shown : '') || ((GXS[t.galaxy + ':' + t.system] || {}).p || {})[t.position] || '';
-    if (UI['fleet.targetInfo'] === true && !TI[c]) {
+    if (tiOn() && !TI[c]) {
       TI[c] = { loading: true };
       try {
         api.runtime.sendMessage({ type: 'api', path: '/api/v1/planetes-joueur?host=' + encodeURIComponent(host) + '&c=' + encodeURIComponent(c) }, (r) => {
@@ -289,7 +291,7 @@
     const txt = name ? name + (x.ally ? ' [' + x.ally + ']' : '') : x.loading ? '…' : '—';
     const rk = x.rank ? ' n°' + x.rank + (x.mil ? ' · mil. n°' + x.mil : '') : '';
     return el('div', { class: 'kv', title: (name ? name : '') + (x.ally ? ' [' + x.ally + ']' : '') + (x.rank ? '\nClassement général : n°' + x.rank : '') + (x.mil ? '\nClassement militaire : n°' + x.mil : '') + (st.length ? '\nStatut : ' + st.join(', ') : '')
-        + (x.none ? '\n' + x.why : '') + (UI['fleet.targetInfo'] === true ? '\nSource : Radar Galactique (classements publics)' : '\nNom donné par le jeu (ou vu dans tes passages en galaxie). Rang et statut : coche « Joueur ciblé : rang, rang militaire, statut et alliance » dans Alt+R › Envoi de flotte.') },
+        + (x.none ? '\n' + x.why : '') + (tiOn() ? '\nSource : Radar Galactique (classements publics)' : '\nNom donné par le jeu (ou vu dans tes passages en galaxie). Rang et statut : coche « Joueur ciblé : rang, rang militaire, statut et alliance » dans Alt+R › Envoi de flotte.') },
       el('span', { class: 'lb' }, 'Joueur'), el('b', { style: 'color:' + col + ';max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, txt + rk + (st.length ? ' (' + st.join(', ') + ')' : '')));
   }
 

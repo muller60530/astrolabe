@@ -229,6 +229,7 @@
         ic.title = 'Pas compté dans le suivi : un retour de flotte livre ce qui est déjà compté par son propre rapport (recyclage, pillage, expédition).';
         b.append(ic); head.append(b);
       });
+      // @strict-remove
       // Retours de flotte (« — Radar ») : rien à envoyer, ils partent aussi avec la suppression groupée
       document.querySelectorAll('.radar-sync[data-state="skip"]').forEach((x) => { const m = x.closest('[data-msg-id]'); if (m && delOf(m) && !deletable.includes(m)) deletable.push(m); });
       // Bouton groupé au-dessus de la liste
@@ -255,6 +256,8 @@
       btn.dataset.n = String(deletable.length);
       if (!btn.dataset.armed) btn.textContent = '🗑 Supprimer les ' + deletable.length + ' message(s) déjà traités par Radar';
       btn.title = 'Messages envoyés à Radar (✓ Radar) et retours de flotte (— Radar), déjà comptés par leur propre rapport';
+      // @strict-end
+      // @strict-add const oldBar = document.getElementById('radar-sync-bar'); if (oldBar) oldBar.remove();   // une suppression = un clic sur le 🗑 d'un message
     });
   }
   api.storage.onChanged.addListener((ch) => { if ((ch.journalSent || ch.journalQueue || ch.journalAuto) && lastEntries.length) syncBadges(); });
@@ -335,13 +338,17 @@
         rec.className = 'radar-btn';
         rec.textContent = '♻ Recycler';
         rec.textContent = '♻ Recycler (' + recNeeded.toLocaleString('fr-FR') + ')';
+        // @strict-remove
         rec.title = opt('combat.recycleDirect')
           ? 'Envoie ' + recNeeded.toLocaleString('fr-FR') + ' recycleurs sur le champ de débris [' + coords + '] depuis la planète affichée, par la fonction du jeu (celle de « Exploiter » en galaxie). Le message du jeu confirme.'
           : 'Ouvre le système du champ de débris au-dessus du rapport : tu cliques sur le champ puis sur « Exploiter », le jeu envoie les recycleurs.';
+        // @strict-end
+        // @strict-add rec.title = 'Ouvre le système du champ de débris au-dessus du rapport : tu cliques sur le champ puis sur « Exploiter », le jeu envoie les recycleurs.';
         const dispatchUrl = location.origin + '/game/index.php?' + new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: c[0], system: c[1], position: c[2], type: 2, mission: 8, am209: recNeeded }).toString();
         rec.href = dispatchUrl;
         rec.addEventListener('click', (ev) => {
           ev.preventDefault(); ev.stopPropagation();
+          // @strict-remove
           if (!opt('combat.recycleDirect')) { debrisWindow(c, recNeeded, debris, dispatchUrl); return; }
           // Un clic = un envoi de recycleurs, par la fonction du jeu (content/page-bridge.js) ; sinon la fenêtre comme avant
           const id = Date.now() + Math.random();
@@ -354,6 +361,8 @@
           };
           document.addEventListener('radar:recycle:done', done);
           document.dispatchEvent(new CustomEvent('radar:recycle', { detail: { g: +c[0], s: +c[1], p: +c[2], count: recNeeded, id } }));
+          // @strict-end
+          // @strict-add debrisWindow(c, recNeeded, debris, dispatchUrl);
         });
         bar.appendChild(rec);
       }

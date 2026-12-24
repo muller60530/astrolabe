@@ -83,6 +83,7 @@
       spies.forEach((r) => { if (!byCoords[r.coords] || (byCoords[r.coords].at || 0) < (r.at || 0)) byCoords[r.coords] = r; });
       const act = (st && st.activityLog) || {};
       const log = act[host] || {};
+      let changed = false;
       document.querySelectorAll('.galaxyRow, #galaxytable tr.row, #galaxyContent .row').forEach((row) => {
         const posEl = row.querySelector('.cellPosition, .position');
         const pos = posEl ? num(posEl.textContent) : 0;
@@ -168,6 +169,7 @@
       }
       icon.title = '';
       cell.dataset.radarRec = rec; cell.dataset.radarCoords = g + ':' + s + ':' + num(((cell.closest('.galaxyRow') || {}).querySelector ? (cell.closest('.galaxyRow').querySelector('.cellPosition') || {}).textContent : '') || '');
+      // @strict-remove
       if (!cell.__radarClick) {
         cell.__radarClick = true;
         cell.addEventListener('click', (e) => {
@@ -184,6 +186,7 @@
           document.dispatchEvent(new CustomEvent('radar:recycle', { detail: { g: c[0], s: c[1], p: c[2], count: n, id } }));
         }, true);
       }
+      // @strict-end
     });
   }
 
@@ -583,7 +586,9 @@
     });
     // N'envoie que si la liste a changé (la page bouge souvent).
     const sig = out.map((f) => f.id + '@' + f.arrival).join(',');
+    // @strict-remove
     if (out.length && sig !== readReturns.last) { readReturns.last = sig; send('fleetTimers', { host, fleets: out }); }
+    // @strict-end
   }
 
   // ------------------------------------------------------------ Mon compte : classe (toutes les pages) et recherches (page Recherche)

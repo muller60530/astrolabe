@@ -3,7 +3,7 @@
 //  - dist/public-chrome, dist/public-firefox : première version publique et bêta, sans la partie alertes
 //    (alerte d'attaque, menaces Orion, relève des missions d'anomalie). Mêmes sources : lib/flavor.js dit ce qui est actif.
 // Usage : node extension/build.mjs
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync } from 'node:fs';
+import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync, copyFileSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -16,7 +16,31 @@ rmSync(dist, { recursive: true, force: true });
 const base = JSON.parse(readFileSync(join(here, 'manifest.json'), 'utf8'));
 const files = ['background.js', 'content', 'sidepanel', 'lib', 'icons', '_locales'];
 
-const FLAVORS = { full: { alerts: true }, public: { alerts: false } };
+const FLAVORS = {
+  full: { alerts: true },
+  // Version publique (soumise aux ToolDev) : sans alertes ni rappels, sans envois directs de flotte, sans requête au jeu
+  public: { alerts: false, strict: true, off: ['gx.spyDirect', 'combat.recycleDirect', 'gx.recycleDirect'] }
+};
+// Version stricte : les blocs entre « // @strict-remove » et « // @strict-end » sont retirés du code livré,
+// les lignes « // @strict-add … » deviennent du code. Version complète : les lignes « @strict-add » sont retirées.
+function strictify(dir, strict) {
+  for (const f of readdirSync(dir, { withFileTypes: true })) {
+    const p = join(dir, f.name);
+    if (f.isDirectory()) { strictify(p, strict); continue; }
+    if (!f.name.endsWith('.js')) continue;
+    const src = readFileSync(p, 'utf8');
+    if (!src.includes('@strict-')) continue;
+    const out = []; let skip = false;
+    for (const line of src.split('\n')) {
+      const t = line.trim();
+      if (t === '// @strict-remove') { skip = strict; continue; }
+      if (t === '// @strict-end') { skip = false; continue; }
+      if (t.startsWith('// @strict-add ')) { if (strict) out.push(line.replace('// @strict-add ', '')); continue; }
+      if (!skip) out.push(line);
+    }
+    writeFileSync(p, out.join('\n'));
+  }
+}
 for (const [flavor, flags] of Object.entries(FLAVORS)) for (const target of ['chrome', 'firefox']) {
   const out = join(dist, flavor === 'full' ? target : flavor + '-' + target);
   mkdirSync(out, { recursive: true });
@@ -33,6 +57,13 @@ for (const [flavor, flags] of Object.entries(FLAVORS)) for (const target of ['ch
     if (!flags.alerts) cs.js = cs.js.filter((j) => j !== 'content/alerts.js');
   }
   if (!flags.alerts) rmSync(join(out, 'content', 'alerts.js'), { force: true });
+  strictify(out, !!flags.strict);
+  if (flags.strict) {
+    m.permissions = m.permissions.filter((p) => p !== 'notifications' && p !== 'alarms');
+    writeFileSync(panel, readFileSync(panel, 'utf8')
+      .replace(/\s*<button role="tab" data-tab="alerts">[^<]*<\/button>/, '')
+      .replace(/\s*<section data-panel="alerts" hidden>[\s\S]*?<\/section>/, ''));
+  }
   if (target === 'firefox') {
     m.background = { scripts: ['background.js'] };
     delete m.side_panel;

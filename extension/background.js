@@ -60,7 +60,9 @@ if (api.sidePanel && api.sidePanel.setPanelBehavior) {
   api.sidePanel.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
 }
 // Ancienne synchronisation automatique (versions < 1.1) : supprimée.
+// @strict-remove
 if (api.alarms) api.alarms.clear('journal-sync').catch(() => {});
+// @strict-end
 
 // Mise à jour : si l'utilisateur l'a demandé (« updateCheck », coupé par défaut), une fois par jour la version
 // disponible est lue sur le site (simple lecture, aucune donnée envoyée). L'extension ne se met pas à jour seule :
@@ -80,11 +82,16 @@ async function checkUpdate(force) {
   await api.storage.local.set({ updateAvail: info });
   return info;
 }
+// @strict-remove
 if (api.alarms) {
   api.alarms.create('update-check', { delayInMinutes: 1, periodInMinutes: 360 });
   api.alarms.onAlarm.addListener((a) => { if (a.name === 'update-check') checkUpdate(false).catch(() => {}); });
 }
+// @strict-end
+// @strict-add // Sans minuteur : la vérification (si l'utilisateur l'a demandée) se fait au plus une fois par jour, quand une page du jeu s'ouvre.
+// @strict-add const updateTick = () => checkUpdate(false).catch(() => {});
 
+// @strict-remove
 // Rappels de flotte : l'alarme du navigateur déclenche la notification.
 if (api.alarms) {
   api.alarms.onAlarm.addListener(async (alarm) => {
@@ -114,11 +121,13 @@ if (api.notifications && api.notifications.onClicked) {
   });
 }
 
+// @strict-end
 api.runtime.onMessage.addListener((msg, sender, reply) => {
   (async () => {
     switch (msg.type) {
       case 'context':
         await api.storage.local.set({ context: msg.payload, contextAt: Date.now() });
+        // @strict-add updateTick();
         break;
       case 'reports': {
         // Tableau d'espionnage : un rapport par message, par univers, en gardant les marques du joueur.
@@ -153,6 +162,7 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         if (r) { r.attacked = true; r.attackedAt = Date.now(); await api.storage.local.set({ spyTable }); }
         break;
       }
+      // @strict-remove
       case 'fleetTimers': {
         // Rappels locaux à l'arrivée des flottes (comme OG-E) : planifiés dans le navigateur, rien n'est envoyé.
         const { fleetReminders = { on: true, before: 1, returnsOnly: true } } = await api.storage.local.get('fleetReminders');
@@ -172,6 +182,7 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         await api.storage.local.set({ fleetTimers });
         break;
       }
+      // @strict-end
       case 'showReport':
         await api.storage.local.set({ selectedReport: msg.payload, panelTab: 'report' });
         if (api.sidePanel && sender.tab) api.sidePanel.open({ tabId: sender.tab.id }).catch(() => {});
@@ -323,6 +334,7 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
           .catch((e) => { icSent[p.host] = {}; api.storage.local.set({ icSent, icSyncState: { at: Date.now(), ok: false, error: String(e.message || e) } }); });
         break;
       }
+      // @strict-remove
       case 'attackAlert': {
         if (globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false) break;   // version publique : pas d'alertes
         // Reste dans le navigateur : notification système et historique local, rien n'est envoyé.
@@ -344,6 +356,7 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         }
         break;
       }
+      // @strict-end
       case 'pushJournal':
         reply(await pushJournal().then((n) => ({ ok: true, sent: n })).catch((e) => ({ ok: false, error: e.message })));
         return;

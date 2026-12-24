@@ -539,6 +539,17 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 ### 1.60.1
 - **Correctif** : un rapport d'espionnage ouvert en détail pouvait être enregistré comme expédition (il contient « Technologie d'expédition » et les ressources de la cible), d'où de faux gains et de fausses « meilleures expéditions ». La lecture du texte n'est plus utilisée que pour les vieux messages sans bloc de données du jeu, et jamais pour un rapport d'espionnage. Le site refuse aussi ces entrées et l'admin (Stockage) les retrouve et les supprime.
 
+### 1.64.0 — version publique conforme aux règles ToolDev
+
+- La version publique (`dist/public-*`, paquets `public-chrome` / `public-firefox`) est construite sans ce que les règles du forum Origin interdisent (fil 29) : blocs `// @strict-remove … // @strict-end` retirés à la construction, lignes `// @strict-add` activées (`build.mjs`, `strictify`).
+  - Retiré : alertes d'attaque et menaces Orion (`alerts.js`, onglet Alertes du panneau et du tiroir), rappels de retour de flotte (notifications), permissions `notifications` et `alarms`.
+  - Retiré : envois de flotte en un clic par la fonction du jeu (sondes depuis le bloc des planètes, recycleurs depuis un rapport de combat ou un champ de débris) ; il reste les pages d'envoi préremplies, où le joueur clique sur « Envoyer ».
+  - Retiré : requêtes au serveur du jeu faites par l'extension (relève des missions Orion, vérification de cible lancée par Radar à l'étape 1 et au changement de vaisseaux, rechargement de la boîte des missions après un envoi rapide).
+  - Retiré : suppression groupée des messages (plusieurs actions pour un clic) ; le 🗑 d'un message reste.
+  - La vérification de mise à jour (si demandée) se fait sans minuteur, au plus une fois par jour à l'ouverture d'une page du jeu.
+  - Gardé, avec accord explicite et coupé par défaut (règle 8 : consentement explicite et éclairé) : envoi du journal, de mes planètes, des systèmes vus, d'InfoCompte, partages d'alliance, recherches de rang et de danger.
+- Correctifs : galaxie, l'erreur `changed is not defined` (depuis 1.58) arrêtait les pastilles et le relevé d'activité ; le fret réel des transporteurs (1.62) n'était pas dans la bibliothèque de calcul copiée depuis le site.
+
 ### 1.63.0
 
 - File de raids : bouton « Enchaîner N raids » dans la liste des rapports d'espionnage (cibles affichées, filtres et tri appliqués). Chaque page d'envoi s'ouvre préremplie ; un panneau « File de raids · 2 / 5 » propose Suivant, Passer, Rouvrir et Arrêter. Le joueur clique lui-même sur « Envoyer » à chaque cible ; rien n'est envoyé automatiquement. La file expire après 3 h.

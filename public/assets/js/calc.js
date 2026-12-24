@@ -167,8 +167,11 @@
     return got;
   }
 
+  // Fret réel par vaisseau (lu par l'extension sur la page Flotte, tous bonus compris) ; prioritaire sur l'estimation
+  let REAL = {};
+  function setRealCargo(m) { REAL = m || {}; }
   function transportersNeeded(total, id, hyperspace) {
-    const cap = cargo({ [id]: 1 }, hyperspace);
+    const cap = +REAL[id] > 0 ? +REAL[id] : cargo({ [id]: 1 }, hyperspace);
     return cap > 0 ? Math.ceil(total / cap) : 0;
   }
 
@@ -493,6 +496,6 @@
   root.RadarCalc = {
     UNITS: U, RAPIDFIRE: RF, SHIP_IDS, DEF_IDS, POSITIONS,
     name, distance, shipSpeed, shipFuel, duration, fuel, slowest, cargo, parseCoords, fmtDuration, fmt,
-    plunder, transportersNeeded, simulate, simulateMulti, cost, unitCount, moonDestruction, expeditionCap, split
+    plunder, transportersNeeded, setRealCargo, simulate, simulateMulti, cost, unitCount, moonDestruction, expeditionCap, split
   };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -123,7 +123,11 @@
   /** Nombre au moment du clic : réglage Radar s'il est rempli, sinon celui du jeu (0 = laisser le jeu décider). */
   const probesNow = () => new Promise((res) => api.storage.local.get('raidSettings', (x) => res(Math.max(0, +(((x || {}).raidSettings || {}).probes) || 0) || gameProbes() || 0)));
   function spyBtn(cls, coords, moon, probes, title, label, spyUrl) {
+    // @strict-remove
     const a = el('a', { class: cls, href: spyUrl(coords, moon), title: title + (on('gx.spyDirect') ? ' — envoi direct' : ' — page d\'envoi préremplie') }, label);
+    // @strict-end
+    // @strict-add const a = el('a', { class: cls, href: spyUrl(coords, moon), title: title + ' — page d\'envoi préremplie' }, label);
+    // @strict-remove
     a.addEventListener('click', (e) => {
       if (!on('gx.spyDirect')) return;
       e.preventDefault();
@@ -140,6 +144,7 @@
       document.dispatchEvent(new CustomEvent('radar:spy', { detail: { g, s, p, type: moon ? 3 : 1, count, id } }));
       });
     });
+    // @strict-end
     return a;
   }
   /** Temps écoulé depuis la dernière activité vue en galaxie, mis à jour chaque minute. */

@@ -1,81 +1,135 @@
-# Submission — Radar Galactique Companion (browser extension)
+# Submission — Radar Galactique Companion 1.64.0
 
-> À poster dans **Submissions & API Requests** (forum Origin, board 12), label « Submission », en suivant le gabarit du fil 332.
-> Avant de poster : remplacer les `<…>`, joindre les captures, et **geler le code** (tag git `companion-1.1.0`) jusqu'à la fin de la revue.
+> À poster dans **Submissions & API Requests** (forum Origin), nouveau sujet, label « Submission », en suivant le gabarit du fil 332.
+> Avant de poster :
+> - remplacer les `<…>` (pseudo forum, e-mail) ;
+> - joindre les deux paquets publics `radar-galactique-companion-1.64.0-public-chrome.zip` et `…-public-firefox.zip` (ce sont aussi les sources : code non minifié) ;
+> - joindre 4 à 6 captures (guide en ligne : https://radargalactique.com/extension/guide) ;
+> - **geler le code** : tag git `companion-1.64.0`, plus aucune version publiée jusqu'à la fin de la revue.
+> Le texte est en anglais (forum international). Titre proposé : **[Submission] Radar Galactique Companion – browser extension + radargalactique.com**
 
 ---
 
 **1. Tool Information**
-- Name: Radar Galactique Companion
-- Version: 1.1.0
-- Author / team: <your forum name>
-- Website: https://radargalactique.com
-- Repository: private GitHub repository, read access given to the reviewing ToolDev on request (or a zip of the source attached to this thread)
-- Support contact: <your forum name> (private message) / <contact e-mail>
+- Tool Name: Radar Galactique Companion
+- Current Version: 1.64.0
+- Author / Team: <forum name> (solo developer)
+- Website / Repository: https://radargalactique.com — repository is private; full source is the attached package (unminified), and read access to the GitHub repository can be given to the reviewing ToolDev on request
+- Support / Contact: <forum name> (private message) / <e-mail>
 - License: AGPL-3.0
-- Download: not published in any store; reviewers load it unpacked from the source (see 10)
+- Download Link: attached to this thread (Chrome and Firefox packages). Not published in any extension store; it will not be before toleration.
 
 **2. Tool Classification**
-Browser extension (Manifest V3) + companion website radargalactique.com (statistics site built on the public OGame API). The website also receives data from the extension, but only when the player explicitly sends it (see 11), so I list it here as a "live data handler" for transparency.
+Browser Extension (Manifest V3).
+The companion website radargalactique.com receives data from the extension when the player has opted in (see 11), so it is also a **live data handler** and is submitted together with the extension. The website's own statistics come from the official public API only.
 
 **3. Browser / Platform Compatibility**
-Chrome / Edge / Brave / Opera 114+ (side panel), Firefox 115+ (sidebar).
+- Supported: Chrome, Edge, Brave, Opera (Chromium 114+, side panel); Firefox 128+ (sidebar).
+- Permissions: `storage`, `sidePanel` (Chromium only); host access to `https://*.ogame.gameforge.com/*` (read the pages the player opens) and `https://radargalactique.com/*` (website API). No `notifications`, no `alarms`, no `tabs` scripting, no remote code.
 
 **4. Supported OGame Languages / Communities**
-All communities. The extension reads the official `<meta name="ogame-…">` tags, which are language-independent. Spy and expedition message parsing currently recognises French and English labels; in other languages the player can still paste a report manually. Interface languages: French, English, German, Spanish.
+All communities. Game data is read from the official `<meta name="ogame-…">` tags and from the hidden data blocks the game puts in messages (`data-raw-*`), which do not depend on the language. A few text fallbacks (old messages without data block) recognise French and English.
+Recommendation / known limit: the interface is currently in **French only**. An English translation of the interface and documentation is planned before any public release; I can provide it during the review if required.
 
 **5. Tool Description**
-A read-only side panel next to the game. It shows the loot and cargo ships needed for a spy report the player opens, computes flight times, shows the alliance's shared target list from the website, and keeps a local log of the player's expeditions. It never automates anything. Two exceptions to read-only, each on an explicit player click and each one click = one mission, through the game's own function `sendShipsWithPopup` (the one the galaxy uses for its spy icon and for "Harvest" on a debris field), with the game's own confirmation message: (1) in the galaxy view, the spy button of the player's planets block sends probes; (2) under a combat report, the "Recycle" button sends the number of recyclers needed for the debris field. Both can be turned off in the settings.
+A helper that adds information panels to the OGame pages the player opens (spy reports, combat reports, galaxy, fleet dispatch, empire, Orion control centre) and a side panel. It computes loot, cargo ships, flight times, profitability and account statistics locally from what the game already displays. It never sends a fleet, never clicks for the player and makes no request of its own to the game servers: every game action stays a player click on the game's own button. Uploads to radargalactique.com are off by default and need an explicit opt-in (token + consent checkbox).
 
 **6. Complete Feature List**
-1. Reads the active universe, player name, alliance tag and active planet coordinates from the game's `<meta>` tags on pages the player opens. Kept in the browser only.
-2. Under each spy report the player opens in the message view, adds one small bar showing "loot 50 %" and the number of Large Cargos needed, with three buttons:
-   - "Simulate": opens radargalactique.com's battle simulator in a new tab with the report's resources prefilled (URL hash only, no upload);
-   - "Add to targets": sends this report's coordinates, player name, resources, fleet, defence and activity to the alliance space the player chose (only with consent, see 11);
-   - "Open in panel": shows the report in the side panel.
-3. Side panel, "Report" tab: loot per wave, cargo ships needed, flight time to the target; manual paste of a report's text as a fallback; "Share" button creating a share link on the website (only with consent).
-4. "Flight" tab: flight duration and deuterium between two coordinates, from the player's drive levels typed in the panel.
-5. "Targets" tab: the alliance space's shared target list (read from the website), with "claim for 90 min" / "release" buttons that act on the website list only.
-6. "Journal" tab: expedition results read from expedition messages the player opens, stored in the browser; 7-day summary; "Send my journal" button (only with consent).
-7. Galaxy view, player's planets block: spy button per planet and moon; one player click sends the configured number of probes through the game's own espionage function (same as the galaxy spy icon). No other mission is ever sent; nothing runs without a click. Setting "send probes directly" can be turned off (it then opens the prefilled fleet page instead).
-8. "Settings" tab: website address, personal token, alliance space, and the consent checkbox (off by default).
 
-No notifications, no alarms, no timers, no background polling, no auto-refresh, no scheduled actions, no modification of game menus, banners or premium content.
+*Spy reports (message view)*
+1. Spy report rows rebuilt as a readable grid: target state (no fleet/defence, defended, fleet, not seen), loot according to the report's loot %, Large Cargos needed, fleet and defence value, activity and report age. Sortable columns, filters (resources only, defence, fleet, < 1 h, hide attacked). Data read from the row's hidden data block.
+2. "Attack" button: a plain link to the game's fleet dispatch page with target, mission Attack and number of cargo ships prefilled in the URL (`component=fleetdispatch&galaxy=…&mission=1&am203=N`). The player checks and clicks the game's "Send fleet".
+3. "2nd wave" link: same prefilled link, with the cargo ships needed for what remains after a first successful raid.
+4. "Simulate": opens the radargalactique.com battle simulator in a new tab with the report in the URL fragment (`#…`, never sent to the server).
+5. "Add to targets" (alliance space on the website) — upload, consent required (see 11).
+6. Raid list ("Chain N raids"): opens the prefilled fleet dispatch page of the first displayed target. A small panel on the fleet dispatch page shows "Raid 2 / 5" with "Next", "Skip", "Reopen", "Stop". Each "Next" click opens **one** page (the next prefilled dispatch page); the player sends each fleet himself with the game's button. Nothing is sent or loaded automatically.
+7. "Do not spy" list (pact, friend…): the player marks a player from his card; such players are tagged in the galaxy and in spy reports, and the game's probe icon asks for confirmation before the game sends probes.
+
+*Combat, harvest and expedition messages*
+8. Under a combat report: result seen from the player's side (losses, loot, debris, recyclers needed, moon chance), read from the hidden data block.
+9. "Convert": opens the website's combat report converter with the combat in the URL fragment; nothing is stored unless the player clicks "Save" on the website.
+10. "Recycle (N)": opens the galaxy system of the debris field in a window or the prefilled fleet dispatch page (mission Harvest, N recyclers); the player clicks the game's button.
+11. Local journal of combats, harvests, expeditions and anomaly rewards read from the messages the player displays; account statistics in the extension (24 h / 7 / 30 days).
+12. 🗑 next to a message already counted: one click = the game's delete command for **that one message** (no bulk deletion).
+
+*Galaxy*
+13. Loot badge next to planets that have a spy report, link to the prefilled attack page, player card (planets known from the public map and seen in the galaxy, missing planets from astrophysics level, ranks).
+14. Activity shown by the game is noted **locally** (history per coordinates, at most once every 10 min); never uploaded.
+15. Debris field size shown as numbers instead of the icon; highlight above a threshold.
+16. Player and alliance ranks after names (from the public API via the website).
+17. Changes since the public weekly map (planet gone, new planet), moved planets.
+18. Guided sweep: list of systems to visit; "Next system" button or key N loads **one** system per press. No automatic browsing.
+19. Orion anomaly directory: anomalies seen in the systems the player displays (position, level, difficulty, expiry), stored locally; guided sweep of systems as above.
+20. Sensor phalanx info: own phalanx range (level read on the moon facilities page), and enemy phalanxes known from the player's own spy reports of moons ("this system is in range of …"). Static information shown when the player opens a system; no alarm, no sound, no notification.
+21. Keyboard: A / D previous / next system, Enter redisplay — calls the game's own `submitOnKey` / `submitForm`, one key = one page.
+
+*Fleet dispatch page*
+22. Panel above the ships (modelled on AntiGame): ships, resources, capacity, consumption and duration (from `shipsData` and the game's fleet functions), cargo ships needed, mission icons numbered 1–0, speed buttons with arrival and return time, "Return at HH:MM" (proposes the speed that brings the fleet back closest after the chosen time; the click sets the game's speed bar).
+23. Each click in the panel acts on the game's own form through its functions (`updateTarget`, `selectMission` if `isMissionAvailable`, speed bar, `updateMetal/Crystal/Deuterium`, `selectShip`). Mission proposed by default when the player chose none (last mission used for that kind of target; Expedition for position 16) — only when the game says it is possible, never over a player choice. "Send fleet" is never triggered by the extension.
+24. Shortcuts: recent targets, own planets/moons; fleet templates (choose ships); reserve per planet (resources and ships to leave); guided resource collection ("Prepare" fills the form, "Next" opens the next planet's dispatch page — one page per click).
+25. Arrows ↑/↓ in ship and coordinate fields (±1, Shift ±10, Ctrl ±100); remaining ships shown on ship images.
+
+*Empire, account, costs*
+26. Resources and production of all planets (read on each page the player opens and on the Empire page), totals, development plan sorted by payback time, InfoCompte-style point breakdown, build list with missing resources, costs in building/research cards, solar satellites needed.
+27. Account summary window (Alt + C): points breakdown, production, key technologies, docked fleet.
+
+*Orion control centre*
+28. Scanner and missions: MSU per lithium badge, sorting of scanner results (local); cargo ships needed for delivery rewards.
+29. Optional "danger" badge (off by default, consent): players and top military players around the anomaly's system, from public API data on the website.
+30. "Recall" next to anomaly missions: makes the game's own recall button visible; the player clicks it (one click = the game's recall).
+
+*Interface*
+31. "Radar" button (Alt + R): settings drawer (every feature can be turned off), themes, data export/import (JSON), first-run guide, update check (see 7).
+32. Optional: the browser tab title shows the countdown and type of the next event as displayed in the game's event box (no attack sign, no blinking, no sound).
+33. Side panel (Chromium) / sidebar (Firefox): report view, flight time calculator, alliance target list with "claim 90 min" (website only), journal, settings.
+
+No automation, no scheduled or delayed actions, no automatic page refresh, no polling of the game, no attack/fleet/building alarms, no sounds, no desktop notifications, no webhooks, no change to banners, premium content, shop or menu items, no copy of Dark Matter features.
 
 **7. API Usage**
-- Game servers: none. The extension makes no request to `*.ogame.gameforge.com`; it only reads pages the player has already opened.
-- radargalactique.com API: on panel open, `GET /api/v1/universe?host=…` (public universe settings for flight times) and, if a token is set, `GET /api/v1/me` and `GET /api/v1/spaces/{id}/targets`. `POST` calls only on the player's click (see 6).
-- The website itself only uses the public XML API (`highscore.xml`, `players.xml`, `alliances.xml`, `universe.xml`, `serverData.xml`) and `lobby.ogame.gameforge.com/api/servers`. Each file is requested once the `timestamp` + minimum refresh interval has passed (hourly for highscores, daily for players/alliances/serverData, weekly for universe), with at most one retry every 15 minutes until the new version is published.
+- **Game servers: none.** The extension makes no request to `*.ogame.gameforge.com`. It only reads the pages the player opens and calls functions of the game page in response to a player click (fleet dispatch form, galaxy navigation keys, message delete, Orion recall). It also listens to the game's own responses after the player's own quick actions (probe icon) to update the slot counter.
+- **Official OGame API** (website only): `highscore.xml`, `players.xml`, `alliances.xml`, `universe.xml`, `serverData.xml`, `lobby.ogame.gameforge.com/api/servers`. Each file is requested once its `timestamp` + minimum refresh interval has passed (highscores hourly, players/alliances/serverData daily, universe weekly), with at most one retry every 15 min until the new file is published.
+- **radargalactique.com API** (extension → website):
+  - read: `GET /api/v1/universe` (universe settings, when a game page opens), `GET /api/v1/me`, `GET /api/v1/spaces/{id}/…` (alliance lists), `GET /api/v1/planetes-joueur` (player card, on click), `GET /api/v1/orion-danger` (opt-in), `GET /extension/version` (opt-in update check, at most once a day, no game data);
+  - write, opt-in only (see 11): `/api/v1/me/journal`, `/api/v1/me/planets`, `/api/v1/me/galaxy`, `/api/v1/me/infocompte`, `/api/v1/reports`, `/api/v1/spaces/{id}/targets|anomalies|nospy`.
 
 **8. UI Modifications**
-Only the bar described in 6.2, appended at the bottom of each opened spy report. Screenshot: <capture du bandeau sous un rapport>.
+All additions are marked "Radar" and drawn in a Shadow DOM so the game's styles are untouched:
+- spy report rows (grid, extra columns, Attack / Simulate / 2nd wave), bar under opened spy and combat reports;
+- small "✓ Radar" status and 🗑 on counted messages;
+- galaxy: loot badges, rank labels, debris numbers, player card, one collapsible "Radar · Galaxy" box (anomalies, changes, guided sweep, do-not-spy list, phalanx line);
+- fleet dispatch: panel above the ships, raid list panel (bottom right);
+- overview: collapsible Empire / InfoCompte / build list boxes; events list restyled (no alert);
+- Orion: badges and sorting bar;
+- "Radar" button bottom right, settings drawer.
+Screenshots: <captures jointes>.
 
 **9. Screenshots / Demo**
-<captures du panneau : Rapport, Vol, Cibles, Journal, Réglages>. Website demo: https://radargalactique.com. Tested on Singularity (en_808).
+<captures jointes> — illustrated guide: https://radargalactique.com/extension/guide — website: https://radargalactique.com. Tested on <univers de test>.
 
 **10. Installation Instructions**
-`node extension/build.mjs`, then Chrome: `chrome://extensions` › Developer mode › Load unpacked › `extension/dist/chrome`; Firefox: `about:debugging` › Load temporary add-on › `extension/dist/firefox/manifest.json`. Open the side panel from the toolbar icon. Optional: create a token on the website (My account › Companion extension) and paste it in Settings.
+Chrome / Edge: `chrome://extensions` › Developer mode › Load unpacked › unzipped `public-chrome` folder.
+Firefox: `about:debugging#/runtime/this-firefox` › Load temporary add-on › `manifest.json` of the unzipped `public-firefox` folder.
+Then open any game page: a 3-step first-run guide appears (appearance, main features, optional link to the website). Everything works without an account; the website link is optional (token created in "My account › Companion extension").
 
 **11. Data Handling / Privacy**
-- Stored locally (browser storage): settings, the last 20 spy reports read, the expedition journal.
-- Sent externally: nothing by default. The player must tick "I allow these uploads" in Settings (the panel lists exactly what each button sends), then click each time: "Add to targets" (one spy report → the chosen alliance space), "Share" (one spy report → share link), "Send my journal" (combat, debris-harvest and expedition report results → the player's own account).
-- Opt-in, off by default: "Watch my anomaly missions in the background". OGame shows an incoming fleet on an anomaly (Orion) mission only on the Orion page, not in the event list nor the attack indicator. When the player turns this on, the extension re-reads the Orion › Missions page (one GET, like opening it) every 1–10 minutes (3 by default) while a game tab is open, from one tab only, and only if the player has anomaly missions. It reads only; it never clicks or sends anything to the game.
-- Opt-in, off by default: "Target player: rank, military rank, status and alliance" in the fleet dispatch panel. It sends the target coordinates to Radar Galactique, which answers from public OGame API data. Without it, the panel only shows the target name that the game itself displays on the page.
-- Opt-in, off by default: "Orion danger". On the Orion control centre (scanner and missions tabs), the extension asks Radar Galactique which players have planets in the anomaly's system and which military top players are within a few systems. It sends only the galaxy:system of the displayed anomalies, plus the player's own id and alliance id so they are excluded. The answer comes from public OGame API data. Nothing is sent to the game. The MSU-per-lithium value and sorting of scanner results are computed locally and send nothing.
-- One opt-in exception (off by default, a second checkbox under the first): "Automatic journal upload". When on, the combat, harvest and expedition reports the player opens in his messages are sent to his own Radar Galactique account as soon as they are displayed, with his personal token, so his account tracking page stays up to date. Nothing is read in the background: only messages the player displays; no request is made to the game.
-- Never read or sent: private messages, session tokens or cookies, login times, fleet movements, the player's own fleet.
-- No analytics, no telemetry, no ads. Data can be deleted from the website account page.
+- **Stored locally** (browser storage): settings, spy reports read, local journal, empire data, activity seen in the galaxy, anomaly directory, do-not-spy list. Export / delete from the settings.
+- **Sent externally: nothing by default.** Uploads need a personal token **and** the checkbox "I allow uploads to Radar Galactique"; each kind of upload is then a separate switch, off by default, with the exact content described next to it:
+  - journal (combat, harvest, expedition and anomaly reward reports the player **displays** in his messages, including the game's data block — this contains fleet compositions of the combats) → the player's own account, for his account statistics page;
+  - positions of the player's own planets and moons; systems the player displays in the galaxy (planet / moon ids, owner id, names, empty positions — no activity); point breakdown computed from his empire → website map and statistics;
+  - one spy report, on click ("Add to targets" → the alliance space he chose; "Share" → share link);
+  - anomalies seen and the do-not-spy list → his alliance space (separate switches);
+  - danger badge and target rank: only galaxy:system / coordinates are sent; answers come from public API data.
+- Nothing is read in the background: only pages the player opens. Never read or sent: private messages, session token or cookies, login data, account credentials.
+- No analytics, no telemetry, no ads, no fees. Data can be deleted from the website account page.
 
 **12. Source Availability**
-Full, unminified source (no bundler, no obfuscation). The build script only copies files.
+Source available to reviewers: the packages are the source (plain, unminified JavaScript, no bundler, no obfuscation; the build script only copies files and removes the developer-only blocks). Read access to the GitHub repository on request.
 
 **13. Changelog**
-- 1.1.0 — Changed: every upload now needs an explicit opt-in in Settings plus a click. Removed: automatic journal sync every 15 min and the `alarms` permission.
-- 1.0.0 — First version (not distributed).
+Version 1.64.0 (first submitted version)
+- Added: everything listed in 6.
+- Removed (compared with my development builds, to follow the Forbidden Features list): attack and Orion threat alerts, fleet return reminders and desktop notifications (`notifications` and `alarms` permissions removed); one-click probe and recycler sending through the game's quick-send function; every request made by the extension to the game servers (Orion missions reload, target check, event box reload); bulk deletion of messages.
+- Changed: update check (opt-in) without timer, at most once a day when a game page is opened.
 
 **14. Compliance Declaration**
-I confirm that the tool does not automate gameplay, does not use forbidden functionality (thread 29), makes no request to the game servers, follows the Origin tool guidelines, and is my own work. I will not publish it in a store or use it on a live account before toleration, and the code stays frozen during the review.
-
-- **Vérification de mise à jour** (1.59, option `updateCheck`, proposée cochée dans le guide de premier lancement, décochable) : une requête GET par jour vers `/extension/version` sur radargalactique.com, sans aucune donnée du jeu ni identifiant.
-
-- **Partage d'alliance** (1.60, options `anom.share` et `nospy.share`, coupées par défaut, jeton + accord + espace d'alliance requis) : positions et niveaux des anomalies vues dans la galaxie, et liste « Ne pas sonder » (identifiant de joueur, pseudo, raison), envoyés à l'espace d'alliance de l'utilisateur sur radargalactique.com ; lecture de la liste commune des membres.
+I confirm that the tool does not automate gameplay, does not provide forbidden functionality (Forbidden Features thread), does not exceed permitted API usage, complies with the current OGame Origin tool guidelines, and is my own work. Some interface ideas are inspired by existing tolerated tools (AntiGame, EasyPTRE — MIT), but no code was copied. The code is frozen during the review and the extension will not be published in any store before toleration.

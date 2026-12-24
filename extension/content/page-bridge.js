@@ -1,11 +1,19 @@
+// @strict-remove
 /*
  * Pont vers la page du jeu (monde « MAIN ») : seule l'action d'espionnage est relayée.
  * Au clic du joueur sur 👁 dans un encadré Radar, Radar demande ici au jeu d'envoyer ses sondes avec sa propre fonction
  * sendShipsWithPopup(6, …) — celle de l'icône d'espionnage de la galaxie : un clic, un envoi, le message du jeu s'affiche.
  * Aucune autre mission n'est acceptée. Rien n'est envoyé sans clic du joueur.
  */
+// @strict-end
+// @strict-add /*
+// @strict-add  * Pont vers la page du jeu (monde « MAIN ») : lit des variables que le jeu met dans sa page et, sur la page d'envoi
+// @strict-add  * de flotte, applique les choix du joueur (cible, mission, vitesse, chargement) par les fonctions du formulaire du jeu.
+// @strict-add  * Aucune flotte n'est envoyée : « Envoyer » reste le clic du joueur. Aucune requête n'est faite au serveur du jeu.
+// @strict-add  */
 (function () {
   'use strict';
+  // @strict-remove
   if (window.__radarBridge) return;
   window.__radarBridge = true;
   document.addEventListener('radar:spy', (e) => {
@@ -18,8 +26,10 @@
     if (ok) window.sendShipsWithPopup(6, g, s, p, t, c);
     document.dispatchEvent(new CustomEvent('radar:spy:done', { detail: JSON.stringify({ ok: !!ok, id: d.id, count: c }) }));
   });
+  // @strict-end
 })();
 
+// @strict-remove
 // Recyclage au clic du joueur sur « ♻ Recycler » d'un rapport de combat : mission 8 vers le champ de débris (type 2),
 // par la fonction du jeu (comme « Exploiter » dans la bulle d'un champ de débris en galaxie). Aucune autre mission.
 document.addEventListener('radar:recycle', (e) => {
@@ -30,6 +40,7 @@ document.addEventListener('radar:recycle', (e) => {
   if (ok) window.sendShipsWithPopup(8, g, s, p, 2, c);
   document.dispatchEvent(new CustomEvent('radar:recycle:done', { detail: JSON.stringify({ ok, id: d.id }) }));
 });
+// @strict-end
 
 // Envois rapides (sondes, recycleurs : icônes du jeu ou boutons Radar) : le jeu répond par JSON (« miniFleet »).
 // On met à jour le compteur d'emplacements de la galaxie (#slotUsed / #slotValue) et les sondes / recycleurs restants,
@@ -58,11 +69,13 @@ document.addEventListener('radar:recycle', (e) => {
     if (r.recyclers != null) setTxt('#recyclerValue', r.recyclers);
     if (r.missiles != null) setTxt('#missileValue', r.missiles);
     markFull();
+    // @strict-remove
     // Boîte des missions en haut de page (« 11 Missions… Suivant… ») et liste des événements : par les fonctions du jeu
     if (ok) setTimeout(() => {
       try { if (typeof window.getAjaxEventbox === 'function') window.getAjaxEventbox(); } catch (x) { /* */ }
       try { if (typeof window.refreshFleetEvents === 'function') window.refreshFleetEvents(true); } catch (x) { /* */ }
     }, 500);
+    // @strict-end
     const u = document.querySelector('#slotUsed'), v = document.querySelector('#slotValue');
     document.dispatchEvent(new CustomEvent('radar:slots', { detail: JSON.stringify({ ok, used: u ? +u.textContent.replace(/\D/g, '') : used, total: v ? +v.textContent.replace(/\D/g, '') : null }) }));
   }
@@ -93,6 +106,7 @@ document.addEventListener('radar:gx:nav', (e) => {
   else if (d.op === 'submit' && typeof window.submitForm === 'function') window.submitForm();
 });
 
+// @strict-remove
 // Surveillance des missions d'anomalie (option du joueur) : la liste des missions n'est pas dans la page Orion brute,
 // le jeu la charge par sa requête fetchMissions (comme au clic sur l'onglet Missions). Elle est faite ici, dans la page,
 // avec le jeton du jeu, et le nouveau jeton rendu par le jeu remplace l'ancien : la page reste utilisable.
@@ -119,6 +133,7 @@ document.addEventListener('radar:orion:fetch', async (e) => {
     done({ ok: !!html, html, error: html ? '' : 'réponse sans missions' });
   } catch (x) { done({ ok: false, error: String(x && x.message || x) }); }
 });
+// @strict-end
 
 // Le nombre de sondes du jeu, pour l'afficher dans les infobulles Radar
 document.addEventListener('radar:spy:count', () => {
@@ -198,12 +213,14 @@ document.addEventListener('radar:spy:count', () => {
     autoDone = key;
     const p = proposal(d);
     const coordKey = [t.galaxy, t.system, t.position].join(':');
+    // @strict-remove
     if (p.type && +t.type !== p.type && !forcedOnce.has(coordKey)) {           // que des recycleurs vers une autre cible : champ de débris, une seule fois (le jeu revérifie)
       forcedOnce.add(coordKey);
       d.targetPlanet.type = p.type; d.refreshTarget && d.refreshTarget(); ajaxDone = false; autoDone = '';
       d.updateTarget(false); if (!d.loading) d.fetchTargetPlayerData();
       return;
     }
+    // @strict-end
     if (p.m && d.isMissionAvailable(p.m) && d.mission !== p.m) d.selectMission(p.m);
   }
   const wrap = (name, after) => {
@@ -219,6 +236,7 @@ document.addEventListener('radar:spy:count', () => {
     [['metal', 'updateMetal'], ['crystal', 'updateCrystal'], ['deuterium', 'updateDeuterium']].forEach(([k, fn]) => { if (want[k]) { $('#' + k).val(want[k]); d[fn](); } });
     d.refresh();
   }
+  // @strict-remove
   // Vaisseaux changés à l'étape 1 : le jeu ne recalcule les missions possibles qu'au changement de cible ou à l'étape 2.
   // On lui demande la même vérification que quand le joueur tape des coordonnées (une seule, après la dernière saisie).
   let shipTmr = null, lastShips = '';
@@ -231,6 +249,7 @@ document.addEventListener('radar:spy:count', () => {
     if (!d.loading) d.fetchTargetPlayerData();
   }
   ['selectShip', 'selectShips', 'resetShips', 'selectMaxShips', 'selectAllShips', 'selectStandardFleet', 'selectExpeditionFleet'].forEach((n) => wrap(n, () => { clearTimeout(shipTmr); shipTmr = setTimeout(recheck, 700); }));
+  // @strict-end
   wrap('refreshDataAfterAjax', function () { ajaxDone = true; setTimeout(() => { autoMission(); keepCargo(); push(); }, 0); });
   wrap('refresh', push);
   // Nouvelle vérification de la cible : on attend sa réponse avant de proposer une mission
@@ -260,7 +279,9 @@ document.addEventListener('radar:spy:count', () => {
         if ([1, 2, 3].includes(+c.type)) d.targetPlanet.type = +c.type;
         autoDone = ''; ajaxDone = false;
         d.updateTarget(); d.refresh();
+        // @strict-remove
         clearTimeout(shipTmr); shipTmr = setTimeout(recheck, 600);
+        // @strict-end
       }
       if (c.op === 'mission') {
         const m = +c.m;

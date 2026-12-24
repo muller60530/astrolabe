@@ -1,5 +1,5 @@
 {
-  "version": "1.63.0",
-  "at": "2026-12-24T20:52:52.817Z",
-  "notes": "File de raids : enchaîner les cibles affichées, page d'envoi préremplie à chaque fois, panneau Suivant / Passer ; tu cliques toi-même sur Envoyer"
+  "version": "1.64.0",
+  "at": "2026-12-24T23:05:25.483Z",
+  "notes": "Version publique conforme aux règles ToolDev (sans alertes, rappels, envois directs ni requêtes au jeu) ; correctifs galaxie et fret réel"
 }

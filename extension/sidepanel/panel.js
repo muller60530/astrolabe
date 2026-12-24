@@ -23,7 +23,9 @@
     document.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== name; });
     if (name === 'targets') loadTargets();
     if (name === 'journal') renderJournal();
+    // @strict-remove
     if (name === 'alerts') renderAlerts();
+    // @strict-end
     api.storage.local.set({ panelTab: name });
   }
   document.querySelectorAll('[data-tab]').forEach((b) => b.addEventListener('click', () => tab(b.dataset.tab)));
@@ -284,6 +286,7 @@
   });
   $('s-space').addEventListener('change', () => { state.spaceId = $('s-space').value ? +$('s-space').value : null; api.storage.local.set({ spaceId: state.spaceId }); });
 
+  // @strict-remove
   // ------------------------------------------------------------ Alertes d'attaque
   const ALERT_DEFAULTS = { alerts: true, sound: true, spy: false };
   const KIND = { hostile: 'Flotte hostile', spy: 'Espionnage', moonDestruction: 'Destruction de lune', acs: 'Attaque groupée', attack: 'Attaque' };
@@ -324,6 +327,7 @@
       $('a-diag').textContent = 'Copié'; setTimeout(() => { $('a-diag').textContent = 'Copier le diagnostic'; }, 1500);
     } catch (e) { out.hidden = false; out.value = 'Recharge l\'onglet du jeu (F5) puis réessaie : l\'extension n\'y est pas encore active.'; }
   });
+  // @strict-end
 
   // ------------------------------------------------------------ Design du panneau
   function applyTheme(t) {
@@ -365,8 +369,10 @@
   init();
 })();
 
+// @strict-remove
 // Version publique (lib/flavor.js) : pas d'onglet Alertes
 if (globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false) {
   // L'onglet disparaît ; son contenu reste caché (jamais ouvert), pour que le reste du panneau fonctionne tel quel
   document.querySelectorAll('[data-tab="alerts"]').forEach((n) => { n.hidden = true; n.style.display = 'none'; });
 }
+// @strict-end

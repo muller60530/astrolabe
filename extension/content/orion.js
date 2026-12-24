@@ -18,7 +18,8 @@
   const MSU = { metal: 1, crystal: 1.5, deuterium: 3 };
   let UI = {}, CFG = { target: 20, range: 10, top: 100, sort: 'game', deliveryFirst: false }, liProd = 0, hyper = 0;
   // Le danger interroge le site : désactivé tant que le joueur ne l'a pas coché (rien n'est envoyé par défaut)
-  const on = (k) => k === 'orion.danger' ? UI[k] === true : UI[k] !== false;
+  const FOFF = (globalThis.RadarFlavor && globalThis.RadarFlavor.off) || [];
+  const on = (k) => FOFF.includes(k) ? false : k === 'orion.danger' ? UI[k] === true : UI[k] !== false;
   const danger = {};          // 'g:s' → { at, data }
   const pending = new Set();
 

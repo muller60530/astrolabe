@@ -45,8 +45,13 @@
     const box = $('#eventboxFilled'); if (!box) return;
     const cd = ((box.querySelector('.countdown') || {}).textContent || '').trim();
     const type = ((box.querySelector('.next_event span[class]:not(.countdown)') || {}).textContent || '').trim();
+    // @strict-remove
     const hostile = !!box.querySelector('.next_event .hostile');
+    // @strict-end
+    // @strict-remove
     const t = cd ? (hostile ? '⚔ ' : '') + cd + (type ? ' · ' + type : '') + (uni ? ' · ' + uni : '') : baseTitle;
+    // @strict-end
+    // @strict-add const t = cd ? cd + (type ? ' · ' + type : '') + (uni ? ' · ' + uni : '') : baseTitle;   // pas de signe d'attaque dans le titre (règle 6)
     if (document.title !== t) document.title = t;
   }
 

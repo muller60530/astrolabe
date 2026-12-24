@@ -334,6 +334,7 @@
     if (!url) return;
     patch(r, { attacked: true, attackedAt: Date.now() }).finally(() => { location.href = url; });
   }
+  // @strict-remove
   function alertsTab() {
     const S = state.alertSettings;
     const chk = (label, k) => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = !!S[k]; i.addEventListener('change', () => { state.alertSettings = Object.assign({}, S, { [k]: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); }); return h('label', { class: 'row' }, i, label); };
@@ -355,6 +356,7 @@
         } }, 'Copier le relevé des alertes')),
       remindersBox());
   }
+  // @strict-end
   function raidSettings() {
     const RS = (window.RadarRaid && window.RadarRaid.settings) || { ship: 203, margin: 10, hyper: 0 };
     const save = (k, v) => { const n = Object.assign({}, RS, { [k]: v }); api.storage.local.set({ raidSettings: n }); };
@@ -449,9 +451,12 @@
       ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Plan de développement : mines, plasma et colonies classées par amortissement', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['buildlist', 'Liste de constructions (＋ dans la fiche d\'un bâtiment ou d\'une recherche, liste dans la vue d\'ensemble)'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
   ];
   const OFF_BY_DEFAULT = { dispatch: true, 'dispatch.plan': true, 'orion.danger': true, 'fleet.targetInfo': true, inline: true, 'anom.share': true, 'nospy.share': true };
-  const viewOn = (k) => OFF_BY_DEFAULT[k] ? state.ui[k] === true : state.ui[k] !== false;
+  // Version publique : fonctions retirées (envois directs, partages automatiques) toujours coupées et sans réglage
+  const FOFF = (globalThis.RadarFlavor && globalThis.RadarFlavor.off) || [];
+  const viewOn = (k) => FOFF.includes(k) ? false : OFF_BY_DEFAULT[k] ? state.ui[k] === true : state.ui[k] !== false;
   const setUI = (k, v) => { state.ui = Object.assign({}, state.ui, { [k]: v }); api.storage.local.set({ inPageUI: state.ui }); };
   const sw = (k, label, parent) => {
+    if (FOFF.includes(k)) return '';
     const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = viewOn(k);
     if (parent && !viewOn(parent)) i.disabled = true;
     i.addEventListener('change', () => setUI(k, i.checked));
@@ -476,11 +481,13 @@
     const secs = SECTIONS.map(([id, title, items]) => {
       const n = items.filter(([k]) => viewOn(k)).length;
       const extra = id === 'combat' ? debrisBox() : id === 'fleet' ? raidSettings() : id === 'galaxy' ? mapBox() : id === 'planets' ? moonsBox() : id === 'misc' ? linksBox() : null;
-      return section(id, title, [items.map(([k, l, p, opts, def]) => opts ? pick(k, l, opts, def) : sw(k, l, p)), extra], n + ' / ' + items.length);
+      return section(id, title, [items.filter(([k]) => !FOFF.includes(k)).map(([k, l, p, opts, def]) => opts ? pick(k, l, opts, def) : sw(k, l, p)), extra], n + ' / ' + items.length);
     });
     return [
       secs,
+      // @strict-remove
       globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false ? null : section('alerts', 'Alertes', alertsTab()),
+      // @strict-end
       section('online', 'Radar Galactique en ligne (jeton)', onlineBox()),
       section('account', 'Mon compte', accountBox()),
       section('design', 'Apparence', [designTab(), sw('launcher', 'Pastille Radar en bas à droite (sinon Alt + R)')]),
@@ -1067,6 +1074,7 @@
   }
 
   // ------------------------------------------------------------ Rappels de flotte
+  // @strict-remove
   function remindersBox() {
     const R0 = state.reminders;
     const save = (k, v) => api.storage.local.set({ fleetReminders: Object.assign({}, R0, { [k]: v }) });
@@ -1080,6 +1088,7 @@
       h('label', { class: 'row small' }, 'Prévenir', before, 'minute(s) avant'),
       h('p', { class: 'small muted' }, 'Les rappels sont pris dans la liste des événements quand elle est affichée, puis déclenchés par ton navigateur, même si l\'onglet du jeu est fermé.'));
   }
+  // @strict-end
 
 
   // ------------------------------------------------------------ Fiche joueur (clic sur le rond à côté d'un pseudo)
