@@ -465,3 +465,6 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 ### 1.54.2
 - Lignes d'espionnage moins tassées : une seule ligne par cellule (pseudo en entier ou coupé proprement), largeurs ajustées, flotte et défense en deux pastilles courtes (titre au survol), boutons ⚔ et ＋ regroupés au début de la colonne Actions avec un séparateur, boutons du jeu 22 px.
+
+### 1.54.3
+- Messages : le bouton « Supprimer les N message(s) déjà envoyés à Radar » reste tout en haut de la liste (avant le premier message, quel qu'il soit, et collé en haut au défilement). Il se plaçait avant le premier message compté, donc parfois au milieu. Style moderne.

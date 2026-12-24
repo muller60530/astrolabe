@@ -156,8 +156,9 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 .radar-sync[data-state="wait"] .rs-i { color: #f2c14e; border-color: #6b5520; }
 .radar-sync[data-state="err"] .rs-i { color: #ff7a6b; border-color: #6b2a22; }
 .radar-sync .rs-del { height: 17px; padding: 0 4px; border: 1px solid #6b2a22; border-radius: 3px; background: #2a0c0c; color: #ffb3a8; font-size: 10px; cursor: pointer; }
-#radar-sync-bar { margin: 4px 0 6px; text-align: right; }
-#radar-sync-bar button { height: 22px; padding: 0 10px; border: 1px solid #6b2a22; border-radius: 3px; background: linear-gradient(#5a1d16, #2a0c0c); color: #ffd2cc; font: 11px Verdana, Arial, sans-serif; cursor: pointer; }
-#radar-sync-bar button[data-armed] { background: #b3261e; color: #fff; }
+#radar-sync-bar { position: sticky; top: 0; z-index: 5; margin: 0 0 6px; padding: 6px 0; text-align: right; background: linear-gradient(#0d1218 70%, rgba(13,18,24,0)); }
+#radar-sync-bar button { height: 28px; padding: 0 12px; border: 1px solid rgba(224,82,74,.5); border-radius: 7px; background: rgba(224,82,74,.14); color: #ffc0bb; font: 600 12px Inter, "Segoe UI", system-ui, Arial, sans-serif; cursor: pointer; transition: background .12s; }
+#radar-sync-bar button:hover { background: rgba(224,82,74,.28); border-color: #e0524a; }
+#radar-sync-bar button[data-armed] { background: #c4322a; border-color: #e0524a; color: #fff; }
 
 .radar-sync[data-state="skip"] .rs-i { opacity: .55; border-style: dashed; }

@@ -224,8 +224,10 @@
           refreshMessages(list.length * 350 + 1200);   // puis rechargement du contenu de la rubrique
         });
         bar.append(btn);
-        first.parentElement.insertBefore(bar, first);
       }
+      // Toujours tout en haut de la liste (avant le premier message, quel qu'il soit), et collé en haut au défilement
+      const top = first.parentElement.querySelector(':scope > [data-msg-id]') || first;
+      if (bar.nextElementSibling !== top) first.parentElement.insertBefore(bar, top);
       const btn = bar.querySelector('button');
       btn.dataset.n = String(deletable.length);
       if (!btn.dataset.armed) btn.textContent = '🗑 Supprimer les ' + deletable.length + ' message(s) déjà envoyés à Radar';
