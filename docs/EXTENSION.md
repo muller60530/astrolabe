@@ -431,3 +431,8 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 
 ### 1.50.2
 - Missions Orion : rentabilité et danger regroupés dans un encadré à gauche de « Récupérer les récompenses » (espace vide du jeu) : MSU/Li en gros et en couleur, « gagné … MSU · durée de lithium » en dessous, puis le badge de danger. L'en-tête de la mission reste celui du jeu ; le détail du danger s'ouvre sous la barre d'actions.
+
+## 1.51 — Joueur ciblé dans l'envoi de flotte (AntiGame 13.1)
+
+- Panneau d'envoi, sous « Cible » : ligne **Joueur** avec le pseudo donné par le jeu (« Pseudo du joueur ») ou vu dans tes passages en galaxie. Réglage `fleet.target` (actif par défaut, purement local).
+- Option `fleet.targetInfo` (**désactivée par défaut**, car elle interroge Radar) : alliance, rang général, rang militaire et statut (inactif en gris, vacances en bleu, hors-la-loi en rouge), via `/api/v1/planetes-joueur`. Une requête par coordonnées, gardée pour la page.

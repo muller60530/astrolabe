@@ -208,6 +208,47 @@
   const hms = (s) => { s = Math.max(0, Math.round(s)); const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60), x = s % 60; return (d ? d + 'j ' : '') + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(x).padStart(2, '0'); };
   const fmt = (n) => Math.round(n || 0).toLocaleString('fr-FR');
   const parseAmt = (t) => { const m = String(t).trim().toLowerCase().replace(/\s/g, '').replace(',', '.').match(/^([\d.]+)([kmg]?)$/); if (!m) return 0; const raw = m[2] ? parseFloat(m[1]) : +m[1].replace(/\./g, ''); return Math.round(raw * (m[2] === 'g' ? 1e9 : m[2] === 'm' ? 1e6 : m[2] === 'k' ? 1e3 : 1)) || 0; };
+  // Joueur ciblé (comme AntiGame 13.1) : nom affiché par le jeu ou vu dans tes passages en galaxie (local) ;
+  // rang, rang militaire, statut et alliance depuis Radar seulement si « fleet.targetInfo » est coché (désactivé par défaut).
+  let GXS = {};
+  const TI = {};
+  api.storage.local.get('galaxySeen', (x) => { GXS = ((x && x.galaxySeen) || {})[host] || {}; lastKey = ''; });
+  api.storage.onChanged.addListener((ch) => { if (ch.galaxySeen) { GXS = (ch.galaxySeen.newValue || {})[host] || {}; lastKey = ''; } });
+  function targetInfo(t) {
+    if (!t || !t.galaxy || !t.system || !t.position || +t.position > 15) return null;
+    const c = t.galaxy + ':' + t.system + ':' + t.position;
+    // Le jeu affiche le pseudo de la cible (« Pseudo du joueur ») après sa vérification ; sinon, tes passages en galaxie
+    const shown = ((document.querySelector('#fleetdispatchcomponent .targetPlayerName, .targetPlayerName') || {}).textContent || '').trim();
+    const local = (shown && !/^[-–—?]*$/.test(shown) ? shown : '') || ((GXS[t.galaxy + ':' + t.system] || {}).p || {})[t.position] || '';
+    if (UI['fleet.targetInfo'] === true && !TI[c]) {
+      TI[c] = { loading: true };
+      try {
+        api.runtime.sendMessage({ type: 'api', path: '/api/v1/planetes-joueur?host=' + encodeURIComponent(host) + '&c=' + encodeURIComponent(c) }, (r) => {
+          const p = r && r.ok && r.data && r.data.player;
+          TI[c] = p ? { name: p.name, status: p.status || '', ally: p.alliance && p.alliance.tag, rank: p.scores && p.scores.total && p.scores.total.rank, mil: p.scores && p.scores.military && p.scores.military.rank, url: p.url }
+            : { none: true, why: r && r.ok ? 'personne sur la carte publique' : 'Radar injoignable' };
+          lastKey = ''; tick();
+        });
+      } catch (e) { TI[c] = { none: true, why: 'Radar injoignable' }; }
+    }
+    return Object.assign({ local }, TI[c] || {});
+  }
+  const STATUS = { i: 'inactif', I: 'inactif +28 j', v: 'vacances', b: 'banni', n: 'débutant', s: 'fort', o: 'hors-la-loi', hp: 'honorable', d: 'admin' };
+  function targetRow(t, own) {
+    if (own) return null;
+    const x = targetInfo(t);
+    if (!x) return null;
+    const name = x.name || x.local;
+    if (!name && !x.loading && !x.none) return null;
+    const st = (x.status || '').split('').map((k) => STATUS[k]).filter(Boolean);
+    const col = /[iI]/.test(x.status || '') ? '#8a96a3' : /v/.test(x.status || '') ? '#6fb8e8' : /[o]/.test(x.status || '') ? '#e2453c' : '#fff';
+    const txt = name ? name + (x.ally ? ' [' + x.ally + ']' : '') : x.loading ? '…' : '—';
+    const rk = x.rank ? ' n°' + x.rank + (x.mil ? ' · mil. n°' + x.mil : '') : '';
+    return el('div', { class: 'kv', title: (name ? name : '') + (x.ally ? ' [' + x.ally + ']' : '') + (x.rank ? '\nClassement général : n°' + x.rank : '') + (x.mil ? '\nClassement militaire : n°' + x.mil : '') + (st.length ? '\nStatut : ' + st.join(', ') : '')
+        + (x.none ? '\n' + x.why : '') + (UI['fleet.targetInfo'] === true ? '\nSource : Radar Galactique (classements publics)' : '\nNom donné par le jeu (ou vu dans tes passages en galaxie). Rang et statut : coche « Joueur ciblé : rang, rang militaire, statut et alliance » dans Alt+R › Envoi de flotte.') },
+      el('span', { class: 'lb' }, 'Joueur'), el('b', { style: 'color:' + col + ';max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap' }, txt + rk + (st.length ? ' (' + st.join(', ') + ')' : '')));
+  }
+
   function render1() {
     const hd = header1();
     if (!hd || !on('fleet.agr') || !S) { if (hostEl && (!hd || !on('fleet.agr'))) { hostEl.remove(); hostEl = null; } return; }
@@ -215,7 +256,7 @@
     const planet = { metal: resOn('metal'), crystal: resOn('crystal'), deuterium: resOn('deuterium') };
     const shipsNow = shipInputs();
     const R0 = on('fleet.reserve') ? myRes() : null;
-    const key = JSON.stringify([S, planet, Object.keys(shipsNow).map((k) => shipsNow[k].n), R0, resEdit, myTpl(), COL[location.host] || '']);
+    const key = JSON.stringify([S, planet, Object.keys(shipsNow).map((k) => shipsNow[k].n), R0, resEdit, myTpl(), COL[location.host] || '', on('fleet.target') ? targetInfo(S.target) : 0]);
     if (!hostEl || !hostEl.isConnected) {
       if (getComputedStyle(hd).position === 'static') hd.style.position = 'relative';
       hd.style.minHeight = '272px';   // place pour la réserve, les modèles et la collecte
@@ -243,6 +284,7 @@
         numIn('g', t.galaxy || '', '', (v) => tgt({ g: num(v) })), numIn('s', t.system || '', 's', (v) => tgt({ s: num(v) })), numIn('p', t.position || '', '', (v) => tgt({ p: num(v) })),
         el('span', { class: 'ty' }, ty(1, 'P', 'Planète', '#2b6a3a'), ty(3, 'L', 'Lune', '#5d6470'), ty(2, 'D', 'Champ de débris', '#6b5530'))),
       el('div', { class: 'kv' }, el('span', { class: 'lb' }, own ? (own.type === 3 ? 'Lune' : 'Planète') : 'Cible'), el('b', {}, own ? own.name : '[' + [t.galaxy, t.system, t.position].join(':') + ']')),
+      on('fleet.target') ? targetRow(t, own) : null,
       el('div', { class: 'ld' },
         el('button', { class: 'o', title: 'Tout charger (comme le bouton du jeu : jusqu\'au fret plein, consommation gardée)', onclick: () => cmd({ op: 'max', k: 'all' }) }, '»'),
         el('button', { class: 'r', title: 'Tout à 0', onclick: () => cmd({ op: 'zero' }) }, '0'),
