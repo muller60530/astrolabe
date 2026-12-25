@@ -158,6 +158,92 @@ final class AdminController extends Base
         ]);
     }
 
+    /** Comptes enregistrés : recherche, filtres, activité (extension, journal, espaces), bêta-testeurs. */
+    public function accounts(Request $req): Response
+    {
+        $me = $this->admin();
+        [$where, $args] = self::accountFilter($req);
+        $sort = (string) $req->get('tri', 'recent');
+        $order = ['recent' => 'u.created_at DESC', 'connexion' => 'u.last_login DESC NULLS LAST', 'extension' => 'ext_used DESC NULLS LAST', 'journal' => 'journal DESC', 'nom' => "lower(coalesce(nullif(u.display_name, ''), u.email, u.discord_id)) ASC"][$sort] ?? 'u.created_at DESC';
+        $page = max(1, (int) $req->get('page', 1));
+        $per = 100;
+        $total = (int) Db::value("SELECT count(*) FROM app_user u WHERE $where", $args);
+        $rows = Db::all(self::ACCOUNT_SELECT . " WHERE $where ORDER BY $order LIMIT $per OFFSET " . (($page - 1) * $per), $args);
+        $kpi = Db::one("SELECT count(*) AS total,
+                count(*) FILTER (WHERE created_at > now() - interval '7 days') AS new7,
+                count(*) FILTER (WHERE last_login > now() - interval '30 days') AS active30,
+                count(*) FILTER (WHERE beta_tester) AS beta,
+                count(*) FILTER (WHERE discord_id IS NOT NULL) AS discord,
+                (SELECT count(DISTINCT user_id) FROM api_token) AS ext
+            FROM app_user");
+        return $this->page('admin/accounts', ['title' => 'Comptes enregistrés', 'rows' => $rows, 'total' => $total, 'page' => $page, 'per' => $per, 'kpi' => $kpi, 'me' => $me,
+            'q' => (string) $req->get('q', ''), 'f' => (string) $req->get('filtre', 'tous'), 'sort' => $sort]);
+    }
+
+    /** Export CSV des comptes (mêmes filtres que la liste). */
+    public function accountsCsv(Request $req): Response
+    {
+        $this->admin();
+        [$where, $args] = self::accountFilter($req);
+        $cell = fn ($v) => '"' . str_replace('"', '""', (string) $v) . '"';
+        $out = "id;nom;email;discord;inscrit_le;derniere_connexion;beta;admin;jetons_extension;extension_utilisee;journal;espaces;suivis\n";
+        foreach (Db::all(self::ACCOUNT_SELECT . " WHERE $where ORDER BY u.created_at", $args) as $r) {
+            $out .= implode(';', array_map($cell, [$r['id'], $r['display_name'], $r['email'], $r['discord_id'] ? 'oui' : '', substr((string) $r['created_at'], 0, 16), substr((string) $r['last_login'], 0, 16),
+                $r['beta_tester'] ? 'oui' : '', $r['is_admin'] ? 'oui' : '', $r['tokens'], substr((string) $r['ext_used'], 0, 16), $r['journal'], $r['spaces'], $r['watches']])) . "\n";
+        }
+        return new Response("\xEF\xBB\xBF" . $out, 200, ['Content-Type' => 'text/csv; charset=utf-8', 'Content-Disposition' => 'attachment; filename="comptes-radar-galactique.csv"', 'Cache-Control' => 'no-store']);
+    }
+
+    /** Accès bêta d'un compte : accorder ou retirer (suivi des bugs et téléchargement de l'extension). */
+    public function accountBeta(Request $req): Response
+    {
+        $this->admin();
+        if ($r = $this->checkCsrf($req)) {
+            return $r;
+        }
+        $id = (int) $req->str('id');
+        $on = $req->str('beta') === '1';
+        Db::run('UPDATE app_user SET beta_tester = ? WHERE id = ?', [$on ? 't' : 'f', $id]);
+        if (!$on) {
+            // Sans cela, une candidature acceptée avec la même adresse redonnerait l'accès à la connexion suivante
+            Db::run("UPDATE waitlist SET beta = 'rejected', beta_at = now() WHERE beta = 'approved' AND lower(email) = lower((SELECT email FROM app_user WHERE id = ?))", [$id]);
+        }
+        Session::flash('ok', $on ? 'Accès bêta accordé.' : 'Accès bêta retiré.');
+        $back = (string) ($_SERVER['HTTP_REFERER'] ?? '');
+        return Response::redirect(str_contains($back, '/admin/comptes') ? (string) parse_url($back, PHP_URL_PATH) . (parse_url($back, PHP_URL_QUERY) ? '?' . parse_url($back, PHP_URL_QUERY) : '') : '/admin/comptes');
+    }
+
+    private const ACCOUNT_SELECT = "SELECT u.id, u.email, u.discord_id, u.display_name, u.is_admin, u.beta_tester, u.created_at, u.last_login,
+            (SELECT count(*) FROM api_token t WHERE t.user_id = u.id) AS tokens,
+            (SELECT max(t.last_used) FROM api_token t WHERE t.user_id = u.id) AS ext_used,
+            (SELECT count(*) FROM journal_entry j WHERE j.user_id = u.id) AS journal,
+            (SELECT count(*) FROM space_member m WHERE m.user_id = u.id) AS spaces,
+            (SELECT count(*) FROM watch w WHERE w.user_id = u.id) AS watches
+        FROM app_user u";
+
+    /** @return array{0: string, 1: array} */
+    private static function accountFilter(Request $req): array
+    {
+        $where = ['TRUE'];
+        $args = [];
+        $q = trim((string) $req->get('q', ''));
+        if ($q !== '') {
+            $where[] = "(u.email ILIKE ? OR u.display_name ILIKE ? OR u.discord_id = ? OR u.id::text = ?)";
+            $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $q) . '%';
+            array_push($args, $like, $like, $q, $q);
+        }
+        $where[] = match ((string) $req->get('filtre', 'tous')) {
+            'beta' => 'u.beta_tester',
+            'admin' => 'u.is_admin',
+            'extension' => 'EXISTS (SELECT 1 FROM api_token t WHERE t.user_id = u.id)',
+            'actifs' => "u.last_login > now() - interval '30 days'",
+            'nouveaux' => "u.created_at > now() - interval '7 days'",
+            'discord' => 'u.discord_id IS NOT NULL',
+            default => 'TRUE',
+        };
+        return [implode(' AND ', $where), $args];
+    }
+
     /** Enregistre les pays suivis : arrête les univers des pays décochés, relance ceux des pays recochés, puis découverte. */
     /** Menus du site activés ou masqués. */
     public function menus(Request $req): Response

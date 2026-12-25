@@ -94,6 +94,9 @@ $r->post("/espaces/$id/quitter", [Space::class, 'leave']);
 // Administration
 $r->get('/admin', [Admin::class, 'index']);
 $r->get('/admin/audience', [Admin::class, 'audience']);
+$r->get('/admin/comptes', [Admin::class, 'accounts']);
+$r->get('/admin/comptes.csv', [Admin::class, 'accountsCsv']);
+$r->post('/admin/comptes/beta', [Admin::class, 'accountBeta']);
 $r->post('/admin/doublons', [Admin::class, 'duplicatesClean']);
 $r->post('/admin/univers', [Admin::class, 'universe']);
 $r->post('/admin/pays', [Admin::class, 'communities']);

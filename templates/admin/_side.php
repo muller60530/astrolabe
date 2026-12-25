@@ -6,10 +6,12 @@
 $pending = (int) \Radar\Core\Db::value("SELECT count(*) FROM waitlist WHERE beta = 'pending' AND confirmed_at IS NOT NULL");
 $bugs = (int) (\Radar\Core\Db::value("SELECT count(*) FROM bug_report WHERE status IN ('nouveau', 'confirme')") ?? 0);
 $errs = (int) \Radar\Core\Db::value('SELECT count(DISTINCT universe_id) FROM fetch_state WHERE last_error IS NOT NULL');
+$nAcc = (int) \Radar\Core\Db::value('SELECT count(*) FROM app_user');
 $hasAudience = method_exists(\Radar\Controller\AdminController::class, 'audience');
 $I = [
     'tableau' => '<rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/>',
     'audience' => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
+    'comptes' => '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14a6 6 0 0 1 3.5 6"/>',
     'beta' => '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
     'bugs' => '<path d="M8 6a4 4 0 0 1 8 0M6 10h12v4a6 6 0 0 1-12 0zM2 13h4M18 13h4M4 7l3 3M20 7l-3 3M12 10v10"/>',
     'export' => '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
@@ -21,7 +23,7 @@ $I = [
 ];
 $groups = [
     'Pilotage' => [['tableau', 'Tableau de bord', '/admin#tableau', null], $hasAudience ? ['audience', 'Audience du site', '/admin/audience', null] : null],
-    'Joueurs' => [['beta', 'Bêta-testeurs', '/admin#beta', $pending], ['bugs', 'Bugs et idées', '/beta', $bugs], ['export', 'Export avant-première', '/admin/toolkit.csv', null]],
+    'Joueurs' => [['comptes', 'Comptes', '/admin/comptes', $nAcc], ['beta', 'Bêta-testeurs', '/admin#beta', $pending], ['bugs', 'Bugs et idées', '/beta', $bugs], ['export', 'Export avant-première', '/admin/toolkit.csv', null]],
     'Collecte' => [['univers', 'Univers', '/admin#univers', $errs ?: null], ['pays', 'Pays suivis', '/admin#pays', null], ['stockage', 'Stockage', '/admin#stockage', null]],
     'Site' => [['menus', 'Menus du site', '/admin#menus', null], ['extension', 'Extension', '/extension', null]],
 ];

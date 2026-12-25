@@ -130,11 +130,16 @@ final class ToolkitController extends Base
         Db::run('UPDATE app_user SET beta_tester = ? WHERE email IS NOT NULL AND lower(email) = lower(?)', [$act === 'approved' ? 't' : 'f', $row['email']]);
         $note = trim($req->str('message', '', 1500));
         $url = Config::appUrl();
+        $ver = (string) (ExtensionController::latest()['version'] ?? '');
         if ($act !== 'pending' && $req->str('mail', '1') === '1') {
             $text = $act === 'approved'
                 ? "Bonjour" . ($row['game_name'] ? ' ' . $row['game_name'] : '') . ",\n\nBonne nouvelle : ta candidature de bêta-testeur pour l'extension Radar Galactique Companion est acceptée.\n"
-                  . ($note !== '' ? "\n$note\n" : "\nTu recevras très vite la version de test et la marche à suivre pour l'installer.\n")
-                  . "\nPour signaler un bug ou proposer une idée : connecte-toi sur $url/connexion avec cette adresse, puis ouvre $url/beta.\n"
+                  . ($note !== '' ? "\n$note\n" : '')
+                  . "\nTélécharger l'extension (version " . $ver . ") :\n"
+                  . "1. Connecte-toi sur $url/connexion avec cette adresse e-mail : tu reçois un lien de connexion, sans mot de passe (le compte est créé à la première connexion).\n"
+                  . "2. Ouvre $url/extension et choisis ton navigateur (Chrome, Edge, Opera, Brave ou Firefox).\n"
+                  . "3. Installation et utilisation, captures à l'appui : $url/extension/guide\n"
+                  . "\nPour signaler un bug ou proposer une idée : $url/beta (même connexion).\n"
                   . "\nMerci de nous signaler tout ce qui ne va pas : c'est le but de la bêta.\n"
                 : "Bonjour" . ($row['game_name'] ? ' ' . $row['game_name'] : '') . ",\n\nMerci pour ta candidature de bêta-testeur. Les places de cette phase de test sont complètes ; tu restes inscrit et tu seras prévenu dès la sortie publique de l'extension.\n"
                   . ($note !== '' ? "\n$note\n" : '');
