@@ -1,18 +1,18 @@
-# Submission — Radar Galactique Companion 1.65.0
+# Submission — Radar Galactique Companion 1.65.1
 
 > À poster dans **Submissions & API Requests** (forum Origin), nouveau sujet, label « Submission », en suivant le gabarit du fil 332.
 > Avant de poster :
 > - remplacer les `<…>` (pseudo forum, e-mail) ;
-> - joindre les deux paquets publics `radar-galactique-companion-1.65.0-public-chrome.zip` et `…-public-firefox.zip` (ce sont aussi les sources : code non minifié) ;
+> - joindre les deux paquets publics `radar-galactique-companion-1.65.1-public-chrome.zip` et `…-public-firefox.zip` (ce sont aussi les sources : code non minifié) ;
 > - joindre 4 à 6 captures (guide en ligne : https://radargalactique.com/extension/guide) ;
-> - **geler le code** : dépôt public séparé (un seul commit 1.65.0), plus aucune version publiée jusqu'à la fin de la revue.
+> - **geler le code** : dépôt public séparé (un seul commit 1.65.1), plus aucune version publiée jusqu'à la fin de la revue.
 > Le texte est en anglais (forum international). Titre proposé : **[Submission] Radar Galactique Companion – browser extension + radargalactique.com**
 
 ---
 
 **1. Tool Information**
 - Tool Name: Radar Galactique Companion
-- Current Version: 1.65.0
+- Current Version: 1.65.1
 - Author / Team: <forum name> (solo developer)
 - Website / Repository: https://radargalactique.com — source: the attached package (unminified); read access to the extension's GitHub repository can be given to the reviewing ToolDev on request
 - Support / Contact: <forum name> (private message) / <e-mail>
@@ -29,7 +29,7 @@ The companion website radargalactique.com receives data from the extension when 
 
 **4. Supported OGame Languages / Communities**
 All communities. Game data is read from the official `<meta name="ogame-…">` tags and from the hidden data blocks the game puts in messages (`data-raw-*`), which do not depend on the language. A few text fallbacks (old messages without data block) recognise French and English.
-Interface languages: **French and English**. The language follows the game (French game → French, any other language → English) and can be forced in the settings (Radar › Appearance › Language).
+Interface languages: **French and English**; other languages can be added as simple language files (`extension/lib/lang/<code>.js`). The language follows the game (French game → French, any other language → English) and can be forced in the settings (Radar › Appearance › Language).
 
 **5. Tool Description**
 A helper that adds information panels to the OGame pages the player opens (spy reports, combat reports, galaxy, fleet dispatch, empire, Orion control centre) and a side panel. It computes loot, cargo ships, flight times, profitability and account statistics locally from what the game already displays. It never sends a fleet, never clicks for the player and makes no request of its own to the game servers: every game action stays a player click on the game's own button. Uploads to radargalactique.com are off by default and need an explicit opt-in (token + consent checkbox).
@@ -126,7 +126,7 @@ Then open any game page: a 3-step first-run guide appears (appearance, main feat
 Source available to reviewers: the packages are the source (plain, unminified JavaScript, no bundler, no obfuscation; the build script only copies files and adapts the manifest for Firefox). Read access to the GitHub repository on request.
 
 **13. Changelog**
-Version 1.65.0 (first submitted version)
+Version 1.65.1 (first submitted version)
 - Added: everything listed in 6.
 
 **14. Compliance Declaration**

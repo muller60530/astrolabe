@@ -494,7 +494,7 @@
       // @strict-end
       section('online', 'Radar Galactique en ligne (jeton)', onlineBox()),
       section('account', 'Mon compte', accountBox()),
-      section('design', 'Apparence', [designTab(), sw('launcher', 'Pastille Radar en bas à droite (sinon Alt + R)'), pick('uiLang', 'Langue de l\'interface Radar (rechargement de la page)', [['auto', 'Automatique (langue du jeu)'], ['fr', 'Français'], ['en', 'English']], 'auto')]),
+      section('design', 'Apparence', [designTab(), sw('launcher', 'Pastille Radar en bas à droite (sinon Alt + R)'), pick('uiLang', 'Langue de l\'interface Radar (rechargement de la page)', [['auto', 'Automatique (langue du jeu)']].concat((globalThis.RadarI18n && globalThis.RadarI18n.available) || [['fr', 'Français']]), 'auto')]),
       section('update', 'Mise à jour', updateBox()),
       section('data', 'Données et sauvegarde', dataBox())
     ];

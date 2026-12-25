@@ -21,6 +21,10 @@ const FLAVORS = {
   // Version publique (soumise aux ToolDev) : sans alertes ni rappels, sans envois directs de flotte, sans requête au jeu
   public: { alerts: false, strict: true, off: ['gx.spyDirect', 'combat.recycleDirect', 'gx.recycleDirect'] }
 };
+// Fichiers de langue : toutes les langues de lib/lang sont chargées (manifeste et panneau), sans liste à tenir à jour
+function langFiles(dir) { try { return readdirSync(join(dir, 'lib', 'lang')).filter((f) => f.endsWith('.js')).sort().map((f) => 'lib/lang/' + f); } catch (e) { return []; } }
+function withLangs(list, files) { const i = list.findIndex((f) => f.startsWith('lib/lang/')); if (i < 0) return list; const rest = list.filter((f) => !f.startsWith('lib/lang/')); rest.splice(i, 0, ...files); return rest; }
+function panelLangs(html, files) { return html.replace(/(\s*<script src="\.\.\/lib\/lang\/[^"]+"><\/script>)+/, files.map((f) => '\n<script src="../' + f + '"></script>').join('')); }
 // Version stricte : les blocs entre « // @strict-remove » et « // @strict-end » sont retirés du code livré,
 // les lignes « // @strict-add … » deviennent du code. Version complète : les lignes « @strict-add » sont retirées.
 function strictify(dir, strict) {
@@ -57,7 +61,9 @@ for (const [flavor, flags] of Object.entries(FLAVORS)) for (const target of ['ch
   for (const cs of m.content_scripts) {
     if (cs.world !== 'MAIN' && cs.js.includes('content/guard.js')) cs.js.splice(cs.js.indexOf('content/guard.js') + 1, 0, 'lib/flavor.js');
     if (!flags.alerts) cs.js = cs.js.filter((j) => j !== 'content/alerts.js');
+    cs.js = withLangs(cs.js, langFiles(out));
   }
+  writeFileSync(panel, panelLangs(readFileSync(panel, 'utf8'), langFiles(out)));
   if (!flags.alerts) rmSync(join(out, 'content', 'alerts.js'), { force: true });
   strictify(out, !!flags.strict);
   if (flags.strict) {

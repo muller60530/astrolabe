@@ -9,7 +9,9 @@ Extension de navigateur (Manifest V3) qui ajoute des panneaux d'information aux 
 
 ## Langues
 
-Interface en français et en anglais. Les textes sont écrits en français dans le code ; `lib/i18n.js` les traduit à l'affichage avec le dictionnaire `lib/i18n-en.js`, seulement dans ce que Radar dessine (encadrés « radar-… », Shadow DOM, panneau latéral, boîtes de dialogue). Langue : celle du jeu (français si le jeu est en français, sinon anglais), ou forcée dans Radar › Apparence › Langue.
+Interface en français et en anglais, prête pour d'autres langues. Les textes sont écrits en français dans le code ; chaque langue est un fichier `extension/lib/lang/<code>.js` (clé = texte français, valeur = traduction), appliqué à l'affichage par `lib/i18n.js`, seulement dans ce que Radar dessine. Langue : celle du jeu si un fichier existe, sinon l'anglais ; ou au choix dans Radar › Apparence › Langue.
+
+Ajouter une langue : `node bin/lang-template.mjs de Deutsch` crée `extension/lib/lang/de.js` avec tous les textes à traduire (une valeur vide reste en français), puis reconstruire : le fichier est chargé tout seul. Détails : `extension/lib/lang/README.md`.
 
 ## Construire
 
