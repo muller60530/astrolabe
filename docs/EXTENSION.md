@@ -539,6 +539,10 @@ Indicateurs (gain moyen, part sans gain, antimatière, vaisseaux trouvés et leu
 ### 1.60.1
 - **Correctif** : un rapport d'espionnage ouvert en détail pouvait être enregistré comme expédition (il contient « Technologie d'expédition » et les ressources de la cible), d'où de faux gains et de fausses « meilleures expéditions ». La lecture du texte n'est plus utilisée que pour les vieux messages sans bloc de données du jeu, et jamais pour un rapport d'espionnage. Le site refuse aussi ces entrées et l'admin (Stockage) les retrouve et les supprime.
 
+### 1.65.2
+
+- Recycleurs nécessaires sous un rapport de combat : fret d'un recycleur déduit des champs de débris vus en galaxie (le jeu y affiche le nombre de recycleurs : champ / nombre ≤ fret < champ / (nombre − 1), bornes resserrées à chaque champ, stockage `recyclerCap`). Prioritaire sur le fret lu sur la page Flotte, qui pouvait être le fret de base.
+
 ### 1.65.1
 
 - Langues en fichiers : `lib/lang/<code>.js` (`en.js` pour l'anglais), chargés automatiquement par la construction (manifeste et panneau). Langue du jeu si un fichier existe, sinon anglais ; réglage Radar › Apparence › Langue liste les fichiers présents. Modèle : `node lang-template.mjs <code> "<Nom>"` ; mode d'emploi `lib/lang/README.md`.

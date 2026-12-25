@@ -8,6 +8,8 @@
   // Abréviations remplacées dans les textes de Radar (mot entier) : vaisseaux et unités
   words: { GT: 'LC', PT: 'SC', 'ÉCL': 'PF', Md: 'B', 'niv.': 'lvl', '2e': '2nd' },
   strings: {
+      "(fret déduit des champs de débris vus en galaxie, comme le jeu)": "(cargo deduced from the debris fields seen in the galaxy, like the game)",
+      "(estimation : passe en galaxie sur un champ de débris pour le fret exact)": "(estimate: view a debris field in the galaxy for the exact cargo)",
       "% avec hyperespace": "% with hyperspace",
       "% de marge": "% margin",
       "% de ta production : il manquera pour les vols et les recherches. Remonte les synthétiseurs sur les planètes froides (positions 13 à 15).": "% of your production: it will be short for flights and research. Raise the synthesizers on the cold planets (positions 13 to 15).",

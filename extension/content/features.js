@@ -142,6 +142,25 @@
   // @strict-end
   const fullN = (n) => Math.round(n).toLocaleString('fr-FR');
   const shortN = (n) => n >= 1e9 ? (n / 1e9).toFixed(n >= 1e10 ? 0 : 1).replace('.', ',') + ' G' : n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1).replace('.', ',') + ' M' : n >= 1e3 ? Math.round(n / 1e3) + ' k' : String(n);
+  // Fret réel d'un recycleur, déduit du nombre de recycleurs que le jeu affiche pour un champ :
+  // besoin = arrondi supérieur (champ / fret) ⇒ champ / besoin ≤ fret < champ / (besoin − 1). Les bornes se resserrent à chaque champ vu.
+  let recCapT = null, recLo = 0, recHi = Infinity;
+  function recCapSeen(lo, hi) {
+    recLo = Math.max(recLo, lo); recHi = Math.min(recHi, hi);
+    clearTimeout(recCapT);
+    recCapT = setTimeout(() => {
+      api.storage.local.get('recyclerCap', (st) => {
+        const all = (st && st.recyclerCap) || {};
+        const o = all[host] || {};
+        let L = Math.max(o.lo || 0, recLo), H = Math.min(o.hi || Infinity, recHi);
+        if (L > H || Date.now() - (o.at || 0) > 7 * 864e5) { L = recLo; H = recHi; }   // technologie ou classe changée : on repart de ce champ
+        recLo = 0; recHi = Infinity;
+        if (L === o.lo && H === o.hi) return;
+        all[host] = { lo: L, hi: H === Infinity ? null : H, at: Date.now() };
+        api.storage.local.set({ recyclerCap: all });
+      });
+    }, 1500);
+  }
   function debrisCells(g, s) {
     const mode = UI['gx.debris'] || 'num', min = +(UI['gx.debrisMin'] == null ? 100000 : UI['gx.debrisMin']);
     document.querySelectorAll('#galaxyContent .galaxyRow .cellDebris, .galaxyRow .cellDebris').forEach((cell) => {
@@ -150,6 +169,7 @@
       const vals = [...cell.querySelectorAll('.debris-content')].map((li) => num((li.textContent || '').split(':').pop()));
       const total = vals.reduce((a, b) => a + b, 0);
       const rec = num(((cell.querySelector('.debris-recyclers') || {}).textContent || '').split(':').pop());
+      if (rec > 0 && total > 0) recCapSeen(total / rec, rec > 1 ? total / (rec - 1) : Infinity);
       const sig = mode + '|' + min + '|' + vals.join(',');
       cell.classList.toggle('radar-debris-wide', mode === 'num' || mode === 'short');
       if (!icon || !total || mode === 'off') { if (old) old.remove(); if (icon) { icon.classList.remove('radar-debris-num'); icon.style.removeProperty('--rdsz'); } cell.classList.remove('radar-debris-hi'); return; }
