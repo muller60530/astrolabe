@@ -15,7 +15,7 @@ $kb = fn (int $b) => nf(round($b / 1024)) . ' Ko';
   <?php elseif (!$files): ?>
     <p class="muted">Aucun fichier publié pour l'instant.</p>
   <?php else: ?>
-    <p>X, voici l'extension. Ce lien t'est réservé : ne le partage pas.</p>
+    <p>Bonjour<?= ($player ?? '') !== '' ? ' ' . e($player) : '' ?>, voici l'extension. Ce lien t'est réservé : ne le partage pas.</p>
     <div class="grid">
     <?php foreach ($files as $k => $f): ?>
       <a class="kpi" href="/extension/acces/<?= e($k) ?>?<?= e($q) ?>" rel="nofollow noreferrer" style="text-decoration:none">
