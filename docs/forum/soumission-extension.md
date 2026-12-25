@@ -25,7 +25,7 @@ The companion website radargalactique.com receives data from the extension when 
 
 **3. Browser / Platform Compatibility**
 - Supported: Chrome, Edge, Brave, Opera (Chromium 114+, side panel); Firefox 128+ (sidebar).
-- Permissions: `storage`, `sidePanel` (Chromium only); host access to `https://*.ogame.gameforge.com/*` (read the pages the player opens) and `https://radargalactique.com/*` (website API). No `notifications`, no `alarms`, no `tabs` scripting, no remote code.
+- Permissions: `storage`, `sidePanel` (Chromium only); host access to `https://*.ogame.gameforge.com/*` (read the pages the player opens) and `https://radargalactique.com/*` (website API). No remote code.
 
 **4. Supported OGame Languages / Communities**
 All communities. Game data is read from the official `<meta name="ogame-…">` tags and from the hidden data blocks the game puts in messages (`data-raw-*`), which do not depend on the language. A few text fallbacks (old messages without data block) recognise French and English.
@@ -60,7 +60,7 @@ A helper that adds information panels to the OGame pages the player opens (spy r
 17. Changes since the public weekly map (planet gone, new planet), moved planets.
 18. Guided sweep: list of systems to visit; "Next system" button or key N loads **one** system per press. No automatic browsing.
 19. Orion anomaly directory: anomalies seen in the systems the player displays (position, level, difficulty, expiry), stored locally; guided sweep of systems as above.
-20. Sensor phalanx info: own phalanx range (level read on the moon facilities page), and enemy phalanxes known from the player's own spy reports of moons ("this system is in range of …"). Static information shown when the player opens a system; no alarm, no sound, no notification.
+20. Sensor phalanx info: own phalanx range (level read on the moon facilities page), and enemy phalanxes known from the player's own spy reports of moons ("this system is in range of …"). Static information shown when the player opens a system.
 21. Keyboard: A / D previous / next system, Enter redisplay — calls the game's own `submitOnKey` / `submitForm`, one key = one page.
 
 *Fleet dispatch page*
@@ -80,10 +80,10 @@ A helper that adds information panels to the OGame pages the player opens (spy r
 
 *Interface*
 31. "Radar" button (Alt + R): settings drawer (every feature can be turned off), interface language (French / English), themes, data export/import (JSON), first-run guide, update check (see 7).
-32. Optional: the browser tab title shows the countdown and type of the next event as displayed in the game's event box (no attack sign, no blinking, no sound).
+32. Optional: the browser tab title shows the countdown and type of the next event as displayed in the game's event box.
 33. Side panel (Chromium) / sidebar (Firefox): report view, flight time calculator, alliance target list with "claim 90 min" (website only), journal, settings.
 
-No automation, no scheduled or delayed actions, no automatic page refresh, no polling of the game, no attack/fleet/building alarms, no sounds, no desktop notifications, no webhooks, no change to banners, premium content, shop or menu items, no copy of Dark Matter features.
+No automation, no scheduled or delayed actions, no automatic page refresh, no polling of the game, no webhooks, no change to banners, premium content, shop or menu items, no copy of Dark Matter features.
 
 **7. API Usage**
 - **Game servers: none.** The extension makes no request to `*.ogame.gameforge.com`. It only reads the pages the player opens and calls functions of the game page in response to a player click (fleet dispatch form, galaxy navigation keys, message delete, Orion recall). It also listens to the game's own responses after the player's own quick actions (probe icon) to update the slot counter.
@@ -98,7 +98,7 @@ All additions are marked "Radar" and drawn in a Shadow DOM so the game's styles 
 - small "✓ Radar" status and 🗑 on counted messages;
 - galaxy: loot badges, rank labels, debris numbers, player card, one collapsible "Radar · Galaxy" box (anomalies, changes, guided sweep, do-not-spy list, phalanx line);
 - fleet dispatch: panel above the ships, raid list panel (bottom right);
-- overview: collapsible Empire / InfoCompte / build list boxes; events list restyled (no alert);
+- overview: collapsible Empire / InfoCompte / build list boxes; events list restyled;
 - Orion: badges and sorting bar;
 - "Radar" button bottom right, settings drawer.
 Screenshots: <captures jointes>.
