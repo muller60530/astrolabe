@@ -42,7 +42,7 @@
 <section class="card" id="beta" data-tab="Bêta" data-tab-icon="star">
   <div class="card-head"><h2>Candidatures bêta-testeur (<?= count(array_filter($betaRows, fn ($r) => $r['beta'] === 'pending')) ?> à examiner)</h2><a class="small" href="/admin/toolkit.csv">Export CSV</a></div>
   <?php if (!$betaRows): ?><p class="muted">Aucune candidature confirmée pour l'instant (page <a href="/toolkit#beta">/toolkit</a>).</p><?php else: ?>
-  <p class="muted small">Accepter ou refuser envoie un e-mail au candidat. Une acceptation envoie le lien de téléchargement de la dernière version publiée (connexion avec la même adresse, puis /extension) et le guide. Le message facultatif s'ajoute en tête.</p>
+  <p class="muted small">Accepter ou refuser envoie un e-mail au candidat. Une acceptation envoie un lien de téléchargement personnel (Chrome et Firefox, signé, valable 30 jours, inutilisable si l'accès est retiré) et le guide. Le message facultatif s'ajoute en tête.</p>
   <div class="table-wrap"><table class="t">
     <thead><tr><th scope="col">Candidat</th><th scope="col">Univers</th><th class="hide-sm" scope="col">Profil</th><th scope="col">État</th><th scope="col">Décision</th></tr></thead>
     <tbody>
@@ -56,7 +56,7 @@
           <form method="post" action="/admin/beta" class="row" style="gap:6px;flex-wrap:wrap"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
             <input type="text" name="message" maxlength="1500" placeholder="Message (facultatif)" style="min-width:180px">
             <input type="hidden" name="mail" value="0"><label class="check small"><input type="checkbox" name="mail" value="1" checked> e-mail</label>
-            <?php if ($r['beta'] !== 'approved'): ?><button type="submit" name="decision" value="approved" class="small primary">Accepter</button><?php else: ?><button type="submit" name="decision" value="approved" class="small" title="Renvoie l'e-mail d'acceptation avec le lien de téléchargement de la dernière version">Renvoyer le lien</button><?php endif; ?>
+            <?php if ($r['beta'] !== 'approved'): ?><button type="submit" name="decision" value="approved" class="small primary">Accepter</button><?php else: ?><button type="submit" name="decision" value="approved" class="small" title="Renvoie l'e-mail d'acceptation avec un nouveau lien de téléchargement personnel">Renvoyer le lien</button><?php endif; ?>
             <?php if ($r['beta'] !== 'rejected'): ?><button type="submit" name="decision" value="rejected" class="small">Refuser</button><?php endif; ?>
             <?php if ($r['beta'] !== 'pending'): ?><button type="submit" name="decision" value="pending" class="small ghost" title="Remettre à examiner, sans e-mail">↺</button><?php endif; ?>
           </form>

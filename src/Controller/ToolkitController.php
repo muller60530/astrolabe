@@ -135,10 +135,9 @@ final class ToolkitController extends Base
             $text = $act === 'approved'
                 ? "Bonjour" . ($row['game_name'] ? ' ' . $row['game_name'] : '') . ",\n\nBonne nouvelle : ta candidature de bêta-testeur pour l'extension Radar Galactique Companion est acceptée.\n"
                   . ($note !== '' ? "\n$note\n" : '')
-                  . "\nTélécharger l'extension (version " . $ver . ") :\n"
-                  . "1. Connecte-toi sur $url/connexion avec cette adresse e-mail : tu reçois un lien de connexion, sans mot de passe (le compte est créé à la première connexion).\n"
-                  . "2. Ouvre $url/extension et choisis ton navigateur (Chrome, Edge, Opera, Brave ou Firefox).\n"
-                  . "3. Installation et utilisation, captures à l'appui : $url/extension/guide\n"
+                  . "\nTélécharger l'extension (version " . $ver . ", Chrome et Firefox) avec ton lien personnel, valable 30 jours :\n" . ExtensionController::personalLink((int) $row['id']) . "\n"
+                  . "Ce lien t'est réservé : ne le partage pas. Ensuite, les nouvelles versions sont dans ton espace en ligne : connecte-toi sur $url/connexion avec cette adresse e-mail (lien de connexion, sans mot de passe), puis « Mon compte › Extension ».\n"
+                  . "Installation et utilisation, captures à l'appui : $url/extension/guide\n"
                   . "\nPour signaler un bug ou proposer une idée : $url/beta (même connexion).\n"
                   . "\nMerci de nous signaler tout ce qui ne va pas : c'est le but de la bêta.\n"
                 : "Bonjour" . ($row['game_name'] ? ' ' . $row['game_name'] : '') . ",\n\nMerci pour ta candidature de bêta-testeur. Les places de cette phase de test sont complètes ; tu restes inscrit et tu seras prévenu dès la sortie publique de l'extension.\n"

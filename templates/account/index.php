@@ -80,6 +80,15 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
 <section class="card" id="extension" data-tab="Extension" data-tab-icon="key">
   <h2>Extension Companion</h2>
   <p class="muted small">Crée un jeton et colle-le dans les réglages de l'extension. Il donne accès à ton journal, tes espaces et le partage de rapports ; jamais à ton compte de jeu.</p>
+  <?php if (\Radar\Controller\BetaController::allowed($user)): $xd = \Radar\Controller\ExtensionController::latest(); $xf = \Radar\Controller\ExtensionController::files($xd); ?>
+  <div id="telecharger" style="margin:4px 0 16px">
+    <h3 style="margin:0 0 8px">Télécharger · version <?= e((string) $xd['version']) ?></h3>
+    <?php if (!$xf): ?><p class="muted small">Aucun fichier publié pour l'instant.</p><?php else: ?>
+    <p class="row" style="gap:8px;flex-wrap:wrap"><?php foreach ($xf as $k => $f): ?><a class="btn small<?= $k === array_key_first($xf) ? ' primary' : '' ?>" href="/extension/telecharger/<?= e($k) ?>"><?= e($f['nav']) ?> · <?= nf(round($f['size'] / 1024)) ?> Ko</a><?php endforeach; ?>
+      <a class="small" href="/extension#installer">Installer, mettre à jour →</a></p>
+    <?php endif; ?>
+  </div>
+  <?php endif; ?>
   <p><a class="btn small" href="/compte/suivi">Suivi du compte : combats, recyclages, expéditions →</a></p>
   <?php if ($newToken): ?>
     <div class="flash ok" role="status">Nouveau jeton (affiché une seule fois) :<br><code data-copy><?= e($newToken) ?></code></div>
