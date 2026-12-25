@@ -6,8 +6,13 @@
 (globalThis.RadarLang = globalThis.RadarLang || {}).en = {
   name: 'English',
   // Abréviations remplacées dans les textes de Radar (mot entier) : vaisseaux et unités
-  words: { GT: 'LC', PT: 'SC', 'ÉCL': 'PF', Md: 'B', 'niv.': 'lvl', '2e': '2nd' },
+  words: { GT: 'LC', PT: 'SC', 'ÉCL': 'PF', Md: 'B', 'niv.': 'lvl', '2e': '2nd', j: 'd' },
   strings: {
+      "Suivant →": "Next →",
+      "Suivant": "Next",
+      "niveau ≥": "level ≥",
+      "ici": "here",
+      "Passer l'introduction": "Skip the introduction",
       "(fret déduit des champs de débris vus en galaxie, comme le jeu)": "(cargo deduced from the debris fields seen in the galaxy, like the game)",
       "(estimation : passe en galaxie sur un champ de débris pour le fret exact)": "(estimate: view a debris field in the galaxy for the exact cargo)",
       "% avec hyperespace": "% with hyperspace",
