@@ -990,3 +990,65 @@ figure.lz-wait { background: linear-gradient(100deg, rgba(255,255,255,.03) 20%, 
 .tr-orion-tables .tr-sub{margin-top:8px}
 
 [data-copy]{cursor:copy}
+
+/* ============================================================ Simulateur, mise en page « outil » (3 colonnes, lignes compactes) */
+.sim3 { display: block; }
+.sim3-bar { position: sticky; top: 8px; z-index: 30; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  margin: 0 0 14px; padding: 8px 10px; border-radius: 14px; border: 1px solid var(--line2, #26324a);
+  background: rgba(13,19,34,.92); backdrop-filter: blur(8px); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+.sim3-bar-l, .sim3-bar-r { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.sim3-bar button { padding: 7px 12px; font-size: 13px; }
+.sim3-go { padding: 8px 26px !important; font-size: 15px !important; font-weight: 800; letter-spacing: .02em; box-shadow: 0 4px 16px rgba(245,181,68,.35); }
+.sim3-wave { font-weight: 700; color: var(--amber); }
+.sim3-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 300px; gap: 14px; align-items: start; }
+@media (max-width: 1180px) { .sim3-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .sim3-aside { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; } }
+@media (max-width: 760px) { .sim3-grid, .sim3-aside { grid-template-columns: 1fr !important; } }
+.sim3-aside { display: flex; flex-direction: column; gap: 14px; position: sticky; top: 72px; }
+.sim3 .card { padding: 0 0 12px; overflow: hidden; }
+.sim3-band, .sim3 .sim2-side h3 { margin: 0; padding: 9px 14px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  color: var(--ink, #eceff6); background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border-bottom: 1px solid var(--line2, #26324a); }
+.sim3 .sim2-side h3 { margin: 12px 0 4px; border-top: 1px solid var(--line2, #26324a); font-size: 11.5px; color: var(--ink2, #b6bfd3); }
+/* En-tête de colonne */
+.sim3 .sim2-head { display: flex; justify-content: space-between; align-items: baseline; padding: 11px 14px 6px; margin: 0; }
+.sim3 .sim2-head h2 { margin: 0; font-size: 17px; }
+.sim3 .sim2-side.att { border-top: 3px solid #ff7a6b; } .sim3 .sim2-side.def { border-top: 3px solid #5cc8ff; }
+.sim3 .sim2-tabs { margin: 0 14px 6px; display: flex; gap: 4px; flex-wrap: wrap; background: none; padding: 0; border: 0; }
+.sim3 .sim2-tabs button { padding: 5px 12px; border-radius: 8px; font-size: 13px; font-weight: 700; border: 1px solid var(--line2, #26324a); background: transparent; color: var(--ink2); }
+.sim3 .sim2-tabs button[aria-selected="true"] { background: var(--amber); border-color: var(--amber); color: #1b1404; }
+.sim3 .sim2-side .stack { gap: 0; }
+/* Lignes compactes : libellé à gauche, saisie à droite */
+.sim3 .sim2-side .fields, .sim3 .sim3-rows { display: grid; grid-template-columns: 1fr; gap: 0; padding: 0 14px; margin: 0; }
+.sim3 .sim2-side .field, .sim3 .sim3-rows .field, .sim3 .unit-grid label { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; text-align: left;
+  min-height: 34px; padding: 3px 0; margin: 0; font-size: 13px; color: var(--ink2, #b6bfd3); border-bottom: 1px solid rgba(127,143,161,.09); }
+.sim3 .sim2-side .field input, .sim3 .sim2-side .field select, .sim3 .sim3-rows .field input, .sim3 .sim3-rows .field select, .sim3 .unit-grid input {
+  width: 118px; flex: none; height: 28px; min-height: 0 !important; padding: 3px 8px; font-size: 13px; text-align: right; font-variant-numeric: tabular-nums; margin: 0; border-radius: 7px; }
+.sim3 .sim2-side .field select, .sim3 .sim3-rows .field select { text-align: left; width: 140px; }
+.sim3 .sim2-side .field input[type="text"]:not([inputmode]) { text-align: left; }
+.sim3 .unit-grid { display: grid; grid-template-columns: 1fr; gap: 0; padding: 0 14px; }
+.sim3 .unit-grid input:not(:placeholder-shown), .sim3 .unit-grid input[value]:not([value=""]) { color: var(--amber); font-weight: 700; }
+.sim3 .unit-grid label:hover, .sim3 .sim2-side .field:hover { color: var(--ink, #eceff6); background: rgba(255,255,255,.02); }
+.sim3 .sim2-more { margin: 8px 14px 0; border: 1px solid var(--line2, #26324a); border-radius: 10px; padding: 0 0 6px; }
+.sim3 .sim2-more > summary { padding: 8px 12px; cursor: pointer; font-weight: 700; font-size: 13px; }
+.sim3 .sim2-more .fields { padding: 0 12px; }
+.sim3 .sim2-more p { padding: 0 12px; }
+.sim3 .sim2-side .row { padding: 10px 14px 0; }
+.sim3 .sim2-side .row button { font-size: 12.5px; padding: 6px 12px; }
+.sim3-checks { display: grid; gap: 6px; padding: 10px 14px 0; font-size: 13px; }
+.sim3-box > .small, .sim3-box textarea, .sim3-box .row { margin-left: 14px; margin-right: 14px; }
+.sim3-box > .small { margin-top: 8px; }
+.sim3-box textarea { width: calc(100% - 28px); margin-top: 6px; }
+.sim3-out { margin-top: 16px; padding: 18px !important; }
+
+.sim3 .sim2-side, .sim3 .sim3-box { text-align: left; }
+.sim3 .sim3-rows .field:first-child { flex-wrap: wrap; }
+/* Résultats du simulateur */
+.sim3-out .sim-head { margin-bottom: 10px; }
+.sim3-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-top: 14px; }
+.sim3-kpis .kpi { margin: 0; }
+.sim3-kpis .sim3-gain { border-color: rgba(245,181,68,.45); background: linear-gradient(160deg, rgba(245,181,68,.10), transparent 60%); }
+.sim3-tables { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 16px; margin-top: 16px; }
+.sim3-tables .table-wrap { overflow-x: auto; }
+.sim3-tables table.t { width: 100%; font-size: 13px; }
+.sim3-tables table.t th, .sim3-tables table.t td { padding: 7px 8px; white-space: nowrap; }
+.sim3-tables h3 { margin: 0 0 6px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); }
+.sim3-out > h3 { margin: 18px 0 8px; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: var(--ink2); }

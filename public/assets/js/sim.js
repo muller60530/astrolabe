@@ -227,6 +227,10 @@
     const ratio = (+S.set.plunder || 50) / 100;
     const loot = C.plunder(S.res, capTotal, ratio), possible = C.plunder(S.res, 1e18, ratio);
     const debrisTotal = r.debris.metal + r.debris.crystal + r.debris.deuterium;
+    // Recycleurs : fret réel de l'attaquant A1 (technologie hyperespace + bonus de fret des formes de vie), comme le jeu
+    const A1 = S.attackers[0], recBonus = (A1.bonus.perShip && A1.bonus.perShip[209] ? A1.bonus.perShip[209].cargo : A1.bonus.ships.cargo) || 0;
+    const recCap = 20000 * (1 + 0.05 * (A1.tech.hyperTech || 0) + recBonus / 100);
+    const recN = debrisTotal > 0 ? Math.ceil(debrisTotal / recCap - 1e-9) : 0;
     // Trajet de chaque attaquant vers D1
     const target = C.parseCoords(S.defenders[0].coords || '');
     const trips = S.attackers.map((p) => {
@@ -250,34 +254,35 @@
         .map(([c, v, l]) => h('span', { class: 'o-' + c, style: 'flex:' + v }, v >= 30 ? T(l) + ' ' + v + ' %' : v + ' %')));
     const resRow = (o) => short(o.metal) + ' · ' + short(o.crystal) + ' · ' + short(o.deuterium);
     const pTable = (label, P, R0, start) => {
-      const rows = Object.keys(start).map((id) => [T(C.name(id)), fmt(start[id]), fmt(R0.loss[id] || 0), R0.min[id] === R0.max[id] ? fmt(R0.min[id] || 0) : fmt(R0.min[id] || 0) + ' – ' + fmt(R0.max[id] || 0), fmt(R0.surv[id] || 0)]);
+      const rows = Object.keys(start).map((id) => [T(C.name(id)), fmt(start[id]), fmt(Math.round(R0.loss[id] || 0)), R0.min[id] === R0.max[id] ? fmt(R0.min[id] || 0) : fmt(R0.min[id] || 0) + ' – ' + fmt(R0.max[id] || 0), fmt(Math.round(R0.surv[id] || 0))]);
       return h('div', { class: 'sim2-res' }, h('h3', {}, label + (P.name ? ' · ' + P.name : '')),
-        rows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, ['Unité', 'Engagées', 'Perdues (moy.)', 'Perdues (min – max)', 'Restantes'].map((x) => h('th', {}, T(x))))),
+        rows.length ? h('div', { class: 'table-wrap' }, h('table', { class: 't' }, h('thead', {}, h('tr', {}, ['Unité', 'Engagées', 'Perdues', 'Min – max', 'Restantes'].map((x) => h('th', {}, T(x))))),
           h('tbody', {}, rows.map((row) => h('tr', {}, row.map((c, k) => h(k ? 'td' : 'th', k ? { class: 'num' } : { scope: 'row' }, c))))))) : h('p', { class: 'muted small' }, T('Aucune unité.')),
         h('p', { class: 'small' }, T('Pertes') + ' : ' + short(R0.cost.total) + ' (' + resRow(R0.cost) + ')'));
     };
     const hist = h('div', { class: 'sim-hist' }, ...r.roundHist.slice(1).map((n, i) => h('div', { class: 'hb' }, h('span', { class: 'bar', style: 'height:' + Math.max(n ? 4 : 0, Math.round(100 * n / r.runs)) + '%' }), h('span', { class: 'lb' }, String(i + 1)))));
-    out.replaceChildren(
+    out.replaceChildren(...[
       h('div', { class: 'sim-head' }, h('span', { class: 'pill ' + verdict[0] }, T(verdict[1])), h('span', { class: 'muted small' }, r.runs + ' ' + T('combats simulés en') + ' ' + r.ms + ' ms · ' + r.rounds.toFixed(1) + ' ' + T('tours en moyenne') + (S.wave > 1 ? ' · ' + T('vague') + ' ' + S.wave : ''))),
       odds,
-      h('div', { class: 'grid', style: 'margin-top:14px' },
+      h('div', { class: 'sim3-kpis' },
         kpi('Pertes attaquants', short(r.attackers.reduce((x, p) => x + p.cost.total, 0)), short(r.costRangeA.p10) + ' – ' + short(r.costRangeA.p90) + ' ' + T('dans 8 cas sur 10')),
         kpi('Pertes défenseurs', short(r.defenders.reduce((x, p) => x + p.cost.total, 0)), T('défenses reconstruites à') + ' ' + (S.set.rebuild || 0) + ' %'),
-        kpi('Champ de débris', short(debrisTotal), resRow(r.debris) + ' · ' + fmt(Math.ceil(debrisTotal / 20000)) + ' ' + T('recycleurs')),
+        kpi('Champ de débris', short(debrisTotal), resRow(r.debris) + ' · ' + fmt(recN) + ' ' + T('recycleurs') + ' (' + short(recCap) + ' ' + T('chacun') + ')'),
         kpi('Chance de lune', r.moonChance + ' %', r.moonChance >= 20 ? T('maximum atteint') : ''),
         kpi('Butin si victoire', short(loot.total), T('possible') + ' ' + short(possible.total) + ' · ' + T('fret') + ' ' + short(capTotal), loot.total < possible.total ? 'warn' : ''),
-        kpi('Bilan défenseur', (gainD >= 0 ? '+' : '−') + short(Math.abs(gainD)), '', gainD >= 0 ? 'good' : 'bad')),
-      h('div', { class: 'sim2-gains' }, S.attackers.map((p, i) => C.unitCount(p.units) ? h('div', { class: 'kpi' },
+        kpi('Bilan défenseur', (gainD >= 0 ? '+' : '−') + short(Math.abs(gainD)), '', gainD >= 0 ? 'good' : 'bad'),
+        ...S.attackers.map((p, i) => C.unitCount(p.units) ? h('div', { class: 'kpi sim3-gain' },
         h('span', { class: 'label' }, 'A' + (i + 1) + (p.name ? ' · ' + p.name : '') + ' : ' + T('bilan')),
         h('span', { class: 'value ' + (gains[i] >= 0 ? 'good' : 'bad') }, (gains[i] >= 0 ? '+' : '−') + short(Math.abs(gains[i]))),
-        h('span', { class: 'sub' }, [T('fret') + ' ' + short(caps[i]), trips[i] ? C.fmtDuration(trips[i].dur) + ' ' + T('aller') + ' · ' + short(trips[i].fuel) + ' ' + T('de deutérium') : T('sans trajet (indique les coordonnées)')].join(' · '))) : null)),
+        h('span', { class: 'sub' }, [T('fret') + ' ' + short(caps[i]), trips[i] ? C.fmtDuration(trips[i].dur) + ' ' + T('aller') + ' · ' + short(trips[i].fuel) + ' ' + T('de deutérium') : T('sans trajet (indique les coordonnées)')].join(' · '))) : null).filter(Boolean)),
       pWin > 0 && loot.total < possible.total ? h('p', { class: 'small warn' }, T('Il manque') + ' ' + fmt(C.transportersNeeded(possible.total - loot.total, 203, S.attackers[0].tech.hyperTech || 0)) + ' ' + T('grands transporteurs pour tout emporter.')) : null,
-      h('div', { class: 'side-by-side', style: 'margin-top:12px' },
+      h('div', { class: 'sim3-tables' },
         h('div', {}, S.attackers.map((p, i) => pTable('A' + (i + 1), p, r.attackers[i], p.units))),
         h('div', {}, S.defenders.map((p, i) => pTable('D' + (i + 1), p, r.defenders[i], p.units)))),
       h('h3', {}, T('Durée des combats')), hist,
       h('p', { class: 'muted small' }, T('Le jeu tire ses cibles au hasard : chaque combat réel peut s\'écarter de la moyenne. Le bilan d\'un attaquant compte sa part du butin (selon son fret) pondérée par la chance de victoire, sa part des débris si les attaquants recyclent, ses pertes et son trajet.')),
-      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '/outils/convertisseur?depuis=simulateur' + (U.id ? '&u=' + U.id : '') }, T('Mettre en forme pour Discord ou un forum'))));
+      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '/outils/convertisseur?depuis=simulateur' + (U.id ? '&u=' + U.id : '') }, T('Mettre en forme pour Discord ou un forum')))].filter(Boolean));
+    out.scrollIntoView({ behavior: 'smooth', block: 'start' });
     root.querySelector('[data-act="wave"]').hidden = false;
     // Pour le convertisseur : même format qu'avant (A1 + D1 regroupés)
     const sum = (list, key) => { const o = {}; list.forEach((p) => { for (const id in p[key]) o[id] = (o[id] || 0) + p[key][id]; }); return o; };
