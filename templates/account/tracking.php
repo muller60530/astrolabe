@@ -477,10 +477,10 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
       <tbody><?php foreach ($orx['rewards'] as $i => $r): ?>
         <tr class="tr-row<?= $i >= 15 ? ' tr-omore-row' : '' ?>" data-report="<?= $r['id'] ?>"<?= $i >= 15 ? ' hidden' : '' ?>>
           <td class="small nowrap"><?= e(dt($r['at'], 'd/m H:i:s')) ?></td>
-          <td><?= e($r['mission']) ?><?php if ($r['coords']): ?> <span class="muted small"><?= e($r['coords']) ?></span><?php endif; ?></td>
+          <td class="tr-omission"><?= e($r['mission']) ?><?php if ($r['coords']): ?><span class="muted small"><?= e($r['coords']) ?></span><?php endif; ?></td>
           <td class="small muted hide-sm"><?= e($r['msg']) ?></td>
           <td class="num"><?= $r['res'] ? e(short($r['res'])) : '<span class="muted">—</span>' ?></td>
-          <td class="small"><?= $r['ships'] ? '<strong>' . nf($r['ships']) . '</strong> <span class="muted">· ' . e($r['detail']) . '</span>' : '<span class="muted">—</span>' ?></td>
+          <td class="small tr-oships"><?= $r['ships'] ? '<strong>' . nf($r['ships']) . '</strong><span class="muted tr-odetail">' . e($r['detail']) . '</span>' : '<span class="muted">—</span>' ?></td>
           <td class="num good"><?= e(short($r['gain'])) ?></td>
           <td><button type="button" class="btn ghost small" data-report="<?= $r['id'] ?>">Détail</button></td></tr>
       <?php endforeach; ?></tbody>

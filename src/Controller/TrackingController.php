@@ -68,6 +68,15 @@ final class TrackingController extends Base
             WHERE f->>'side' IS DISTINCT FROM data->>'side' AND coalesce(f->'player'->>'id', '0') IN ('0', '', '-1')))
         OR (coalesce(data->>'coords', '') <> '' AND EXISTS (SELECT 1 FROM journal_entry a WHERE a.user_id = journal_entry.user_id AND a.kind = 'anomaly' AND a.data->>'coords' = journal_entry.data->>'coords')))";
 
+    /**
+     * Nom de la mission d'une récompense Orion (alias e) : celui lu dans le message, sinon celui du titre du combat
+     * d'anomalie livré au même endroit le plus près dans le temps (« Rapport de combat Rencontre d'extraterrestres [5:54:2] »).
+     */
+    private const ORION_MISSION = "coalesce(nullif(e.data->>'note', ''), (SELECT nullif(trim(substring(c.raw->>'_title' from '(?i)combat\\s+(?:report\\s+)?([^\\[\\s0-9(][^\\[]*?)\\s*(?:\\[|De\\s*:|$)')), '')
+        FROM journal_entry c WHERE c.user_id = e.user_id AND c.kind = 'combat' AND c.data->>'coords' = e.data->>'coords' AND c.raw IS NOT NULL
+          AND c.happened_at BETWEEN e.happened_at - interval '2 days' AND e.happened_at + interval '15 minutes'
+        ORDER BY abs(extract(epoch FROM c.happened_at - e.happened_at)) LIMIT 1), '—')";
+
     public function show(Request $req): Response
     {
         $user = $this->requireUser() ?? throw new Unauthenticated();
@@ -263,9 +272,9 @@ final class TrackingController extends Base
                     'best' => (int) $f['best'], 'value' => self::shipsMsu([$f['id'] => $f['n']])];
             }
             usort($oships, fn ($a, $b) => $b['value'] <=> $a['value']);
-            $missions = Db::all("SELECT coalesce(nullif(data->>'note', ''), '—') AS m, count(*) AS n, avg(" . self::MSU . ") AS avg, sum(" . self::MSU . ") AS gain,
+            $missions = Db::all("SELECT m, count(*) AS n, avg(" . self::MSU . ") AS avg, sum(" . self::MSU . ") AS gain,
                     coalesce(sum((data->>'ships')::bigint), 0) AS ships, max(" . self::MSU . ") AS best
-                FROM journal_entry WHERE $ow GROUP BY 1 ORDER BY sum(" . self::MSU . ") DESC LIMIT 15", $args);
+                FROM (SELECT e.*, " . self::ORION_MISSION . " AS m FROM journal_entry e WHERE " . $e($ow) . ") x GROUP BY 1 ORDER BY sum(" . self::MSU . ") DESC LIMIT 15", $args);
             // Par jour : récompenses, ressources, vaisseaux, points militaires détruits
             $od = [];
             foreach (Db::all("SELECT to_char((happened_at AT TIME ZONE 'Europe/Paris')::date, 'YYYY-MM-DD') AS d, count(*) AS n,
@@ -304,11 +313,11 @@ final class TrackingController extends Base
             }
             // Récompenses une par une, avec le numéro du message du jeu (pour les vérifier dans la messagerie)
             $orewards = [];
-            foreach (Db::all("SELECT id, happened_at, client_id, coalesce(nullif(data->>'note', ''), '—') AS m, coalesce(data->>'coords', '') AS coords, " . self::MSU . " AS gain,
+            foreach (Db::all("SELECT id, happened_at, client_id, m, coalesce(data->>'coords', '') AS coords, " . self::MSU . " AS gain,
                     coalesce(sum_res, 0) AS res, coalesce((data->>'ships')::bigint, 0) AS ships, coalesce((data->>'shipsValue')::numeric, 0) AS sv,
                     CASE WHEN jsonb_typeof(data->'shipsFound') = 'object' THEN data->'shipsFound' END AS found
-                FROM (SELECT *, coalesce((data->>'metal')::numeric,0) + 1.5 * coalesce((data->>'crystal')::numeric,0) + 3 * coalesce((data->>'deuterium')::numeric,0) AS sum_res
-                      FROM journal_entry WHERE $ow) r ORDER BY happened_at DESC LIMIT 200", $args) as $r) {
+                FROM (SELECT e.*, " . self::ORION_MISSION . " AS m, coalesce((e.data->>'metal')::numeric,0) + 1.5 * coalesce((e.data->>'crystal')::numeric,0) + 3 * coalesce((e.data->>'deuterium')::numeric,0) AS sum_res
+                      FROM journal_entry e WHERE " . $e($ow) . ") r ORDER BY happened_at DESC LIMIT 200", $args) as $r) {
                 $found = json_decode((string) ($r['found'] ?? ''), true) ?: [];
                 arsort($found);
                 $orewards[] = ['id' => (int) $r['id'], 'at' => $r['happened_at'], 'msg' => preg_replace('/^.*:/', '', (string) $r['client_id']), 'mission' => (string) $r['m'],

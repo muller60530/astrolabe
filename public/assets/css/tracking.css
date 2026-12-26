@@ -351,3 +351,13 @@ body.tr-noscroll { overflow: hidden; }
   background: linear-gradient(90deg, transparent, var(--amber, #f5b83d), transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: trLoad 1s linear infinite; }
 @keyframes trLoad { from { background-position: -40% 0; } to { background-position: 140% 0; } }
 @media (prefers-reduced-motion: reduce) { .tr-loading::before { animation: none; background: var(--amber, #f5b83d); opacity: .5; } }
+
+/* Onglet Orion : tableaux contenus dans la carte (texte long replié, pas de colonne poussée hors écran) */
+.tr-orion .table-wrap { overflow-x: auto; max-width: 100%; }
+.tr-otable { width: 100%; }
+.tr-otable td, .tr-otable th { white-space: normal; }
+.tr-otable .nowrap, .tr-otable td.num, .tr-otable th.num { white-space: nowrap; }
+.tr-oships { min-width: 220px; max-width: 520px; }
+.tr-odetail { display: block; line-height: 1.45; margin-top: 2px; }
+.tr-omission span { display: block; }
+.tr-osplit > * { min-width: 0; }
