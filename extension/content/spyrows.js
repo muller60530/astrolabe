@@ -270,17 +270,23 @@
     const tb = document.createElement('tbody');
     const icon = (cls, title, html) => '<button type="button" class="ti ' + cls + '" title="' + title + '" aria-label="' + title + '">' + html + '</button>';
     let L = 0, F = 0;
+    const maxLoot = Math.max(1, ...rows.map((d) => d.x.loot));
+    // Meilleure cible : le plus de butin par heure de vol parmi celles sans flotte (à défaut, le plus gros butin)
+    const pool = rows.filter((d) => d.x.loot > 0 && !(d.x.fv > 0));
+    const best = (pool.length ? pool : rows).reduce((b, d) => (!b || (d.x.rate || d.x.loot / 1e9) > (b.x.rate || b.x.loot / 1e9) ? d : b), null);
+    const ab = (v) => v > 0 ? fmt1(v) : '0';
     rows.forEach((d) => {
       const x = d.x; L += x.loot; F += Math.max(0, x.fv || 0);
       const [ac, al] = activityOf(x, ((d.m.querySelector('.msgFilteredHeaderCell_activity') || {}).textContent) || '');
-      const tr = document.createElement('tr'); tr.className = 'k-' + d.k + (d.m.classList.contains('radar-sr-show') ? ' open' : '');
+      const tr = document.createElement('tr'); tr.className = 'k-' + d.k + (d.m.classList.contains('radar-sr-show') ? ' open' : '') + (d === best && x.loot > 0 ? ' best' : '');
+      const risky = (x.dv || 0) + (x.fv || 0) > x.loot && x.loot > 0;   // plus de défense/flotte que de butin : pas rentable sans gros moyens
       tr.innerHTML = '<td class="co">' + (d.href ? '<a href="' + esc(d.href) + '">' + esc(d.co) + '</a>' : esc(d.co)) + (d.moon ? ' <span class="mo" title="Lune">☾</span>' : '') + '</td>'
         + '<td class="ag">' + ago(x.age) + '</td>'
-        + '<td class="pl" title="' + esc(d.nm) + ' · ' + KIND[d.k][0] + ' · ' + esc(al) + '"><span class="pw"><i class="dot ' + ac + '"></i><span class="nm">' + esc(d.nm || '—') + '</span></span></td>'
-        + '<td class="n lo" title="Métal ' + n0(x.metal * x.pct / 100) + ' · Cristal ' + n0(x.crystal * x.pct / 100) + ' · Deutérium ' + n0(x.deuterium * x.pct / 100) + '">' + n0(x.loot) + '</td>'
-        + '<td class="n tr">' + (x.trip ? dur(x.trip) + (x.rate > 0 ? '<small>' + fmt1(x.rate) + '/h</small>' : '') : '<span class="na" title="Ouvre une fois la page Flotte">?</span>') + '</td>'
-        + '<td class="n ' + (x.fv > 0 ? 'fl' : 'z') + '" title="' + esc(x.fleet ? list(x.fleet) || 'aucune' : 'non vue') + '">' + (x.fleet === null ? '?' : n0(x.fv)) + '</td>'
-        + '<td class="n ' + (x.dv > 0 ? 'df' : 'z') + '" title="' + esc(x.def ? list(x.def) || 'aucune' : 'non vue') + '">' + (x.def === null ? '?' : n0(x.dv)) + '</td>'
+        + '<td class="pl" title="' + esc(d.nm) + ' · ' + KIND[d.k][0] + ' · ' + esc(al) + '"><span class="pw"><i class="dot ' + ac + '"></i><span class="nm">' + esc(d.nm || '—') + '</span>' + (d === best && x.loot > 0 ? '<span class="star" title="Cible la plus rentable">★</span>' : '') + '</span></td>'
+        + '<td class="n lo' + (x.loot > 0 ? '' : ' z') + '" title="' + n0(x.loot) + ' · Métal ' + n0(x.metal * x.pct / 100) + ' · Cristal ' + n0(x.crystal * x.pct / 100) + ' · Deutérium ' + n0(x.deuterium * x.pct / 100) + '"><b>' + ab(x.loot) + '</b><span class="lb"><i style="width:' + (x.loot / maxLoot * 100).toFixed(1) + '%"></i></span></td>'
+        + '<td class="n tr" title="' + (x.trip ? 'Aller ' + dur(x.trip) + ' · aller-retour ' + dur(2 * x.trip) + (x.rate > 0 ? ' · ' + n0(x.rate) + ' de butin par heure de vol' : '') : 'Ouvre une fois la page Flotte') + '">' + (x.trip ? (x.rate > 0 ? '<b class="rt">' + fmt1(x.rate) + '/h</b>' : '<b class="z">—</b>') + '<small>' + dur(x.trip) + '</small>' : '<span class="na">?</span>') + '</td>'
+        + '<td class="n ' + (x.fv > 0 ? 'fl' : 'z') + '" title="' + (x.fv > 0 ? n0(x.fv) + ' · ' : '') + esc(x.fleet ? list(x.fleet) || 'aucune' : 'non vue') + '">' + (x.fleet === null ? '?' : x.fv > 0 ? ab(x.fv) : '—') + '</td>'
+        + '<td class="n ' + (x.dv > 0 ? 'df' : 'z') + (risky ? ' risk' : '') + '" title="' + (x.dv > 0 ? n0(x.dv) + ' · ' : '') + esc(x.def ? list(x.def) || 'aucune' : 'non vue') + (risky ? ' · plus de défense et de flotte que de butin' : '') + '">' + (x.def === null ? '?' : x.dv > 0 ? (risky ? '⚠ ' : '') + ab(x.dv) : '—') + '</td>'
         + '<td class="a">' + icon('go', 'Attaquer : page d\'envoi préremplie, tu cliques toi-même sur « Envoyer »', ICON.go) + icon('sim', 'Simuler', ICON.sim)
           + icon('gx', 'Voir en galaxie', 'G') + icon('del', 'Supprimer le rapport (commande du jeu)', '🗑') + '</td>';
       const bar = d.m.querySelector('.radar-bar:not(.radar-combat)');
@@ -304,7 +310,7 @@
     });
     t.appendChild(tb);
     const tf = document.createElement('tfoot');
-    tf.innerHTML = '<tr><td colspan="3">' + rows.length + ' cible' + (rows.length > 1 ? 's' : '') + '</td><td class="n lo">' + n0(L) + '</td><td></td><td class="n">' + n0(F) + '</td><td colspan="2" class="hint">Clic sur une ligne : voir le rapport</td></tr>';
+    tf.innerHTML = '<tr><td colspan="3">' + rows.length + ' cible' + (rows.length > 1 ? 's' : '') + '</td><td class="n lo" title="' + n0(L) + '"><b>' + ab(L) + '</b></td><td></td><td class="n" title="' + n0(F) + '">' + (F > 0 ? ab(F) : '—') + '</td><td colspan="2" class="hint">Clic sur une ligne : voir le rapport</td></tr>';
     t.appendChild(tf);
     t.querySelectorAll('thead button[data-k]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); CFG.sort = CFG.sort === b.dataset.k ? '' : b.dataset.k; save(); run(); }));
     wrap.appendChild(t);
@@ -411,8 +417,12 @@
     .radar-sr-t .pw{display:flex;align-items:center;gap:6px;max-width:130px}.radar-sr-t .pl .nm{font-weight:700;color:#eef4fa;overflow:hidden;text-overflow:ellipsis}
     .radar-sr-t .dot{width:7px;height:7px;border-radius:50%;flex:none;background:#5fd396}.radar-sr-t .dot.hot{background:#ff6f64}.radar-sr-t .dot.warm{background:#ffb347}
     .radar-sr-t .tg{padding:0 5px;border-radius:999px;font:700 9px/14px Inter,Arial,sans-serif;text-transform:uppercase}.radar-sr-t .tg.res{background:rgba(70,212,131,.15);color:#6fe3a0}.radar-sr-t .tg.def{background:rgba(255,179,71,.15);color:#ffc77a}.radar-sr-t .tg.fleet{background:rgba(224,82,74,.18);color:#ff8f86}.radar-sr-t .tg.unknown{background:#1f2b38;color:#9fb2c4}
-    .radar-sr-t .lo{color:#ffb347;font-weight:800}.radar-sr-t .fl{color:#ff8f86;font-weight:700}.radar-sr-t .df{color:#ffc77a;font-weight:700}.radar-sr-t .z{color:#4c6074}
-    .radar-sr-t .tr small{display:block;color:#46d483;font-weight:700;font-size:11px}.radar-sr-t .na{color:#9fb2c4}
+    .radar-sr-t .lo b{color:#ffb347!important;font-weight:800;font-size:13.5px}.radar-sr-t .lo.z b{color:#4c6074!important}
+    .radar-sr-t .lb{display:block;height:3px;margin-top:3px;margin-left:auto;width:64px;border-radius:2px;background:#1f2e3e;overflow:hidden}.radar-sr-t .lb i{display:block;height:100%;margin-left:auto;background:linear-gradient(90deg,#c9a227,#ff9600);border-radius:2px}
+    .radar-sr-t .tr .rt{color:#46d483!important;font-size:13px;font-weight:800}.radar-sr-t .tr small{display:block;color:#7e93a8;font-weight:500;font-size:10.5px}
+    .radar-sr-t .risk{color:#ff6f64!important}
+    .radar-sr-t tr.best{background:linear-gradient(90deg,rgba(255,179,71,.12),rgba(255,179,71,0) 70%)!important}.radar-sr-t .star{color:#ffc24a;font-size:13px;flex:none}.radar-sr-t .fl{color:#ff8f86;font-weight:700;font-size:13px}.radar-sr-t .df{color:#ffc77a;font-weight:700;font-size:13px}.radar-sr-t .z{color:#4c6074}
+    .radar-sr-t .na{color:#9fb2c4}
     .radar-sr-t .ti{width:23px;height:23px;margin-left:2px;display:inline-grid;place-items:center;border-radius:6px;border:1px solid #2a3b4e;background:#152230;color:#cfe3f5;cursor:pointer;font:800 11px Inter,Arial,sans-serif;padding:0;vertical-align:middle}
     .radar-sr-t .ti svg{width:12px;height:12px}.radar-sr-t .ti:hover{border-color:#ff9600}.radar-sr-t .ti.go{background:linear-gradient(180deg,#ff9b2e,#d36a00);border-color:#ff9600;color:#fff}.radar-sr-t .ti.del:hover{border-color:#e0524a}.radar-sr-t .ti:disabled{opacity:.35;cursor:default}
     .radar-sr-t tfoot td{padding:8px 6px;color:#9fb2c4;font-weight:700;border-bottom:0}.radar-sr-t tfoot .hint{text-align:right;font-weight:400;font-size:11px;color:#6f849a}
