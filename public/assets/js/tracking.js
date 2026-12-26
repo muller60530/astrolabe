@@ -261,8 +261,8 @@
   // ------------------------------------------------------------ Orion : barres par jour + cumul (deux panneaux, même axe du temps)
   function ostack(box) {
     const mode = box.dataset.ostack, S = ((data.orion || {}).series) || [];
-    const keys = mode === 'mil' ? [['pts', '#00a888', T('Points détruits')]] : [['res', COLORS.resources, T('Ressources')], ['sv', COLORS.ships, T('Vaisseaux')]];
-    const fmt = mode === 'mil' ? full : short;
+    const keys = mode === 'mil' ? [['dv', '#00a888', T('Détruit chez l\'ennemi')]] : [['res', COLORS.resources, T('Ressources')], ['sv', COLORS.ships, T('Vaisseaux')]];
+    const fmt = short;
     box.innerHTML = '';
     if (!S.length || !S.some((d) => keys.some((k) => d[k[0]] > 0))) {
       box.append(h('p', { class: 'muted tr-nodata', text: mode === 'mil' ? T('Aucun combat Orion reconnu sur la période.') : T('Pas de récompense sur la période.') })); return;
@@ -275,7 +275,7 @@
     const n = S.length, band = (W - L - R) / n, bw = Math.max(1, Math.min(28, band * 0.72)), X = (i) => L + i * band + band / 2;
     let cum = 0; const cums = S.map((d) => (cum += tot(d)));
     const ct = niceTicks(0, Math.max(1, cums[n - 1]), 2), Yc = (v) => H1 + GAP + 6 + (1 - v / (ct[ct.length - 1] || 1)) * (H2 - 10);
-    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart tr-bars', role: 'img', 'aria-label': (mode === 'mil' ? T('Points militaires détruits par jour') : T('Gains Orion par jour')) + ' : ' + fmt(cums[n - 1]) });
+    const svg = svgEl('svg', { viewBox: `0 0 ${W} ${H}`, class: 'chart tr-bars', role: 'img', 'aria-label': (mode === 'mil' ? T('Valeur détruite chez l\'ennemi par jour') : T('Gains Orion par jour')) + ' : ' + fmt(cums[n - 1]) });
     const g = svgEl('g', { class: 'grid' }, svg);
     ticks.forEach((v) => { svgEl('line', { x1: L, x2: W - R, y1: Y(v), y2: Y(v), class: v === 0 ? 'zero' : '' }, g); svgEl('text', { x: L - 6, y: Y(v) + 4, 'text-anchor': 'end' }, g).textContent = short(v); });
     const gap = bw >= 6 ? 1 : 0;
@@ -314,7 +314,7 @@
       hl.setAttribute('x', X(i) - band / 2); hl.setAttribute('width', band); hl.setAttribute('visibility', 'visible');
       dot.setAttribute('cx', X(i)); dot.setAttribute('cy', Yc(cums[i])); dot.setAttribute('visibility', 'visible');
       const nodes = [h('strong', { text: labelOf(d.t, false, true) })];
-      if (mode === 'mil') nodes.push(popRow('#00a888', T('Points détruits'), full(d.pts)), popRow(null, T('Combats Orion'), full(d.c)));
+      if (mode === 'mil') nodes.push(popRow('#00a888', T('Détruit'), short(d.dv) + ' MSU'), popRow(null, T('Points militaires'), full(d.pts)), popRow(null, T('Combats Orion'), full(d.c)));
       else {
         if (!d.n) nodes.push(h('div', { class: 'muted', text: T('Aucune récompense') }));
         keys.forEach(([k, c, lb]) => { if (d[k] > 0) nodes.push(popRow(c, lb, short(d[k]) + ' MSU')); });

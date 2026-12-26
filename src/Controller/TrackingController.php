@@ -298,7 +298,7 @@ final class TrackingController extends Base
                 for ($d = $d0; $d->format('Y-m-d') <= $d1 && count($oseries) < 400; $d = $d->modify('+1 day')) {
                     $k = $d->format('Y-m-d');
                     $x = $od[$k] ?? ['n' => 0, 'res' => 0.0, 'ships' => 0, 'sv' => 0.0, 'combats' => 0, 'destroyed' => 0.0];
-                    $oseries[] = ['t' => $k, 'n' => $x['n'], 'res' => $x['res'], 'sv' => $x['sv'], 'ships' => $x['ships'], 'c' => $x['combats'], 'pts' => round($x['destroyed'] / 1000)];
+                    $oseries[] = ['t' => $k, 'n' => $x['n'], 'res' => $x['res'], 'sv' => $x['sv'], 'ships' => $x['ships'], 'c' => $x['combats'], 'pts' => round($x['destroyed'] / 1000), 'dv' => $x['destroyed']];
                 }
             }
             krsort($od);
