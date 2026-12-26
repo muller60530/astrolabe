@@ -151,13 +151,29 @@
     recCapT = setTimeout(() => {
       api.storage.local.get('recyclerCap', (st) => {
         const all = (st && st.recyclerCap) || {};
-        const o = all[host] || {};
+        // v2 : valeurs apprises avant l'exclusion des débris d'expédition (éclaireurs) ignorées
+        const o = (all[host] && all[host].v === 2) ? all[host] : {};
         let L = Math.max(o.lo || 0, recLo), H = Math.min(o.hi || Infinity, recHi);
         if (L > H || Date.now() - (o.at || 0) > 7 * 864e5) { L = recLo; H = recHi; }   // technologie ou classe changée : on repart de ce champ
         recLo = 0; recHi = Infinity;
         if (L === o.lo && H === o.hi) return;
-        all[host] = { lo: L, hi: H === Infinity ? null : H, at: Date.now() };
+        all[host] = { lo: L, hi: H === Infinity ? null : H, at: Date.now(), v: 2 };
         api.storage.local.set({ recyclerCap: all });
+      });
+    }, 1500);
+  }
+  // Champs vus en galaxie avec le nombre de recycleurs donné par le jeu : repris tel quel par le rapport de combat du même champ
+  let dsT = null; const dsBuf = {};
+  function debrisSeen(coords, total, rec) {
+    dsBuf[coords] = { t: total, r: rec, at: Date.now() };
+    clearTimeout(dsT);
+    dsT = setTimeout(() => {
+      api.storage.local.get('debrisSeen', (st) => {
+        const all = (st && st.debrisSeen) || {}, o = Object.assign(all[host] || {}, dsBuf);
+        Object.keys(dsBuf).forEach((k) => delete dsBuf[k]);
+        const keys = Object.keys(o).sort((a, b) => o[b].at - o[a].at).slice(0, 400), out = {};
+        keys.forEach((k) => { if (Date.now() - o[k].at < 2 * 864e5) out[k] = o[k]; });
+        all[host] = out; api.storage.local.set({ debrisSeen: all });
       });
     }, 1500);
   }
@@ -168,8 +184,15 @@
       const old = cell.querySelector('.radar-debris');
       const vals = [...cell.querySelectorAll('.debris-content')].map((li) => num((li.textContent || '').split(':').pop()));
       const total = vals.reduce((a, b) => a + b, 0);
-      const rec = num(((cell.querySelector('.debris-recyclers') || {}).textContent || '').split(':').pop());
-      if (rec > 0 && total > 0) recCapSeen(total / rec, rec > 1 ? total / (rec - 1) : Infinity);
+      const recEl = cell.querySelector('.debris-recyclers');
+      const rec = num(((recEl || {}).textContent || '').split(':').pop());
+      // Position 16 (débris d'expédition) : le jeu compte des éclaireurs, pas des recycleurs : ignorée pour le fret
+      const row = cell.closest('.galaxyRow'), pos = row ? num((row.id || '').replace(/\D/g, '')) || num((row.querySelector('.cellPosition') || {}).textContent) : 0;
+      const pathf = pos === 16 || /éclaireur|pathfinder|pfadfinder|explorador/i.test((recEl || {}).textContent || '');
+      if (rec > 0 && total > 0 && !pathf) {
+        recCapSeen(total / rec, rec > 1 ? total / (rec - 1) : Infinity);
+        if (g && s && pos) debrisSeen(g + ':' + s + ':' + pos, total, rec);
+      }
       const sig = mode + '|' + min + '|' + vals.join(',');
       cell.classList.toggle('radar-debris-wide', mode === 'num' || mode === 'short');
       if (!icon || !total || mode === 'off') { if (old) old.remove(); if (icon) { icon.classList.remove('radar-debris-num'); icon.style.removeProperty('--rdsz'); } cell.classList.remove('radar-debris-hi'); return; }

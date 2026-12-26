@@ -50,12 +50,14 @@
   const redoCombats = window.__radarRedo = () => { document.querySelectorAll('.radar-bar.radar-combat').forEach((b) => b.remove()); if (typeof decorate === 'function') decorate(); };
   let CARGO = {};   // fret réel par vaisseau, lu sur la page d'envoi de flotte (tous bonus compris)
   let RECCAP = {};  // fret d'un recycleur déduit des champs de débris de la galaxie (nombre de recycleurs donné par le jeu)
-  chrome.storage.local.get(['myAccount', 'shipCargo', 'recyclerCap'], (s) => { ACC = ((s && s.myAccount) || {})[location.host] || {}; CARGO = ((s && s.shipCargo) || {})[location.host] || {}; RECCAP = ((s && s.recyclerCap) || {})[location.host] || {}; RadarCalc.setRealCargo(CARGO); redoCombats(); });
+  let DSEEN = {};   // champs de débris vus en galaxie : { "g:s:p": { t: total, r: recycleurs selon le jeu, at } }
+  chrome.storage.local.get(['myAccount', 'shipCargo', 'recyclerCap', 'debrisSeen'], (s) => { ACC = ((s && s.myAccount) || {})[location.host] || {}; CARGO = ((s && s.shipCargo) || {})[location.host] || {}; RECCAP = ((s && s.recyclerCap) || {})[location.host] || {}; DSEEN = ((s && s.debrisSeen) || {})[location.host] || {}; RadarCalc.setRealCargo(CARGO); redoCombats(); });
   chrome.storage.onChanged.addListener((ch) => {
     if (ch.myAccount) ACC = (ch.myAccount.newValue || {})[location.host] || {};
     if (ch.shipCargo) { CARGO = (ch.shipCargo.newValue || {})[location.host] || {}; RadarCalc.setRealCargo(CARGO); }
     if (ch.recyclerCap) RECCAP = (ch.recyclerCap.newValue || {})[location.host] || {};
-    if (ch.myAccount || ch.shipCargo || ch.recyclerCap) redoCombats();
+    if (ch.debrisSeen) DSEEN = (ch.debrisSeen.newValue || {})[location.host] || {};
+    if (ch.myAccount || ch.shipCargo || ch.recyclerCap || ch.debrisSeen) redoCombats();
   });
   const accCargo = () => {
     const t = ACC.techV === 2 ? (ACC.tech || {}) : {}, lf = ACC.lfShips || {};
@@ -305,7 +307,7 @@
         const A = accCargo();
         // Fret réel lu sur la page d'envoi de flotte s'il est connu ; sinon estimation (hyperespace + bonus de formes de vie, sans la classe)
         // Recycleur : d'abord le fret déduit de la galaxie (le jeu y donne le nombre de recycleurs nécessaires), puis celui de la page Flotte, sinon estimation
-        const fromGx = +RECCAP.lo > 0;
+        const fromGx = +RECCAP.lo > 0 && RECCAP.v === 2;
         const cap = (id, base) => id === 209 && fromGx ? +RECCAP.lo : +CARGO[id] > 0 ? +CARGO[id] : base * (1 + 0.05 * A.hyperTech + ((id === 218 ? A.cargoReap : A.cargoRec) || 0) / 100);
         const capExact = fromGx || +CARGO[209] > 0;
         // Faucheurs survivants de mon camp : ils récoltent jusqu'à 30 % du champ, dans la limite de leur fret
@@ -321,8 +323,10 @@
         const small = debris < (+RAID.debrisMin || 0);
         if (small || !opt('combat.recycle')) recNeeded = 0;
         if (reaped && !small) bar.append(chip('faucheurs ≈ <b>' + fmt(reaped) + '</b>', 'good', nReap.toLocaleString('fr-FR') + ' faucheurs : jusqu\'à 30 % du champ, dans la limite de leur fret (' + fmt(nReap * cap(218, 10000)) + ')'));
-        if (!small && opt('combat.recycle')) recNeeded = Math.max(1, Math.ceil(left / cap(209, 20000)));
-        if (!small) bar.append(chip('<b>' + recNeeded.toLocaleString('fr-FR') + '</b> recycleurs', '', (reaped ? 'Pour le reste du champ (' + fmt(left) + ')' : 'Pour tout le champ') + ' · ' + fmt(cap(209, 20000)) + ' par recycleur' + (fromGx ? ' (fret déduit des champs de débris vus en galaxie, comme le jeu)' : capExact ? ' (fret réel lu sur ta page d\'envoi de flotte)' : ' (estimation : passe en galaxie sur un champ de débris pour le fret exact)')));
+        // Le même champ vu en galaxie (même montant à 1 % près, sans faucheurs) : nombre donné par le jeu, sinon calcul (arrondi supérieur)
+        const seen = coords && DSEEN[coords], gameN = !reaped && seen && Math.abs(seen.t - left) <= Math.max(1000, left * 0.01) ? +seen.r : 0;
+        if (!small && opt('combat.recycle')) recNeeded = gameN || Math.max(1, Math.ceil(left / cap(209, 20000) - 1e-9));
+        if (!small) bar.append(chip('<b>' + recNeeded.toLocaleString('fr-FR') + '</b> recycleurs', '', (reaped ? 'Pour le reste du champ (' + fmt(left) + ')' : 'Pour tout le champ') + (gameN ? ' · nombre donné par le jeu pour ce champ en galaxie' : ' · ' + fmt(cap(209, 20000)) + ' par recycleur' + (fromGx ? ' (fret déduit des champs de débris vus en galaxie, comme le jeu)' : capExact ? ' (fret réel lu sur ta page d\'envoi de flotte)' : ' (estimation : passe en galaxie sur un champ de débris pour le fret exact)'))));
       }
       if (res.moonCreation && +res.moonCreation.chance) bar.append(chip('🌙 ' + res.moonCreation.chance + ' %', '', 'Chance de lune'));
       const sp = document.createElement('span'); sp.className = 'radar-spacer'; bar.appendChild(sp);
