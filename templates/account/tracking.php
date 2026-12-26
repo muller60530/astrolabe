@@ -476,6 +476,11 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 
   <div class="tr-opanel" role="tabpanel" id="op-rewards" aria-labelledby="ot-rewards" hidden>
     <?php if (!$orx['rewards']): ?><p class="muted">Aucune récompense sur la période.</p><?php else: ?>
+    <?php if (!empty($orx['items'])): ?>
+    <div class="tr-oitems" aria-label="Objets reçus"><span class="tr-oitems-l">Objets reçus</span>
+      <?php foreach ($orx['items'] as $it): ?><span class="tr-oitem"><b><?= e((string) $it['name']) ?></b> ×<?= nf((int) $it['n']) ?></span><?php endforeach; ?>
+    </div>
+    <?php endif; ?>
     <div class="table-wrap"><table class="t tr-otable">
       <thead><tr><th scope="col">Date</th><th scope="col">Mission</th><th scope="col" class="hide-sm">Message n°</th><th class="num" scope="col">Ressources <small>MSU</small></th><th scope="col">Vaisseaux gagnés</th><th class="num" scope="col">Total <small>MSU</small></th><th scope="col"><span class="sr">Détail</span></th></tr></thead>
       <tbody><?php foreach ($orx['rewards'] as $i => $r): ?>
@@ -484,7 +489,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
           <td class="tr-omission"><?= e($r['mission']) ?><?php if ($r['coords']): ?><span class="muted small"><?= e($r['coords']) ?></span><?php endif; ?></td>
           <td class="small muted hide-sm"><?= e($r['msg']) ?></td>
           <td class="num"><?= $r['res'] ? e(short($r['res'])) : '<span class="muted">—</span>' ?></td>
-          <td class="small tr-oships"><?= $r['ships'] ? '<strong>' . nf($r['ships']) . '</strong><span class="muted tr-odetail">' . e($r['detail']) . '</span>' : '<span class="muted">—</span>' ?></td>
+          <td class="small tr-oships"><?= $r['ships'] ? '<strong>' . nf($r['ships']) . '</strong><span class="muted tr-odetail">' . e($r['detail']) . '</span>' : ($r['items'] ? '' : '<span class="muted">—</span>') ?><?= $r['items'] ? '<span class="tr-oitem small">🎁 ' . e($r['items']) . '</span>' : '' ?></td>
           <td class="num good"><?= e(short($r['gain'])) ?></td>
           <td><button type="button" class="btn ghost small" data-report="<?= $r['id'] ?>">Détail</button></td></tr>
       <?php endforeach; ?></tbody>

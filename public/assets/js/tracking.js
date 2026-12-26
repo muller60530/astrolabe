@@ -592,6 +592,8 @@
         h('span', { class: 'muted', text: pct(p[1] / total * 100) }))));
       kids.push(h('section', { class: 'tro-comp' }, h('span', { class: 'l', text: T('Composition du gain') }), bar, leg));
     }
+    if (r.items && r.items.length) kids.push(h('section', { class: 'tro-ships' }, h('span', { class: 'l', text: T('Objets reçus') }),
+      h('div', { class: 'tro-grid' }, r.items.map((it) => h('div', { class: 'tro-card best' }, h('span', { class: 'tro-cn', text: '🎁 ' + T('Objet') }), h('span', { class: 'tro-cq', style: 'font-size:16px', text: it.name }), h('span', { class: 'tro-cv', text: '×' + full(it.n || 1) }))))));
     const extra = [];
     if (r.darkmatter) extra.push([T('Antimatière'), full(r.darkmatter)]);
     if (r.artifacts) extra.push([T('Artéfacts'), full(r.artifacts)]);
@@ -607,7 +609,7 @@
           h('span', { class: 'tro-cq', text: full(x.n) }),
           h('span', { class: 'tro-cbar' }, h('i', { style: 'width:' + Math.max(3, x.value / top * 100).toFixed(1) + '%' })),
           h('span', { class: 'tro-cv' }, short(x.value) + ' MSU', h('span', { class: 'muted', text: ' · ' + pct(svc ? x.value / svc * 100 : 0) })))))));
-    } else if (!total) kids.push(h('p', { class: 'muted', text: T('Rien de gagné.') }));
+    } else if (!total && !(r.items && r.items.length)) kids.push(h('p', { class: 'muted', text: T('Rien de gagné.') }));
     if (r.text) {
       let txt = r.text; if (r.title && txt.indexOf(r.title) === 0) txt = txt.slice(r.title.length).trim();
       if (txt) kids.push(h('details', { class: 'tro-msg' }, h('summary', { text: T('Message du jeu') }), gameMsg(txt)));

@@ -221,7 +221,17 @@ final class ApiController extends Base
             }
             $uid = isset($e['host']) ? Db::value('SELECT id FROM universe WHERE host = ?', [(string) $e['host']]) : null;
             $d = array_intersect_key((array) ($e['data'] ?? []), array_flip(['result', 'side', 'metal', 'crystal', 'deuterium', 'ships', 'darkmatter', 'coords', 'lost', 'enemyLost', 'debris', 'note',
-                'type', 'size', 'depletion', 'item', 'nav', 'shipsFound', 'shipsLost', 'expedition', 'espionage', 'lifeform', 'lfExp', 'artifacts', 'artifactsSize', 'known', 'food', 'shipsValue', 'lfExpBy']));
+                'type', 'size', 'depletion', 'item', 'nav', 'shipsFound', 'shipsLost', 'expedition', 'espionage', 'lifeform', 'lfExp', 'artifacts', 'artifactsSize', 'known', 'food', 'shipsValue', 'lfExpBy', 'items', 'dock', 'dockPlace']));
+            // Objets de la boutique reçus (récompenses Orion) : [{name, n, img}], au plus 20, image seulement depuis le CDN du jeu
+            if (isset($d['items'])) {
+                $d['items'] = array_values(array_filter(array_map(fn ($it) => is_array($it) && trim((string) ($it['name'] ?? '')) !== '' ? [
+                    'name' => mb_substr(trim((string) $it['name']), 0, 60),
+                    'n' => max(1, min(1000000, (int) ($it['n'] ?? 1))),
+                    'img' => preg_match('~^https://[a-z0-9.-]+\.ogame\.gameforge\.com/cdn/img/item-images/[0-9a-f]{20,64}\.png$~', (string) ($it['img'] ?? '')) ? (string) $it['img'] : '',
+                ] : null, array_slice((array) $d['items'], 0, 20))));
+                if (!$d['items']) unset($d['items']);
+            }
+            foreach (['dock', 'dockPlace'] as $k) if (isset($d[$k])) $d[$k] = mb_substr((string) $d[$k], 0, 30);
             // Vaisseaux par type (trouvés en expédition, perdus au combat) : { identifiant : nombre }
             foreach (['shipsFound', 'shipsLost'] as $k) {
                 if (isset($d[$k])) {

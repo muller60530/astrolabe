@@ -315,16 +315,21 @@ final class TrackingController extends Base
             $orewards = [];
             foreach (Db::all("SELECT id, happened_at, client_id, m, coalesce(data->>'coords', '') AS coords, " . self::MSU . " AS gain,
                     coalesce(sum_res, 0) AS res, coalesce((data->>'ships')::bigint, 0) AS ships, coalesce((data->>'shipsValue')::numeric, 0) AS sv,
-                    CASE WHEN jsonb_typeof(data->'shipsFound') = 'object' THEN data->'shipsFound' END AS found
+                    CASE WHEN jsonb_typeof(data->'shipsFound') = 'object' THEN data->'shipsFound' END AS found, data->'items' AS items
                 FROM (SELECT e.*, " . self::ORION_MISSION . " AS m, coalesce((e.data->>'metal')::numeric,0) + 1.5 * coalesce((e.data->>'crystal')::numeric,0) + 3 * coalesce((e.data->>'deuterium')::numeric,0) AS sum_res
                       FROM journal_entry e WHERE " . $e($ow) . ") r ORDER BY happened_at DESC LIMIT 200", $args) as $r) {
                 $found = json_decode((string) ($r['found'] ?? ''), true) ?: [];
                 arsort($found);
                 $orewards[] = ['id' => (int) $r['id'], 'at' => $r['happened_at'], 'msg' => preg_replace('/^.*:/', '', (string) $r['client_id']), 'mission' => (string) $r['m'],
                     'coords' => (string) $r['coords'], 'gain' => (float) $r['gain'], 'res' => (float) $r['res'], 'ships' => (int) $r['ships'], 'sv' => (float) $r['sv'],
-                    'detail' => implode(', ', array_map(fn ($id, $n) => nf((int) $n) . ' ' . (self::UNITS[(int) $id][0] ?? ('unité ' . $id)), array_keys($found), $found))];
+                    'detail' => implode(', ', array_map(fn ($id, $n) => nf((int) $n) . ' ' . (self::UNITS[(int) $id][0] ?? ('unité ' . $id)), array_keys($found), $found)),
+                    'items' => implode(', ', array_map(fn ($it) => (string) ($it['name'] ?? '') . ' ×' . (int) ($it['n'] ?? 1), json_decode((string) ($r['items'] ?? ''), true) ?: []))];
             }
-            $orion = ['rewards' => $orewards, 'k' => array_map('floatval', $ok), 'c' => array_map('floatval', $oc), 'allDestroyed' => $allc, 'ships' => $oships, 'missions' => $missions,
+            // Objets de la boutique reçus en récompense, par nom
+            $oitems = Db::all("SELECT it->>'name' AS name, sum(coalesce((it->>'n')::int, 1)) AS n, count(*) AS times, max(it->>'img') AS img
+                FROM journal_entry, jsonb_array_elements(CASE WHEN jsonb_typeof(data->'items') = 'array' THEN data->'items' ELSE '[]'::jsonb END) it
+                WHERE $ow GROUP BY 1 ORDER BY 2 DESC LIMIT 30", $args);
+            $orion = ['items' => $oitems, 'rewards' => $orewards, 'k' => array_map('floatval', $ok), 'c' => array_map('floatval', $oc), 'allDestroyed' => $allc, 'ships' => $oships, 'missions' => $missions,
                 'daily' => array_values($od), 'series' => $oseries, 'combats' => $ocombats];
         }
         // --- Découvertes : type, expérience par forme de vie, artéfacts ---
@@ -562,7 +567,7 @@ final class TrackingController extends Base
             'side' => $d['side'] ?? null, 'note' => $d['note'] ?? null,
             'resources' => ['metal' => $m, 'crystal' => $c, 'deuterium' => $de], 'msu' => self::msu(['metal' => $m, 'crystal' => $c, 'deuterium' => $de]),
             'shipsValue' => (float) ($d['shipsValue'] ?? 0), 'shipsFound' => self::shipList(is_array($d['shipsFound'] ?? null) ? $d['shipsFound'] : []),
-            'artifacts' => (int) ($d['artifacts'] ?? 0), 'lfExp' => (int) ($d['lfExp'] ?? 0), 'lfExpBy' => is_array($d['lfExpBy'] ?? null) ? $d['lfExpBy'] : [],
+            'artifacts' => (int) ($d['artifacts'] ?? 0), 'lfExp' => (int) ($d['lfExp'] ?? 0), 'lfExpBy' => is_array($d['lfExpBy'] ?? null) ? $d['lfExpBy'] : [], 'items' => array_values(array_filter(is_array($d['items'] ?? null) ? $d['items'] : [], 'is_array')),
             'darkmatter' => (int) ($d['darkmatter'] ?? 0), 'ships' => (int) ($d['ships'] ?? 0), 'lost' => (float) ($d['lost'] ?? 0),
             'enemyLost' => (float) ($d['enemyLost'] ?? 0), 'debris' => (float) ($d['debris'] ?? 0),
             'title' => $raw['_title'] ?? null, 'text' => $raw['_text'] ?? null, 'hasRaw' => $raw !== null, 'battle' => null,
