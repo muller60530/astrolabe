@@ -280,8 +280,30 @@ final class TrackingController extends Base
                 $od[$r['d']]['combats'] = (int) $r['n'];
                 $od[$r['d']]['destroyed'] = (float) $r['destroyed'];
             }
+            // Série chronologique complète (jours sans activité compris) pour les graphiques
+            $oseries = [];
+            if ($od) {
+                $tz = new \DateTimeZone('Europe/Paris');
+                $d0 = new \DateTimeImmutable(min(array_keys($od)) . ' 12:00', $tz);
+                $d1 = (new \DateTimeImmutable('@' . time()))->setTimezone($tz)->format('Y-m-d');
+                for ($d = $d0; $d->format('Y-m-d') <= $d1 && count($oseries) < 400; $d = $d->modify('+1 day')) {
+                    $k = $d->format('Y-m-d');
+                    $x = $od[$k] ?? ['n' => 0, 'res' => 0.0, 'ships' => 0, 'sv' => 0.0, 'combats' => 0, 'destroyed' => 0.0];
+                    $oseries[] = ['t' => $k, 'n' => $x['n'], 'res' => $x['res'], 'sv' => $x['sv'], 'ships' => $x['ships'], 'c' => $x['combats'], 'pts' => round($x['destroyed'] / 1000)];
+                }
+            }
             krsort($od);
-            $orion = ['k' => array_map('floatval', $ok), 'c' => array_map('floatval', $oc), 'allDestroyed' => $allc, 'ships' => $oships, 'missions' => $missions, 'daily' => array_slice(array_values($od), 0, 60)];
+            // Combats Orion : les plus récents, avec le nom de la mission lu dans le titre du rapport
+            $ocombats = [];
+            foreach (Db::all("SELECT id, happened_at, data->>'coords' AS coords, data->>'result' AS result, coalesce((data->>'enemyLost')::numeric, 0) AS destroyed,
+                    " . self::LOST . " AS lost, coalesce(raw->>'_title', '') AS title, coalesce(data->>'note', '') AS note
+                FROM journal_entry WHERE $cw ORDER BY happened_at DESC LIMIT 100", $args) as $c) {
+                $m = preg_match('/combat\s+([^\[\d][^\[]*?)\s*\[\d+:\d+:\d+\]/iu', (string) $c['title'], $mm) ? trim($mm[1]) : '';
+                $ocombats[] = ['id' => (int) $c['id'], 'at' => $c['happened_at'], 'coords' => (string) $c['coords'], 'result' => (string) $c['result'],
+                    'mission' => $m !== '' ? $m : ((string) $c['note'] ?: '—'), 'pts' => (float) $c['destroyed'] / 1000, 'lost' => (float) $c['lost']];
+            }
+            $orion = ['k' => array_map('floatval', $ok), 'c' => array_map('floatval', $oc), 'allDestroyed' => $allc, 'ships' => $oships, 'missions' => $missions,
+                'daily' => array_values($od), 'series' => $oseries, 'combats' => $ocombats];
         }
         // --- Découvertes : type, expérience par forme de vie, artéfacts ---
         $disc = null;
@@ -477,7 +499,10 @@ final class TrackingController extends Base
                 'units' => self::foldOther(array_map(fn($u) => ['key' => (string) $u['id'], 'label' => $u['label'], 'value' => $u['value'], 'qty' => $u['n']], $lostUnits), 6),
             ],
             'scores' => array_map(fn($s) => ['t' => (string) $s['day'], 'v' => (int) $s['total'], 'r' => (int) $s['r_total']], $scores),
+            'orion' => $orion ? ['series' => $orion['series'],
+                'missions' => array_map(fn ($r) => ['key' => (string) $r['m'], 'label' => (string) $r['m'], 'value' => (float) $r['gain'], 'sub' => (int) $r['n'] . ' récompense(s)'], $orion['missions'])] : null,
         ];
+        if ($orion) $chart['donuts']['orionMissions'] = self::foldOther($chart['orion']['missions'], 6);
 
         $shares = $share ? [] : Db::all('SELECT id, token, label, created_at, expires_at, views, last_view FROM share_link WHERE user_id = ? AND universe_id = ? ORDER BY created_at DESC', [$uidUser, $uni]);
         $discord = $share ? [] : Db::all("SELECT id, label FROM alert_channel WHERE user_id = ? AND type = 'discord' ORDER BY id", [$uidUser]);

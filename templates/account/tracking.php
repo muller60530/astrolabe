@@ -439,58 +439,102 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 </section>
 <?php endif; ?>
 
-<?php if (!empty($orx)): $o = $orx['k']; $oc = $orx['c']; $on = max(1, $o['n']); $pts = fn (float $v) => nf(round($v / 1000)); ?>
+<?php if (!empty($orx)): $o = $orx['k']; $oc = $orx['c']; $on = max(1, $o['n']); $pts = fn (float $v) => nf(round($v / 1000));
+  $oTabs = ['evo' => 'Évolution', 'ships' => 'Vaisseaux', 'missions' => 'Missions', 'combats' => 'Combats', 'days' => 'Jour par jour'];
+  $oCount = ['ships' => count($orx['ships']), 'missions' => count($orx['missions']), 'combats' => count($orx['combats']), 'days' => count($orx['daily'])];
+  $more = fn (int $n, int $keep, string $what) => $n > $keep ? '<button type="button" class="btn ghost small tr-omore" data-more aria-expanded="false" data-label="Voir les ' . ($n - $keep) . ' ' . $what . ' de plus">Voir les ' . ($n - $keep) . ' ' . $what . ' de plus</button>' : ''; ?>
 <h2 class="tr-chapter reveal" id="orion"><span>05</span>Orion</h2>
-<!-- Orion en détail -->
-<section class="card tr-exd tr-orion reveal">
-  <h2>Orion en détail</h2>
-  <div class="tr-exd-kpis">
-    <div><span class="l">Récompenses</span><span class="v"><?= nf((int) $o['n']) ?></span><span class="s muted">sur <?= nf((int) $o['days']) ?> jour(s)</span></div>
-    <div><span class="l">Gain moyen</span><span class="v"><?= e($msu($o['gain'] / $on)) ?></span><span class="s muted">par récompense, vaisseaux compris</span></div>
-    <div><span class="l">Ressources</span><span class="v"><?= e($msu($o['res'])) ?></span></div>
-    <div><span class="l">Vaisseaux gagnés</span><span class="v"><?= nf((int) $o['ships']) ?></span><span class="s muted"><?= e($msu($o['ships_value'])) ?> en coût</span></div>
-    <div><span class="l">Points militaires détruits</span><span class="v <?= $oc['destroyed'] > 0 ? 'good' : '' ?>"><?= $pts($oc['destroyed']) ?></span><span class="s muted"><?= nf((int) $oc['n']) ?> combat(s) Orion · non comptés par le classement</span></div>
-    <div><span class="l">Pertes en combat Orion</span><span class="v <?= $oc['lost'] > 0 ? 'bad' : '' ?>"><?= e(short($oc['lost'])) ?></span><span class="s muted"><?= nf((int) $oc['wins']) ?> victoire(s)</span></div>
-    <div><span class="l">Artéfacts</span><span class="v"><?= nf((int) $o['artifacts']) ?></span></div>
-    <div><span class="l">XP formes de vie</span><span class="v">+<?= nf((int) $o['lfexp']) ?></span></div>
+<!-- Orion : chiffres clés -->
+<section class="tr-okpis reveal" aria-label="Orion, chiffres clés">
+  <div class="kpi" style="--k:#c9a227"><span class="label">Gain total <small>MSU</small></span><span class="value"><?= e(short($o['gain'])) ?></span><span class="sub"><?= nf((int) $o['n']) ?> récompense(s) sur <?= nf((int) $o['days']) ?> jour(s)</span></div>
+  <div class="kpi" style="--k:#338ced"><span class="label">Gain moyen <small>MSU</small></span><span class="value"><?= e(short($o['gain'] / $on)) ?></span><span class="sub">record <?= e($msu($o['best'])) ?></span></div>
+  <div class="kpi" style="--k:#e76624"><span class="label">Vaisseaux gagnés</span><span class="value"><?= nf((int) $o['ships']) ?></span><span class="sub"><?= e($msu($o['ships_value'])) ?> au coût de construction</span></div>
+  <div class="kpi" style="--k:#00a888"><span class="label">Points militaires détruits</span><span class="value <?= $oc['destroyed'] > 0 ? 'good' : '' ?>"><?= $pts($oc['destroyed']) ?></span><span class="sub"><?= nf((int) $oc['n']) ?> combat(s) · hors classement du jeu</span></div>
+  <div class="kpi" style="--k:#eb6263"><span class="label">Pertes en combat <small>MSU</small></span><span class="value <?= $oc['lost'] > 0 ? 'bad' : '' ?>"><?= e(short($oc['lost'])) ?></span><span class="sub"><?= nf((int) $oc['wins']) ?> victoire(s) sur <?= nf((int) $oc['n']) ?></span></div>
+  <div class="kpi" style="--k:#a78bfa"><span class="label">Artéfacts · XP</span><span class="value"><?= nf((int) $o['artifacts']) ?></span><span class="sub">+<?= nf((int) $o['lfexp']) ?> XP formes de vie</span></div>
+</section>
+
+<!-- Orion : détail en onglets -->
+<section class="card tr-orion reveal" data-subtabs="orion">
+  <div class="tr-subtabs" role="tablist" aria-label="Détail Orion">
+    <?php $first = true; foreach ($oTabs as $k => $lb): ?>
+    <button type="button" role="tab" id="ot-<?= $k ?>" aria-controls="op-<?= $k ?>" aria-selected="<?= $first ? 'true' : 'false' ?>" tabindex="<?= $first ? '0' : '-1' ?>"><?= e($lb) ?><?php if (isset($oCount[$k])): ?> <b class="tr-badge"><?= nf($oCount[$k]) ?></b><?php endif; ?></button>
+    <?php $first = false; endforeach; ?>
   </div>
-  <p class="muted small tr-note">Points militaires détruits : valeur des unités ennemies détruites ÷ 1 000, comme le classement du jeu, qui ne compte pas les combats d'anomalie. Tous combats confondus sur la période : <?= $pts((float) $orx['allDestroyed']) ?> points.<?php if (!$oc['n']): ?> Aucun combat Orion reconnu pour l'instant : ils sont comptés dès que leurs rapports de combat sont envoyés par l'extension.<?php endif; ?></p>
-  <div class="tr-orion-tables">
-    <?php if ($orx['ships']): $tv = max(1.0, array_sum(array_column($orx['ships'], 'value'))); ?>
-    <div><h3 class="tr-sub">Vaisseaux gagnés, par type</h3>
-      <div class="table-wrap"><table class="t">
-        <thead><tr><th scope="col">Type</th><th class="num" scope="col">Nombre</th><th class="num" scope="col">Valeur <small>MSU</small></th><th class="num hide-sm" scope="col">Part</th><th class="num hide-sm" scope="col">Récompenses</th><th class="num hide-sm" scope="col">Moyenne</th><th class="num hide-sm" scope="col">Record</th></tr></thead>
+
+  <div class="tr-opanel" role="tabpanel" id="op-evo" aria-labelledby="ot-evo">
+    <div class="card-head"><h3>Gains par jour</h3><span class="muted small">Ressources et vaisseaux, en MSU · net cumulé dessous</span></div>
+    <div class="chart-wrap" data-ostack="gain"><p class="muted">Chargement du graphique…</p></div>
+    <div class="card-head tr-omt"><h3>Points militaires détruits par jour</h3><span class="muted small">Combats d'anomalie · non comptés par le classement du jeu</span></div>
+    <div class="chart-wrap" data-ostack="mil"><p class="muted">Chargement du graphique…</p></div>
+    <p class="muted small tr-note">Points militaires : valeur des unités ennemies détruites ÷ 1 000, comme le classement. Tous combats confondus sur la période : <?= $pts((float) $orx['allDestroyed']) ?> points.</p>
+  </div>
+
+  <div class="tr-opanel" role="tabpanel" id="op-ships" aria-labelledby="ot-ships" hidden>
+    <?php if (!$orx['ships']): ?><p class="muted">Aucun vaisseau gagné sur la période.</p><?php else: $tv = max(1.0, array_sum(array_column($orx['ships'], 'value'))); $topV = max(array_column($orx['ships'], 'value')); ?>
+    <div class="tr-osplit">
+      <div><div data-donut="orionShips" data-unit="msu"></div></div>
+      <div class="table-wrap"><table class="t tr-otable">
+        <thead><tr><th scope="col">Type</th><th class="num" scope="col">Nombre</th><th scope="col" class="tr-obar-h">Valeur <small>MSU</small></th><th class="num hide-sm" scope="col">Récomp.</th><th class="num hide-sm" scope="col">Moy.</th><th class="num hide-sm" scope="col">Record</th></tr></thead>
         <tbody><?php foreach ($orx['ships'] as $f): ?>
-          <tr><th scope="row"><?= e($f['label']) ?></th><td class="num"><?= nf($f['n']) ?></td><td class="num good"><?= e(short($f['value'])) ?></td>
-            <td class="num hide-sm"><?= nf($f['value'] / $tv * 100, 1) ?> %</td><td class="num hide-sm"><?= nf($f['rewards']) ?></td>
-            <td class="num hide-sm"><?= nf($f['n'] / max(1, $f['rewards'])) ?></td><td class="num hide-sm"><?= nf($f['best']) ?></td></tr>
+          <tr><th scope="row"><?= e($f['label']) ?></th><td class="num"><?= nf($f['n']) ?></td>
+            <td><span class="tr-obar"><i style="width:<?= round($f['value'] / $topV * 100, 1) ?>%"></i></span><span class="tr-obar-v"><?= e(short($f['value'])) ?> <small class="muted"><?= nf($f['value'] / $tv * 100, 1) ?> %</small></span></td>
+            <td class="num hide-sm"><?= nf($f['rewards']) ?></td><td class="num hide-sm"><?= nf($f['n'] / max(1, $f['rewards'])) ?></td><td class="num hide-sm"><?= nf($f['best']) ?></td></tr>
         <?php endforeach; ?></tbody>
-        <tfoot><tr><th scope="row">Total</th><td class="num"><?= nf(array_sum(array_column($orx['ships'], 'n'))) ?></td><td class="num"><?= e(short($tv)) ?></td><td class="hide-sm" colspan="4"></td></tr></tfoot>
+        <tfoot><tr><th scope="row">Total</th><td class="num"><?= nf(array_sum(array_column($orx['ships'], 'n'))) ?></td><td><?= e(short($tv)) ?></td><td class="hide-sm" colspan="3"></td></tr></tfoot>
       </table></div>
-      <p class="muted small tr-note">Moyenne et record : par récompense qui contient ce type. Valeur au coût de construction.</p></div>
+    </div>
+    <p class="muted small tr-note">Moyenne et record : par récompense qui contient ce type. Valeur au coût de construction.</p>
     <?php endif; ?>
-    <?php if ($orx['missions']): ?>
-    <div><h3 class="tr-sub">Par mission</h3>
-      <div class="table-wrap"><table class="t">
-        <thead><tr><th scope="col">Mission</th><th class="num" scope="col">Récomp.</th><th class="num" scope="col">Moyenne <small>MSU</small></th><th class="num hide-sm" scope="col">Total <small>MSU</small></th><th class="num hide-sm" scope="col">Vaisseaux</th><th class="num hide-sm" scope="col">Record</th></tr></thead>
+  </div>
+
+  <div class="tr-opanel" role="tabpanel" id="op-missions" aria-labelledby="ot-missions" hidden>
+    <?php if (!$orx['missions']): ?><p class="muted">Aucune récompense sur la période.</p><?php else: $topA = max(array_map(fn ($r) => (float) $r['avg'], $orx['missions'])); ?>
+    <div class="tr-osplit">
+      <div><div data-donut="orionMissions" data-unit="msu"></div></div>
+      <div class="table-wrap"><table class="t tr-otable">
+        <thead><tr><th scope="col">Mission</th><th class="num" scope="col">Récomp.</th><th scope="col" class="tr-obar-h">Gain moyen <small>MSU</small></th><th class="num hide-sm" scope="col">Total</th><th class="num hide-sm" scope="col">Vaisseaux</th><th class="num hide-sm" scope="col">Record</th></tr></thead>
         <tbody><?php foreach ($orx['missions'] as $r): ?>
-          <tr><th scope="row"><?= e((string) $r['m']) ?></th><td class="num"><?= nf((int) $r['n']) ?></td><td class="num good"><?= e(short((float) $r['avg'])) ?></td>
+          <tr><th scope="row"><?= e((string) $r['m']) ?></th><td class="num"><?= nf((int) $r['n']) ?></td>
+            <td><span class="tr-obar"><i style="width:<?= $topA > 0 ? round((float) $r['avg'] / $topA * 100, 1) : 0 ?>%"></i></span><span class="tr-obar-v"><?= e(short((float) $r['avg'])) ?></span></td>
             <td class="num hide-sm"><?= e(short((float) $r['gain'])) ?></td><td class="num hide-sm"><?= nf((int) $r['ships']) ?></td><td class="num hide-sm"><?= e(short((float) $r['best'])) ?></td></tr>
         <?php endforeach; ?></tbody>
-      </table></div></div>
+      </table></div>
+    </div>
+    <p class="muted small tr-note">Les barres comparent le gain moyen par récompense : la mission la plus rentable a la barre pleine.</p>
     <?php endif; ?>
   </div>
-  <?php if ($orx['daily']): ?>
-  <h3 class="tr-sub">Jour par jour</h3>
-  <div class="table-wrap"><table class="t">
-    <thead><tr><th scope="col">Jour</th><th class="num" scope="col">Récomp.</th><th class="num" scope="col">Ressources <small>MSU</small></th><th class="num" scope="col">Vaisseaux</th><th class="num hide-sm" scope="col">Valeur vaisseaux <small>MSU</small></th><th class="num hide-sm" scope="col">Combats</th><th class="num" scope="col">Pts mil. détruits</th></tr></thead>
-    <tbody><?php foreach ($orx['daily'] as $d): ?>
-      <tr><th scope="row"><?= e(dt($d['d'] . 'T12:00:00', 'd/m/Y')) ?></th><td class="num"><?= $d['n'] ? nf($d['n']) : '<span class="muted">0</span>' ?></td><td class="num"><?= $d['res'] ? e(short($d['res'])) : '<span class="muted">—</span>' ?></td>
-        <td class="num"><?= $d['ships'] ? nf($d['ships']) : '<span class="muted">—</span>' ?></td><td class="num hide-sm"><?= $d['sv'] ? e(short($d['sv'])) : '<span class="muted">—</span>' ?></td>
-        <td class="num hide-sm"><?= $d['combats'] ? nf($d['combats']) : '<span class="muted">0</span>' ?></td><td class="num <?= $d['destroyed'] ? 'good' : '' ?>"><?= $d['destroyed'] ? $pts($d['destroyed']) : '<span class="muted">—</span>' ?></td></tr>
-    <?php endforeach; ?></tbody>
-  </table></div>
-  <?php endif; ?>
+
+  <div class="tr-opanel" role="tabpanel" id="op-combats" aria-labelledby="ot-combats" hidden>
+    <?php if (!$orx['combats']): ?>
+      <p class="muted">Aucun combat Orion reconnu sur la période. Ils apparaissent dès que l'extension envoie leurs rapports de combat (titre « Rapport de combat <em>mission</em> [coordonnées] »).</p>
+    <?php else: ?>
+    <div class="table-wrap"><table class="t tr-otable">
+      <thead><tr><th scope="col">Date</th><th scope="col">Mission</th><th scope="col" class="hide-sm">Lieu</th><th scope="col">Résultat</th><th class="num" scope="col">Pts détruits</th><th class="num" scope="col">Pertes <small>MSU</small></th><th scope="col"><span class="sr">Détail</span></th></tr></thead>
+      <tbody><?php foreach ($orx['combats'] as $i => $c): $rc = $c['result'] === 'win' ? 'good' : ($c['result'] === 'loss' ? 'bad' : ''); ?>
+        <tr class="tr-row<?= $i >= 15 ? ' tr-omore-row' : '' ?>" data-report="<?= $c['id'] ?>"<?= $i >= 15 ? ' hidden' : '' ?>>
+          <td class="small nowrap"><?= e(dt($c['at'], 'd/m H:i')) ?></td><td><?= e($c['mission']) ?></td>
+          <td class="small hide-sm"><?= $c['coords'] && $uni && preg_match('/^(\d+):(\d+):(\d+)$/', $c['coords'], $m) ? coords_link($uni, (int) $m[1], (int) $m[2], (int) $m[3]) : e($c['coords']) ?></td>
+          <td><span class="chip <?= $rc ?>"><?= e(T::RESULTS[$c['result']] ?? ($c['result'] ?: '—')) ?></span></td>
+          <td class="num <?= $c['pts'] > 0 ? 'good' : '' ?>"><?= nf(round($c['pts'])) ?></td><td class="num <?= $c['lost'] > 0 ? 'bad' : 'muted' ?>"><?= $c['lost'] > 0 ? e(short($c['lost'])) : '—' ?></td>
+          <td><button type="button" class="btn ghost small" data-report="<?= $c['id'] ?>">Détail</button></td></tr>
+      <?php endforeach; ?></tbody>
+    </table></div>
+    <?= $more(count($orx['combats']), 15, 'combats') ?>
+    <?php endif; ?>
+  </div>
+
+  <div class="tr-opanel" role="tabpanel" id="op-days" aria-labelledby="ot-days" hidden>
+    <div class="table-wrap"><table class="t tr-otable">
+      <thead><tr><th scope="col">Jour</th><th class="num" scope="col">Récomp.</th><th class="num" scope="col">Ressources <small>MSU</small></th><th class="num" scope="col">Vaisseaux</th><th class="num hide-sm" scope="col">Valeur vaisseaux <small>MSU</small></th><th class="num hide-sm" scope="col">Combats</th><th class="num" scope="col">Pts détruits</th></tr></thead>
+      <tbody><?php foreach ($orx['daily'] as $i => $d): ?>
+        <tr<?= $i >= 14 ? ' class="tr-omore-row" hidden' : '' ?>><th scope="row"><?= e(dt($d['d'] . 'T12:00:00', 'd/m/Y')) ?></th><td class="num"><?= $d['n'] ? nf($d['n']) : '<span class="muted">0</span>' ?></td><td class="num"><?= $d['res'] ? e(short($d['res'])) : '<span class="muted">—</span>' ?></td>
+          <td class="num"><?= $d['ships'] ? nf($d['ships']) : '<span class="muted">—</span>' ?></td><td class="num hide-sm"><?= $d['sv'] ? e(short($d['sv'])) : '<span class="muted">—</span>' ?></td>
+          <td class="num hide-sm"><?= $d['combats'] ? nf($d['combats']) : '<span class="muted">0</span>' ?></td><td class="num <?= $d['destroyed'] ? 'good' : '' ?>"><?= $d['destroyed'] ? $pts($d['destroyed']) : '<span class="muted">—</span>' ?></td></tr>
+      <?php endforeach; ?></tbody>
+    </table></div>
+    <?= $more(count($orx['daily']), 14, 'jours') ?>
+  </div>
 </section>
 <?php endif; ?>
 
