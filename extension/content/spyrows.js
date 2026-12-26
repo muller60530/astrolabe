@@ -112,7 +112,7 @@
         + (tt ? '<b>' + dur(tt) + '</b><span class="sub">' + (rate > 0 ? '<span class="rate">' + fmt1(rate) + '/h</span>' : '<span class="radar-sr-none">—</span>') + '</span>' : '<span class="radar-sr-na">?</span>') + '</div>'
       + '<div class="c fd" title="Flotte : ' + (x.fleet ? esc(list(x.fleet)) || 'aucune' : 'non vue') + '&#10;Défense : ' + (x.def ? esc(list(x.def)) || 'aucune' : 'non vue') + '">'
         + '<span class="ln">' + val(x.fv, x.fleet !== null, 'ship', 'Flotte') + '</span><span class="ln">' + val(x.dv, x.def !== null, 'shield', 'Défense') + '</span></div>'
-      + '<div class="c act ' + ac + '" title="' + at + ' · rapport reçu il y a ' + ago(x.age) + '"><span class="ln"><i></i>' + al + '</span><span class="sub">rapport : ' + ago(x.age) + '</span></div>'
+      + '<div class="c act ' + ac + '" title="' + at + ' · rapport reçu il y a ' + ago(x.age) + '"><span class="ln"><i></i>' + al + '</span><span class="sub">il y a ' + ago(x.age) + '</span></div>'
       + '<div class="c acts"></div>';
     const w2a = g.querySelector('a.w2'); if (w2a) w2a.addEventListener('click', (e) => e.stopPropagation());
     const acts = g.querySelector('.acts');
@@ -262,7 +262,7 @@
     body.radar-sr .msgWithFilter .msgFilteredHeaderRow::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--rk,#6f849a)}
     body.radar-sr .msgFilteredHeaderRow[data-radar-kind="res"]{--rk:#46d483}body.radar-sr .msgFilteredHeaderRow[data-radar-kind="def"]{--rk:#ffb347}body.radar-sr .msgFilteredHeaderRow[data-radar-kind="fleet"]{--rk:#e0524a}
     body.radar-sr .msgWithFilter .msgFilteredHeaderContainer{display:flex;width:100%;overflow:visible}
-    .radar-sr-grid{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:minmax(100px,1.45fr) minmax(70px,.95fr) minmax(56px,.8fr) minmax(60px,.75fr) minmax(66px,.85fr) 186px;align-items:center;gap:0 8px;padding:8px 8px 8px 12px;font:13px/1.3 Inter,"Segoe UI",Arial,sans-serif;color:#d6e2ee}
+    .radar-sr-grid{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:minmax(100px,1.45fr) minmax(70px,.95fr) minmax(56px,.8fr) minmax(60px,.75fr) minmax(64px,.85fr) 168px;align-items:center;gap:0 8px;padding:8px 8px 8px 12px;font:13px/1.3 Inter,"Segoe UI",Arial,sans-serif;color:#d6e2ee}
     .radar-sr-grid .c{border:0!important;background:none!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;float:none!important;min-width:0;display:flex;flex-direction:column;justify-content:center;white-space:nowrap}
     .radar-sr-grid .sub{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:11.5px;color:#8ea3b8}
     .radar-sr-grid .loot .sub{flex-wrap:wrap;row-gap:1px;min-width:0}.radar-sr-grid a.w2{white-space:nowrap;color:#ffb35c!important;text-decoration:none;border-bottom:1px dashed rgba(255,150,0,.5)}.radar-sr-grid a.w2:hover{color:#ffd08f!important}
@@ -281,11 +281,11 @@
     .radar-sr-grid .act.hot .ln{color:#ff6f64}.radar-sr-grid .act.hot i{box-shadow:0 0 0 3px rgba(255,111,100,.2);animation:radar-sr-pulse 1.6s infinite}.radar-sr-grid .act.warm .ln{color:#ffb347}.radar-sr-grid .act.off .ln{color:#5fd396}
     @keyframes radar-sr-pulse{50%{box-shadow:0 0 0 6px rgba(255,111,100,0)}}
     .radar-sr-grid .age{color:#9fb2c4}
-    .radar-sr-grid .acts{flex-direction:row;align-items:center;gap:4px;justify-content:flex-end}
+    .radar-sr-grid .acts{flex-direction:row;align-items:center;gap:3px;justify-content:flex-end;overflow:visible}
     .radar-sr-grid .radar-sr-btn{width:auto!important;white-space:nowrap;flex:none}
-    .radar-sr-btn{height:28px;min-width:28px;padding:0 7px;display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:8px;border:1px solid #2a3b4e;background:#152230;color:#cfe3f5;cursor:pointer;font:700 11.5px Inter,Arial,sans-serif;transition:border-color .12s,background .12s,transform .08s}
+    .radar-sr-btn{height:28px;min-width:27px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;gap:5px;border-radius:8px;border:1px solid #2a3b4e;background:#152230;color:#cfe3f5;cursor:pointer;font:700 11.5px Inter,Arial,sans-serif;transition:border-color .12s,background .12s,transform .08s}
     .radar-sr-btn:hover{border-color:#ff9600;background:#1b2b3c}.radar-sr-btn:active{transform:scale(.95)}
-    .radar-sr-btn.go{background:linear-gradient(180deg,#ff9b2e,#d36a00);border-color:#ff9600;color:#fff;box-shadow:0 2px 10px rgba(255,150,0,.3);padding:0 9px}.radar-sr-btn.go:hover{background:linear-gradient(180deg,#ffab4a,#e07800)}
+    .radar-sr-btn.go{background:linear-gradient(180deg,#ff9b2e,#d36a00);border-color:#ff9600;color:#fff;box-shadow:0 2px 10px rgba(255,150,0,.3);padding:0 8px}.radar-sr-btn.go:hover{background:linear-gradient(180deg,#ffab4a,#e07800)}
     body.radar-sr .msgWithFilter.radar-sr-open{position:relative;z-index:30}
     body.radar-sr .msgWithFilter.radar-sr-open .msgFilteredHeaderRow{z-index:30;overflow:visible!important}
     body.radar-sr .msgWithFilter.radar-sr-open .msgFilteredHeaderCell_actions gradient-button{display:inline-block!important;width:auto!important;margin:0!important;flex:none!important}
