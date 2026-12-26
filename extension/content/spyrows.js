@@ -137,6 +137,21 @@
       e.preventDefault(); e.stopPropagation();
       document.querySelectorAll('.radar-sr-open').forEach((m) => { if (m !== msg) m.classList.remove('radar-sr-open'); });
       msg.classList.toggle('radar-sr-open');
+      // Liste ancrée sous le bouton ⋯ (bord droit aligné sur le bouton), au-dessus s'il n'y a pas la place en dessous
+      const menu = msg.querySelector('.msgFilteredHeaderCell_actions'), cont = msg.querySelector('.msgFilteredHeaderContainer');
+      if (menu && cont && msg.classList.contains('radar-sr-open')) {
+        const op = menu.offsetParent || cont, cb = op.getBoundingClientRect(), bb = more.getBoundingClientRect();
+        menu.style.setProperty('right', Math.max(0, Math.round(cb.right - bb.right)) + 'px', 'important');
+        menu.style.setProperty('top', Math.round(bb.bottom - cb.top + 6) + 'px', 'important');
+        menu.style.setProperty('bottom', 'auto', 'important');
+        requestAnimationFrame(() => {
+          const mb = menu.getBoundingClientRect();
+          if (mb.bottom > window.innerHeight - 8 && bb.top - mb.height - 6 > 8) {
+            menu.style.setProperty('top', 'auto', 'important');
+            menu.style.setProperty('bottom', Math.round(cb.bottom - bb.top + 6) + 'px', 'important');
+          }
+        });
+      }
       // Libellé lisible à côté de chaque icône du jeu (son infobulle)
       msg.querySelectorAll('.msgFilteredHeaderCell_actions gradient-button > button, .msgFilteredHeaderCell_actions button').forEach((b) => {
         if (b.querySelector('.radar-sr-lab')) return;
