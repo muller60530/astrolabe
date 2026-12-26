@@ -296,7 +296,11 @@
         if (b.classList.contains('go')) hit(bar && bar.querySelector('.radar-attack'));
         else if (b.classList.contains('sim')) hit(bar && [...bar.querySelectorAll('.radar-btn')].find((x2) => /Simuler/.test(x2.textContent)));
         else if (b.classList.contains('gx')) { if (d.href) location.href = d.href; }
-        else if (b.classList.contains('del')) hit(d.m.querySelector('.msgFilteredHeaderDeleteAction button, .msgFilteredHeaderDeleteAction [role="button"], .msgFilteredHeaderDeleteAction .icon, .msgFilteredHeaderDeleteAction'));
+        else if (b.classList.contains('del')) {
+          // Le vrai bouton du jeu (dans son conteneur) : c'est lui qui porte la commande de suppression
+          const btn = d.m.querySelector('button.msgDeleteBtn, .msgFilteredHeaderDeleteAction button, [data-message-action="delete"], .icon_refuse');
+          if (btn) { btn.click(); tr.style.opacity = '.35'; tr.style.pointerEvents = 'none'; }
+        }
       }));
       if (!(bar && bar.querySelector('.radar-attack'))) tr.querySelector('.ti.go').disabled = true;
       const coLink = tr.querySelector('.co a'); if (coLink) coLink.addEventListener('click', (e) => e.stopPropagation());
