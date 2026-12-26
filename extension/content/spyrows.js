@@ -81,7 +81,7 @@
     msg.dataset.radarAttacking = x.attacking ? 1 : 0;
     const bar0 = msg.querySelector('.radar-bar:not(.radar-combat)');
     const key = String(x.loot) + k + x.age + (bar0 ? 'b' + bar0.childElementCount : '') + NOSPY.length;
-    if (box.dataset.radarSr === key) { x.rate = +msg.dataset.radarRate || 0; x.trip = +msg.dataset.radarTrip || 0; return x; }
+    if (box.dataset.radarSr === key) return x;
     box.dataset.radarSr = key;
     box.querySelectorAll('.radar-sr-cell').forEach((n) => n.remove());
     const row = msg.querySelector('.msgFilteredHeaderRow');
@@ -93,8 +93,6 @@
     const name = nameCell ? (nameCell.innerText || nameCell.textContent || '').replace(/\s+/g, ' ').trim() : '';
     const coordA = box.querySelector('.msgFilteredHeaderCell_coordinates a');
     const coords = coordA ? coordA.textContent.trim() : (box.querySelector('.msgFilteredHeaderCell_coordinates') || {}).textContent || '';
-    const tt = trip(coords.replace(/[\[\]\s]/g, '')), rate = tt > 0 ? x.loot / (2 * tt) * 3600 : 0;
-    x.trip = tt; x.rate = rate; msg.dataset.radarRate = rate; msg.dataset.radarTrip = tt;
     const resTot = x.metal + x.crystal + x.deuterium || 1, part = (v) => (v / resTot * 100).toFixed(1) + '%';
     const lootOf = (v) => Math.floor(v * x.pct / 100).toLocaleString('fr-FR');
     const actCell = box.querySelector('.msgFilteredHeaderCell_activity');
@@ -108,8 +106,6 @@
         + '<span class="sub"><span class="tag ' + k + '" title="' + KIND[k][1] + '">' + KIND[k][0] + '</span>' + (NOSPY.includes(name.toLowerCase()) ? '<span class="tag nospy" title="Joueur dans ta liste « Ne pas sonder »">Ne pas sonder</span>' : '') + (coords ? '<a class="co" href="' + (coordA ? esc(coordA.href) : '#') + '">' + esc(coords.trim()) + '</a>' : '') + '</span></div>'
       + '<div class="c loot" title="Butin à ' + x.pct + ' % : ' + x.loot.toLocaleString('fr-FR') + '&#10;Métal ' + lootOf(x.metal) + ' · Cristal ' + lootOf(x.crystal) + ' · Deutérium ' + lootOf(x.deuterium) + '&#10;Sur place : ' + (x.metal + x.crystal + x.deuterium).toLocaleString('fr-FR') + '"><b>' + fmt(x.loot) + '</b>'
         + '<span class="mcd" aria-hidden="true"><i style="width:' + part(x.metal) + ';background:#a1a5b8"></i><i style="width:' + part(x.crystal) + ';background:#6ab7e8"></i><i style="width:' + part(x.deuterium) + ';background:#43c59e"></i></span><span class="sub">' + gt.toLocaleString('fr-FR') + ' GT' + (w2 ? '<a class="w2" href="' + esc(w2.href) + '" title="' + esc(w2.title) + '">2e ' + fmt(+w2.dataset.loot) + '</a>' : '') + '</span></div>'
-      + '<div class="c trip" title="' + (tt ? 'Aller en grands transporteurs à 100 % depuis ta planète active : ' + dur(tt) + ' (aller-retour ' + dur(2 * tt) + ')&#10;Rentabilité : ' + fmt(rate) + ' de butin par heure de vol' : 'Ouvre une fois la page Flotte pour que Radar connaisse la vitesse réelle de tes vaisseaux') + '">'
-        + (tt ? '<b>' + dur(tt) + '</b><span class="sub">' + (rate > 0 ? '<span class="rate">' + fmt1(rate) + '/h</span>' : '<span class="radar-sr-none">—</span>') + '</span>' : '<span class="radar-sr-na">?</span>') + '</div>'
       + '<div class="c fd" title="Flotte : ' + (x.fleet ? esc(list(x.fleet)) || 'aucune' : 'non vue') + '&#10;Défense : ' + (x.def ? esc(list(x.def)) || 'aucune' : 'non vue') + '">'
         + '<span class="ln">' + val(x.fv, x.fleet !== null, 'ship', 'Flotte') + '</span><span class="ln">' + val(x.dv, x.def !== null, 'shield', 'Défense') + '</span></div>'
       + '<div class="c act ' + ac + '" title="' + at + ' · rapport reçu il y a ' + ago(x.age) + '"><span class="ln"><i></i>' + al + '</span><span class="sub">il y a ' + ago(x.age) + '</span></div>'
@@ -186,7 +182,7 @@
     let h = document.getElementById('radar-sr-head');
     if (!h) { h = document.createElement('div'); h.id = 'radar-sr-head'; h.className = 'radar-sr-grid'; }
     const col = (k, label, title) => '<div class="c' + (k ? ' sort' + (CFG.sort === k ? ' on' : '') : '') + '"' + (k ? ' data-k="' + k + '"' : '') + ' title="' + title + '">' + label + (k ? '<i>' + (CFG.sort === k ? '▼' : '') + '</i>' : '') + '</div>';
-    h.innerHTML = col('', 'Cible', 'Joueur, état de la cible et coordonnées') + col('loot', 'Butin', 'Trier par butin') + col('rate', 'Trajet', 'Durée de l\'aller en grands transporteurs et butin par heure de vol · clic : les plus rentables d\'abord') + col('fleet', 'Forces', 'Flotte (en haut) et défense (en bas) · clic : trier par flotte')
+    h.innerHTML = col('', 'Cible', 'Joueur, état de la cible et coordonnées') + col('loot', 'Butin', 'Trier par butin')  + col('fleet', 'Forces', 'Flotte (en haut) et défense (en bas) · clic : trier par flotte')
       + col('age', 'Activité', 'Activité du joueur et âge du rapport · clic : les plus récents d\'abord') + '<div class="c"></div>';
     h.querySelectorAll('.sort').forEach((c) => c.addEventListener('click', (e) => { e.stopPropagation(); CFG.sort = CFG.sort === c.dataset.k ? '' : c.dataset.k; save(); run(); }));
     return h;
@@ -251,7 +247,7 @@
    */
   function table(shown) {
     const n0 = (v) => Math.round(v).toLocaleString('fr-FR');
-    const order = { loot: (d) => -d.x.loot, rate: (d) => -(d.x.rate || 0), fleet: (d) => -d.x.fv, def: (d) => -d.x.dv, age: (d) => d.x.age, coords: (d) => d.co.split(':').reduce((t, v) => t * 1000 + +v, 0) };
+    const order = { loot: (d) => -d.x.loot, fleet: (d) => -d.x.fv, def: (d) => -d.x.dv, age: (d) => d.x.age, coords: (d) => d.co.split(':').reduce((t, v) => t * 1000 + +v, 0) };
     const rows = shown.map((d) => {
       const box = d.m.querySelector('.msgFilteredHeaderContainer') || d.m;
       const coA = box.querySelector('.msgFilteredHeaderCell_coordinates a');
@@ -265,7 +261,7 @@
     const t = document.createElement('table'); t.className = 'radar-sr-t';
     const th = (k, label, tip, cls) => '<th' + (cls ? ' class="' + cls + '"' : '') + ' title="' + tip + '">' + (k ? '<button type="button" data-k="' + k + '" class="' + (CFG.sort === k ? 'on' : '') + '">' + label + (CFG.sort === k ? ' ▾' : '') + '</button>' : label) + '</th>';
     t.innerHTML = '<thead><tr>' + th('coords', 'Coord.', 'Trier par position') + th('age', 'Âge', 'Âge du rapport · les plus récents d\'abord') + th('', 'Joueur', 'Joueur et activité')
-      + th('loot', 'Butin', 'Butin pillable (exact)', 'n') + th('rate', 'Trajet', 'Aller en grands transporteurs et butin par heure de vol', 'n') + th('fleet', 'Flotte', 'Valeur de la flotte à quai', 'n')
+      + th('loot', 'Butin', 'Butin pillable (exact)', 'n')  + th('fleet', 'Flotte', 'Valeur de la flotte à quai', 'n')
       + th('def', 'Défense', 'Valeur de la défense', 'n') + '<th class="a">Actions</th></tr></thead>';
     const tb = document.createElement('tbody');
     const icon = (cls, title, html) => '<button type="button" class="ti ' + cls + '" title="' + title + '" aria-label="' + title + '">' + html + '</button>';
@@ -273,7 +269,7 @@
     const maxLoot = Math.max(1, ...rows.map((d) => d.x.loot));
     // Meilleure cible : le plus de butin par heure de vol parmi celles sans flotte (à défaut, le plus gros butin)
     const pool = rows.filter((d) => d.x.loot > 0 && !(d.x.fv > 0));
-    const best = (pool.length ? pool : rows).reduce((b, d) => (!b || (d.x.rate || d.x.loot / 1e9) > (b.x.rate || b.x.loot / 1e9) ? d : b), null);
+    const best = (pool.length ? pool : rows).reduce((b, d) => (!b || d.x.loot > b.x.loot ? d : b), null);
     const ab = (v) => v > 0 ? fmt1(v) : '0';
     rows.forEach((d) => {
       const x = d.x; L += x.loot; F += Math.max(0, x.fv || 0);
@@ -282,9 +278,8 @@
       const risky = (x.dv || 0) + (x.fv || 0) > x.loot && x.loot > 0;   // plus de défense/flotte que de butin : pas rentable sans gros moyens
       tr.innerHTML = '<td class="co">' + (d.href ? '<a href="' + esc(d.href) + '">' + esc(d.co) + '</a>' : esc(d.co)) + (d.moon ? ' <span class="mo" title="Lune">☾</span>' : '') + '</td>'
         + '<td class="ag">' + ago(x.age) + '</td>'
-        + '<td class="pl" title="' + esc(d.nm) + ' · ' + KIND[d.k][0] + ' · ' + esc(al) + '"><span class="pw"><i class="dot ' + ac + '"></i><span class="nm">' + esc(d.nm || '—') + '</span>' + (d === best && x.loot > 0 ? '<span class="star" title="Cible la plus rentable">★</span>' : '') + '</span></td>'
+        + '<td class="pl" title="' + esc(d.nm) + ' · ' + KIND[d.k][0] + ' · ' + esc(al) + '"><span class="pw"><i class="dot ' + ac + '"></i><span class="nm">' + esc(d.nm || '—') + '</span>' + (d === best && x.loot > 0 ? '<span class="star" title="Plus gros butin sans flotte">★</span>' : '') + '</span></td>'
         + '<td class="n lo' + (x.loot > 0 ? '' : ' z') + '" title="' + n0(x.loot) + ' · Métal ' + n0(x.metal * x.pct / 100) + ' · Cristal ' + n0(x.crystal * x.pct / 100) + ' · Deutérium ' + n0(x.deuterium * x.pct / 100) + '"><b>' + ab(x.loot) + '</b><span class="lb"><i style="width:' + (x.loot / maxLoot * 100).toFixed(1) + '%"></i></span></td>'
-        + '<td class="n tr" title="' + (x.trip ? 'Aller ' + dur(x.trip) + ' · aller-retour ' + dur(2 * x.trip) + (x.rate > 0 ? ' · ' + n0(x.rate) + ' de butin par heure de vol' : '') : 'Ouvre une fois la page Flotte') + '">' + (x.trip ? (x.rate > 0 ? '<b class="rt">' + fmt1(x.rate) + '/h</b>' : '<b class="z">—</b>') + '<small>' + dur(x.trip) + '</small>' : '<span class="na">?</span>') + '</td>'
         + '<td class="n ' + (x.fv > 0 ? 'fl' : 'z') + '" title="' + (x.fv > 0 ? n0(x.fv) + ' · ' : '') + esc(x.fleet ? list(x.fleet) || 'aucune' : 'non vue') + '">' + (x.fleet === null ? '?' : x.fv > 0 ? ab(x.fv) : '—') + '</td>'
         + '<td class="n ' + (x.dv > 0 ? 'df' : 'z') + (risky ? ' risk' : '') + '" title="' + (x.dv > 0 ? n0(x.dv) + ' · ' : '') + esc(x.def ? list(x.def) || 'aucune' : 'non vue') + (risky ? ' · plus de défense et de flotte que de butin' : '') + '">' + (x.def === null ? '?' : x.dv > 0 ? (risky ? '⚠ ' : '') + ab(x.dv) : '—') + '</td>'
         + '<td class="a">' + icon('go', 'Attaquer : page d\'envoi préremplie, tu cliques toi-même sur « Envoyer »', ICON.go) + icon('sim', 'Simuler', ICON.sim)
@@ -314,7 +309,7 @@
     });
     t.appendChild(tb);
     const tf = document.createElement('tfoot');
-    tf.innerHTML = '<tr><td colspan="3">' + rows.length + ' cible' + (rows.length > 1 ? 's' : '') + '</td><td class="n lo" title="' + n0(L) + '"><b>' + ab(L) + '</b></td><td></td><td class="n" title="' + n0(F) + '">' + (F > 0 ? ab(F) : '—') + '</td><td colspan="2" class="hint">Clic sur une ligne : voir le rapport</td></tr>';
+    tf.innerHTML = '<tr><td colspan="3">' + rows.length + ' cible' + (rows.length > 1 ? 's' : '') + '</td><td class="n lo" title="' + n0(L) + '"><b>' + ab(L) + '</b></td><td class="n" title="' + n0(F) + '">' + (F > 0 ? ab(F) : '—') + '</td><td colspan="2" class="hint">Clic sur une ligne : voir le rapport</td></tr>';
     t.appendChild(tf);
     t.querySelectorAll('thead button[data-k]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); CFG.sort = CFG.sort === b.dataset.k ? '' : b.dataset.k; save(); run(); }));
     wrap.appendChild(t);
@@ -339,7 +334,7 @@
     });
     if (CFG.sort) {
       const parent = msgs[0].parentElement;
-      const by = { rate: (d) => -(d.x.rate || 0), loot: (d) => -d.x.loot, fleet: (d) => -d.x.fv, def: (d) => -d.x.dv, age: (d) => d.x.age }[CFG.sort] || ((d) => 0);
+      const by = { loot: (d) => -d.x.loot, fleet: (d) => -d.x.fv, def: (d) => -d.x.dv, age: (d) => d.x.age }[CFG.sort] || ((d) => 0);
       const sorted = data.filter((d) => d.m.parentElement === parent).sort((a, b) => by(a) - by(b)).map((d) => d.m);
       const cur = [...parent.children].filter((n) => sorted.includes(n));
       if (sorted.some((n, i) => n !== cur[i])) sorted.forEach((n) => parent.appendChild(n));
@@ -359,7 +354,7 @@
     body.radar-sr .msgWithFilter .msgFilteredHeaderRow::before{content:"";position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--rk,#6f849a)}
     body.radar-sr .msgFilteredHeaderRow[data-radar-kind="res"]{--rk:#46d483}body.radar-sr .msgFilteredHeaderRow[data-radar-kind="def"]{--rk:#ffb347}body.radar-sr .msgFilteredHeaderRow[data-radar-kind="fleet"]{--rk:#e0524a}
     body.radar-sr .msgWithFilter .msgFilteredHeaderContainer{display:flex;width:100%;overflow:visible}
-    .radar-sr-grid{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:minmax(100px,1.45fr) minmax(70px,.95fr) minmax(56px,.8fr) minmax(60px,.75fr) minmax(64px,.85fr) 168px;align-items:center;gap:0 8px;padding:8px 8px 8px 12px;font:13px/1.3 Inter,"Segoe UI",Arial,sans-serif;color:#d6e2ee}
+    .radar-sr-grid{flex:1 1 auto;min-width:0;display:grid;grid-template-columns:minmax(110px,1.5fr) minmax(76px,1fr) minmax(64px,.8fr) minmax(70px,.9fr) 168px;align-items:center;gap:0 8px;padding:8px 8px 8px 12px;font:13px/1.3 Inter,"Segoe UI",Arial,sans-serif;color:#d6e2ee}
     .radar-sr-grid .c{border:0!important;background:none!important;margin:0!important;padding:0!important;width:auto!important;height:auto!important;float:none!important;min-width:0;display:flex;flex-direction:column;justify-content:center;white-space:nowrap}
     .radar-sr-grid .sub{display:flex;align-items:center;gap:6px;margin-top:3px;font-size:11.5px;color:#8ea3b8}
     .radar-sr-grid .loot .sub{flex-wrap:wrap;row-gap:1px;min-width:0}.radar-sr-grid a.w2{white-space:nowrap;color:#ffb35c!important;text-decoration:none;border-bottom:1px dashed rgba(255,150,0,.5)}.radar-sr-grid a.w2:hover{color:#ffd08f!important}

@@ -285,13 +285,20 @@
         lf = lf || ORDER[i] || 'lf' + (i + 1);
         lfExpBy[lf] = (lfExpBy[lf] || 0) + g; lfExp += g;
       });
-      if (!res.metal && !res.crystal && !res.deuterium && !Object.keys(ships).length && !artifacts && !lfExp) return;
+      // Objets de la boutique reçus en récompense (« Slots d'expédition bronze » ×1…) : nom, quantité et image donnés par le jeu
+      const items = [...el.querySelectorAll('shopitem-icon[data-item-name], [data-item-name]')].map((x) => {
+        const name = (x.getAttribute('data-item-name') || '').replace(/`/g, '’').trim();
+        const n = num(((x.querySelector('.amount') || {}).textContent) || ((/:\s*([\d.,]+)\s*$/.exec(x.getAttribute('aria-description') || '') || [])[1]) || '1') || 1;
+        const img = (/url\(['"]?([^'")]+)/.exec(x.getAttribute('style') || '') || [])[1] || '';
+        return name ? { name: name.slice(0, 60), n, img: /^https:\/\/[^/]+\/cdn\/img\/item-images\/[0-9a-f]+\.png$/.test(img) ? img : '' } : null;
+      }).filter(Boolean);
+      if (!res.metal && !res.crystal && !res.deuterium && !Object.keys(ships).length && !artifacts && !lfExp && !items.length) return;
       const mission = (/mission d.anomalie\s*[^\w\[]*([^\[]{2,40}?)\s*\[/i.exec(t) || [])[1] || '';
       const co = /\[(\d+):(\d+):(\d+)\]/.exec(t);
       const ts = rw ? +rw.getAttribute('data-raw-timestamp') || 0 : 0;
       out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'anomaly', at: ts || msgTime(el), host: location.host, pid: meta('ogame-player-id') || null, raw: rawOf(el),
         data: { result: 'reward', metal: res.metal, crystal: res.crystal, deuterium: res.deuterium, food: res.food, shipsFound: ships,
-          ships: Object.values(ships).reduce((a, b) => a + b, 0), shipsValue: shipsValue(ships), artifacts, lfExp, lfExpBy, note: mission.trim().slice(0, 60), coords: co ? co[1] + ':' + co[2] + ':' + co[3] : '' } });
+          ships: Object.values(ships).reduce((a, b) => a + b, 0), shipsValue: shipsValue(ships), artifacts, lfExp, lfExpBy, items, note: mission.trim().slice(0, 60), coords: co ? co[1] + ':' + co[2] + ':' + co[3] : '' } });
     });
     return out;
   }
