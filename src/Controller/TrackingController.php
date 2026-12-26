@@ -570,6 +570,18 @@ final class TrackingController extends Base
         if (preg_match('/^(\d+):(\d+):(\d+)$/', $out['coords'], $mm) && $r['universe_id']) {
             $out['coordsUrl'] = ub((int) $r['universe_id'], '/galaxie/' . (int) $mm[1] . '/' . (int) $mm[2]) . '#p=' . (int) $mm[2] . '-' . (int) $mm[3];
         }
+        // Récompense Orion : mission (titre du combat d'anomalie), lieu de livraison, rang parmi les récompenses du joueur
+        if ($r['kind'] === 'anomaly') {
+            $mission = (string) Db::value('SELECT ' . self::ORION_MISSION . ' FROM journal_entry e WHERE e.id = ?', [(int) $r['id']]);
+            $out['mission'] = $mission !== '—' ? $mission : null;
+            if (preg_match('/endroit suivant\s*:\s*([^\[\.]*?)\s*\[(\d+:\d+:\d+)\]/u', (string) ($out['text'] ?? ''), $dm)) {
+                $out['dest'] = ['place' => trim($dm[1]), 'coords' => $dm[2]];
+            }
+            $mine = (float) Db::value('SELECT ' . self::MSU . ' FROM journal_entry WHERE id = ?', [(int) $r['id']]);
+            $rank = Db::one('SELECT count(*) FILTER (WHERE ' . self::MSU . ' > ?) + 1 AS rank, count(*) AS n FROM journal_entry WHERE user_id = ? AND kind = ? AND universe_id IS NOT DISTINCT FROM ?',
+                [$mine, (int) $user['id'], 'anomaly', $r['universe_id']]);
+            $out['rank'] = ['rank' => (int) $rank['rank'], 'of' => (int) $rank['n']];
+        }
         if ($r['kind'] === 'combat' && $raw && isset($raw['fleets'])) {
             $res = is_array($raw['result'] ?? null) ? $raw['result'] : [];
             $out['battle'] = self::battle(is_array($raw['fleets']) ? $raw['fleets'] : [], $res, (string) ($d['side'] ?? ''), (int) $r['game_player_id'], is_array($raw['combatrounds'] ?? null) ? $raw['combatrounds'] : []);

@@ -501,6 +501,7 @@
       h('span', { text: r.when }),
       r.coords ? (r.coordsUrl ? h('a', { href: r.coordsUrl, text: '[' + r.coords + ']' }) : h('span', { text: '[' + r.coords + ']' })) : null,
       r.note ? h('span', {}, T(r.kind === 'combat' ? 'contre' : 'note') + ' ', h('strong', { text: r.note })) : null));
+    if (r.kind === 'anomaly') { renderOrion(r); return; }
     if (r.battle) kids.push(...renderBattle(r.battle, r));
     else {
       const grid = h('div', { class: 'tr-mgrid' });
@@ -533,6 +534,66 @@
       if (txt) kids.push(h('div', { class: 'tr-mtext' }, h('span', { class: 'l', text: T('Message du jeu') }), h('blockquote', { text: txt })));
     }
     body.replaceChildren(...kids);
+  }
+
+  // Récompense Orion : bandeau, composition du gain, vaisseaux en cartes, message du jeu replié
+  function renderOrion(r) {
+    title.textContent = T('Récompense Orion');
+    const res = r.resources, sv = r.shipsValue || 0, resV = res.metal + res.crystal * 1.5 + res.deuterium * 3, total = resV + sv;
+    const coordsEl = (c, url) => url ? h('a', { href: url, text: '[' + c + ']' }) : h('span', { text: '[' + c + ']' });
+    const rk = r.rank && r.rank.of > 1 ? r.rank : null;
+    const hero = h('div', { class: 'tro-hero' },
+      h('div', { class: 'tro-hero-l' },
+        h('span', { class: 'tro-kicker', text: T('Mission d\'anomalie') }),
+        h('h3', { class: 'tro-mission', text: r.mission || T('Récompense') }),
+        h('p', { class: 'tro-route' }, r.coords ? coordsEl(r.coords, r.coordsUrl) : null,
+          r.dest ? h('span', { class: 'tro-arrow', 'aria-hidden': 'true', text: '→' }) : null,
+          r.dest ? h('span', {}, (r.dest.place ? T(r.dest.place) + ' ' : '') + '[' + r.dest.coords + ']') : null,
+          h('span', { class: 'tro-when', text: r.when }))),
+      h('div', { class: 'tro-hero-r' },
+        h('span', { class: 'tro-total', 'data-count': String(Math.round(total)), text: short(total) }),
+        h('span', { class: 'tro-unit', text: 'MSU' }),
+        rk ? h('span', { class: 'tro-rank' + (rk.rank === 1 ? ' top' : '') }, rk.rank === 1 ? '★ ' + T('Meilleure récompense') : rk.rank + (rk.rank === 1 ? 're' : 'e') + ' ' + T('sur') + ' ' + rk.of) : null));
+    const kids = [hero];
+    // Composition : ressources (par type) et vaisseaux, sur une même barre
+    if (total > 0) {
+      const parts = [['metal', res.metal, COLORS.metal, 'Métal'], ['crystal', res.crystal * 1.5, COLORS.crystal, 'Cristal'], ['deuterium', res.deuterium * 3, COLORS.deuterium, 'Deutérium'], ['ships', sv, COLORS.ships, 'Vaisseaux']].filter((p) => p[1] > 0);
+      const bar = h('div', { class: 'tro-bar', role: 'img', 'aria-label': parts.map((p) => T(p[3]) + ' ' + pct(p[1] / total * 100)).join(', ') },
+        parts.map((p) => h('i', { style: 'flex:' + p[1] + ';background:' + p[2], title: T(p[3]) + ' · ' + short(p[1]) + ' MSU' })));
+      const leg = h('div', { class: 'tro-legend' }, parts.map((p) => h('div', {},
+        h('i', { class: 'sw', style: 'background:' + p[2] }),
+        h('span', { class: 'n', text: T(p[3]) }),
+        h('strong', { text: p[0] === 'ships' ? short(sv) : short(res[p[0]]) }),
+        h('span', { class: 'muted', text: pct(p[1] / total * 100) }))));
+      kids.push(h('section', { class: 'tro-comp' }, h('span', { class: 'l', text: T('Composition du gain') }), bar, leg));
+    }
+    const extra = [];
+    if (r.darkmatter) extra.push([T('Antimatière'), full(r.darkmatter)]);
+    if (r.artifacts) extra.push([T('Artéfacts'), full(r.artifacts)]);
+    if (r.lfExp) extra.push([T('XP formes de vie'), '+' + full(r.lfExp)]);
+    if (extra.length) kids.push(h('div', { class: 'tro-extra' }, extra.map((x) => h('div', {}, h('span', { class: 'muted', text: x[0] }), h('strong', { text: x[1] })))));
+    // Vaisseaux : une carte par type, triées par valeur ; barre = part de la valeur des vaisseaux
+    if (r.shipsFound && r.shipsFound.length) {
+      const list = r.shipsFound.slice().sort((a, b) => b.value - a.value), top = list[0].value || 1;
+      kids.push(h('section', { class: 'tro-ships' },
+        h('div', { class: 'tro-ships-h' }, h('span', { class: 'l', text: T('Vaisseaux reçus') }), h('span', { class: 'muted small', text: full(r.ships || list.reduce((t, x) => t + x.n, 0)) + ' ' + T('vaisseaux') + ' · ' + short(sv) + ' MSU ' + T('au coût de construction') })),
+        h('div', { class: 'tro-grid' }, list.map((x, i) => h('div', { class: 'tro-card' + (i === 0 ? ' best' : '') },
+          h('span', { class: 'tro-cn', text: T(x.label) }),
+          h('span', { class: 'tro-cq', text: full(x.n) }),
+          h('span', { class: 'tro-cbar' }, h('i', { style: 'width:' + Math.max(3, x.value / top * 100).toFixed(1) + '%' })),
+          h('span', { class: 'tro-cv' }, short(x.value) + ' MSU', h('span', { class: 'muted', text: ' · ' + pct(sv ? x.value / sv * 100 : 0) })))))));
+    } else if (!total) kids.push(h('p', { class: 'muted', text: T('Rien de gagné.') }));
+    if (r.text) {
+      let txt = r.text; if (r.title && txt.indexOf(r.title) === 0) txt = txt.slice(r.title.length).trim();
+      if (txt) kids.push(h('details', { class: 'tro-msg' }, h('summary', { text: T('Message du jeu') }), h('blockquote', { text: txt })));
+    }
+    body.replaceChildren(...kids);
+    // Compteur du gain total (sauf mouvement réduit)
+    const tEl = $('.tro-total', body);
+    if (tEl && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+      const t0 = performance.now(), D = 700;
+      (function step(now) { const k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3); tEl.textContent = short(total * e); if (k < 1) requestAnimationFrame(step); else tEl.textContent = short(total); })(t0);
+    }
   }
 
   async function open(id, from) {
