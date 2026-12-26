@@ -55,6 +55,10 @@
     try {
       const cg = {};
       for (const id in G.ships) { const x = G.ships[id] || {}; const c = Math.max(+x.cargoCapacity || 0, +x.baseCargoCapacity || 0); if (c > 0) cg[id] = c; }
+      // Vitesse réelle (propulsions, classe, formes de vie comprises) : sert au temps de trajet affiché sur les rapports d'espionnage
+      const sp = {};
+      for (const id in G.ships) { const v = +(G.ships[id] || {}).speed || 0; if (v > 0) sp[id] = v; }
+      if (Object.keys(sp).length) api.storage.local.get('shipSpeed', (st) => { const all = (st && st.shipSpeed) || {}; all[location.host] = Object.assign({}, all[location.host], sp, { at: Date.now() }); api.storage.local.set({ shipSpeed: all }); });
       if (Object.keys(cg).length) api.storage.local.get('shipCargo', (st) => { const all = (st && st.shipCargo) || {}; all[location.host] = Object.assign({}, all[location.host], cg, { at: Date.now() }); api.storage.local.set({ shipCargo: all }); });
     } catch (e) { /* */ }
     G.planets = pageVar('planets') || [];
