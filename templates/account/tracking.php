@@ -96,6 +96,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   <?php if (!empty($daily)): ?><a href="#par-jour"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/></svg><span>Jour par jour</span></a><?php endif; ?>
   <a href="#analyses"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12A9 9 0 1 1 12 3v9z"/><path d="M15 3.5A9 9 0 0 1 20.5 9H15z"/></svg><span>Analyses</span></a>
   <?php if ($exd || $disc): ?><a href="#expeditions"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg><span>Expéditions</span></a><?php endif; ?>
+  <?php if (!empty($orx)): ?><a href="#orion"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Orion</span></a><?php endif; ?>
   <a href="#infocompte"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Compte</span></a>
   <?php if (!$share && $uni): ?><a href="#partage"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/></svg><span>Partager</span></a><?php endif; ?>
   <?php if (!$share): ?><a href="#journal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Journal</span><b class="tr-badge"><?= nf((int) $tot['n']) ?></b></a><?php endif; ?>
@@ -438,8 +439,63 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 </section>
 <?php endif; ?>
 
+<?php if (!empty($orx)): $o = $orx['k']; $oc = $orx['c']; $on = max(1, $o['n']); $pts = fn (float $v) => nf(round($v / 1000)); ?>
+<h2 class="tr-chapter reveal" id="orion"><span>05</span>Orion</h2>
+<!-- Orion en détail -->
+<section class="card tr-exd tr-orion reveal">
+  <h2>Orion en détail</h2>
+  <div class="tr-exd-kpis">
+    <div><span class="l">Récompenses</span><span class="v"><?= nf((int) $o['n']) ?></span><span class="s muted">sur <?= nf((int) $o['days']) ?> jour(s)</span></div>
+    <div><span class="l">Gain moyen</span><span class="v"><?= e($msu($o['gain'] / $on)) ?></span><span class="s muted">par récompense, vaisseaux compris</span></div>
+    <div><span class="l">Ressources</span><span class="v"><?= e($msu($o['res'])) ?></span></div>
+    <div><span class="l">Vaisseaux gagnés</span><span class="v"><?= nf((int) $o['ships']) ?></span><span class="s muted"><?= e($msu($o['ships_value'])) ?> en coût</span></div>
+    <div><span class="l">Points militaires détruits</span><span class="v <?= $oc['destroyed'] > 0 ? 'good' : '' ?>"><?= $pts($oc['destroyed']) ?></span><span class="s muted"><?= nf((int) $oc['n']) ?> combat(s) Orion · non comptés par le classement</span></div>
+    <div><span class="l">Pertes en combat Orion</span><span class="v <?= $oc['lost'] > 0 ? 'bad' : '' ?>"><?= e(short($oc['lost'])) ?></span><span class="s muted"><?= nf((int) $oc['wins']) ?> victoire(s)</span></div>
+    <div><span class="l">Artéfacts</span><span class="v"><?= nf((int) $o['artifacts']) ?></span></div>
+    <div><span class="l">XP formes de vie</span><span class="v">+<?= nf((int) $o['lfexp']) ?></span></div>
+  </div>
+  <p class="muted small tr-note">Points militaires détruits : valeur des unités ennemies détruites ÷ 1 000, comme le classement du jeu, qui ne compte pas les combats d'anomalie. Tous combats confondus sur la période : <?= $pts((float) $orx['allDestroyed']) ?> points.<?php if (!$oc['n']): ?> Aucun combat Orion reconnu pour l'instant : ils sont comptés dès que leurs rapports de combat sont envoyés par l'extension.<?php endif; ?></p>
+  <div class="tr-orion-tables">
+    <?php if ($orx['ships']): $tv = max(1.0, array_sum(array_column($orx['ships'], 'value'))); ?>
+    <div><h3 class="tr-sub">Vaisseaux gagnés, par type</h3>
+      <div class="table-wrap"><table class="t">
+        <thead><tr><th scope="col">Type</th><th class="num" scope="col">Nombre</th><th class="num" scope="col">Valeur <small>MSU</small></th><th class="num hide-sm" scope="col">Part</th><th class="num hide-sm" scope="col">Récompenses</th><th class="num hide-sm" scope="col">Moyenne</th><th class="num hide-sm" scope="col">Record</th></tr></thead>
+        <tbody><?php foreach ($orx['ships'] as $f): ?>
+          <tr><th scope="row"><?= e($f['label']) ?></th><td class="num"><?= nf($f['n']) ?></td><td class="num good"><?= e(short($f['value'])) ?></td>
+            <td class="num hide-sm"><?= nf($f['value'] / $tv * 100, 1) ?> %</td><td class="num hide-sm"><?= nf($f['rewards']) ?></td>
+            <td class="num hide-sm"><?= nf($f['n'] / max(1, $f['rewards'])) ?></td><td class="num hide-sm"><?= nf($f['best']) ?></td></tr>
+        <?php endforeach; ?></tbody>
+        <tfoot><tr><th scope="row">Total</th><td class="num"><?= nf(array_sum(array_column($orx['ships'], 'n'))) ?></td><td class="num"><?= e(short($tv)) ?></td><td class="hide-sm" colspan="4"></td></tr></tfoot>
+      </table></div>
+      <p class="muted small tr-note">Moyenne et record : par récompense qui contient ce type. Valeur au coût de construction.</p></div>
+    <?php endif; ?>
+    <?php if ($orx['missions']): ?>
+    <div><h3 class="tr-sub">Par mission</h3>
+      <div class="table-wrap"><table class="t">
+        <thead><tr><th scope="col">Mission</th><th class="num" scope="col">Récomp.</th><th class="num" scope="col">Moyenne <small>MSU</small></th><th class="num hide-sm" scope="col">Total <small>MSU</small></th><th class="num hide-sm" scope="col">Vaisseaux</th><th class="num hide-sm" scope="col">Record</th></tr></thead>
+        <tbody><?php foreach ($orx['missions'] as $r): ?>
+          <tr><th scope="row"><?= e((string) $r['m']) ?></th><td class="num"><?= nf((int) $r['n']) ?></td><td class="num good"><?= e(short((float) $r['avg'])) ?></td>
+            <td class="num hide-sm"><?= e(short((float) $r['gain'])) ?></td><td class="num hide-sm"><?= nf((int) $r['ships']) ?></td><td class="num hide-sm"><?= e(short((float) $r['best'])) ?></td></tr>
+        <?php endforeach; ?></tbody>
+      </table></div></div>
+    <?php endif; ?>
+  </div>
+  <?php if ($orx['daily']): ?>
+  <h3 class="tr-sub">Jour par jour</h3>
+  <div class="table-wrap"><table class="t">
+    <thead><tr><th scope="col">Jour</th><th class="num" scope="col">Récomp.</th><th class="num" scope="col">Ressources <small>MSU</small></th><th class="num" scope="col">Vaisseaux</th><th class="num hide-sm" scope="col">Valeur vaisseaux <small>MSU</small></th><th class="num hide-sm" scope="col">Combats</th><th class="num" scope="col">Pts mil. détruits</th></tr></thead>
+    <tbody><?php foreach ($orx['daily'] as $d): ?>
+      <tr><th scope="row"><?= e(dt($d['d'] . 'T12:00:00', 'd/m/Y')) ?></th><td class="num"><?= $d['n'] ? nf($d['n']) : '<span class="muted">0</span>' ?></td><td class="num"><?= $d['res'] ? e(short($d['res'])) : '<span class="muted">—</span>' ?></td>
+        <td class="num"><?= $d['ships'] ? nf($d['ships']) : '<span class="muted">—</span>' ?></td><td class="num hide-sm"><?= $d['sv'] ? e(short($d['sv'])) : '<span class="muted">—</span>' ?></td>
+        <td class="num hide-sm"><?= $d['combats'] ? nf($d['combats']) : '<span class="muted">0</span>' ?></td><td class="num <?= $d['destroyed'] ? 'good' : '' ?>"><?= $d['destroyed'] ? $pts($d['destroyed']) : '<span class="muted">—</span>' ?></td></tr>
+    <?php endforeach; ?></tbody>
+  </table></div>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
+
 <!-- InfoCompte : répartition des points -->
-<h2 class="tr-chapter reveal" id="infocompte"><span>05</span>Compte</h2>
+<h2 class="tr-chapter reveal" id="infocompte"><span>06</span>Compte</h2>
 <section class="card tr-ic reveal lazy">
   <div class="card-head"><h2>Répartition des points</h2><?php if ($ic): ?><span class="muted small">InfoCompte du <?= e(dt($ic['at'], 'd/m/Y à H:i')) ?><?= $ic['from'] ? ' · progression depuis le ' . e(dt($ic['from'], 'd/m')) : '' ?></span><?php endif; ?></div>
   <?php if (!$ic): ?>
@@ -485,7 +541,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 
 <?php if (!$share && $uni): ?>
 <!-- Partage -->
-<h2 class="tr-chapter reveal" id="partage"><span>06</span>Partager</h2>
+<h2 class="tr-chapter reveal" id="partage"><span>07</span>Partager</h2>
 <section class="card tr-share">
   <div class="card-head"><h2>Partager ce suivi</h2><span class="muted small">Lecture seule, sans le détail des rapports ni les messages du jeu</span></div>
   <p class="muted small">Quiconque a le lien voit cette page pour l'univers <?= e($uniName) ?> : gains, pertes, graphiques, expéditions, répartition des points et positions de tes planètes. Retire le lien pour couper l'accès.</p>
@@ -530,7 +586,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 
 <?php if (!$share): ?>
 <!-- Journal détaillé -->
-<h2 class="tr-chapter reveal" id="journal"><span>07</span>Journal</h2>
+<h2 class="tr-chapter reveal" id="journal"><span>08</span>Journal</h2>
 <section class="card">
   <div class="card-head">
     <h2>Journal détaillé <span class="muted small"><?= nf($total) ?> rapport(s)</span></h2>

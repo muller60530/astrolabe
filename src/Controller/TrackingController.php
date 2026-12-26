@@ -53,6 +53,17 @@ final class TrackingController extends Base
     // Gains en unités standard ; les vaisseaux reçus (expéditions, récompenses d'anomalie) comptent pour leur coût
     private const MSU = "(coalesce((data->>'metal')::numeric,0) + 1.5 * coalesce((data->>'crystal')::numeric,0) + 3 * coalesce((data->>'deuterium')::numeric,0) + coalesce((data->>'shipsValue')::numeric,0))";
     private const LOST = "coalesce((data->>'lost')::numeric,0)";
+    /**
+     * Combat d'une mission d'anomalie (Orion) : adversaire non joueur (pas d'identifiant de joueur dans les données du combat),
+     * nom de l'adversaire ou titre du message qui parle d'anomalie / d'extraterrestres, ou position d'une récompense Orion du même joueur.
+     * Les expéditions (position 16) en sont exclues.
+     */
+    private const ORION_COMBAT = "kind = 'combat' AND coalesce(data->>'expedition', 'false') <> 'true' AND (
+        coalesce(data->>'note', '') ~* '(orion|anomal|extraterrestre|alien|amiral|flagship)'
+        OR coalesce(raw->>'_title', '') ~* '(anomal|orion)'
+        OR (jsonb_typeof(raw->'fleets') = 'array' AND EXISTS (SELECT 1 FROM jsonb_array_elements(raw->'fleets') f
+            WHERE f->>'side' IS DISTINCT FROM data->>'side' AND coalesce(f->'player'->>'id', '0') IN ('0', '', '-1')))
+        OR (coalesce(data->>'coords', '') <> '' AND EXISTS (SELECT 1 FROM journal_entry a WHERE a.user_id = journal_entry.user_id AND a.kind = 'anomaly' AND a.data->>'coords' = journal_entry.data->>'coords')))";
 
     public function show(Request $req): Response
     {
@@ -224,6 +235,50 @@ final class TrackingController extends Base
                     sum(" . self::MSU . ") AS gain, avg(" . self::MSU . ") AS avg, count(*) FILTER (WHERE data->>'result' IN ('nothing', 'delay', 'lost', 'combat')) AS fails
                 FROM journal_entry WHERE $ew AND data->>'coords' ~ '^[0-9]+:[0-9]+:' GROUP BY 1 HAVING count(*) >= 2 ORDER BY avg(" . self::MSU . ") DESC LIMIT 12", $args);
             $exd = ['k' => array_map('floatval', $k), 'sizes' => $sizes, 'depletion' => $depl, 'found' => $found, 'systems' => $systems];
+        }
+        // --- Orion en détail : récompenses par mission, vaisseaux gagnés, points militaires détruits (non comptés par les classements du jeu) ---
+        $orion = null;
+        $ow = $where . " AND kind = 'anomaly'";
+        $cw = $where . " AND " . self::ORION_COMBAT;
+        $ok = Db::one("SELECT count(*) AS n, coalesce(sum(" . self::MSU . "), 0) AS gain,
+                coalesce(sum(coalesce((data->>'metal')::numeric,0) + 1.5 * coalesce((data->>'crystal')::numeric,0) + 3 * coalesce((data->>'deuterium')::numeric,0)), 0) AS res,
+                coalesce(sum((data->>'ships')::bigint), 0) AS ships, coalesce(sum((data->>'shipsValue')::numeric), 0) AS ships_value,
+                coalesce(sum((data->>'artifacts')::bigint), 0) AS artifacts, coalesce(sum((data->>'lfExp')::bigint), 0) AS lfexp,
+                coalesce(max(" . self::MSU . "), 0) AS best, count(DISTINCT (happened_at AT TIME ZONE 'Europe/Paris')::date) AS days
+            FROM journal_entry WHERE $ow", $args);
+        $oc = Db::one("SELECT count(*) AS n, count(*) FILTER (WHERE data->>'result' = 'win') AS wins, coalesce(sum((data->>'enemyLost')::numeric), 0) AS destroyed,
+                coalesce(sum(" . self::LOST . "), 0) AS lost FROM journal_entry WHERE $cw", $args);
+        $allc = (float) Db::value("SELECT coalesce(sum((data->>'enemyLost')::numeric), 0) FROM journal_entry WHERE $where AND kind = 'combat'", $args);
+        if ((int) $ok['n'] > 0 || (int) $oc['n'] > 0) {
+            $e = fn (string $w) => str_replace(['user_id', 'universe_id', 'happened_at'], ['e.user_id', 'e.universe_id', 'e.happened_at'], $w);
+            // Vaisseaux gagnés par type : total, nombre de récompenses qui en contiennent, moyenne et record par récompense
+            $oships = [];
+            foreach (Db::all("SELECT s.id::int AS id, sum(s.n::bigint) AS n, count(*) AS rewards, max(s.n::bigint) AS best
+                FROM journal_entry e, jsonb_each_text(CASE WHEN jsonb_typeof(e.data->'shipsFound') = 'object' THEN e.data->'shipsFound' ELSE '{}'::jsonb END) AS s(id, n)
+                WHERE " . $e($ow) . " AND e.kind = 'anomaly' GROUP BY 1", $args) as $f) {
+                $oships[] = ['id' => (int) $f['id'], 'label' => self::UNITS[(int) $f['id']][0] ?? ('Unité ' . $f['id']), 'n' => (int) $f['n'], 'rewards' => (int) $f['rewards'],
+                    'best' => (int) $f['best'], 'value' => self::shipsMsu([$f['id'] => $f['n']])];
+            }
+            usort($oships, fn ($a, $b) => $b['value'] <=> $a['value']);
+            $missions = Db::all("SELECT coalesce(nullif(data->>'note', ''), '—') AS m, count(*) AS n, avg(" . self::MSU . ") AS avg, sum(" . self::MSU . ") AS gain,
+                    coalesce(sum((data->>'ships')::bigint), 0) AS ships, max(" . self::MSU . ") AS best
+                FROM journal_entry WHERE $ow GROUP BY 1 ORDER BY sum(" . self::MSU . ") DESC LIMIT 15", $args);
+            // Par jour : récompenses, ressources, vaisseaux, points militaires détruits
+            $od = [];
+            foreach (Db::all("SELECT to_char((happened_at AT TIME ZONE 'Europe/Paris')::date, 'YYYY-MM-DD') AS d, count(*) AS n,
+                    coalesce(sum(coalesce((data->>'metal')::numeric,0) + 1.5 * coalesce((data->>'crystal')::numeric,0) + 3 * coalesce((data->>'deuterium')::numeric,0)), 0) AS res,
+                    coalesce(sum((data->>'ships')::bigint), 0) AS ships, coalesce(sum((data->>'shipsValue')::numeric), 0) AS sv
+                FROM journal_entry WHERE $ow GROUP BY 1", $args) as $r) {
+                $od[$r['d']] = ['d' => $r['d'], 'n' => (int) $r['n'], 'res' => (float) $r['res'], 'ships' => (int) $r['ships'], 'sv' => (float) $r['sv'], 'combats' => 0, 'destroyed' => 0.0];
+            }
+            foreach (Db::all("SELECT to_char((happened_at AT TIME ZONE 'Europe/Paris')::date, 'YYYY-MM-DD') AS d, count(*) AS n, coalesce(sum((data->>'enemyLost')::numeric), 0) AS destroyed
+                FROM journal_entry WHERE $cw GROUP BY 1", $args) as $r) {
+                $od[$r['d']] ??= ['d' => $r['d'], 'n' => 0, 'res' => 0.0, 'ships' => 0, 'sv' => 0.0, 'combats' => 0, 'destroyed' => 0.0];
+                $od[$r['d']]['combats'] = (int) $r['n'];
+                $od[$r['d']]['destroyed'] = (float) $r['destroyed'];
+            }
+            krsort($od);
+            $orion = ['k' => array_map('floatval', $ok), 'c' => array_map('floatval', $oc), 'allDestroyed' => $allc, 'ships' => $oships, 'missions' => $missions, 'daily' => array_slice(array_values($od), 0, 60)];
         }
         // --- Découvertes : type, expérience par forme de vie, artéfacts ---
         $disc = null;
@@ -427,7 +482,7 @@ final class TrackingController extends Base
             'share' => $share, 'shares' => $shares, 'noindex' => (bool) $share, 'discord' => $discord, 'shareBase' => $share ? '/partage/' . $share['token'] : '/compte/suivi',
             'title' => $share ? 'Suivi partagé' : 'Suivi du compte', 'user' => $user, 'days' => $days, 'uni' => $uni, 'universes' => $universes,
             'by' => $by, 'tot' => $tot, 'prev' => $prev, 'expe' => $expe, 'activeDays' => $activeDays, 'lostUnits' => $lostUnits,
-            'estimated' => $estimated, 'withRaw' => $withRaw, 'foes' => $foes, 'records' => $records, 'player' => $player, 'scores' => $scores, 'chart' => $chart, 'daily' => $daily, 'ic' => $ic, 'exd' => $exd, 'disc' => $disc,
+            'estimated' => $estimated, 'withRaw' => $withRaw, 'foes' => $foes, 'records' => $records, 'player' => $player, 'scores' => $scores, 'chart' => $chart, 'daily' => $daily, 'ic' => $ic, 'exd' => $exd, 'disc' => $disc, 'orx' => $orion,
             'rows' => $journal, 'total' => $total, 'page' => $page, 'pages' => $pages, 'kind' => $kind, 'res' => $res, 'q' => $q, 'sort' => $sort, 'dir' => $dir,
         ]);
     }
