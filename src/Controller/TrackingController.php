@@ -63,7 +63,7 @@ final class TrackingController extends Base
         OR coalesce(raw->>'_title', '') ~* '(anomal|orion)'
         -- Combat d'anomalie : le titre porte le nom de la mission avant les coordonnées
         -- (« Rapport de combat Ressource : métal [5:53:5] »), un combat normal non (« Rapport de combat [5:53:5] »)
-        OR coalesce(raw->>'_title', '') ~* 'combat\s+[^\[\s0-9][^\[]*\[\d+:\d+:\d+\]'
+        OR coalesce(raw->>'_title', '') ~* 'combat(\s+report)?\s+(?!report\M)[^\[\s0-9(]'
         OR (jsonb_typeof(raw->'fleets') = 'array' AND EXISTS (SELECT 1 FROM jsonb_array_elements(raw->'fleets') f
             WHERE f->>'side' IS DISTINCT FROM data->>'side' AND coalesce(f->'player'->>'id', '0') IN ('0', '', '-1')))
         OR (coalesce(data->>'coords', '') <> '' AND EXISTS (SELECT 1 FROM journal_entry a WHERE a.user_id = journal_entry.user_id AND a.kind = 'anomaly' AND a.data->>'coords' = journal_entry.data->>'coords')))";
@@ -298,7 +298,7 @@ final class TrackingController extends Base
             foreach (Db::all("SELECT id, happened_at, data->>'coords' AS coords, data->>'result' AS result, coalesce((data->>'enemyLost')::numeric, 0) AS destroyed,
                     " . self::LOST . " AS lost, coalesce(raw->>'_title', '') AS title, coalesce(data->>'note', '') AS note
                 FROM journal_entry WHERE $cw ORDER BY happened_at DESC LIMIT 100", $args) as $c) {
-                $m = preg_match('/combat\s+([^\[\d][^\[]*?)\s*\[\d+:\d+:\d+\]/iu', (string) $c['title'], $mm) ? trim($mm[1]) : '';
+                $m = preg_match('/combat(?:\s+report)?\s+(?!report\b)([^\[\d(][^\[]*?)\s*(?:\[|De\s*:|$)/iu', (string) $c['title'], $mm) ? trim($mm[1]) : '';
                 $ocombats[] = ['id' => (int) $c['id'], 'at' => $c['happened_at'], 'coords' => (string) $c['coords'], 'result' => (string) $c['result'],
                     'mission' => $m !== '' ? $m : ((string) $c['note'] ?: '—'), 'pts' => (float) $c['destroyed'] / 1000, 'lost' => (float) $c['lost']];
             }
