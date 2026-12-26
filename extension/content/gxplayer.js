@@ -208,5 +208,16 @@
   // Le système affiché change : on remet en évidence les planètes de ce système
   let lastSys = '';
   setTimeout(() => { const c = cur(); lastSys = c.g + ':' + c.s; }, 0);
-  setInterval(() => { const c = cur(), k = c.g + ':' + c.s; if (k !== lastSys) { lastSys = k; if (current && hostEl) show(current); } }, 800);
+  // (sans recharger la liste : seule la ligne « système affiché » change, comme dans AntiGame)
+  const markHere = () => {
+    if (!hostEl || !hostEl.shadowRoot) return;
+    const c = cur();
+    hostEl.shadowRoot.querySelectorAll('.r').forEach((r) => {
+      const a = r.querySelector('a.go[data-g]'); if (!a) return;
+      const here = +a.dataset.g === c.g && +a.dataset.s === c.s;
+      r.classList.toggle('here', here);
+      a.title = a.title.replace(/ · (système affiché|ouvrir ce système)$/, '') + (here ? ' · système affiché' : ' · ouvrir ce système');
+    });
+  };
+  setInterval(() => { const c = cur(), k = c.g + ':' + c.s; if (k !== lastSys) { lastSys = k; markHere(); } }, 400);
 })();
