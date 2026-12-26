@@ -61,6 +61,9 @@ final class TrackingController extends Base
     private const ORION_COMBAT = "kind = 'combat' AND coalesce(data->>'expedition', 'false') <> 'true' AND (
         coalesce(data->>'note', '') ~* '(orion|anomal|extraterrestre|alien|amiral|flagship)'
         OR coalesce(raw->>'_title', '') ~* '(anomal|orion)'
+        -- Combat d'anomalie : le titre porte le nom de la mission avant les coordonnées
+        -- (« Rapport de combat Ressource : métal [5:53:5] »), un combat normal non (« Rapport de combat [5:53:5] »)
+        OR coalesce(raw->>'_title', '') ~* 'combat\s+[^\[\s0-9][^\[]*\[\d+:\d+:\d+\]'
         OR (jsonb_typeof(raw->'fleets') = 'array' AND EXISTS (SELECT 1 FROM jsonb_array_elements(raw->'fleets') f
             WHERE f->>'side' IS DISTINCT FROM data->>'side' AND coalesce(f->'player'->>'id', '0') IN ('0', '', '-1')))
         OR (coalesce(data->>'coords', '') <> '' AND EXISTS (SELECT 1 FROM journal_entry a WHERE a.user_id = journal_entry.user_id AND a.kind = 'anomaly' AND a.data->>'coords' = journal_entry.data->>'coords')))";
