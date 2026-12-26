@@ -99,8 +99,11 @@ final class AdminController extends Base
         $r = Db::one("SELECT count(*) AS n FROM (
               SELECT row_number() OVER (PARTITION BY created_by, lower(api_key), space_id ORDER BY id) AS rn FROM report WHERE api_key IS NOT NULL AND created_by IS NOT NULL) x WHERE rn > 1");
         $w = Db::one("SELECT count(*) AS n, count(DISTINCT user_id) AS users FROM journal_entry WHERE " . self::MISFILED);
+        // Doublons proches (même rapport reçu sous deux identifiants, heure ou champs annexes légèrement différents)
+        $near = \Radar\Service\JournalDup::count();
+        $nn = array_sum(array_map(fn ($x) => (int) $x['n'], $near));
         return ['journal' => (int) $j['n'], 'users' => (int) $j['users'], 'combat' => (int) $k['n'], 'reports' => (int) $r['n'], 'misfiled' => (int) $w['n'], 'misfiledUsers' => (int) $w['users'],
-            'total' => (int) $j['n'] + (int) $k['n'] + (int) $r['n'] + (int) $w['n']];
+            'near' => $nn, 'nearByKind' => $near, 'total' => (int) $j['n'] + (int) $k['n'] + (int) $r['n'] + (int) $w['n'] + $nn];
     }
 
     /** Suppression des doublons (le plus ancien est gardé), à la demande de l'administrateur. */
@@ -117,6 +120,7 @@ final class AdminController extends Base
         $c = Db::run("DELETE FROM report WHERE id IN (SELECT id FROM (
               SELECT id, row_number() OVER (PARTITION BY created_by, lower(api_key), space_id ORDER BY id) AS rn FROM report WHERE api_key IS NOT NULL AND created_by IS NOT NULL) x WHERE rn > 1)")->rowCount();
         $m = Db::run('DELETE FROM journal_entry WHERE ' . self::MISFILED)->rowCount();
+        $a += Db::run('DELETE FROM journal_entry WHERE id IN (' . \Radar\Service\JournalDup::idsSql() . ')')->rowCount();
         Session::flash('ok', ($a + $b + $c + $m) . ' entrée(s) supprimée(s) : ' . ($a + $b) . ' doublon(s) du journal, ' . $c . ' rapport(s) partagé(s) en double, ' . $m . ' rapport(s) d\'espionnage classé(s) à tort.');
         return Response::redirect('/admin?doublons=1#stockage');
     }

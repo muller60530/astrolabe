@@ -289,7 +289,7 @@ final class ApiController extends Base
                    AND happened_at BETWEEN to_timestamp(?) - interval '2 seconds' AND to_timestamp(?) + interval '2 seconds'
                    AND (data = CAST(? AS jsonb) OR (? <> '' AND data->>'key' = ?)) LIMIT 1",
                 [(int) $u['id'], $e['kind'], $cid, $at, $at, $data, $key, $key]
-            )) {
+            ) || \Radar\Service\JournalDup::exists((int) $u['id'], (string) $e['kind'], $cid, (int) $at, (string) $data)) {
                 $dup++;
                 continue;
             }

@@ -101,7 +101,7 @@
     <?php elseif (!$dups['total']): ?>
       <p class="good">✓ Aucun doublon ni rapport mal classé : chaque rapport importé est unique et à sa place.</p>
     <?php else: ?>
-      <p><strong class="bad"><?= nf($dups['total']) ?> entrée(s) à nettoyer</strong> : <?= nf($dups['journal']) ?> événement(s) du journal identiques (<?= nf($dups['users']) ?> compte(s)), <?= nf($dups['combat']) ?> rapport(s) de combat reçus deux fois, <?= nf($dups['reports']) ?> rapport(s) partagé(s) deux fois, <?= nf($dups['misfiled']) ?> rapport(s) d'espionnage enregistré(s) comme expédition ou récolte (<?= nf($dups['misfiledUsers']) ?> compte(s)).</p>
+      <p><strong class="bad"><?= nf($dups['total']) ?> entrée(s) à nettoyer</strong> : <?= nf($dups['journal']) ?> événement(s) du journal identiques (<?= nf($dups['users']) ?> compte(s)), <?= nf($dups['combat']) ?> rapport(s) de combat reçus deux fois, <?= nf($dups['reports']) ?> rapport(s) partagé(s) deux fois, <?= nf($dups['misfiled']) ?> rapport(s) d'espionnage enregistré(s) comme expédition ou récolte (<?= nf($dups['misfiledUsers']) ?> compte(s)), <?= nf($dups['near'] ?? 0) ?> rapport(s) reçu(s) deux fois sous deux identifiants<?php if (!empty($dups['nearByKind'])): $kl = ['anomaly' => 'Orion', 'expedition' => 'expédition', 'discovery' => 'découverte', 'debris' => 'recyclage', 'combat' => 'combat']; ?> (<?= e(implode(', ', array_map(fn ($x) => nf((int) $x['n']) . ' ' . ($kl[$x['kind']] ?? $x['kind']), $dups['nearByKind']))) ?>)<?php endif; ?>.</p>
       <form method="post" action="/admin/doublons" class="row"><?= csrf_field() ?><button class="btn small" type="submit">Nettoyer (doublons : le plus ancien est gardé ; rapports mal classés : supprimés)</button></form>
     <?php endif; ?>
   </div>

@@ -302,7 +302,20 @@ final class TrackingController extends Base
                 $ocombats[] = ['id' => (int) $c['id'], 'at' => $c['happened_at'], 'coords' => (string) $c['coords'], 'result' => (string) $c['result'],
                     'mission' => $m !== '' ? $m : ((string) $c['note'] ?: '—'), 'pts' => (float) $c['destroyed'] / 1000, 'lost' => (float) $c['lost']];
             }
-            $orion = ['k' => array_map('floatval', $ok), 'c' => array_map('floatval', $oc), 'allDestroyed' => $allc, 'ships' => $oships, 'missions' => $missions,
+            // Récompenses une par une, avec le numéro du message du jeu (pour les vérifier dans la messagerie)
+            $orewards = [];
+            foreach (Db::all("SELECT id, happened_at, client_id, coalesce(nullif(data->>'note', ''), '—') AS m, coalesce(data->>'coords', '') AS coords, " . self::MSU . " AS gain,
+                    coalesce(sum_res, 0) AS res, coalesce((data->>'ships')::bigint, 0) AS ships, coalesce((data->>'shipsValue')::numeric, 0) AS sv,
+                    CASE WHEN jsonb_typeof(data->'shipsFound') = 'object' THEN data->'shipsFound' END AS found
+                FROM (SELECT *, coalesce((data->>'metal')::numeric,0) + 1.5 * coalesce((data->>'crystal')::numeric,0) + 3 * coalesce((data->>'deuterium')::numeric,0) AS sum_res
+                      FROM journal_entry WHERE $ow) r ORDER BY happened_at DESC LIMIT 200", $args) as $r) {
+                $found = json_decode((string) ($r['found'] ?? ''), true) ?: [];
+                arsort($found);
+                $orewards[] = ['id' => (int) $r['id'], 'at' => $r['happened_at'], 'msg' => preg_replace('/^.*:/', '', (string) $r['client_id']), 'mission' => (string) $r['m'],
+                    'coords' => (string) $r['coords'], 'gain' => (float) $r['gain'], 'res' => (float) $r['res'], 'ships' => (int) $r['ships'], 'sv' => (float) $r['sv'],
+                    'detail' => implode(', ', array_map(fn ($id, $n) => nf((int) $n) . ' ' . (self::UNITS[(int) $id][0] ?? ('unité ' . $id)), array_keys($found), $found))];
+            }
+            $orion = ['rewards' => $orewards, 'k' => array_map('floatval', $ok), 'c' => array_map('floatval', $oc), 'allDestroyed' => $allc, 'ships' => $oships, 'missions' => $missions,
                 'daily' => array_values($od), 'series' => $oseries, 'combats' => $ocombats];
         }
         // --- Découvertes : type, expérience par forme de vie, artéfacts ---

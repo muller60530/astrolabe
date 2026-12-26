@@ -440,8 +440,8 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 <?php endif; ?>
 
 <?php if (!empty($orx)): $o = $orx['k']; $oc = $orx['c']; $on = max(1, $o['n']); $pts = fn (float $v) => nf(round($v / 1000));
-  $oTabs = ['evo' => 'Évolution', 'ships' => 'Vaisseaux', 'missions' => 'Missions', 'combats' => 'Combats', 'days' => 'Jour par jour'];
-  $oCount = ['ships' => count($orx['ships']), 'missions' => count($orx['missions']), 'combats' => count($orx['combats']), 'days' => count($orx['daily'])];
+  $oTabs = ['evo' => 'Évolution', 'rewards' => 'Récompenses', 'ships' => 'Vaisseaux', 'missions' => 'Missions', 'combats' => 'Combats', 'days' => 'Jour par jour'];
+  $oCount = ['rewards' => count($orx['rewards']), 'ships' => count($orx['ships']), 'missions' => count($orx['missions']), 'combats' => count($orx['combats']), 'days' => count($orx['daily'])];
   $more = fn (int $n, int $keep, string $what) => $n > $keep ? '<button type="button" class="btn ghost small tr-omore" data-more aria-expanded="false" data-label="Voir les ' . ($n - $keep) . ' ' . $what . ' de plus">Voir les ' . ($n - $keep) . ' ' . $what . ' de plus</button>' : ''; ?>
 <h2 class="tr-chapter reveal" id="orion"><span>05</span>Orion</h2>
 <!-- Orion : chiffres clés -->
@@ -468,6 +468,27 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     <div class="card-head tr-omt"><h3>Points militaires détruits par jour</h3><span class="muted small">Combats d'anomalie · non comptés par le classement du jeu</span></div>
     <div class="chart-wrap" data-ostack="mil"><p class="muted">Chargement du graphique…</p></div>
     <p class="muted small tr-note">Points militaires : valeur des unités ennemies détruites ÷ 1 000, comme le classement. Tous combats confondus sur la période : <?= $pts((float) $orx['allDestroyed']) ?> points.</p>
+  </div>
+
+  <div class="tr-opanel" role="tabpanel" id="op-rewards" aria-labelledby="ot-rewards" hidden>
+    <?php if (!$orx['rewards']): ?><p class="muted">Aucune récompense sur la période.</p><?php else: ?>
+    <div class="table-wrap"><table class="t tr-otable">
+      <thead><tr><th scope="col">Date</th><th scope="col">Mission</th><th scope="col" class="hide-sm">Message n°</th><th class="num" scope="col">Ressources <small>MSU</small></th><th scope="col">Vaisseaux gagnés</th><th class="num" scope="col">Total <small>MSU</small></th><th scope="col"><span class="sr">Détail</span></th></tr></thead>
+      <tbody><?php foreach ($orx['rewards'] as $i => $r): ?>
+        <tr class="tr-row<?= $i >= 15 ? ' tr-omore-row' : '' ?>" data-report="<?= $r['id'] ?>"<?= $i >= 15 ? ' hidden' : '' ?>>
+          <td class="small nowrap"><?= e(dt($r['at'], 'd/m H:i:s')) ?></td>
+          <td><?= e($r['mission']) ?><?php if ($r['coords']): ?> <span class="muted small"><?= e($r['coords']) ?></span><?php endif; ?></td>
+          <td class="small muted hide-sm"><?= e($r['msg']) ?></td>
+          <td class="num"><?= $r['res'] ? e(short($r['res'])) : '<span class="muted">—</span>' ?></td>
+          <td class="small"><?= $r['ships'] ? '<strong>' . nf($r['ships']) . '</strong> <span class="muted">· ' . e($r['detail']) . '</span>' : '<span class="muted">—</span>' ?></td>
+          <td class="num good"><?= e(short($r['gain'])) ?></td>
+          <td><button type="button" class="btn ghost small" data-report="<?= $r['id'] ?>">Détail</button></td></tr>
+      <?php endforeach; ?></tbody>
+      <tfoot><tr><th scope="row" colspan="3">Total (<?= nf(count($orx['rewards'])) ?>)</th><td class="num"><?= e(short(array_sum(array_column($orx['rewards'], 'res')))) ?></td><td><strong><?= nf(array_sum(array_column($orx['rewards'], 'ships'))) ?></strong></td><td class="num"><?= e(short(array_sum(array_column($orx['rewards'], 'gain')))) ?></td><td></td></tr></tfoot>
+    </table></div>
+    <?= $more(count($orx['rewards']), 15, 'récompenses') ?>
+    <p class="muted small tr-note">Une ligne par message de récompense reçu, avec son numéro dans la messagerie du jeu : chaque numéro n'est enregistré qu'une fois.</p>
+    <?php endif; ?>
   </div>
 
   <div class="tr-opanel" role="tabpanel" id="op-ships" aria-labelledby="ot-ships" hidden>
