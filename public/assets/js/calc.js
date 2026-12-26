@@ -423,7 +423,7 @@
       });
       tally(MA, LA, res.attackers, 'A'); tally(MD, LD, res.defenders, 'D');
       res.costRunsA.push(costA); res.costRunsD.push(costD);
-      if (opts.onProgress && (run % 5 === 4 || run === runs - 1)) opts.onProgress((run + 1) / runs);
+      if (opts.onProgress && (runs <= 200 || run % 5 === 4 || run === runs - 1)) opts.onProgress((run + 1) / runs);
     }
     const avg = (o) => { const x = {}; for (const k in o) x[k] = o[k] / runs; return x; };
     for (const list of [res.attackers, res.defenders]) for (const p of list) { p.loss = avg(p.loss); p.surv = avg(p.surv); p.cost = cost(p.loss); }

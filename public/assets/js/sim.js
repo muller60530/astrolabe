@@ -166,8 +166,9 @@
   }
 
   // ------------------------------------------------------------ Calcul
-  let worker = null;
+  let worker = null, cancelRun = null;
   const runAsync = (opts, onProgress) => new Promise((resolve, reject) => {
+    cancelRun = () => { if (worker) { worker.terminate(); worker = null; } reject(new Error('annulé')); };
     const url = SCRIPT && SCRIPT.dataset.worker;
     if (!window.Worker || !url) { resolve(C.simulateMulti(opts)); return; }
     if (worker) worker.terminate();
@@ -201,10 +202,26 @@
     // Environ 0,27 µs par unité et par simulation : on garde le calcul sous ~15 s.
     const asked = Math.max(1, Math.min(1000, +S.set.runs || 100));
     const runs = Math.max(3, Math.min(asked, Math.floor(15000 / Math.max(1, total * 2.7e-4))));
-    const bar = h('div', { class: 'sim-progress' }, h('span', { style: 'width:0%' }));
-    out.hidden = false;
-    out.replaceChildren(h('p', { class: 'muted' }, T('Simulation en cours…') + (runs < asked ? ' (' + runs + ' ' + T('simulations au lieu de') + ' ' + asked + ', ' + T('vu la taille des flottes') + ')' : '')), bar);
+    // Écran de chargement plein page : animation, pourcentage, combats simulés, temps écoulé, Annuler
+    const pctEl = h('span', { class: 'sim-load-pct' }, '0 %'), done = h('span', {}, '0'), clock = h('span', {}, '0,0 s');
+    const fill = h('i', { style: 'width:0%' });
+    const cancel = h('button', { type: 'button', class: 'sim-load-x' }, T('Annuler'));
+    const ov = h('div', { class: 'sim-load', role: 'dialog', 'aria-modal': 'true', 'aria-label': T('Simulation en cours') },
+      h('div', { class: 'sim-load-card' },
+        h('div', { class: 'sim-load-orbit', 'aria-hidden': 'true' }, h('span', { class: 'o1' }), h('span', { class: 'o2' }), h('span', { class: 'core' })),
+        h('p', { class: 'sim-load-t' }, T('Simulation en cours')), pctEl,
+        h('div', { class: 'sim-load-bar', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100' }, fill),
+        h('p', { class: 'sim-load-s' }, done, ' / ' + fmt(runs) + ' ' + T('combats') + ' · ' + fmt(total) + ' ' + T('unités') + ' · ', clock),
+        runs < asked ? h('p', { class: 'sim-load-n' }, fmt(runs) + ' ' + T('simulations au lieu de') + ' ' + fmt(asked) + ', ' + T('vu la taille des flottes')) : null,
+        cancel));
+    document.body.appendChild(ov); document.body.classList.add('sim-busy');
+    const goBtn = root.querySelector('[data-act="run"]'); if (goBtn) goBtn.disabled = true;
+    cancel.focus();
     const t0 = performance.now();
+    const tick = setInterval(() => { clock.textContent = ((performance.now() - t0) / 1000).toFixed(1).replace('.', ',') + ' s'; }, 100);
+    const close = () => { clearInterval(tick); ov.remove(); document.body.classList.remove('sim-busy'); if (goBtn) goBtn.disabled = false; };
+    cancel.addEventListener('click', () => { if (cancelRun) cancelRun(); });
+    ov.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cancelRun) cancelRun(); });
     const pct = (v, def) => v === '' || v == null ? def : +v / 100;
     const r = await runAsync({
       attackers: S.attackers.map((p) => ({ units: p.units, tech: p.tech, bonus: p.bonus, cls: p.cls })),
@@ -212,7 +229,10 @@
       generalLevels: S.set.generalBonus === false ? 0 : 2,
       runs, seed: (Date.now() & 0x7fffffff) || 1, debrisFactor: pct(S.set.df, U.df), debrisFactorDef: pct(S.set.dfd, U.dfd),
       debrisDeut: !!S.set.debrisDeut, defRebuild: (+S.set.rebuild || 0) / 100, rapidfire: S.set.rapidfire !== false
-    }, (p) => { bar.firstChild.style.width = Math.round(p * 100) + '%'; });
+    }, (p) => { const v = Math.round(p * 100); fill.style.width = v + '%'; pctEl.textContent = v + ' %'; done.textContent = fmt(Math.round(p * runs)); ov.querySelector('[role="progressbar"]').setAttribute('aria-valuenow', v); })
+      .catch((e) => { close(); if (e && e.message !== 'annulé') { out.hidden = false; out.replaceChildren(h('p', { class: 'bad' }, T('La simulation a échoué :') + ' ' + e.message)); } return null; });
+    if (!r) return;
+    close();
     r.ms = Math.round(performance.now() - t0);
     last = r;
     render(r, U);
