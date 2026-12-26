@@ -94,7 +94,7 @@
       const at = last ? last.t - (last.m ? last.m * 60000 : 0) : 0;
       const t = el('span', { class: 't', 'data-at': at || '', 'data-seen': last ? last.t : '' });
       return el('div', { class: 'r' + (here ? ' here' : '') },
-        el('a', { class: 'go', href: sysUrl(g, s), title: (p.name || '') + ' [' + p.coords + ']' + (here ? ' · système affiché' : ' · ouvrir ce système') }, el('span', { class: 'c' }, p.coords), el('span', { class: 'n' }, p.name || '')),
+        el('a', { class: 'go', href: sysUrl(g, s), 'data-g': g, 'data-s': s, onclick: goSystem, title: (p.name || '') + ' [' + p.coords + ']' + (here ? ' · système affiché' : ' · ouvrir ce système') }, el('span', { class: 'c' }, p.coords), el('span', { class: 'n' }, p.name || '')),
         t,
         spyBtn('sp p', p.coords, false, probes, 'Espionner la planète (' + probeLabel(probes) + ')', '👁', spyUrl),
         p.moon ? spyBtn('sp m', p.coords, true, probes, 'Espionner la lune' + (p.moon_size ? ' (' + p.moon_size.toLocaleString('fr-FR') + ' km)' : '') + ' (' + probeLabel(probes) + ')', '', spyUrl) : el('span', { class: 'nm' }));
@@ -160,6 +160,35 @@
     upd();
     clearInterval(timers.iv); timers.iv = setInterval(() => { if (root.isConnected) upd(); else clearInterval(timers.iv); }, 30000);
   }
+  // Clic sur une planète de la liste : le jeu charge le système dans la vue actuelle (pas de rechargement de page,
+  // le panneau reste ouvert) ; Ctrl/⌘/Maj/clic du milieu gardent le lien normal (nouvel onglet).
+  function goSystem(e) {
+    const a = e.currentTarget;
+    if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !document.getElementById('galaxy_input')) return;
+    e.preventDefault();
+    const g = +a.dataset.g, s = +a.dataset.s;
+    document.dispatchEvent(new CustomEvent('radar:gx:nav', { detail: JSON.stringify({ op: 'goto', g, s }) }));
+    const box = a.closest('.l');
+    if (box) box.querySelectorAll('.r').forEach((r) => { const x = r.querySelector('a.go[data-g]'); r.classList.toggle('here', !!x && +x.dataset.g === g && +x.dataset.s === s); });
+  }
+
+  // Tous les liens de l'extension vers un système (panneaux, puces, fiches, y compris en shadow DOM) : sur la page Galaxie,
+  // le système est chargé sur place par le jeu au lieu de recharger la page.
+  document.addEventListener('click', (e) => {
+    if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !document.getElementById('galaxy_input')) return;
+    const path = e.composedPath ? e.composedPath() : [e.target];
+    const a = path.find((n) => n && n.tagName === 'A' && n.href);
+    if (!a || a.target === '_blank') return;
+    const radar = path.some((n) => n && n.nodeType === 1 && ((n.id || '').indexOf('radar') === 0 || /(^|\s|-)radar/.test(typeof n.className === 'string' ? n.className : '')));
+    if (!radar) return;
+    let u; try { u = new URL(a.href, location.href); } catch (x) { return; }
+    if (u.origin !== location.origin || u.searchParams.get('component') !== 'galaxy') return;
+    const g = +u.searchParams.get('galaxy'), s = +u.searchParams.get('system');
+    if (!g || !s) return;
+    e.preventDefault();
+    document.dispatchEvent(new CustomEvent('radar:gx:nav', { detail: JSON.stringify({ op: 'goto', g, s }) }));
+  });
+
   // Clic sur le pseudo dans une ligne de la galaxie (le jeu garde son propre comportement)
   document.addEventListener('click', (e) => {
     const cell = e.target && e.target.closest && e.target.closest('.cellPlayerName, .playername');

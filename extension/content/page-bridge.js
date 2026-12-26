@@ -104,6 +104,13 @@ document.addEventListener('radar:gx:nav', (e) => {
   let d = {}; try { d = JSON.parse(e.detail); } catch (x) { return; }
   if ((d.op === 'ArrowLeft' || d.op === 'ArrowRight') && typeof window.submitOnKey === 'function') window.submitOnKey(d.op);
   else if (d.op === 'submit' && typeof window.submitForm === 'function') window.submitForm();
+  // Aller à un système : comme si le joueur tapait galaxie / système puis « Afficher » (chargement du jeu, sans recharger la page)
+  else if (d.op === 'goto' && +d.g > 0 && +d.s > 0) {
+    const gIn = document.getElementById('galaxy_input'), sIn = document.getElementById('system_input');
+    if (!gIn || !sIn || typeof window.submitForm !== 'function') { location.href = location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + (+d.g) + '&system=' + (+d.s); return; }
+    gIn.value = String(+d.g); sIn.value = String(+d.s);
+    window.submitForm();
+  }
 });
 
 // @strict-remove

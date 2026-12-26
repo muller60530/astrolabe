@@ -266,7 +266,7 @@ body.tr-noscroll { overflow: hidden; }
 
 /* ---------- Onglets : barre soulignée, onglet actif rattaché au contenu ---------- */
 .tr-nav { position: sticky; top: 0; z-index: 20; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin: 6px 0 20px; padding: 0 2px; background: transparent; border-bottom: 1px solid var(--line, #243142); }
-.tr-nav.stuck { background: rgba(10,15,24,.94); backdrop-filter: blur(10px); box-shadow: 0 8px 20px rgba(0,0,0,.35); }
+.tr-nav.stuck { background: rgba(10,15,24,.97); backdrop-filter: blur(10px); box-shadow: 0 8px 20px rgba(0,0,0,.35); }
 .tr-nav::-webkit-scrollbar { display: none; }
 .tr-nav a { position: relative; flex: none; display: inline-flex; align-items: center; gap: 8px; padding: 14px 18px 13px; color: var(--muted, #8ea2b6); text-decoration: none; font-size: 14px; font-weight: 600; border-radius: 10px 10px 0 0; transition: color .2s, background .2s; }
 .tr-nav a svg { opacity: .8; transition: opacity .2s, transform .2s; }
@@ -408,3 +408,17 @@ body.tr-noscroll { overflow: hidden; }
 .tro-msg summary { cursor: pointer; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted, #8b93a7); font-weight: 700; }
 .tro-msg blockquote { margin: 10px 0 0; font-size: 13px; line-height: 1.55; color: var(--ink2); }
 @media (max-width: 560px) { .tro-hero { flex-direction: column; align-items: flex-start; } .tro-hero-r { align-items: flex-start; text-align: left; } .tro-total { font-size: 28px; } }
+
+/* Message du jeu (récompense Orion), présenté comme dans la messagerie */
+.tro-gmsg { margin-top: 10px; }
+.tro-gintro { margin: 0 0 12px; font-size: 13px; line-height: 1.6; color: var(--ink2); }
+.tro-gintro strong { color: var(--ink); }
+.tro-gblock { border: 1px solid var(--line2); border-radius: 10px; overflow: hidden; }
+.tro-gblock + .tro-gblock { margin-top: 10px; }
+.tro-ghead { display: block; text-align: center; font-size: 12px; font-weight: 700; color: #b9d86a; padding: 6px 10px; background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,0)); border-bottom: 1px solid var(--line2); }
+.tro-ggrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 18px; padding: 10px 14px; }
+.tro-gitem { display: flex; align-items: center; gap: 8px; padding: 5px 0; font-size: 13px; border-bottom: 1px dashed rgba(127,143,161,.12); }
+.tro-gitem .n { color: var(--ink2); flex: 1; min-width: 0; }
+.tro-gitem .q { font-variant-numeric: tabular-nums; font-weight: 600; }
+.tro-gdot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.tro-gdot.ship { border-radius: 3px; background: linear-gradient(135deg, #c9a227, #e76624); transform: rotate(45deg) scale(.8); }

@@ -536,6 +536,31 @@
     body.replaceChildren(...kids);
   }
 
+  // Message du jeu remis en forme comme dans la messagerie : phrase (coordonnées en gras), puis blocs « Récompense reçue » / « Butin »
+  // en grille nom · quantité. Si le texte ne se laisse pas découper, il est affiché tel quel.
+  function gameMsg(txt) {
+    const HEAD = /(Récompense reçue|Butin|Reward received|Loot)/i;
+    const parts = txt.split(HEAD);
+    const intro = parts[0].replace(/\s+\.\s*$/, '.').trim();
+    const RESC = { 'métal': COLORS.metal, 'metal': COLORS.metal, 'cristal': COLORS.crystal, 'crystal': COLORS.crystal, 'deutérium': COLORS.deuterium, 'deuterium': COLORS.deuterium, 'antimatière': COLORS.darkmatter, 'dark matter': COLORS.darkmatter };
+    const sentence = h('p', { class: 'tro-gintro' });
+    intro.split(/(\[\d+:\d+:\d+\])/).forEach((x) => { if (/^\[\d+:\d+:\d+\]$/.test(x)) sentence.append(h('strong', { text: x })); else if (x) sentence.append(x.replace(/`/g, '’')); });
+    const wrap = h('div', { class: 'tro-gmsg' }, sentence);
+    let any = false;
+    for (let i = 1; i < parts.length; i += 2) {
+      const items = [], re = /([^\d]+?)\s+(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d+)(?=\s|$)/g;
+      let m; while ((m = re.exec(parts[i + 1] || ''))) items.push([m[1].replace(/^[\s.:]+/, '').trim(), m[2]]);
+      if (!items.length) continue;
+      any = true;
+      wrap.append(h('div', { class: 'tro-gblock' }, h('span', { class: 'tro-ghead', text: T(parts[i]) }),
+        h('div', { class: 'tro-ggrid' }, items.map(([n, q]) => {
+          const c = RESC[n.toLowerCase()];
+          return h('div', { class: 'tro-gitem' }, h('i', { class: 'tro-gdot' + (c ? '' : ' ship'), style: c ? 'background:' + c : null }), h('span', { class: 'n', text: T(n) }), h('span', { class: 'q', text: q }));
+        }))));
+    }
+    return any || intro ? wrap : h('blockquote', { text: txt });
+  }
+
   // Récompense Orion : bandeau, composition du gain, vaisseaux en cartes, message du jeu replié
   function renderOrion(r) {
     title.textContent = T('Récompense Orion');
@@ -574,18 +599,18 @@
     if (extra.length) kids.push(h('div', { class: 'tro-extra' }, extra.map((x) => h('div', {}, h('span', { class: 'muted', text: x[0] }), h('strong', { text: x[1] })))));
     // Vaisseaux : une carte par type, triées par valeur ; barre = part de la valeur des vaisseaux
     if (r.shipsFound && r.shipsFound.length) {
-      const list = r.shipsFound.slice().sort((a, b) => b.value - a.value), top = list[0].value || 1;
+      const list = r.shipsFound.slice().sort((a, b) => b.value - a.value), top = list[0].value || 1, svc = list.reduce((t, x) => t + x.value, 0) || sv;
       kids.push(h('section', { class: 'tro-ships' },
         h('div', { class: 'tro-ships-h' }, h('span', { class: 'l', text: T('Vaisseaux reçus') }), h('span', { class: 'muted small', text: full(r.ships || list.reduce((t, x) => t + x.n, 0)) + ' ' + T('vaisseaux') + ' · ' + short(sv) + ' MSU ' + T('au coût de construction') })),
         h('div', { class: 'tro-grid' }, list.map((x, i) => h('div', { class: 'tro-card' + (i === 0 ? ' best' : '') },
           h('span', { class: 'tro-cn', text: T(x.label) }),
           h('span', { class: 'tro-cq', text: full(x.n) }),
           h('span', { class: 'tro-cbar' }, h('i', { style: 'width:' + Math.max(3, x.value / top * 100).toFixed(1) + '%' })),
-          h('span', { class: 'tro-cv' }, short(x.value) + ' MSU', h('span', { class: 'muted', text: ' · ' + pct(sv ? x.value / sv * 100 : 0) })))))));
+          h('span', { class: 'tro-cv' }, short(x.value) + ' MSU', h('span', { class: 'muted', text: ' · ' + pct(svc ? x.value / svc * 100 : 0) })))))));
     } else if (!total) kids.push(h('p', { class: 'muted', text: T('Rien de gagné.') }));
     if (r.text) {
       let txt = r.text; if (r.title && txt.indexOf(r.title) === 0) txt = txt.slice(r.title.length).trim();
-      if (txt) kids.push(h('details', { class: 'tro-msg' }, h('summary', { text: T('Message du jeu') }), h('blockquote', { text: txt })));
+      if (txt) kids.push(h('details', { class: 'tro-msg' }, h('summary', { text: T('Message du jeu') }), gameMsg(txt)));
     }
     body.replaceChildren(...kids);
     // Compteur du gain total (sauf mouvement réduit)
@@ -699,8 +724,9 @@ document.addEventListener('click', function (e) {
     document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="#"]'); if (!a || a.closest('.tr-nav')) return; var id = a.getAttribute('href').slice(1); var t = document.getElementById(id); var p = t && t.closest('.tr-panel'); if (p && p.hidden) { e.preventDefault(); show(p.id.replace(/^tab-/, ''), true); setTimeout(function () { t.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60); } });
     fromHash();
     // Fond de la barre seulement quand elle est collée en haut
-    var top0 = nav.getBoundingClientRect().top + window.scrollY;
-    window.addEventListener('scroll', function () { nav.classList.toggle('stuck', window.scrollY > top0 - 1); }, { passive: true });
+    // (position réelle à chaque fois : la hauteur des onglets change, une position mémorisée au chargement devient fausse)
+    var stick = function () { nav.classList.toggle('stuck', window.scrollY > 0 && nav.getBoundingClientRect().top <= 1); };
+    window.addEventListener('scroll', stick, { passive: true }); window.addEventListener('resize', stick); stick();
   }
 })();
 
