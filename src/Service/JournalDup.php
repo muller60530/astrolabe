@@ -21,7 +21,7 @@ final class JournalDup
     {
         return "(CASE WHEN $kind = 'combat' THEN interval '3 minutes' ELSE interval '" . self::WINDOW . "' END)";
     }
-    private const KINDS = "('anomaly', 'expedition', 'discovery', 'debris', 'combat')";
+    private const KINDS = "('anomaly', 'expedition', 'discovery', 'debris', 'combat', 'wreck')";
 
     /** Partie « valeur » de l'empreinte (sans le lieu) : sert aussi à savoir si le rapport vaut quelque chose. */
     public static function value(string $d): string
@@ -45,7 +45,7 @@ final class JournalDup
     /** Ce rapport (données JSON, heure en secondes) a-t-il déjà été reçu sous un autre identifiant ? */
     public static function exists(int $user, string $kind, string $clientId, int $at, string $json): bool
     {
-        if (!in_array($kind, ['anomaly', 'expedition', 'discovery', 'debris', 'combat'], true)) {
+        if (!in_array($kind, ['anomaly', 'expedition', 'discovery', 'debris', 'combat', 'wreck'], true)) {
             return false;
         }
         return (bool) Db::value(

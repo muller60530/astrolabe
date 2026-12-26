@@ -18,7 +18,7 @@ final class TrackingController extends Base
     /** Valeur en métal : 1 cristal = 1,5 métal, 1 deutérium = 3 métal (taux 3:2:1). */
     public const RATE = ['metal' => 1.0, 'crystal' => 1.5, 'deuterium' => 3.0];
     public const PERIODS = ['j' => 'Aujourd\'hui', '1' => '24 h', '7' => '7 jours', '30' => '30 jours', '90' => '90 jours', '0' => 'Tout'];
-    public const KINDS = ['combat' => 'Combats', 'debris' => 'Recyclages', 'expedition' => 'Expéditions', 'anomaly' => 'Récompenses Orion', 'discovery' => 'Découvertes'];
+    public const KINDS = ['combat' => 'Combats', 'debris' => 'Recyclages', 'expedition' => 'Expéditions', 'anomaly' => 'Récompenses Orion', 'discovery' => 'Découvertes', 'wreck' => 'Épaves récupérées'];
     /** Libellés des résultats (combat et expédition). */
     public const RESULTS = ['reward' => 'Récompense', 'win' => 'Victoire', 'loss' => 'Défaite', 'draw' => 'Match nul', 'resources' => 'Ressources', 'ships' => 'Vaisseaux',
         'darkmatter' => 'Antimatière', 'combat' => 'Pirates / aliens', 'delay' => 'Retard', 'lost' => 'Flotte perdue', 'nothing' => 'Rien trouvé', 'harvest' => 'Récolte'];
@@ -351,11 +351,11 @@ final class TrackingController extends Base
             $step = $hourly ? 'PT1H' : 'P1D';
             $fmt = $hourly ? 'Y-m-d\TH' : 'Y-m-d';
             for ($d = $first; $d->format($fmt) <= $end->format($fmt); $d = $d->add(new \DateInterval($step))) {
-                $series[$d->format($fmt)] = ['t' => $d->format($fmt), 'combat' => 0.0, 'debris' => 0.0, 'expedition' => 0.0, 'anomaly' => 0.0, 'discovery' => 0.0, 'loss' => 0.0, 'n' => 0];
+                $series[$d->format($fmt)] = ['t' => $d->format($fmt), 'combat' => 0.0, 'debris' => 0.0, 'expedition' => 0.0, 'anomaly' => 0.0, 'discovery' => 0.0, 'wreck' => 0.0, 'loss' => 0.0, 'n' => 0];
             }
             foreach ($rows as $r) {
                 $s = &$series[$r['t']];
-                $s ??= ['t' => $r['t'], 'combat' => 0.0, 'debris' => 0.0, 'expedition' => 0.0, 'anomaly' => 0.0, 'discovery' => 0.0, 'loss' => 0.0, 'n' => 0];
+                $s ??= ['t' => $r['t'], 'combat' => 0.0, 'debris' => 0.0, 'expedition' => 0.0, 'anomaly' => 0.0, 'discovery' => 0.0, 'wreck' => 0.0, 'loss' => 0.0, 'n' => 0];
                 $s[$r['kind']] += (float) $r['gain'];
                 $s['loss'] += (float) $r['loss'];
                 $s['n'] += (int) $r['n'];

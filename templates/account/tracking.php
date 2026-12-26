@@ -122,7 +122,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 
 <!-- Par activité -->
 <section class="tr-acts reveal" aria-label="Bilan par activité">
-  <?php foreach (T::KINDS as $k => $l): $r = $by[$k]; ?>
+  <?php foreach (T::KINDS as $k => $l): $r = $by[$k]; if ($k === 'wreck' && !$r['n']) continue; ?>
   <a class="card tr-act k-<?= $k ?>" href="<?= e($qs(['type' => $k, 'resultat' => null, 'page' => null])) ?>#journal" title="Voir les <?= e(mb_strtolower($l)) ?> dans le journal">
     <div class="tr-act-h"><span class="tr-dot" aria-hidden="true"></span><h2><?= e($l) ?></h2><span class="muted small"><?= nf((int) $r['n']) ?> rapport(s)</span></div>
     <div class="tr-act-net <?= $r['net'] >= 0 ? 'good' : 'bad' ?>"><?= e($sign($r['net'])) ?> <small class="muted">net</small></div>
@@ -141,6 +141,10 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
         <div><dt>Vaisseaux</dt><dd><?= nf((int) $r['ships']) ?></dd></div>
         <div><dt>Artéfacts</dt><dd><?= nf((int) $r['artifacts']) ?></dd></div>
         <div><dt>XP formes de vie</dt><dd><?= nf((int) $r['lfexp']) ?></dd></div>
+      <?php elseif ($k === 'wreck'): ?>
+        <div><dt>Vaisseaux récupérés</dt><dd><?= nf((int) $r['ships']) ?></dd></div>
+        <div><dt>Valeur</dt><dd><?= e($msu($r['gain'])) ?></dd></div>
+        <div><dt>Moyenne</dt><dd><?= $r['n'] ? e($msu($r['gain'] / $r['n'])) : '—' ?></dd></div>
       <?php elseif ($k === 'discovery'): ?>
         <div><dt>Découvertes</dt><dd><?= nf((int) $r['n']) ?></dd></div>
         <div><dt>Artéfacts</dt><dd><?= nf((int) $r['artifacts']) ?></dd></div>

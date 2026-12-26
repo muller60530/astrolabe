@@ -211,7 +211,7 @@ final class ApiController extends Base
         $n = 0;
         $dup = 0;
         foreach ($entries as $e) {
-            if (!is_array($e) || !in_array($e['kind'] ?? '', ['expedition', 'combat', 'debris', 'discovery', 'anomaly'], true)) {
+            if (!is_array($e) || !in_array($e['kind'] ?? '', ['expedition', 'combat', 'debris', 'discovery', 'anomaly', 'wreck'], true)) {
                 continue;
             }
             $cid = mb_substr((string) ($e['id'] ?? ''), 0, 80);
