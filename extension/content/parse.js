@@ -295,6 +295,32 @@
     });
     return out;
   }
+  /**
+   * Épave récupérée (dock spatial) : « Une épave s'est formée suite à l'attaque sur Aria [4:215:8]. Les vaisseaux suivants seront
+   * amenés dans votre dock spatial Lune [4:180:8] : Butin Vaisseau de bataille 364 ». Vaisseaux et leur valeur au coût de construction.
+   */
+  const WRECK = /[ée]pave s.est form[ée]e|wreck(?:age|field)? (?:has )?formed|dock spatial|space ?dock/i;
+  function wrecksInPage() {
+    const out = [];
+    document.querySelectorAll('[data-msg-id]').forEach((el) => {
+      const t = (el.innerText || el.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ');
+      // (pas un rapport de combat, d'expédition ni une récompense Orion, même s'ils parlent d'épave ou de dock)
+      if (!WRECK.test(t) || REWARD.test(t) || /rapport de combat|combat report/i.test(t.slice(0, 120))
+        || el.querySelector('.rawMessageData[data-raw-messagetype="25"], .rawMessageData[data-raw-expeditionresult], .rawMessageData[data-raw-fleets], .rawMessageData[data-raw-result]')) return;
+      const ships = {};
+      const tail = t.slice(Math.max(0, t.search(/butin|loot|vaisseaux suivants|following ships/i)));
+      const re = /([A-Za-zÀ-ÿ'`’ -]{3,30}?)\s*:?\s+([\d.,]+)(?=\s|$)/g;
+      let m;
+      while ((m = re.exec(tail))) { const id = shipId(m[1].trim()), n = num(m[2]); if (id && n) ships[id] = (ships[id] || 0) + n; }
+      if (!Object.keys(ships).length) return;
+      const cs = [...t.matchAll(/\[(\d+:\d+:\d+)\]/g)].map((x) => x[1]);
+      const dock = (/(?:dock spatial|space ?dock)\s*([^\[]{0,30}?)\s*\[(\d+:\d+:\d+)\]/i.exec(t) || []);
+      out.push({ id: location.host + ':' + el.getAttribute('data-msg-id'), kind: 'wreck', at: msgTime(el), host: location.host, pid: meta('ogame-player-id') || null, raw: rawOf(el),
+        data: { result: 'wreck', shipsFound: ships, ships: Object.values(ships).reduce((a, b) => a + b, 0), shipsValue: shipsValue(ships),
+          coords: cs[0] || '', dock: dock[2] || cs[1] || '', dockPlace: (dock[1] || '').trim().slice(0, 30) } });
+    });
+    return out;
+  }
   function expeditionsInPage() {
     const out = [];
     document.querySelectorAll('[data-msg-id] .rawMessageData[data-raw-expeditionresult]').forEach((rw) => {
@@ -418,5 +444,5 @@
     return out;
   }
 
-  root.RadarParse = { num, meta, context, spyReportFromText, spyReportFromRaw, spyReportsFromBulkText, spyReportsInPage, expeditionFromText, expeditionsInPage, combatsInPage, recyclesInPage, discoveriesInPage, anomalyRewardsInPage };
+  root.RadarParse = { num, meta, context, spyReportFromText, spyReportFromRaw, spyReportsFromBulkText, spyReportsInPage, expeditionFromText, expeditionsInPage, combatsInPage, recyclesInPage, discoveriesInPage, anomalyRewardsInPage, wrecksInPage };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
