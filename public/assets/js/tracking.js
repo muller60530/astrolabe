@@ -47,7 +47,7 @@
   try { data = JSON.parse(($('#tr-data') || {}).textContent || '{}'); } catch (e) { data = {}; }
 
   // Envoi automatique des listes du formulaire
-  $$('[data-autosubmit]').forEach((s) => s.addEventListener('change', () => s.form && s.form.submit()));
+  document.addEventListener('change', (e) => { const s = e.target.closest && e.target.closest('[data-autosubmit]'); if (s && s.form) s.form.submit(); });
 
   // ------------------------------------------------------------ Anneaux
   function donut(box) {
@@ -328,7 +328,8 @@
   }
 
   // Sous-onglets (vrais onglets ARIA : flèches, Début/Fin) ; le panneau ouvert est retenu pour la session
-  $$('[data-subtabs]').forEach((root) => {
+  function initSubtabs(scope) { $$('[data-subtabs]', scope).forEach((root) => {
+    if (root.dataset.bound) return; root.dataset.bound = '1';
     const tabs = $$('[role="tab"]', root), key = 'rg-subtab-' + root.dataset.subtabs;
     const show = (t, focus) => {
       tabs.forEach((x) => { const on = x === t; x.setAttribute('aria-selected', String(on)); x.tabIndex = on ? 0 : -1; const p = document.getElementById(x.getAttribute('aria-controls')); if (p) { p.hidden = !on; if (on) { p.classList.remove('tr-ofade'); void p.offsetWidth; p.classList.add('tr-ofade'); } } });
@@ -336,7 +337,7 @@
       try { sessionStorage.setItem(key, t.id); } catch (e) { /* stockage indisponible */ }
     };
     tabs.forEach((t, i) => {
-      t.addEventListener('click', () => show(t));
+      t.addEventListener('click', () => { show(t); reloadSub(t); });
       t.addEventListener('keydown', (e) => {
         const j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : e.key === 'Home' ? 0 : e.key === 'End' ? tabs.length - 1 : null;
         if (j === null) return; e.preventDefault(); show(tabs[(j + tabs.length) % tabs.length], true);
@@ -344,22 +345,72 @@
     });
     let saved = null; try { saved = sessionStorage.getItem(key); } catch (e) { saved = null; }
     const st = saved && document.getElementById(saved); if (st && tabs.includes(st)) show(st);
-  });
+  }); }
+  initSubtabs(document);
   // « Voir plus » : affiche les lignes masquées du tableau du même panneau
-  $$('[data-more]').forEach((b) => b.addEventListener('click', () => {
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest && e.target.closest('[data-more]'); if (!b) return;
     const open = b.getAttribute('aria-expanded') !== 'true', p = b.closest('[role="tabpanel"]') || b.parentNode;
     $$('.tr-omore-row', p).forEach((r) => { r.hidden = !open; });
     b.setAttribute('aria-expanded', String(open)); b.textContent = open ? T('Réduire') : b.dataset.label;
-  }));
+  });
 
   // Dessin, et redessin à la largeur quand la fenêtre change
   // Chargement à l'approche : chaque graphique n'est dessiné que lorsqu'il arrive près de l'écran
   const draw1 = (el) => { if (el.matches('[data-donut]')) donut(el); else if (el.matches('[data-bars]')) bars(el); else if (el.matches('[data-ostack]')) ostack(el); else scores(el); el.classList.add('drawn'); };
-  const charts = $$('[data-donut], [data-bars], [data-scores], [data-ostack]');
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); draw1(e.target); } }), { rootMargin: '300px 0px' });
-    charts.forEach((c) => io.observe(c));
-  } else charts.forEach(draw1);
+  const CHARTS = '[data-donut], [data-bars], [data-scores], [data-ostack]';
+  const io = 'IntersectionObserver' in window ? new IntersectionObserver((es) => es.forEach((e) => { if (e.isIntersecting) { io.unobserve(e.target); draw1(e.target); } }), { rootMargin: '300px 0px' }) : null;
+  const observe = (scope) => $$(CHARTS, scope).forEach((c) => { if (c.classList.contains('drawn')) return; if (io) io.observe(c); else draw1(c); });
+  observe(document);
+
+  // ------------------------------------------------------------ Rechargement des données à chaque clic sur un onglet
+  // La page est redemandée au serveur (mêmes filtres) ; seul le panneau ouvert est remplacé, puis ses graphiques redessinés.
+  let pending = null, pendingAt = 0;
+  const fetchPage = () => {
+    if (pending && Date.now() - pendingAt < 2500) return pending;
+    pendingAt = Date.now();
+    pending = fetch(location.pathname + location.search, { credentials: 'same-origin', headers: { 'X-Requested-With': 'fetch' }, cache: 'no-store' })
+      .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); })
+      .then((html) => {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        try { data = JSON.parse((doc.getElementById('tr-data') || {}).textContent || '{}'); } catch (e) { /* on garde les données actuelles */ }
+        // Pastilles de la barre d'onglets (nombre de rapports du journal…)
+        $$('.tr-nav a').forEach((a) => { const n = doc.querySelector('.tr-nav a[href="' + a.getAttribute('href') + '"] .tr-badge'), b = $('.tr-badge', a); if (n && b) b.textContent = n.textContent; });
+        return doc;
+      });
+    pending.catch(() => { pending = null; });
+    return pending;
+  };
+  const hydrate = (scope) => { $$('.reveal', scope).forEach((e) => e.classList.add('in')); initSubtabs(scope); observe(scope); };
+  const busy = (el, on) => { if (el) el.classList.toggle('tr-loading', on); };
+  // Grand onglet : tout le chapitre (de son titre au suivant)
+  function reloadPanel(panel, id) {
+    if (!panel || !window.fetch || !window.DOMParser) return;
+    busy(panel, true);
+    fetchPage().then((doc) => {
+      const head = doc.getElementById(id); if (!head || !head.classList.contains('tr-chapter')) return;
+      const frag = document.createDocumentFragment();
+      for (let n = head.nextSibling; n && !(n.nodeType === 1 && (n.classList.contains('tr-chapter') || n.hasAttribute('data-modal') || n.tagName === 'SCRIPT')); n = n.nextSibling) frag.appendChild(document.importNode(n, true));
+      while (panel.lastChild && panel.lastChild !== panel.firstChild) panel.removeChild(panel.lastChild);
+      panel.appendChild(frag);
+      hydrate(panel);
+    }).catch(() => {}).finally(() => busy(panel, false));
+  }
+  // Sous-onglet : son panneau, plus les chiffres clés et les pastilles du bloc
+  function reloadSub(tab) {
+    const pid = tab.getAttribute('aria-controls'), panel = document.getElementById(pid), root = tab.closest('[data-subtabs]');
+    if (!panel || !window.fetch || !window.DOMParser) return;
+    busy(panel, true);
+    fetchPage().then((doc) => {
+      const np = doc.getElementById(pid); if (!np) return;
+      panel.innerHTML = np.innerHTML;
+      $$('[role="tab"] .tr-badge', root).forEach((b) => { const n = doc.querySelector('#' + b.parentNode.id + ' .tr-badge'); if (n) b.textContent = n.textContent; });
+      const k = root.previousElementSibling, nk = doc.querySelector('.tr-okpis');
+      if (k && k.classList.contains('tr-okpis') && nk) k.innerHTML = nk.innerHTML;
+      hydrate(panel);
+    }).catch(() => {}).finally(() => busy(panel, false));
+  }
+  window.RGTrack = { reloadPanel };
   let rw = window.innerWidth, timer = null;
   window.addEventListener('resize', () => {
     if (Math.abs(window.innerWidth - rw) < 30) return;
@@ -514,13 +565,14 @@
 })();
 
 // Statistiques par jour : afficher / réduire les jours plus anciens que les 14 derniers
-document.querySelectorAll('.tr-more-btn').forEach(function (b) {
-  b.addEventListener('click', function () {
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('.tr-more-btn'); if (!b) return;
+  (function () {
     var open = b.getAttribute('aria-expanded') !== 'true';
     document.querySelectorAll('#par-jour .tr-more').forEach(function (r) { r.hidden = !open; });
     b.setAttribute('aria-expanded', String(open));
     b.textContent = open ? 'Réduire aux 14 derniers jours' : 'Voir les ' + b.dataset.n + ' jours précédents';
-  });
+  })();
 });
 
 // ---------- Apparitions au défilement, compteurs, sommaire actif ----------
@@ -577,7 +629,7 @@ document.querySelectorAll('.tr-more-btn').forEach(function (b) {
       window.dispatchEvent(new Event('scroll'));
     };
     tabs.forEach(function (a, i) {
-      a.addEventListener('click', function (e) { e.preventDefault(); show(a.getAttribute('href').slice(1), true); var top = nav.getBoundingClientRect().top + window.scrollY - 8; if (window.scrollY > top) window.scrollTo({ top: top, behavior: 'smooth' }); });
+      a.addEventListener('click', function (e) { e.preventDefault(); var id = a.getAttribute('href').slice(1); show(id, true); if (window.RGTrack) window.RGTrack.reloadPanel(panels[id], id); var top = nav.getBoundingClientRect().top + window.scrollY - 8; if (window.scrollY > top) window.scrollTo({ top: top, behavior: 'smooth' }); });
       a.addEventListener('keydown', function (e) { var j = e.key === 'ArrowRight' ? i + 1 : e.key === 'ArrowLeft' ? i - 1 : -1; if (j < 0 || j >= tabs.length) return; e.preventDefault(); tabs[j].focus(); tabs[j].click(); });
     });
     // Liens internes (#journal, #partage…) et hash au chargement : ouvrent le bon onglet

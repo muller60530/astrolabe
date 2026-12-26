@@ -344,3 +344,10 @@ body.tr-noscroll { overflow: hidden; }
 .tr-olegend { display: flex; gap: 14px; font-size: 12px; color: var(--ink2); margin-bottom: 4px; }
 .tr-olegend span { display: inline-flex; align-items: center; gap: 6px; }
 .tr-olegend .sw { width: 10px; height: 10px; border-radius: 3px; display: inline-block; }
+
+/* Onglet en cours de rechargement : fine barre animée en haut, contenu visible */
+.tr-loading { position: relative; }
+.tr-loading::before { content: ''; position: absolute; left: 0; right: 0; top: -2px; height: 2px; border-radius: 2px; z-index: 2;
+  background: linear-gradient(90deg, transparent, var(--amber, #f5b83d), transparent); background-size: 40% 100%; background-repeat: no-repeat; animation: trLoad 1s linear infinite; }
+@keyframes trLoad { from { background-position: -40% 0; } to { background-position: 140% 0; } }
+@media (prefers-reduced-motion: reduce) { .tr-loading::before { animation: none; background: var(--amber, #f5b83d); opacity: .5; } }
