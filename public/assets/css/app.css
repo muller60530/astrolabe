@@ -432,7 +432,8 @@ details summary { cursor: pointer; color: var(--ink2); }
 .bf { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; line-height: 1.45; }
 .bf-ico { flex: none; width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; font-size: 13px; font-weight: 800; color: #0B1020; background: var(--c, var(--amber)); }
 .bf-up { --c: var(--green); } .bf-down { --c: var(--bad); } .bf-ally { --c: var(--violet); } .bf-fight { --c: var(--orange); } .bf-rocket { --c: var(--pink); } .bf-info { --c: var(--cyan); }
-.bf strong { color: var(--c); white-space: nowrap; }
+.bf strong { color: var(--c); }
+.bf > * { min-width: 0; } .bf { min-width: 0; overflow-wrap: break-word; }
 .rocket h2::before { content: "➚ "; color: var(--pink); }
 .fights h2::before { content: "⚔ "; color: var(--orange); }
 .fight-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 8px; }
