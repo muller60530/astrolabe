@@ -375,6 +375,8 @@
     clair: { label: 'Clair', bg: ['#ffffff', '#eef1f7'], panel: 'rgba(15,23,42,0.05)', ink: '#111827', ink2: '#374151', muted: '#6b7280', accent: '#b45309', att: '#c81e1e', def: '#0369a1', good: '#047857', bad: '#b91c1c' },
     orbite: { label: 'Orbite', img: '/assets/img/cards/orbite.webp', thumb: '/assets/img/cards/orbite-mini.webp', bg: ['#0b1a24', '#050a10'], panel: 'rgba(6,14,24,0.62)', ink: '#eef5fb', ink2: '#c8d8e6', muted: '#8fa6ba', accent: '#ffb35c', att: '#ff7a59', def: '#5cd0ff', good: '#46d483', bad: '#ff8a8a' },
     vestiges: { label: 'Vestiges', img: '/assets/img/cards/vestiges.webp', thumb: '/assets/img/cards/vestiges-mini.webp', bg: ['#0a1620', '#04080c'], panel: 'rgba(5,11,18,0.64)', ink: '#eef3f8', ink2: '#c6d3df', muted: '#8a9db0', accent: '#ff9d4a', att: '#ff7448', def: '#4fc6f0', good: '#46d483', bad: '#ff8a8a' },
+    assaut: { label: 'Assaut doré', img: '/assets/img/cards/assaut.webp', thumb: '/assets/img/cards/assaut-mini.webp', bg: ['#0b1424', '#04070d'], panel: 'rgba(5,10,20,0.64)', ink: '#f2f5fb', ink2: '#cfd7e6', muted: '#93a0b6', accent: '#ffb547', att: '#ff8a3d', def: '#5cb8ff', good: '#46d483', bad: '#ff8a8a' },
+    nebuleuse: { label: 'Nébuleuse', img: '/assets/img/cards/nebuleuse.webp', thumb: '/assets/img/cards/nebuleuse-mini.webp', bg: ['#04161a', '#02080a'], panel: 'rgba(3,12,14,0.66)', ink: '#eefcfb', ink2: '#c4e6e4', muted: '#86a9a8', accent: '#3ee6e0', att: '#ff8a5c', def: '#3ee6e0', good: '#5fe39a', bad: '#ff8a8a' },
     sobre: { label: 'Sobre', bg: ['#1c1c20', '#0a0a0b'], panel: 'rgba(255,255,255,0.05)', ink: '#fafafa', ink2: '#d4d4d8', muted: '#8b8b94', accent: '#fafafa', att: '#fafafa', def: '#b4b4bc', good: '#e4e4e7', bad: '#a1a1aa' }
   };
   const skinOf = (o) => SKINS[o && o.skin] || SKINS.nuit;
