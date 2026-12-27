@@ -14,15 +14,22 @@
   const skins = root.querySelector('[data-cr-skins]');
   const M = () => R.model(B, opts);
 
+  // Même rendu que l'image du convertisseur : le design, la disposition et les options choisis à l'enregistrement
+  const canvas = document.createElement('canvas');
+  canvas.className = 'cr-canvas';
+  canvas.setAttribute('role', 'img');
   function draw() {
-    stage.innerHTML = R.toHTML(M(), opts);
+    const m = M();
+    R.drawCard(canvas, m, opts);
+    canvas.setAttribute('aria-label', m.title);
+    if (canvas.parentNode !== stage) { stage.innerHTML = ''; stage.appendChild(canvas); }
     skins.innerHTML = '';
     for (const k in R.SKINS) {
       const S = R.SKINS[k];
       const b = document.createElement('button');
-      b.type = 'button'; b.className = 'cv-skin'; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(k === opts.skin));
-      b.style.background = 'linear-gradient(135deg,' + S.bg[0] + ',' + S.bg[1] + ')'; b.style.color = S.ink;
-      b.innerHTML = '<span class="sw"><i style="background:' + S.att + '"></i><i style="background:' + S.def + '"></i><i style="background:' + S.accent + '"></i></span><span class="nm"></span>';
+      b.type = 'button'; b.className = 'cv-skin'; b.title = S.label; b.setAttribute('role', 'radio'); b.setAttribute('aria-checked', String(k === opts.skin));
+      b.style.background = S.thumb ? 'url(' + S.thumb + ') right center/cover,' + S.bg[1] : 'linear-gradient(135deg,' + S.bg[0] + ',' + S.bg[1] + ')'; b.style.color = S.ink;
+      b.innerHTML = '<span class="pv" aria-hidden="true"><i style="background:' + S.accent + ';width:46%"></i><i style="background:' + S.att + ';width:72%"></i><i style="background:' + S.def + ';width:58%"></i></span><span class="nm"></span>';
       b.querySelector('.nm').textContent = T(S.label);
       b.addEventListener('click', () => { opts.skin = k; draw(); });
       skins.appendChild(b);

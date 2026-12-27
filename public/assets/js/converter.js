@@ -344,7 +344,7 @@
     const csrfEl = document.querySelector('input[name=_csrf]');
     try {
       const r = await fetch('/api/v1/combats', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrfEl ? csrfEl.value : '' },
-        body: JSON.stringify({ battle: clean, harvests, opts: { lang: o.lang, skin, layout: o.layout, showBalance: o.showBalance, recycler: o.recycler, fuel: o.fuel, notes: o.notes, debrisFactor: o.debrisFactor, debrisFactorDef: o.debrisFactorDef },
+        body: JSON.stringify({ battle: clean, harvests, opts: { lang: o.lang, skin, layout: o.layout, showBalance: o.showBalance, recycler: o.recycler, fuel: o.fuel, notes: o.notes, debrisFactor: o.debrisFactor, debrisFactorDef: o.debrisFactorDef, hyperTech: o.hyperTech, cargoBonus: o.cargoBonus, cargoRec: o.cargoRec, cargoReap: o.cargoReap, hideCoords: o.hideCoords, hideTech: o.hideTech, anonymize: o.anonymize },
           skin, title: $('title').value, public: $('public').value === '1', image: cv.toDataURL('image/png'), api_key: apiKey, host, universe_id: uni && uni.value ? +uni.value : null }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || r.status);

@@ -1187,3 +1187,17 @@ body.sim-busy { overflow: hidden; }
 .cv3 .cv-img canvas { width: auto !important; max-width: min(100%, 760px); max-height: calc(100vh - 170px); object-fit: contain; }
 .cv3 .cv-pre { max-height: calc(100vh - 200px); }
 @media (max-width: 760px) { .cv3.has-report .cv3-in { grid-template-columns: minmax(0, 1fr); } .cv3.has-report .cv3-acts { flex-wrap: wrap; } }
+/* Page d'un combat partagé : l'image telle qu'enregistrée */
+.cr-view.cv3 { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 16px; align-items: start; max-width: 1320px; }
+.cr-view .cr-stage { display: flex; justify-content: center; }
+.cr-canvas { display: block; width: auto; max-width: min(100%, 820px); max-height: calc(100vh - 150px); height: auto; border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,.35); }
+.cr-view .cr-tools { position: sticky; top: 72px; }
+.cr-view .cr-tools .cv-skins { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.cr-view .cr-tools .cv-skin { width: auto; padding: 0; gap: 0; overflow: hidden; border-radius: 10px; border: 2px solid transparent; }
+.cr-view .cr-tools .cv-skin[aria-checked="true"] { border-color: #f5b544; }
+.cr-view .cr-tools .cv-skin .pv { display: grid; gap: 4px; align-content: center; height: 40px; padding: 0 9px; }
+.cr-view .cr-tools .cv-skin .pv i { display: block; height: 4px; border-radius: 2px; }
+.cr-view .cr-tools .cv-skin .nm { display: block; padding: 4px 8px; font-size: 11px; font-weight: 700; background: rgba(0,0,0,.35); color: #eef2fa; }
+.cr-view .cr-tools .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.cr-view .cr-tools .row > * { text-align: center; justify-content: center; font-size: 13px; }
+@media (max-width: 980px) { .cr-view.cv3 { grid-template-columns: minmax(0, 1fr); } .cr-view .cr-tools { position: static; } }

@@ -3,9 +3,9 @@
 <div class="head"><div><h1 translate="no"><?= e($r['title'] ?: 'Rapport de combat') ?></h1>
   <div class="meta"><span>Rapport de combat</span><?php if ($r['universe_name']): ?><span><?= e($r['universe_name']) ?></span><?php endif; ?><span>Partagé <?= e(ago($r['created_at'])) ?></span><span><?= nf((int) $r['views']) ?> vues</span><?php if ($r['api_key']): ?><span class="good">Lu avec la clé API du jeu</span><?php endif; ?></div></div></div>
 
-<div class="cr-view" data-combat-view>
+<div class="cr-view cv3" data-combat-view>
   <div class="cr-stage" data-cr-stage></div>
-  <div class="cr-tools card stack">
+  <div class="cr-tools card stack cv3-side-lite">
     <div class="cv-skins" role="radiogroup" aria-label="Design" data-cr-skins></div>
     <div class="row">
       <button type="button" class="primary" data-cr="link">Copier le lien</button>
