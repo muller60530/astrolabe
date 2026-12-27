@@ -377,6 +377,7 @@
     empire: { label: 'Empire', bg: ['#2b0f0c', '#120604'], panel: 'rgba(255,200,120,0.07)', ink: '#fbeee0', ink2: '#ebd3b4', muted: '#b4937c', accent: '#e8b04a', att: '#ff6a4a', def: '#7fc8ff', good: '#a3e35f', bad: '#ff6a4a' },
     clair: { label: 'Clair', bg: ['#ffffff', '#eef1f7'], panel: 'rgba(15,23,42,0.05)', ink: '#111827', ink2: '#374151', muted: '#6b7280', accent: '#b45309', att: '#c81e1e', def: '#0369a1', good: '#047857', bad: '#b91c1c' },
     sobre: { label: 'Sobre', bg: ['#1c1c20', '#0a0a0b'], panel: 'rgba(255,255,255,0.05)', ink: '#fafafa', ink2: '#d4d4d8', muted: '#8b8b94', accent: '#fafafa', att: '#fafafa', def: '#b4b4bc', good: '#e4e4e7', bad: '#a1a1aa' },
+    auto: { label: 'Auto selon le combat', auto: true, thumb: '/assets/img/cards/auto-mini.webp', bg: ['#0a121e', '#04070c'], panel: 'rgba(5,10,18,0.64)', ink: '#f1f5fa', ink2: '#cbd5e2', muted: '#8f9db1', accent: '#f4c578', att: '#ff7a59', def: '#5cc8ff', good: '#46d483', bad: '#ff8a8a' },
     orbite: { label: 'Orbite', img: '/assets/img/cards/orbite.webp', thumb: '/assets/img/cards/orbite-mini.webp', bg: ['#0b1a24', '#050a10'], panel: 'rgba(6,14,24,0.62)', ink: '#eef5fb', ink2: '#c8d8e6', muted: '#8fa6ba', accent: '#ffb35c', att: '#ff7a59', def: '#5cd0ff', good: '#46d483', bad: '#ff8a8a' },
     vestiges: { label: 'Vestiges', img: '/assets/img/cards/vestiges.webp', thumb: '/assets/img/cards/vestiges-mini.webp', bg: ['#0a1620', '#04080c'], panel: 'rgba(5,11,18,0.64)', ink: '#eef3f8', ink2: '#c6d3df', muted: '#8a9db0', accent: '#ff9d4a', att: '#ff7448', def: '#4fc6f0', good: '#46d483', bad: '#ff8a8a' },
     assaut: { label: 'Assaut doré', img: '/assets/img/cards/assaut.webp', thumb: '/assets/img/cards/assaut-mini.webp', bg: ['#0b1424', '#04070d'], panel: 'rgba(5,10,20,0.64)', ink: '#f2f5fb', ink2: '#cfd7e6', muted: '#93a0b6', accent: '#ffb547', att: '#ff8a3d', def: '#5cb8ff', good: '#46d483', bad: '#ff8a8a' },
@@ -390,6 +391,20 @@
     cimetiere: pic('Cimetière spatial', 'cimetiere', '#9fb8d8', '#ff7a59', '#8fc8ff')
   };
   const skinOf = (o) => SKINS[o && o.skin] || SKINS.nuit;
+  // Design « Auto » : le fond et la couleur d'accent suivent le combat (victoire, défaite, nul, lune, bataille légendaire)
+  const AUTO = { victory: ['#f4c578', 10], defeat: ['#ff5964', 10], draw: ['#85b5e3', 5], moon: ['#a9cdfd', 5], legend: ['#d7a4ff', 10] };
+  const RANKS = [[1e9, 'MYTHIQUE'], [1e8, 'LÉGENDAIRE'], [1e7, 'ÉPIQUE'], [1e6, 'RARE']];
+  function autoSkin(K, M) {
+    const S = M.S, lost = (S.A.cost.total || 0) + (S.D.cost.total || 0);
+    const me = (M.B.participants || []).find((p) => p.me);
+    let cat = S.winner === 'draw' ? 'draw' : M.B.moonCreated ? 'moon' : lost >= 1e8 ? 'legend'
+      : me ? (S.winner === me.role ? 'victory' : 'defeat') : 'victory';
+    const seed = String(M.B.date || '') + (M.B.coords || '') + lost;
+    let hsh = 0; for (let i = 0; i < seed.length; i++) hsh = (hsh * 31 + seed.charCodeAt(i)) | 0;
+    const n = (Math.abs(hsh) % AUTO[cat][1]) + 1;
+    const rank = (RANKS.find((r) => lost >= r[0]) || [0, ''])[1];
+    return Object.assign({}, K, { img: '/assets/img/cards/auto/' + cat + '-' + String(n).padStart(2, '0') + '.webp', accent: AUTO[cat][0], rank });
+  }
   // Images de fond des designs illustrés : chargées une fois, la carte se redessine quand l'image arrive
   const IMGS = {};
   function bgImage(url, redraw) {
@@ -556,7 +571,8 @@
   /** Carte image (PNG) : se colle partout, même là où le BBCode ne passe pas. Couleurs du design choisi. */
   function drawCard(canvas, M, opts) {
     opts = opts || {};
-    const K = skinOf(opts);
+    let K = skinOf(opts);
+    if (K.auto) K = autoSkin(K, M);
     const W = 1080, pad = 48, colW = (W - pad * 3) / 2, rowH = 40;
     const rows = Math.max(1, ...M.sides.map((s) => s.units.length + s.people.length * 1.2));
     const tilesN = 3 + (M.S.lootTotal ? 1 : 0) + (M.S.harvest ? 1 : 0) + (M.S.reapers ? 1 : 0) + (M.S.lootAt ? 1 : 0) + (opts.showBalance !== false ? 2 : 0);
@@ -579,8 +595,9 @@
     const band = c.createLinearGradient(0, 0, W, 0); band.addColorStop(0, K.att); band.addColorStop(1, K.def);
     c.fillStyle = band; c.fillRect(0, 0, W, 6);
     c.textBaseline = 'alphabetic';
-    c.fillStyle = K.ink; fit(M.title, W - pad * 2, 40, 700); c.fillText(M.title, pad, 78);
+    c.fillStyle = K.ink; fit(M.title, W - pad * 2 - (K.rank ? 180 : 0), 40, 700); c.fillText(M.title, pad, 78);
     c.fillStyle = K.muted; c.font = font(500, 22); c.fillText(meta(M), pad, 114);
+    if (K.rank) { c.font = font(800, 15); const tw = c.measureText(K.rank).width; c.fillStyle = 'rgba(0,0,0,0.45)'; roundRect(c, W - pad - tw - 28, 26, tw + 28, 30, 15); c.fill(); c.strokeStyle = K.accent; c.lineWidth = 1.5; c.stroke(); c.fillStyle = K.accent; c.fillText(K.rank, W - pad - tw - 14, 47); }
     const top = 170;
     M.sides.forEach((s, k) => {
       const x = pad + k * (colW + pad);
@@ -636,7 +653,8 @@
   const esc = (x) => String(x == null ? '' : x).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
   function toHTML(M, opts) {
     opts = opts || {};
-    const K = skinOf(opts), t = M.t;
+    let K = skinOf(opts); const t = M.t;
+    if (K.auto) K = autoSkin(K, M);
     const vars = '--k-bg1:' + K.bg[0] + ';--k-bg2:' + K.bg[1] + ';--k-panel:' + K.panel + ';--k-ink:' + K.ink + ';--k-ink2:' + K.ink2 + ';--k-muted:' + K.muted +
       (K.img ? ';--k-img:url(' + K.img + ')' : '') + ';--k-accent:' + K.accent + ';--k-att:' + K.att + ';--k-def:' + K.def + ';--k-good:' + K.good + ';--k-bad:' + K.bad;
     const side = (s) => '<section class="cr-side ' + s.role + '"><header><h3>' + esc(s.title) + '</h3>' + (s.cost.total ? '<span>' + esc(t.lostShort + ' ' + short(s.cost.total, M.lang)) + '</span>' : '') + '</header>' +
