@@ -276,14 +276,14 @@
       const [ac, al] = activityOf(x, ((d.m.querySelector('.msgFilteredHeaderCell_activity') || {}).textContent) || '');
       const tr = document.createElement('tr'); tr.className = 'k-' + d.k + (d.m.classList.contains('radar-sr-show') ? ' open' : '') + (d === best && x.loot > 0 ? ' best' : '');
       const risky = (x.dv || 0) + (x.fv || 0) > x.loot && x.loot > 0;   // plus de défense/flotte que de butin : pas rentable sans gros moyens
-      tr.innerHTML = '<td class="co">' + (d.href ? '<a href="' + esc(d.href) + '">' + esc(d.co) + '</a>' : esc(d.co)) + (d.moon ? ' <span class="mo" title="Lune">☾</span>' : '') + '</td>'
+      tr.innerHTML = '<td class="co"><button type="button" class="tx" title="Déplier la carte de ce rapport" aria-label="Déplier la carte de ce rapport" aria-expanded="' + (d.m.classList.contains('radar-sr-show') ? 'true' : 'false') + '">▸</button>' + (d.href ? '<a href="' + esc(d.href) + '">' + esc(d.co) + '</a>' : esc(d.co)) + (d.moon ? ' <span class="mo" title="Lune">☾</span>' : '') + '</td>'
         + '<td class="ag">' + ago(x.age) + '</td>'
         + '<td class="pl" title="' + esc(d.nm) + ' · ' + KIND[d.k][0] + ' · ' + esc(al) + '"><span class="pw"><i class="dot ' + ac + '"></i><span class="nm">' + esc(d.nm || '—') + '</span>' + (d === best && x.loot > 0 ? '<span class="star" title="Plus gros butin sans flotte">★</span>' : '') + '</span></td>'
         + '<td class="n lo' + (x.loot > 0 ? '' : ' z') + '" title="' + n0(x.loot) + ' · Métal ' + n0(x.metal * x.pct / 100) + ' · Cristal ' + n0(x.crystal * x.pct / 100) + ' · Deutérium ' + n0(x.deuterium * x.pct / 100) + '"><b>' + ab(x.loot) + '</b><span class="lb"><i style="width:' + (x.loot / maxLoot * 100).toFixed(1) + '%"></i></span></td>'
         + '<td class="n ' + (x.fv > 0 ? 'fl' : 'z') + '" title="' + (x.fv > 0 ? n0(x.fv) + ' · ' : '') + esc(x.fleet ? list(x.fleet) || 'aucune' : 'non vue') + '">' + (x.fleet === null ? '?' : x.fv > 0 ? ab(x.fv) : '—') + '</td>'
         + '<td class="n ' + (x.dv > 0 ? 'df' : 'z') + (risky ? ' risk' : '') + '" title="' + (x.dv > 0 ? n0(x.dv) + ' · ' : '') + esc(x.def ? list(x.def) || 'aucune' : 'non vue') + (risky ? ' · plus de défense et de flotte que de butin' : '') + '">' + (x.def === null ? '?' : x.dv > 0 ? (risky ? '⚠ ' : '') + ab(x.dv) : '—') + '</td>'
         + '<td class="a">' + icon('go', 'Attaquer : page d\'envoi préremplie, tu cliques toi-même sur « Envoyer »', ICON.go) + icon('sim', 'Simuler', ICON.sim)
-          + icon('gx', 'Voir en galaxie', 'G') + icon('del', 'Supprimer le rapport (commande du jeu)', '🗑') + '</td>';
+          + icon('det', 'Rapport complet (fenêtre du jeu)', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>') + icon('del', 'Supprimer le rapport (commande du jeu)', '🗑') + '</td>';
       const bar = d.m.querySelector('.radar-bar:not(.radar-combat)');
       const hit = (el) => { if (!el) return false; el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); el.click(); return true; };
       tr.querySelectorAll('.ti').forEach((b) => b.addEventListener('click', (e) => {
@@ -291,6 +291,7 @@
         if (b.classList.contains('go')) hit(bar && bar.querySelector('.radar-attack'));
         else if (b.classList.contains('sim')) hit(bar && [...bar.querySelectorAll('.radar-btn')].find((x2) => /Simuler/.test(x2.textContent)));
         else if (b.classList.contains('gx')) { if (d.href) location.href = d.href; }
+        else if (b.classList.contains('det')) openDetail();
         else if (b.classList.contains('del')) {
           // Le vrai bouton du jeu (dans son conteneur) : c'est lui qui porte la commande de suppression
           const btn = d.m.querySelector('button.msgDeleteBtn, .msgFilteredHeaderDeleteAction button, [data-message-action="delete"], .icon_refuse');
@@ -299,17 +300,22 @@
       }));
       if (!(bar && bar.querySelector('.radar-attack'))) tr.querySelector('.ti.go').disabled = true;
       const coLink = tr.querySelector('.co a'); if (coLink) coLink.addEventListener('click', (e) => e.stopPropagation());
-      // Clic sur la ligne : déplie (ou replie) le rapport complet et y descend
-      tr.addEventListener('click', () => {
-        const open = !d.m.classList.contains('radar-sr-show');
+      // Rapport complet en un clic : le lien « Plus de détails » du jeu (sa fenêtre), sinon la carte dépliée
+      const detailLink = d.m.querySelector('a.msg_action_link.overlay[href*="messagedetails"], message-footer-details a[href*="messagedetails"]');
+      function openDetail() { if (detailLink) detailLink.click(); else toggleCard(true); }
+      function toggleCard(force) {
+        const open = force === true ? true : !d.m.classList.contains('radar-sr-show');
         d.m.classList.toggle('radar-sr-show', open); tr.classList.toggle('open', open);
+        const tx = tr.querySelector('.tx'); if (tx) { tx.textContent = open ? '▾' : '▸'; tx.setAttribute('aria-expanded', String(open)); }
         if (open) d.m.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-      });
+      }
+      tr.querySelector('.tx').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleCard(); });
+      tr.addEventListener('click', () => openDetail());
       tb.appendChild(tr);
     });
     t.appendChild(tb);
     const tf = document.createElement('tfoot');
-    tf.innerHTML = '<tr><td colspan="3">' + rows.length + ' cible' + (rows.length > 1 ? 's' : '') + '</td><td class="n lo" title="' + n0(L) + '"><b>' + ab(L) + '</b></td><td class="n" title="' + n0(F) + '">' + (F > 0 ? ab(F) : '—') + '</td><td colspan="2" class="hint">Clic sur une ligne : voir le rapport</td></tr>';
+    tf.innerHTML = '<tr><td colspan="3">' + rows.length + ' cible' + (rows.length > 1 ? 's' : '') + '</td><td class="n lo" title="' + n0(L) + '"><b>' + ab(L) + '</b></td><td class="n" title="' + n0(F) + '">' + (F > 0 ? ab(F) : '—') + '</td><td colspan="2" class="hint">Clic : rapport complet · ▸ : carte</td></tr>';
     t.appendChild(tf);
     t.querySelectorAll('thead button[data-k]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); CFG.sort = CFG.sort === b.dataset.k ? '' : b.dataset.k; save(); run(); }));
     wrap.appendChild(t);
@@ -411,6 +417,7 @@
     .radar-sr-t tbody tr{cursor:pointer;transition:background .12s}.radar-sr-t tbody tr:nth-child(even){background:rgba(255,255,255,.015)}
     .radar-sr-t tbody tr:hover{background:#18273a}.radar-sr-t tbody tr.open{background:#1d2a1f;box-shadow:inset 3px 0 0 #ff9600}
     .radar-sr-t tbody tr td:first-child{box-shadow:inset 3px 0 0 var(--rk,#6f849a)}.radar-sr-t tr.k-res{--rk:#46d483}.radar-sr-t tr.k-def{--rk:#ffb347}.radar-sr-t tr.k-fleet{--rk:#e0524a}
+    .radar-sr-t .tx{all:unset;cursor:pointer;display:inline-block;width:14px;margin-right:4px;color:#6f849a;font-size:11px;text-align:center}.radar-sr-t .tx:hover{color:#ffb347}.radar-sr-t .tx:focus-visible{outline:2px solid #ff9600;border-radius:3px}
     .radar-sr-t .co a{color:#8fb7dd!important;text-decoration:none;font-weight:600}.radar-sr-t .co a:hover{color:#ffb347!important}.radar-sr-t .mo{color:#c6c9d6}
     .radar-sr-t .ag{color:#9fb2c4}
     .radar-sr-t .pw{display:flex;align-items:center;gap:6px;max-width:130px}.radar-sr-t .pl .nm{font-weight:700;color:#eef4fa;overflow:hidden;text-overflow:ellipsis}
