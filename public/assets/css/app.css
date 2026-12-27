@@ -1074,3 +1074,20 @@ figure.lz-wait { background: linear-gradient(100deg, rgba(255,255,255,.03) 20%, 
 .sim-load-x { margin-top: 18px; padding: 8px 18px; }
 body.sim-busy { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .sim-load, .sim-load-orbit span { animation: none !important; } .sim-load-bar i { transition: none; } }
+/* Résultats du simulateur : tableaux compacts */
+.sim4-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 12px; margin-top: 14px; }
+.sim4-t { border: 1px solid var(--line2, #26324a); border-radius: 14px; background: #0f1729; overflow: hidden; }
+.sim4-t h3 { margin: 0; padding: 8px 12px; font-size: 11.5px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; color: var(--ink2, #b6bfd3);
+  background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02)); border-bottom: 1px solid var(--line2, #26324a); }
+.sim4-t table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+.sim4-t th, .sim4-t td { padding: 6px 12px; text-align: left; font-weight: 500; border-bottom: 1px solid rgba(127,143,161,.08); white-space: nowrap; }
+.sim4-t thead th { font-size: 11px; font-weight: 700; color: var(--muted, #8b93a7); text-transform: uppercase; letter-spacing: .05em; }
+.sim4-t tbody th { color: var(--ink2, #b6bfd3); }
+.sim4-t .n { text-align: right; }
+.sim4-t .strong { font-weight: 800; }
+.sim4-t td.good { color: #46d483; } .sim4-t td.bad { color: #ff8a8a; } .sim4-t td.muted { color: var(--muted, #8b93a7); }
+.sim4-t tr.sum th, .sim4-t tr.sum td { border-top: 1px solid var(--line2, #26324a); font-weight: 800; color: var(--ink, #eceff6); }
+.sim4-t tr.sum td.good { color: #46d483; } .sim4-t tr.sum td.bad { color: #ff8a8a; }
+.sim4-t .rd { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: 0; }
+.rd-metal { background: #a1a5b8; } .rd-crystal { background: #6ab7e8; } .rd-deuterium { background: #43c59e; }
+.sim4-note { margin: 0; padding: 8px 12px 10px; font-size: 12px; color: var(--muted, #8b93a7); line-height: 1.45; white-space: normal; }

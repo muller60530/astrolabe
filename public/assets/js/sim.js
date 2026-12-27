@@ -280,22 +280,52 @@
           h('tbody', {}, rows.map((row) => h('tr', {}, row.map((c, k) => h(k ? 'td' : 'th', k ? { class: 'num' } : { scope: 'row' }, c))))))) : h('p', { class: 'muted small' }, T('Aucune unité.')),
         h('p', { class: 'small' }, T('Pertes') + ' : ' + short(R0.cost.total) + ' (' + resRow(R0.cost) + ')'));
     };
+    // ---- Tableaux de résultats compacts (comme le simulateur de référence) : ressource par ligne, total en bas
+    const RES = [['metal', 'Métal'], ['crystal', 'Cristal'], ['deuterium', 'Deutérium']];
+    const sgn = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + fmt(Math.round(Math.abs(v)));
+    const cls = (v) => v > 0 ? 'good' : v < 0 ? 'bad' : 'muted';
+    const card = (title, head, rows, foot, extra) => h('section', { class: 'sim4-t' }, h('h3', {}, T(title)),
+      h('table', {}, head ? h('thead', {}, h('tr', {}, head.map((x, k) => h('th', k ? { class: 'n' } : {}, T(x))))) : null,
+        h('tbody', {}, rows), foot ? h('tfoot', {}, foot) : null), extra || null);
+    const resCell = (k, label) => h('th', { scope: 'row' }, h('i', { class: 'rd rd-' + k, 'aria-hidden': 'true' }), T(label));
+    const fuelA = trips.reduce((x, t) => x + (t ? t.fuel : 0), 0);
+    const lossA = { metal: 0, crystal: 0, deuterium: 0 }, lossD = { metal: 0, crystal: 0, deuterium: 0 };
+    r.attackers.forEach((p) => RES.forEach(([k]) => { lossA[k] += p.cost[k] || 0; }));
+    r.defenders.forEach((p) => RES.forEach(([k]) => { lossD[k] += p.cost[k] || 0; }));
+    const profA = {}, profD = {};
+    RES.forEach(([k]) => {
+      profA[k] = (loot[k] || 0) * pWin + (S.set.attRecycle ? (r.debris[k] || 0) * pWin : 0) - lossA[k] - (k === 'deuterium' ? fuelA : 0);
+      profD[k] = -(loot[k] || 0) * pWin - lossD[k] + (S.set.attRecycle ? (r.debris[k] || 0) * (1 - pWin) : (r.debris[k] || 0));
+    });
+    const tot = (o) => RES.reduce((x, [k]) => x + (o[k] || 0), 0);
+    function rtables() {
+      const issue = card('Issue', null, [
+        h('tr', {}, h('th', { scope: 'row' }, T('Victoire des attaquants')), h('td', { class: 'n ' + (r.winPct.attacker >= 50 ? 'good' : '') }, r.winPct.attacker + ' %')),
+        h('tr', {}, h('th', { scope: 'row' }, T('Victoire des défenseurs')), h('td', { class: 'n ' + (r.winPct.defender >= 50 ? 'bad' : '') }, r.winPct.defender + ' %')),
+        h('tr', {}, h('th', { scope: 'row' }, T('Égalité')), h('td', { class: 'n' }, r.winPct.draw + ' %')),
+        h('tr', {}, h('th', { scope: 'row' }, T('Tours (moyenne)')), h('td', { class: 'n' }, r.rounds.toFixed(1).replace('.', ','))),
+        h('tr', {}, h('th', { scope: 'row' }, T('Pertes attaquants, 8 cas sur 10')), h('td', { class: 'n' }, short(r.costRangeA.p10) + ' – ' + short(r.costRangeA.p90)))]);
+      const debris = card('Débris restants', null, [
+        ...RES.map(([k, l]) => h('tr', {}, resCell(k, l), h('td', { class: 'n' }, fmt(Math.round(r.debris[k] || 0))))),
+        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, '='), h('td', { class: 'n' }, fmt(Math.round(debrisTotal)))),
+        h('tr', {}, h('th', { scope: 'row' }, T('Recycleurs')), h('td', { class: 'n strong' }, fmt(recN) + ' ', h('small', { class: 'muted' }, '(' + short(recCap) + ' ' + T('chacun') + ')'))),
+        h('tr', {}, h('th', { scope: 'row' }, T('Chance de lune')), h('td', { class: 'n ' + (r.moonChance >= 20 ? 'good' : '') }, r.moonChance + ' %'))]);
+      const lp = (title, L, P) => card(title, ['', 'Pertes', 'Profit'], RES.map(([k, l]) => h('tr', {}, resCell(k, l), h('td', { class: 'n bad' }, L[k] ? '−' + fmt(Math.round(L[k])) : '0'), h('td', { class: 'n ' + cls(P[k]) }, sgn(P[k])))),
+        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, '='), h('td', { class: 'n bad' }, tot(L) ? '−' + fmt(Math.round(tot(L))) : '0'), h('td', { class: 'n strong ' + cls(tot(P)) }, sgn(tot(P)))));
+      const plunder = card('Pillage', ['', 'Capturé', 'Possible'], RES.map(([k, l]) => h('tr', {}, resCell(k, l), h('td', { class: 'n' }, fmt(Math.round((loot[k] || 0) * pWin))), h('td', { class: 'n muted' }, fmt(Math.round(possible[k] || 0))))),
+        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, '='), h('td', { class: 'n strong' }, fmt(Math.round(loot.total * pWin))), h('td', { class: 'n muted' }, fmt(Math.round(possible.total)))),
+        h('p', { class: 'sim4-note' }, T('Fret des survivants') + ' : ' + short(capTotal) + (pWin > 0 && loot.total < possible.total ? ' · ' + T('il manque') + ' ' + fmt(C.transportersNeeded(possible.total - loot.total, 203, S.attackers[0].tech.hyperTech || 0)) + ' ' + T('grands transporteurs') : '') + (pWin < 1 ? ' · ' + T('capturé pondéré par la chance de victoire') : '')));
+      const per = card('Bilan par attaquant', ['', 'Fret', 'Bilan'], S.attackers.map((p, i) => C.unitCount(p.units) ? h('tr', {}, h('th', { scope: 'row' }, 'A' + (i + 1) + (p.name ? ' · ' + p.name : '')), h('td', { class: 'n' }, short(caps[i])), h('td', { class: 'n strong ' + cls(gains[i]) }, (gains[i] >= 0 ? '+' : '−') + short(Math.abs(gains[i])))) : null).filter(Boolean),
+        h('tr', { class: 'sum' }, h('th', { scope: 'row' }, T('Défenseur')), h('td', {}), h('td', { class: 'n strong ' + cls(gainD) }, (gainD >= 0 ? '+' : '−') + short(Math.abs(gainD)))),
+        h('p', { class: 'sim4-note' }, trips.map((t, i) => t ? 'A' + (i + 1) + ' : ' + C.fmtDuration(t.dur) + ' ' + T('aller') + ', ' + short(t.fuel) + ' ' + T('de deutérium') : null).filter(Boolean).join(' · ') || T('Trajet : indique les coordonnées des deux camps.')));
+      return h('div', { class: 'sim4-grid' }, issue, debris, lp('Attaquants', lossA, profA), lp('Défenseurs', lossD, profD), plunder, per);
+    }
     const hist = h('div', { class: 'sim-hist' }, ...r.roundHist.slice(1).map((n, i) => h('div', { class: 'hb' }, h('span', { class: 'bar', style: 'height:' + Math.max(n ? 4 : 0, Math.round(100 * n / r.runs)) + '%' }), h('span', { class: 'lb' }, String(i + 1)))));
+    out.hidden = false;
     out.replaceChildren(...[
       h('div', { class: 'sim-head' }, h('span', { class: 'pill ' + verdict[0] }, T(verdict[1])), h('span', { class: 'muted small' }, r.runs + ' ' + T('combats simulés en') + ' ' + r.ms + ' ms · ' + r.rounds.toFixed(1) + ' ' + T('tours en moyenne') + (S.wave > 1 ? ' · ' + T('vague') + ' ' + S.wave : ''))),
       odds,
-      h('div', { class: 'sim3-kpis' },
-        kpi('Pertes attaquants', short(r.attackers.reduce((x, p) => x + p.cost.total, 0)), short(r.costRangeA.p10) + ' – ' + short(r.costRangeA.p90) + ' ' + T('dans 8 cas sur 10')),
-        kpi('Pertes défenseurs', short(r.defenders.reduce((x, p) => x + p.cost.total, 0)), T('défenses reconstruites à') + ' ' + (S.set.rebuild || 0) + ' %'),
-        kpi('Champ de débris', short(debrisTotal), resRow(r.debris) + ' · ' + fmt(recN) + ' ' + T('recycleurs') + ' (' + short(recCap) + ' ' + T('chacun') + ')'),
-        kpi('Chance de lune', r.moonChance + ' %', r.moonChance >= 20 ? T('maximum atteint') : ''),
-        kpi('Butin si victoire', short(loot.total), T('possible') + ' ' + short(possible.total) + ' · ' + T('fret') + ' ' + short(capTotal), loot.total < possible.total ? 'warn' : ''),
-        kpi('Bilan défenseur', (gainD >= 0 ? '+' : '−') + short(Math.abs(gainD)), '', gainD >= 0 ? 'good' : 'bad'),
-        ...S.attackers.map((p, i) => C.unitCount(p.units) ? h('div', { class: 'kpi sim3-gain' },
-        h('span', { class: 'label' }, 'A' + (i + 1) + (p.name ? ' · ' + p.name : '') + ' : ' + T('bilan')),
-        h('span', { class: 'value ' + (gains[i] >= 0 ? 'good' : 'bad') }, (gains[i] >= 0 ? '+' : '−') + short(Math.abs(gains[i]))),
-        h('span', { class: 'sub' }, [T('fret') + ' ' + short(caps[i]), trips[i] ? C.fmtDuration(trips[i].dur) + ' ' + T('aller') + ' · ' + short(trips[i].fuel) + ' ' + T('de deutérium') : T('sans trajet (indique les coordonnées)')].join(' · '))) : null).filter(Boolean)),
-      pWin > 0 && loot.total < possible.total ? h('p', { class: 'small warn' }, T('Il manque') + ' ' + fmt(C.transportersNeeded(possible.total - loot.total, 203, S.attackers[0].tech.hyperTech || 0)) + ' ' + T('grands transporteurs pour tout emporter.')) : null,
+      rtables(),
       h('div', { class: 'sim3-tables' },
         h('div', {}, S.attackers.map((p, i) => pTable('A' + (i + 1), p, r.attackers[i], p.units))),
         h('div', {}, S.defenders.map((p, i) => pTable('D' + (i + 1), p, r.defenders[i], p.units)))),
