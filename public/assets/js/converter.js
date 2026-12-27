@@ -116,7 +116,11 @@
       const S = R.SKINS[k];
       const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(k === skin), class: 'cv-skin', title: S.label,
         style: 'background:linear-gradient(135deg,' + S.bg[0] + ',' + S.bg[1] + ');color:' + S.ink },
-        h('span', { class: 'sw' }, h('i', { style: 'background:' + S.att }), h('i', { style: 'background:' + S.def }), h('i', { style: 'background:' + S.accent })),
+        h('span', { class: 'pv', 'aria-hidden': 'true' },
+          h('i', { style: 'background:' + S.accent + ';width:46%' }),
+          h('i', { style: 'background:' + S.att + ';width:72%' }),
+          h('i', { style: 'background:' + S.def + ';width:58%' }),
+          h('i', { style: 'background:' + S.ink + ';opacity:.35;width:34%' })),
         h('span', { class: 'nm' }, T(S.label)));
       b.addEventListener('click', () => { skin = k; drawSkins(); if (fmt === 'text' || fmt === 'discord') { fmt = 'image'; root.querySelectorAll('[data-fmt]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.fmt === 'image'))); } update(); });
       skinsBox.appendChild(b);
@@ -148,7 +152,8 @@
   let timer = 0;
   function update() { clearTimeout(timer); timer = setTimeout(render, 120); save(); }
   function render() {
-    if (!B || !B.participants.length) { ['edit', 'opts', 'out', 'save', 'recap'].forEach((k) => { $(k).hidden = true; }); return; }
+    if (!B || !B.participants.length) { ['edit', 'opts', 'out', 'save', 'recap'].forEach((k) => { $(k).hidden = true; }); $('empty').hidden = false; return; }
+    $('empty').hidden = true;
     const o = opt();
     B.harvests = harvests;
     const M = R.model(B, o);
@@ -233,7 +238,9 @@
     if (B) drawEdit();
     render(); save();
   }
+  function grow() { text.style.height = 'auto'; text.style.height = Math.min(150, text.scrollHeight + 2) + 'px'; }
   function read() {
+    grow();
     const s = text.value.trim();
     apiKey = null; host = null;
     if (!s) { B = null; harvests = []; showWarnings([]); render(); save(); return; }
@@ -265,6 +272,15 @@
     '8.400 Lanceur de missiles ont pu être réparés.'
   ].join('\n');
   root.querySelector('[data-cv="example"]').addEventListener('click', () => { text.value = EXAMPLE; read(); });
+  root.querySelector('[data-cv="example2"]').addEventListener('click', () => { text.value = EXAMPLE; read(); });
+  root.querySelector('[data-cv="paste"]').addEventListener('click', async () => {
+    try { const t = await navigator.clipboard.readText(); if (t) { text.value = t; read(); } } catch (e) { text.focus(); showWarnings([T('Le navigateur refuse la lecture du presse-papiers : colle avec Ctrl+V dans le champ.')]); }
+  });
+  const togAll = (v) => { root.querySelectorAll('.cv3-tg input').forEach((el) => { el.checked = el.dataset.o === 'showBalance' ? true : v; }); update(); };
+  root.querySelector('[data-cv="all"]').addEventListener('click', () => togAll(true));
+  root.querySelector('[data-cv="none"]').addEventListener('click', () => togAll(false));
+  // Champ qui grandit avec son contenu (une clé tient sur une ligne, un rapport complet s'étend)
+  text.addEventListener('input', grow);
   root.querySelector('[data-cv="clear"]').addEventListener('click', () => { text.value = ''; read(); text.focus(); });
   let lastSim = null;
   try { lastSim = JSON.parse(localStorage.getItem('radar.lastSim') || 'null'); } catch (e) {}

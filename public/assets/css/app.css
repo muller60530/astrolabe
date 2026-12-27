@@ -1091,3 +1091,60 @@ body.sim-busy { overflow: hidden; }
 .sim4-t .rd { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 8px; vertical-align: 0; }
 .rd-metal { background: #a1a5b8; } .rd-crystal { background: #6ab7e8; } .rd-deuterium { background: #43c59e; }
 .sim4-note { margin: 0; padding: 8px 12px 10px; font-size: 12px; color: var(--muted, #8b93a7); line-height: 1.45; white-space: normal; }
+/* Convertisseur v3 */
+.cv3 { gap: 16px; }
+.cv3-hero { display: flex; align-items: center; gap: 16px 20px; flex-wrap: wrap; padding: 18px 22px; margin-top: 6px; border-radius: 18px;
+  border: 1px solid rgba(92,200,255,.22); background: radial-gradient(120% 140% at 0% 0%, rgba(92,200,255,.12), transparent 55%), radial-gradient(90% 120% at 100% 100%, rgba(245,181,68,.08), transparent 60%), #0e1628; }
+.cv3-badge { display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border-radius: 999px; font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase;
+  color: #8fdcff; background: rgba(92,200,255,.1); border: 1px solid rgba(92,200,255,.3); }
+.cv3-badge svg { width: 15px; height: 15px; }
+.cv3-hero-t { display: flex; align-items: baseline; gap: 6px 16px; flex-wrap: wrap; min-width: 0; }
+.cv3-hero h1 { margin: 0; font-size: clamp(22px, 2.4vw, 28px); line-height: 1.15; }
+.cv3-hero p { margin: 0; color: var(--muted); font-size: 14px; }
+.cv3-in { padding: 18px 20px !important; display: grid; gap: 12px; border-color: rgba(92,200,255,.22) !important;
+  background: linear-gradient(180deg, rgba(92,200,255,.05), transparent 60%), var(--card, #111a2e) !important; }
+.cv3-in-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.cv3-lbl { font-size: 11.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #8fdcff; }
+.cv3-field { position: relative; }
+.cv3-field svg { position: absolute; left: 16px; top: 17px; width: 20px; height: 20px; color: #5f7896; pointer-events: none; }
+.cv3 textarea[data-cv="text"] { display: block; width: 100%; min-height: 56px; padding: 16px 16px 16px 48px; resize: none; overflow: auto;
+  font: 15px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; border-radius: 14px; background: #0a1120; border: 1px solid #243250; transition: border-color .15s, box-shadow .15s; }
+.cv3 textarea[data-cv="text"]:focus { outline: none; border-color: #5cc8ff; box-shadow: 0 0 0 4px rgba(92,200,255,.15); }
+.cv3-acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.cv3-acts button { display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; font-size: 13px; font-weight: 600; border-radius: 10px; }
+.cv3-acts button svg { width: 15px; height: 15px; }
+.cv3-acts .ghost { margin-left: auto; background: transparent; }
+.cv3-empty { display: grid; gap: 14px; }
+.cv3-empty h2 { margin: 4px 0 0; font-size: 13px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.cv3-steps { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 250px), 1fr)); gap: 12px; }
+.cv3-steps li { display: flex; gap: 14px; padding: 16px; border-radius: 16px; border: 1px solid var(--line); background: linear-gradient(180deg, rgba(255,255,255,.035), transparent); }
+.cv3-steps b { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; font-size: 15px; color: #0b1222; background: linear-gradient(135deg, #f5b544, #ffd27a); box-shadow: 0 4px 14px rgba(245,181,68,.3); }
+.cv3-steps strong { display: block; font-size: 14.5px; margin: 5px 0 4px; }
+.cv3-steps p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--muted); }
+.cv3-empty-cta { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin: 0; }
+.cv3-opts { padding: 0 !important; overflow: hidden; }
+.cv3-opts > .cv3-set { padding: 16px 18px; }
+.cv3-set { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 190px), 1fr)); gap: 10px 14px; align-items: end; }
+.cv3-note { grid-column: span 1; }
+.cv3-block { padding: 14px 18px; border-top: 1px solid var(--line); }
+.cv3-bh { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.cv3-bh .cv2-h { margin: 0; }
+.cv3-mini { display: inline-flex; gap: 6px; }
+.cv3-mini button { padding: 3px 10px; font-size: 12px; border-radius: 999px; }
+.cv3-skins { display: flex !important; flex-wrap: nowrap !important; gap: 10px !important; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; }
+.cv3 .cv-skin { flex: none; width: 132px; padding: 0 !important; gap: 0; overflow: hidden; border-radius: 12px; border: 2px solid transparent; scroll-snap-align: start; transition: transform .12s, border-color .12s; }
+.cv3 .cv-skin:hover { transform: translateY(-2px); }
+.cv3 .cv-skin[aria-checked="true"] { border-color: #f5b544; box-shadow: 0 0 0 3px rgba(245,181,68,.2); }
+.cv3 .cv-skin .pv { display: grid; gap: 5px; align-content: center; height: 62px; padding: 0 12px; width: 100%; box-sizing: border-box; }
+.cv3 .cv-skin .pv i { display: block; height: 6px; border-radius: 3px; }
+.cv3 .cv-skin .nm { display: block; width: 100%; padding: 6px 10px; font-size: 12px; font-weight: 700; background: rgba(0,0,0,.35); color: #eef2fa; }
+.cv3-toggles { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 8px 18px; }
+.cv3-tg { display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 13.5px; padding: 4px 0; }
+.cv3-tg input { appearance: none; -webkit-appearance: none; flex: none; position: relative; width: 36px; height: 20px; margin: 0; border-radius: 999px; background: #2a3550; border: 0; cursor: pointer; transition: background .15s; }
+.cv3-tg input::after { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; border-radius: 50%; background: #8b93a7; transition: transform .15s, background .15s; }
+.cv3-tg input:checked { background: rgba(92,200,255,.35); }
+.cv3-tg input:checked::after { transform: translateX(16px); background: #5cc8ff; }
+.cv3-tg input:focus-visible { outline: 2px solid #5cc8ff; outline-offset: 2px; }
+.cv3 .cv2-more summary { font-size: 13px; font-weight: 600; }
+.cv3 .cv2-more .cv3-set { margin-top: 10px; }
+@media (max-width: 640px) { .cv3-acts .ghost { margin-left: 0; } .cv3-hero { padding: 16px; } }
