@@ -367,17 +367,27 @@
 
 
   // ------------------------------------------------------------ Designs (image, forum, page publique)
+  /** Design illustré : image de fond 1200×630 dans assets/img/cards, voile sombre à gauche. */
+  const pic = (label, f, accent, att, def) => ({ label, img: '/assets/img/cards/' + f + '.webp', thumb: '/assets/img/cards/' + f + '-mini.webp', bg: ['#0a121e', '#04070c'],
+    panel: 'rgba(5,10,18,0.64)', ink: '#f1f5fa', ink2: '#cbd5e2', muted: '#8f9db1', accent, att, def, good: '#46d483', bad: '#ff8a8a' });
   const SKINS = {
     nuit: { label: 'Nuit', bg: ['#141b33', '#0b1020'], panel: 'rgba(255,255,255,0.045)', ink: '#e8ecf6', ink2: '#c9d1e6', muted: '#8a93a8', accent: '#f5b544', att: '#ff6b6b', def: '#5cc8ff', good: '#34d399', bad: '#f87171' },
     classique: { label: 'Classique', bg: ['#1d2833', '#0c1117'], panel: 'rgba(120,160,200,0.08)', ink: '#d8e3ec', ink2: '#a9bccb', muted: '#6f8698', accent: '#ff9b00', att: '#e8664f', def: '#6fb4e6', good: '#8fd14f', bad: '#e8664f' },
     neon: { label: 'Néon', bg: ['#14002e', '#05000d'], panel: 'rgba(255,43,214,0.07)', ink: '#f6f0ff', ink2: '#d9ccff', muted: '#9c8cc9', accent: '#00f0ff', att: '#ff2bd6', def: '#00f0ff', good: '#39ff88', bad: '#ff4d6d' },
     empire: { label: 'Empire', bg: ['#2b0f0c', '#120604'], panel: 'rgba(255,200,120,0.07)', ink: '#fbeee0', ink2: '#ebd3b4', muted: '#b4937c', accent: '#e8b04a', att: '#ff6a4a', def: '#7fc8ff', good: '#a3e35f', bad: '#ff6a4a' },
     clair: { label: 'Clair', bg: ['#ffffff', '#eef1f7'], panel: 'rgba(15,23,42,0.05)', ink: '#111827', ink2: '#374151', muted: '#6b7280', accent: '#b45309', att: '#c81e1e', def: '#0369a1', good: '#047857', bad: '#b91c1c' },
+    sobre: { label: 'Sobre', bg: ['#1c1c20', '#0a0a0b'], panel: 'rgba(255,255,255,0.05)', ink: '#fafafa', ink2: '#d4d4d8', muted: '#8b8b94', accent: '#fafafa', att: '#fafafa', def: '#b4b4bc', good: '#e4e4e7', bad: '#a1a1aa' },
     orbite: { label: 'Orbite', img: '/assets/img/cards/orbite.webp', thumb: '/assets/img/cards/orbite-mini.webp', bg: ['#0b1a24', '#050a10'], panel: 'rgba(6,14,24,0.62)', ink: '#eef5fb', ink2: '#c8d8e6', muted: '#8fa6ba', accent: '#ffb35c', att: '#ff7a59', def: '#5cd0ff', good: '#46d483', bad: '#ff8a8a' },
     vestiges: { label: 'Vestiges', img: '/assets/img/cards/vestiges.webp', thumb: '/assets/img/cards/vestiges-mini.webp', bg: ['#0a1620', '#04080c'], panel: 'rgba(5,11,18,0.64)', ink: '#eef3f8', ink2: '#c6d3df', muted: '#8a9db0', accent: '#ff9d4a', att: '#ff7448', def: '#4fc6f0', good: '#46d483', bad: '#ff8a8a' },
     assaut: { label: 'Assaut doré', img: '/assets/img/cards/assaut.webp', thumb: '/assets/img/cards/assaut-mini.webp', bg: ['#0b1424', '#04070d'], panel: 'rgba(5,10,20,0.64)', ink: '#f2f5fb', ink2: '#cfd7e6', muted: '#93a0b6', accent: '#ffb547', att: '#ff8a3d', def: '#5cb8ff', good: '#46d483', bad: '#ff8a8a' },
     nebuleuse: { label: 'Nébuleuse', img: '/assets/img/cards/nebuleuse.webp', thumb: '/assets/img/cards/nebuleuse-mini.webp', bg: ['#04161a', '#02080a'], panel: 'rgba(3,12,14,0.66)', ink: '#eefcfb', ink2: '#c4e6e4', muted: '#86a9a8', accent: '#3ee6e0', att: '#ff8a5c', def: '#3ee6e0', good: '#5fe39a', bad: '#ff8a8a' },
-    sobre: { label: 'Sobre', bg: ['#1c1c20', '#0a0a0b'], panel: 'rgba(255,255,255,0.05)', ink: '#fafafa', ink2: '#d4d4d8', muted: '#8b8b94', accent: '#fafafa', att: '#fafafa', def: '#b4b4bc', good: '#e4e4e7', bad: '#a1a1aa' }
+    eclipse: pic('Éclipse rouge', 'eclipse', '#ff5a4a', '#ff6a4a', '#7fc8ff'),
+    glace: pic('Anneaux de glace', 'glace', '#9fd8ff', '#ff8a6a', '#9fd8ff'),
+    tempete: pic('Tempête violette', 'tempete', '#c78bff', '#ff6ab0', '#7fb8ff'),
+    asteroides: pic('Embuscade', 'asteroides', '#ffb347', '#ff8a3d', '#6fd0b0'),
+    supernova: pic('Supernova', 'supernova', '#ffc15a', '#ff8a3d', '#7fc8ff'),
+    flottes: pic('Affrontement', 'flottes', '#ffb35c', '#ff7a59', '#5cc8ff'),
+    cimetiere: pic('Cimetière spatial', 'cimetiere', '#9fb8d8', '#ff7a59', '#8fc8ff')
   };
   const skinOf = (o) => SKINS[o && o.skin] || SKINS.nuit;
   // Images de fond des designs illustrés : chargées une fois, la carte se redessine quand l'image arrive
