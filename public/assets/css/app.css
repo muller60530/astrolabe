@@ -1225,3 +1225,24 @@ body.sim-busy { overflow: hidden; }
 .cv3-tplbar button { padding: 3px 10px; font-size: 12px; border-radius: 999px; }
 .cv3-tplprev { margin: 8px 0 0; font-size: 12px; color: var(--ink2, #b6bfd3); word-break: break-word; }
 .cv3-tplprev:empty { display: none; }
+/* Convertisseur : mobile (placé en dernier pour l'emporter sur les règles de bureau) */
+@media (max-width: 980px) {
+  .cv3 .cv2-main { grid-template-columns: minmax(0, 1fr) !important; }
+  .cv3-side { position: static !important; max-height: none !important; }
+  .cv3 .cv-img canvas { max-height: none; width: 100% !important; max-width: 100%; }
+}
+@media (max-width: 640px) {
+  .cv3 { gap: 12px; }
+  .cv3-in { padding: 12px !important; }
+  .cv3 textarea[data-cv="text"] { font-size: 13px; padding-left: 40px; }
+  .cv3-field svg { left: 12px; }
+  .cv3-acts { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; gap: 6px; }
+  .cv3-acts button { padding: 7px 10px; font-size: 12.5px; }
+  .cv3-acts button[hidden] { display: none; }
+  .cv3.has-report .cv3-acts { display: flex; flex-wrap: wrap; }
+  .cv3 .cv2-preview { padding: 10px !important; }
+  .cv3 .cv2-preview > :first-child { flex-wrap: wrap; gap: 8px; }
+  .cv3-tabs button { padding: 11px 2px !important; font-size: 12px !important; }
+  .cv3-side .cv3-opts > .cv3-set, .cv3-side .cv2-more .cv3-set { grid-template-columns: 1fr; }
+  .cv3-steps li { padding: 12px; }
+}
