@@ -115,7 +115,7 @@
     for (const k in R.SKINS) {
       const S = R.SKINS[k];
       const b = h('button', { type: 'button', role: 'radio', 'aria-checked': String(k === skin), class: 'cv-skin', title: S.label,
-        style: 'background:linear-gradient(135deg,' + S.bg[0] + ',' + S.bg[1] + ');color:' + S.ink },
+        style: (S.thumb ? 'background:url(' + S.thumb + ') right center/cover,' + S.bg[1] : 'background:linear-gradient(135deg,' + S.bg[0] + ',' + S.bg[1] + ')') + ';color:' + S.ink },
         h('span', { class: 'pv', 'aria-hidden': 'true' },
           h('i', { style: 'background:' + S.accent + ';width:46%' }),
           h('i', { style: 'background:' + S.att + ';width:72%' }),

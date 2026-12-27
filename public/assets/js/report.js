@@ -373,9 +373,19 @@
     neon: { label: 'Néon', bg: ['#14002e', '#05000d'], panel: 'rgba(255,43,214,0.07)', ink: '#f6f0ff', ink2: '#d9ccff', muted: '#9c8cc9', accent: '#00f0ff', att: '#ff2bd6', def: '#00f0ff', good: '#39ff88', bad: '#ff4d6d' },
     empire: { label: 'Empire', bg: ['#2b0f0c', '#120604'], panel: 'rgba(255,200,120,0.07)', ink: '#fbeee0', ink2: '#ebd3b4', muted: '#b4937c', accent: '#e8b04a', att: '#ff6a4a', def: '#7fc8ff', good: '#a3e35f', bad: '#ff6a4a' },
     clair: { label: 'Clair', bg: ['#ffffff', '#eef1f7'], panel: 'rgba(15,23,42,0.05)', ink: '#111827', ink2: '#374151', muted: '#6b7280', accent: '#b45309', att: '#c81e1e', def: '#0369a1', good: '#047857', bad: '#b91c1c' },
+    orbite: { label: 'Orbite', img: '/assets/img/cards/orbite.webp', thumb: '/assets/img/cards/orbite-mini.webp', bg: ['#0b1a24', '#050a10'], panel: 'rgba(6,14,24,0.62)', ink: '#eef5fb', ink2: '#c8d8e6', muted: '#8fa6ba', accent: '#ffb35c', att: '#ff7a59', def: '#5cd0ff', good: '#46d483', bad: '#ff8a8a' },
+    vestiges: { label: 'Vestiges', img: '/assets/img/cards/vestiges.webp', thumb: '/assets/img/cards/vestiges-mini.webp', bg: ['#0a1620', '#04080c'], panel: 'rgba(5,11,18,0.64)', ink: '#eef3f8', ink2: '#c6d3df', muted: '#8a9db0', accent: '#ff9d4a', att: '#ff7448', def: '#4fc6f0', good: '#46d483', bad: '#ff8a8a' },
     sobre: { label: 'Sobre', bg: ['#1c1c20', '#0a0a0b'], panel: 'rgba(255,255,255,0.05)', ink: '#fafafa', ink2: '#d4d4d8', muted: '#8b8b94', accent: '#fafafa', att: '#fafafa', def: '#b4b4bc', good: '#e4e4e7', bad: '#a1a1aa' }
   };
   const skinOf = (o) => SKINS[o && o.skin] || SKINS.nuit;
+  // Images de fond des designs illustrés : chargées une fois, la carte se redessine quand l'image arrive
+  const IMGS = {};
+  function bgImage(url, redraw) {
+    let e = IMGS[url];
+    if (!e) { e = IMGS[url] = { img: new Image(), ok: false, wait: [] }; e.img.onload = () => { e.ok = true; e.wait.splice(0).forEach((f) => f()); }; e.img.src = url; }
+    if (!e.ok && redraw) e.wait.push(redraw);
+    return e.ok ? e.img : null;
+  }
 
   // ------------------------------------------------------------ Mise en forme
   const L = {
@@ -545,6 +555,14 @@
     const fit = (txt, max, size, weight) => { let sz = size; c.font = font(weight, sz); while (c.measureText(txt).width > max && sz > 12) { sz -= 1; c.font = font(weight, sz); } return txt; };
     const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, K.bg[0]); g.addColorStop(1, K.bg[1]);
     c.fillStyle = g; c.fillRect(0, 0, W, H);
+    const pic = K.img ? bgImage(K.img, () => drawCard(canvas, M, opts)) : null;
+    if (pic) {
+      // Image calée à droite, à la hauteur de la carte ; voile sombre à gauche pour la lisibilité
+      const sc = Math.max(W / pic.width, H / pic.height), iw = pic.width * sc, ih = pic.height * sc;
+      c.drawImage(pic, W - iw, (H - ih) / 2, iw, ih);
+      const v = c.createLinearGradient(0, 0, W, 0); v.addColorStop(0, 'rgba(3,8,14,0.82)'); v.addColorStop(0.55, 'rgba(3,8,14,0.45)'); v.addColorStop(1, 'rgba(3,8,14,0.15)');
+      c.fillStyle = v; c.fillRect(0, 0, W, H);
+    }
     // Liseré aux couleurs des deux camps
     const band = c.createLinearGradient(0, 0, W, 0); band.addColorStop(0, K.att); band.addColorStop(1, K.def);
     c.fillStyle = band; c.fillRect(0, 0, W, 6);
@@ -608,7 +626,7 @@
     opts = opts || {};
     const K = skinOf(opts), t = M.t;
     const vars = '--k-bg1:' + K.bg[0] + ';--k-bg2:' + K.bg[1] + ';--k-panel:' + K.panel + ';--k-ink:' + K.ink + ';--k-ink2:' + K.ink2 + ';--k-muted:' + K.muted +
-      ';--k-accent:' + K.accent + ';--k-att:' + K.att + ';--k-def:' + K.def + ';--k-good:' + K.good + ';--k-bad:' + K.bad;
+      (K.img ? ';--k-img:url(' + K.img + ')' : '') + ';--k-accent:' + K.accent + ';--k-att:' + K.att + ';--k-def:' + K.def + ';--k-good:' + K.good + ';--k-bad:' + K.bad;
     const side = (s) => '<section class="cr-side ' + s.role + '"><header><h3>' + esc(s.title) + '</h3>' + (s.cost.total ? '<span>' + esc(t.lostShort + ' ' + short(s.cost.total, M.lang)) + '</span>' : '') + '</header>' +
       s.people.map((p) => '<div class="cr-who"><strong translate="no">' + esc(p.label) + '</strong>' + ([p.coords, p.tech].filter(Boolean).length ? '<small>' + esc([p.coords, p.tech].filter(Boolean).join(' · ')) + '</small>' : '') + '</div>').join('') +
       (s.units.length ? '<table><tbody>' + s.units.map((u) => '<tr><th scope="row">' + esc(u.name) + '</th><td class="' + (u.end === 0 ? 'zero' : '') + '">' + esc(nf(u.end, M.lang)) + '</td><td class="of">/ ' + esc(nf(u.start, M.lang)) + '</td><td class="lost">' + (u.lost ? '−' + esc(nf(u.lost, M.lang)) : '') + '</td></tr>').join('') + '</tbody></table>'

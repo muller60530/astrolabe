@@ -795,6 +795,7 @@ html, body { overflow-x: clip; }
 /* Combat partagé (page publique) */
 .cr-view { display: grid; gap: 16px; }
 .cr-card { background: linear-gradient(160deg, var(--k-bg1), var(--k-bg2)); color: var(--k-ink); border-radius: 18px; padding: 26px; border-top: 5px solid var(--k-att); box-shadow: 0 10px 40px rgba(0,0,0,.25); }
+.cr-card.has-img { background: linear-gradient(90deg, rgba(3,8,14,.82), rgba(3,8,14,.4) 60%, rgba(3,8,14,.15)), var(--k-img) right center / cover no-repeat, var(--k-bg2); }
 .cr-head h2 { margin: 0; font-size: 28px; color: var(--k-ink); }
 .cr-head p { margin: 4px 0 18px; color: var(--k-muted); }
 .cr-sides { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
