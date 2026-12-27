@@ -430,7 +430,7 @@ final class PublicController extends Base
         }
         if ($big) {
             $out[] = ['kind' => 'fight', 'who' => [$b . '/joueur/' . $big['attacker']['id'], $big['attacker']['name']], 'text' => 'a probablement remporté le plus gros combat, contre',
-                'who2' => [$b . '/joueur/' . $big['defender']['id'], $big['defender']['name']], 'value' => '≈ ' . nf($big['value'] * 1000) . ' ressources détruites'];
+                'who2' => [$b . '/joueur/' . $big['defender']['id'], $big['defender']['name']], 'value' => '≈ ' . short($big['value'] * 1000) . ' de ressources détruites (' . nf((int) $big['value']) . ' points militaires)'];
         } elseif ($t = $pm['flop'][0] ?? null) {
             $out[] = ['kind' => 'down', 'who' => [$b . '/joueur/' . $t['id'], $t['name']], 'text' => 'accuse la plus forte baisse du jour :', 'value' => nfs($t['delta']) . ' points'];
         }
