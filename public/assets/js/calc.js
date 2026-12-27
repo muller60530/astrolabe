@@ -96,7 +96,8 @@
 
   /** Durée en secondes. pct de 10 à 100 (5 possible pour la classe Général). */
   function duration(dist, speed, pct, fleetSpeed) {
-    const p = Math.max(1, Math.min(100, pct)) / 10;
+    // Formule du jeu : 10 + 3500 / (pas × 0,1) × √(10 × distance / vitesse), pas = 1 à 10 (10 = 100 %), divisé par la vitesse des flottes
+    const p = Math.max(1, Math.min(100, pct)) / 100;
     return Math.round((10 + (3500 / p) * Math.sqrt(10 * dist / Math.max(1, speed))) / Math.max(1, fleetSpeed || 1));
   }
 

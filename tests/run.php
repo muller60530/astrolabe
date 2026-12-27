@@ -57,12 +57,12 @@ echo "Calculs (identiques au JavaScript)\n";
 check('distance systèmes', Calc::distance([1, 100, 5], [1, 120, 5]) === 4600);
 check('distance galaxie circulaire', Calc::distance([1, 1, 1], [9, 1, 1]) === 20000);
 check('distance planète-lune', Calc::distance([1, 1, 1], [1, 1, 1]) === 5);
-check('durée', Calc::duration(4600, 13125, 100, 1) === 665, (string) Calc::duration(4600, 13125, 100, 1));
+check('durée', Calc::duration(4600, 13125, 100, 1) === 6562, (string) Calc::duration(4600, 13125, 100, 1));
 check('coordonnées', Calc::coords(' 2:488:7 ') === [2, 488, 7] && Calc::coords('2:488') === []);
 check('transporteurs', Calc::cargoNeeded(1582000, 203) === 64);
 $js = shell_exec('node -e ' . escapeshellarg('require("' . RADAR_ROOT . '/public/assets/js/calc.js"); const C=globalThis.RadarCalc; console.log(C.duration(C.distance([1,100,5],[1,120,5]),13125,100,1))'));
 if ($js !== null && $js !== false && trim($js) !== '') {
-    check('JavaScript donne la même durée', trim($js) === '665', trim((string) $js));
+    check('JavaScript donne la même durée', trim($js) === '6562', trim((string) $js));
 }
 
 echo "Lobby\n";

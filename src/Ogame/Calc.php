@@ -57,7 +57,7 @@ final class Calc
      */
     public static function duration(int $distance, int $slowestSpeed, int $speedPercent, int $universeFleetSpeed): int
     {
-        $p = max(1, min(100, $speedPercent)) / 10;
+        $p = max(1, min(100, $speedPercent)) / 100; // pas du jeu × 0,1 : 100 % → 1
         $t = (10 + (3500 / $p) * sqrt(10 * $distance / max(1, $slowestSpeed))) / max(1, $universeFleetSpeed);
         return (int) round($t);
     }

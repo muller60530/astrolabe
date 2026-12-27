@@ -328,14 +328,45 @@
     const loot = B.loot || { metal: 0, crystal: 0, deuterium: 0 };
     const lootTotal = loot.metal + loot.crystal + loot.deuterium;
     const moonChance = B.moonChance != null ? B.moonChance : Math.min(opts.moonMax || 20, Math.floor(debrisTotal / 100000));
-    const fuel = +opts.fuel || 0;
+    let fuel = +opts.fuel || 0;
+    let fuelAuto = null;
+    if (opts.autoFuel && C) {
+      // Deutérium du trajet aller-retour : flotte de départ de l'attaquant, coordonnées des deux camps, propulsions et vitesse de l'univers
+      const a = B.participants.find((p) => p.role === 'attacker'), d = B.participants.find((p) => p.role === 'defender');
+      const ca = a && C.parseCoords(a.coords || ''), cd = d && C.parseCoords(B.coords || d.coords || '');
+      if (ca && cd) {
+        const fleet = {}; B.participants.filter((p) => p.role === 'attacker').forEach((p) => { for (const id in p.start) fleet[id] = (fleet[id] || 0) + (+p.start[id] || 0); });
+        const tech = { combustion: +opts.combustion || 0, impulse: +opts.impulse || 0, hyperspace: +opts.hyperdrive || 0 };
+        const dist = C.distance(ca, cd, opts.uni || {}), sp = C.slowest(fleet, tech), fs = +((opts.uni || {}).fleetSpeed) || 1;
+        if (sp) { const dur = C.duration(dist, sp, +opts.speedPct || 100, fs); fuelAuto = 2 * C.fuel(fleet, tech, dist, dur, fs, (opts.uni || {}).deutFactor); fuel += fuelAuto; }
+      }
+    }
     const rec = opts.recycler || 'attacker';
     // Récoltes réelles (rapports de recyclage) : elles remplacent l'hypothèse « tout le champ est recyclé ».
     const hv = (B.harvests || []).reduce((a, x) => ({ metal: a.metal + (+x.metal || 0), crystal: a.crystal + (+x.crystal || 0), deuterium: a.deuterium + (+x.deuterium || 0), recyclers: a.recyclers + (+x.recyclers || 0) }), { metal: 0, crystal: 0, deuterium: 0, recyclers: 0 });
     const harvested = hv.metal + hv.crystal + hv.deuterium;
-    const recovered = (B.harvests && B.harvests.length) ? harvested : debrisTotal;
-    const gainA = lootTotal + (rec === 'attacker' ? recovered : 0) - A.cost.total - fuel;
-    const gainD = -lootTotal + (rec === 'defender' ? recovered : 0) - D.cost.total;
+    const hasHv = !!(B.harvests && B.harvests.length);
+    const hvSide = (role) => (B.harvests || []).filter((x) => (x.side || 'attacker') === role).reduce((t, x) => t + (+x.metal || 0) + (+x.crystal || 0) + (+x.deuterium || 0), 0);
+    // Rapports de recyclage rangés par camp : chacun garde ce qu'il a récolté ; sinon l'hypothèse « tout le champ » va au camp choisi
+    const recA = rec === 'reports' || (hasHv && (B.harvests || []).some((x) => x.side === 'defender')) ? hvSide('attacker') : rec === 'attacker' ? (hasHv ? harvested : debrisTotal) : 0;
+    const recD = rec === 'reports' || (hasHv && (B.harvests || []).some((x) => x.side === 'defender')) ? hvSide('defender') : rec === 'defender' ? (hasHv ? harvested : debrisTotal) : 0;
+    // Missiles interplanétaires : défenses détruites (perte du défenseur) et coût des missiles (12,5 k métal, 2,5 k cristal, 10 k deutérium)
+    let missiles = null;
+    for (const m of (B.missiles || [])) {
+      missiles = missiles || { n: 0, sent: 0, defLoss: 0, cost: 0 };
+      missiles.n++; missiles.sent += +m.sent || 0; missiles.defLoss += +m.defLoss || 0; missiles.cost += (+m.sent || 0) * 25000;
+    }
+    // Raids suivants sur la même cible : butin, pertes et débris ajoutés au total
+    let raids = null;
+    for (const r of (B.raids || [])) {
+      const x = summarize(Object.assign({ repaired: {} }, r, { raids: [], missiles: [], harvests: [] }), Object.assign({}, opts, { autoFuel: false, fuel: 0 }));
+      raids = raids || { n: 0, loot: 0, lossA: 0, lossD: 0, debris: 0 };
+      raids.n++; raids.loot += x.lootTotal; raids.lossA += x.A.cost.total; raids.lossD += x.D.cost.total; raids.debris += x.debrisTotal;
+    }
+    const raidDebris = raids && !hasHv ? raids.debris : 0;
+    const gainA = lootTotal + recA + (raids ? raids.loot - raids.lossA + (rec === 'attacker' ? raidDebris : 0) : 0) - A.cost.total - fuel - (missiles ? missiles.cost : 0);
+    const gainD = -lootTotal + recD - D.cost.total - (raids ? raids.loot + raids.lossD - (rec === 'defender' ? raidDebris : 0) : 0) - (missiles ? missiles.defLoss : 0);
+    const totalLoss = A.cost.total + D.cost.total + (raids ? raids.lossA + raids.lossD : 0) + (missiles ? missiles.defLoss : 0);
     let winner = B.winner;
     if (!winner && B.participants.every((p) => p.end)) {
       const left = (s) => Object.values(s.end).reduce((x, y) => x + y, 0);
@@ -362,7 +393,7 @@
     const lootAt = lootTotal > 0 ? { 50: lootTotal * 50 / pct, 75: lootTotal * 75 / pct, 100: lootTotal * 100 / pct } : null;
     return { A, D, debris, debrisTotal, loot, lootTotal, lootPct: pct, lootAt, moonChance, gainA, gainD, winner,
       recyclers: Math.ceil(debrisLeft / recCap), recyclersAll: Math.ceil(debrisTotal / recCap), recCap, reapers, debrisLeft,
-      harvest: (B.harvests && B.harvests.length) ? hv : null, harvested };
+      harvest: hasHv ? hv : null, harvested, hvA: hvSide('attacker'), hvD: hvSide('defender'), missiles, raids, fuel, fuelAuto, totalLoss };
   }
 
 
@@ -416,13 +447,13 @@
 
   // ------------------------------------------------------------ Mise en forme
   const L = {
-    fr: { title: 'Combat', vs: 'contre', att: 'Attaquant', def: 'Défenseur', rounds: 'tours', round1: 'tour', win_attacker: 'Victoire de l\'attaquant', win_defender: 'Victoire du défenseur', win_draw: 'Match nul', win_null: 'Issue inconnue',
+    fr: { raids: 'Raids suivants', missiles: 'Missiles', missileSub: 'défenses détruites', fuelUsed: 'Deutérium du trajet', fuelAuto: 'calculé', title: 'Combat', vs: 'contre', att: 'Attaquant', def: 'Défenseur', rounds: 'tours', round1: 'tour', win_attacker: 'Victoire de l\'attaquant', win_defender: 'Victoire du défenseur', win_draw: 'Match nul', win_null: 'Issue inconnue',
       loot: 'Butin', debris: 'Débris', moon: 'Lune', moonMade: 'une lune s\'est formée', lost: 'Pertes', balance: 'Bilan', result: 'Résultat', none: 'aucune unité', destroyed: 'détruit', recyclers: 'recycleurs', metal: 'métal', crystal: 'cristal', deuterium: 'deutérium', units: 'unités', tech: 'Armes / Boucliers / Coque', repaired: 'réparées', sim: 'Simulation', fuel: 'trajet', recycled: 'Recyclé', lostShort: 'pertes' , reapers: 'Faucheurs', reaped: 'récoltent', left: 'reste', lootIf: 'Butin selon la cible', honorable: 'honorable', bandit: 'bandit', normal: 'normale', estimate: 'estimation' },
-    en: { title: 'Battle', vs: 'vs', att: 'Attacker', def: 'Defender', rounds: 'rounds', round1: 'round', win_attacker: 'Attacker wins', win_defender: 'Defender wins', win_draw: 'Draw', win_null: 'Unknown outcome',
+    en: { raids: 'Follow-up raids', missiles: 'Missiles', missileSub: 'defences destroyed', fuelUsed: 'Flight deuterium', fuelAuto: 'computed', title: 'Battle', vs: 'vs', att: 'Attacker', def: 'Defender', rounds: 'rounds', round1: 'round', win_attacker: 'Attacker wins', win_defender: 'Defender wins', win_draw: 'Draw', win_null: 'Unknown outcome',
       loot: 'Loot', debris: 'Debris', moon: 'Moon', moonMade: 'a moon was created', lost: 'Losses', balance: 'Balance', result: 'Result', none: 'no units', destroyed: 'destroyed', recyclers: 'recyclers', metal: 'metal', crystal: 'crystal', deuterium: 'deuterium', units: 'units', tech: 'Weapons / Shields / Armour', repaired: 'repaired', sim: 'Simulation', fuel: 'flight', recycled: 'Recycled', lostShort: 'losses' , reapers: 'Reapers', reaped: 'harvest', left: 'left', lootIf: 'Loot by target', honorable: 'honourable', bandit: 'bandit', normal: 'normal', estimate: 'estimate' },
-    de: { title: 'Kampf', vs: 'gegen', att: 'Angreifer', def: 'Verteidiger', rounds: 'Runden', round1: 'Runde', win_attacker: 'Sieg des Angreifers', win_defender: 'Sieg des Verteidigers', win_draw: 'Unentschieden', win_null: 'Ausgang unbekannt',
+    de: { raids: 'Folgeangriffe', missiles: 'Raketen', missileSub: 'zerstörte Verteidigung', fuelUsed: 'Flugdeuterium', fuelAuto: 'berechnet', title: 'Kampf', vs: 'gegen', att: 'Angreifer', def: 'Verteidiger', rounds: 'Runden', round1: 'Runde', win_attacker: 'Sieg des Angreifers', win_defender: 'Sieg des Verteidigers', win_draw: 'Unentschieden', win_null: 'Ausgang unbekannt',
       loot: 'Beute', debris: 'Trümmerfeld', moon: 'Mond', moonMade: 'ein Mond ist entstanden', lost: 'Verluste', balance: 'Bilanz', result: 'Ergebnis', none: 'keine Einheiten', destroyed: 'zerstört', recyclers: 'Recycler', metal: 'Metall', crystal: 'Kristall', deuterium: 'Deuterium', units: 'Einheiten', tech: 'Waffen / Schilde / Panzerung', repaired: 'repariert', sim: 'Simulation', fuel: 'Flug', recycled: 'Abgebaut', lostShort: 'Verluste' , reapers: 'Reaper', reaped: 'ernten', left: 'Rest', lootIf: 'Beute je nach Ziel', honorable: 'ehrenhaft', bandit: 'Bandit', normal: 'normal', estimate: 'Schätzung' },
-    es: { title: 'Combate', vs: 'contra', att: 'Atacante', def: 'Defensor', rounds: 'rondas', round1: 'ronda', win_attacker: 'Gana el atacante', win_defender: 'Gana el defensor', win_draw: 'Empate', win_null: 'Resultado desconocido',
+    es: { raids: 'Ataques siguientes', missiles: 'Misiles', missileSub: 'defensas destruidas', fuelUsed: 'Deuterio del vuelo', fuelAuto: 'calculado', title: 'Combate', vs: 'contra', att: 'Atacante', def: 'Defensor', rounds: 'rondas', round1: 'ronda', win_attacker: 'Gana el atacante', win_defender: 'Gana el defensor', win_draw: 'Empate', win_null: 'Resultado desconocido',
       loot: 'Botín', debris: 'Escombros', moon: 'Luna', moonMade: 'se ha formado una luna', lost: 'Pérdidas', balance: 'Balance', result: 'Resultado', none: 'sin unidades', destroyed: 'destruido', recyclers: 'recicladores', metal: 'metal', crystal: 'cristal', deuterium: 'deuterio', units: 'unidades', tech: 'Armas / Escudos / Blindaje', repaired: 'reparadas', sim: 'Simulación', fuel: 'vuelo', recycled: 'Reciclado', lostShort: 'pérdidas' , reapers: 'Segadores', reaped: 'recogen', left: 'resto', lootIf: 'Botín según el objetivo', honorable: 'honorable', bandit: 'bandido', normal: 'normal', estimate: 'estimación' }
   };
   const LOCALE = { fr: 'fr-FR', en: 'en-GB', de: 'de-DE', es: 'es-ES' };
@@ -443,9 +474,12 @@
     opts = opts || {};
     const lang = L[opts.lang] ? opts.lang : 'fr', t = L[lang];
     const S = summarize(B, opts);
-    const anon = (p, i) => opts.anonymize ? (p.role === 'attacker' ? t.att : t.def) + (i ? ' ' + (i + 1) : '') : (p.tag ? '[' + p.tag + '] ' : '') + (p.name || (p.role === 'attacker' ? t.att : t.def));
+    const anon = (p, i) => opts.anonymize ? (p.role === 'attacker' ? t.att : t.def) + (i ? ' ' + (i + 1) : '') : (p.tag && opts.showTags !== false ? '[' + p.tag + '] ' : '') + (p.name || (p.role === 'attacker' ? t.att : t.def));
     const sides = [['attacker', S.A], ['defender', S.D]].map(([role, s]) => {
-      const people = s.people.map((p, i) => ({
+      // Fusion des flottes d'un même joueur (plusieurs flottes en ACS) : une seule ligne par joueur
+      let src = s.people;
+      if (opts.merge !== false) { const seen = new Set(); src = src.filter((p) => { const k = (p.name || '') + '|' + (p.coords || ''); if (p.name && seen.has(k)) return false; seen.add(k); return true; }); }
+      const people = src.map((p, i) => ({
         label: anon(p, i), coords: opts.hideCoords ? '' : (p.coords || ''),
         tech: opts.hideTech || p.tech.weapons == null ? '' : [p.tech.weapons, p.tech.shields, p.tech.armour].map((x) => (x == null ? '?' : x) + ' %').join(' / ')
       }));
@@ -456,8 +490,19 @@
       if (opts.layout === 'summary') units = [];
       return { role, title: role === 'attacker' ? t.att : t.def, people, units, cost: s.cost, wiped: allUnits.length > 0 && allUnits.every((u) => u.end === 0) };
     });
-    return { lang, t, B, S, sides, layout: opts.layout || 'full', skin: skinOf(opts), date: B.date, rounds: B.rounds, sim: B.source === 'sim', winPct: B.winPct || null,
-      hideCoords: !!opts.hideCoords, winner: S.winner, title: sides.map((s) => s.people.map((p) => p.label).join(', ') || s.title).join(' ' + t.vs + ' ') };
+    const names = (k) => sides[k].people.map((p) => p.label).join(', ') || sides[k].title;
+    let title = names(0) + ' ' + t.vs + ' ' + names(1);
+    const tpl = String(opts.titleTpl || '').trim();
+    if (tpl) {
+      // Titre personnalisé : {{att}} {{def}} {{td}} (pertes totales) {{tda}} {{tdd}} {{loot}} {{debris}} {{gain}} {{coords}} {{date}} {{moon}} {{rounds}}
+      const big = (n) => nf(Math.round(n), lang);
+      const V = { att: names(0), def: names(1), td: big(S.totalLoss), tda: big(S.A.cost.total), tdd: big(S.D.cost.total), loot: big(S.lootTotal + (S.raids ? S.raids.loot : 0)),
+        debris: big(S.debrisTotal), gain: signed(S.gainA, lang), gaind: signed(S.gainD, lang), coords: opts.hideCoords ? '' : (B.coords || ''), date: opts.hideTime ? String(B.date || '').split(' ')[0] : (B.date || ''),
+        moon: S.moonChance + ' %', rounds: B.rounds || '' };
+      title = tpl.replace(/\{\{\s*(\w+)\s*\}\}/g, (m0, k) => (k in V ? String(V[k]) : m0)).slice(0, 160);
+    }
+    return { lang, t, B, S, sides, layout: opts.layout || 'full', skin: skinOf(opts), date: opts.hideTime && B.date ? String(B.date).split(' ')[0] : B.date, rounds: B.rounds, sim: B.source === 'sim', winPct: B.winPct || null,
+      hideCoords: !!opts.hideCoords, winner: S.winner, title, opts };
   }
 
 
@@ -473,6 +518,33 @@
     const S = M.S, t = M.t;
     if (!S.lootAt) return '';
     return t.lootIf + ' : ' + t.normal + ' 50 % ' + short(S.lootAt[50], M.lang) + ' · ' + t.honorable + ' 75 % ' + short(S.lootAt[75], M.lang) + ' · ' + t.bandit + ' 100 % ' + short(S.lootAt[100], M.lang);
+  }
+  /** Tuiles du résumé, communes à l'image et à la page HTML : [libellé, valeur, détail, bon/mauvais]. */
+  function tilesOf(M, opts) {
+    const S = M.S, t = M.t, L2 = M.lang, adv = opts.advanced !== false, out = [];
+    if (S.lootTotal) out.push([t.loot, short(S.lootTotal, L2), resLine(S.loot, M)]);
+    out.push([t.debris, short(S.debrisTotal, L2), nf(S.recyclers, L2) + ' ' + t.recyclers + (S.reapers ? ' · ' + t.left + ' ' + short(S.debrisLeft, L2) : '')]);
+    if (adv && S.reapers) out.push([t.reapers + ' (' + nf(S.reapers.count, L2) + ')', (S.reapers.estimated ? '≈ ' : '') + short(S.reapers.harvest, L2), t.reaped + (S.reapers.estimated ? ' · ' + t.estimate : '')]);
+    if (adv && S.lootAt) out.push([t.lootIf, short(S.lootAt[75], L2) + ' / ' + short(S.lootAt[100], L2), t.honorable + ' 75 % / ' + t.bandit + ' 100 %']);
+    if (S.harvest) out.push([t.recycled, short(S.harvested, L2), nf(S.harvest.recyclers, L2) + ' ' + t.recyclers + (S.hvD ? ' · ' + t.att + ' ' + short(S.hvA, L2) + ' / ' + t.def + ' ' + short(S.hvD, L2) : '')]);
+    if (S.raids) out.push([t.raids + ' (' + S.raids.n + ')', '+' + short(S.raids.loot, L2), t.lost + ' ' + short(S.raids.lossA, L2) + ' / ' + short(S.raids.lossD, L2)]);
+    if (S.missiles) out.push([t.missiles + ' (' + nf(S.missiles.sent, L2) + ')', '−' + short(S.missiles.defLoss, L2), t.missileSub]);
+    if (adv && S.fuel) out.push([t.fuelUsed, '−' + short(S.fuel, L2), S.fuelAuto ? t.fuelAuto : '']);
+    if (opts.showMoon !== false) out.push([t.moon, S.moonChance + ' %', M.B.moonCreated ? t.moonMade : '']);
+    if (opts.showBalance !== false) {
+      out.push([t.balance + ' · ' + t.att, signed(S.gainA, L2), '', S.gainA >= 0]);
+      out.push([t.balance + ' · ' + t.def, signed(S.gainD, L2), '', S.gainD >= 0]);
+    }
+    return out;
+  }
+  /** Lignes ajoutées aux formats texte : raids suivants, missiles, deutérium. */
+  function extraLines(M, opts) {
+    const S = M.S, t = M.t, L2 = M.lang, out = [];
+    if (S.raids) out.push(t.raids + ' (' + S.raids.n + ') : ' + t.loot + ' +' + short(S.raids.loot, L2) + ' · ' + t.lost + ' ' + short(S.raids.lossA, L2) + ' / ' + short(S.raids.lossD, L2));
+    if (S.missiles) out.push(t.missiles + ' (' + nf(S.missiles.sent, L2) + ') : ' + t.missileSub + ' ' + short(S.missiles.defLoss, L2));
+    if (opts.advanced !== false && S.fuel) out.push(t.fuelUsed + ' : ' + short(S.fuel, L2) + (S.fuelAuto ? ' (' + t.fuelAuto + ')' : ''));
+    if (S.hvD) out.push(t.recycled + ' : ' + t.att + ' ' + short(S.hvA, L2) + ' · ' + t.def + ' ' + short(S.hvD, L2));
+    return out;
   }
   function resLine(r, M) { return [['metal', r.metal], ['crystal', r.crystal], ['deuterium', r.deuterium]].filter(([, v]) => v).map(([k, v]) => short(v, M.lang) + ' ' + M.t[k]).join(' · ') || '0'; }
   function meta(M) {
@@ -504,10 +576,11 @@
     }
     out.push('', '**🏁 ' + resultText(M) + '**');
     if (M.S.lootTotal) out.push('💰 ' + t.loot + ' : ' + resLine(M.S.loot, M));
-    if (M.S.lootAt) out.push('-# ' + lootIfLine(M));
+    if (opts.advanced !== false && M.S.lootAt) out.push('-# ' + lootIfLine(M));
     if (M.S.debrisTotal) out.push('♻️ ' + recoveryLine(M), '-# ' + resLine(M.S.debris, M));
     if (M.S.harvest) out.push('🚛 ' + t.recycled + ' : ' + resLine(M.S.harvest, M) + ' (' + nf(M.S.harvest.recyclers, M.lang) + ' ' + t.recyclers + ')');
-    if (M.S.moonChance || M.B.moonCreated) out.push('🌙 ' + t.moon + ' : ' + M.S.moonChance + ' %' + (M.B.moonCreated ? ' — **' + t.moonMade + '**' : ''));
+    extraLines(M, opts).forEach((x) => out.push('➕ ' + x));
+    if (opts.showMoon !== false && (M.S.moonChance || M.B.moonCreated)) out.push('🌙 ' + t.moon + ' : ' + M.S.moonChance + ' %' + (M.B.moonCreated ? ' — **' + t.moonMade + '**' : ''));
     if (opts.showBalance !== false) out.push('📊 ' + t.balance + ' : ' + t.att + ' **' + signed(M.S.gainA, M.lang) + '** · ' + t.def + ' **' + signed(M.S.gainD, M.lang) + '**');
     if (opts.notes) out.push('', opts.notes);
     out.push('-# Radar Galactique · radargalactique.com');
@@ -530,10 +603,11 @@
     }
     out.push('', '[align=center][b][size=14][color=' + col.gold + ']' + resultText(M) + '[/color][/size][/b]');
     if (M.S.lootTotal) out.push(t.loot + ' : [b]' + resLine(M.S.loot, M) + '[/b]');
-    if (M.S.lootAt) out.push('[color=' + col.muted + '][size=10]' + lootIfLine(M) + '[/size][/color]');
+    if (opts.advanced !== false && M.S.lootAt) out.push('[color=' + col.muted + '][size=10]' + lootIfLine(M) + '[/size][/color]');
     if (M.S.debrisTotal) out.push('[b]' + recoveryLine(M) + '[/b]', '[color=' + col.muted + '][size=10]' + resLine(M.S.debris, M) + '[/size][/color]');
     if (M.S.harvest) out.push(t.recycled + ' : [b]' + resLine(M.S.harvest, M) + '[/b] (' + nf(M.S.harvest.recyclers, M.lang) + ' ' + t.recyclers + ')');
-    if (M.S.moonChance || M.B.moonCreated) out.push(t.moon + ' : ' + M.S.moonChance + ' %' + (M.B.moonCreated ? ' — [b]' + t.moonMade + '[/b]' : ''));
+    extraLines(M, opts).forEach((x) => out.push(x));
+    if (opts.showMoon !== false && (M.S.moonChance || M.B.moonCreated)) out.push(t.moon + ' : ' + M.S.moonChance + ' %' + (M.B.moonCreated ? ' — [b]' + t.moonMade + '[/b]' : ''));
     if (opts.showBalance !== false) {
       const g = (n) => '[color=' + (n >= 0 ? col.good : col.bad) + '][b]' + signed(n, M.lang) + '[/b][/color]';
       out.push(t.balance + ' : ' + t.att + ' ' + g(M.S.gainA) + ' · ' + t.def + ' ' + g(M.S.gainD));
@@ -558,10 +632,11 @@
     }
     out.push('', t.result + ' : ' + resultText(M));
     if (M.S.lootTotal) out.push(t.loot + ' : ' + resLine(M.S.loot, M));
-    if (M.S.lootAt) out.push(lootIfLine(M));
+    if (opts.advanced !== false && M.S.lootAt) out.push(lootIfLine(M));
     if (M.S.debrisTotal) out.push(recoveryLine(M) + ' (' + resLine(M.S.debris, M) + ')');
     if (M.S.harvest) out.push(t.recycled + ' : ' + resLine(M.S.harvest, M) + ' (' + nf(M.S.harvest.recyclers, M.lang) + ' ' + t.recyclers + ')');
-    if (M.S.moonChance || M.B.moonCreated) out.push(t.moon + ' : ' + M.S.moonChance + ' %' + (M.B.moonCreated ? ' — ' + t.moonMade : ''));
+    extraLines(M, opts).forEach((x) => out.push(x));
+    if (opts.showMoon !== false && (M.S.moonChance || M.B.moonCreated)) out.push(t.moon + ' : ' + M.S.moonChance + ' %' + (M.B.moonCreated ? ' — ' + t.moonMade : ''));
     if (opts.showBalance !== false) out.push(t.balance + ' : ' + t.att + ' ' + signed(M.S.gainA, M.lang) + ' · ' + t.def + ' ' + signed(M.S.gainD, M.lang));
     if (opts.notes) out.push('', opts.notes);
     out.push('', '— Radar Galactique · radargalactique.com');
@@ -575,7 +650,7 @@
     if (K.auto) K = autoSkin(K, M);
     const W = 1080, pad = 48, colW = (W - pad * 3) / 2, rowH = 40;
     const rows = Math.max(1, ...M.sides.map((s) => s.units.length + s.people.length * 1.2));
-    const tilesN = 3 + (M.S.lootTotal ? 1 : 0) + (M.S.harvest ? 1 : 0) + (M.S.reapers ? 1 : 0) + (M.S.lootAt ? 1 : 0) + (opts.showBalance !== false ? 2 : 0);
+    const tilesN = tilesOf(M, opts).length;
     const H = Math.round(200 + rows * rowH + 170 + Math.ceil(tilesN / 3) * 112 + (opts.notes ? 50 : 0));
     canvas.width = W; canvas.height = H;
     const c = canvas.getContext('2d');
@@ -625,17 +700,7 @@
     let y = top + rows * rowH + 92;
     c.fillStyle = K.accent; c.font = font(800, 30); c.fillText(resultText(M), pad, y);
     y += 26;
-    const tiles = [];
-    if (M.S.lootTotal) tiles.push([M.t.loot, short(M.S.lootTotal, M.lang), resLine(M.S.loot, M)]);
-    tiles.push([M.t.debris, short(M.S.debrisTotal, M.lang), nf(M.S.recyclers, M.lang) + ' ' + M.t.recyclers + (M.S.reapers ? ' · ' + M.t.left + ' ' + short(M.S.debrisLeft, M.lang) : '')]);
-    if (M.S.reapers) tiles.push([M.t.reapers + ' (' + nf(M.S.reapers.count, M.lang) + ')', (M.S.reapers.estimated ? '≈ ' : '') + short(M.S.reapers.harvest, M.lang), M.t.reaped + (M.S.reapers.estimated ? ' · ' + M.t.estimate : '')]);
-    if (M.S.lootAt) tiles.push([M.t.lootIf, short(M.S.lootAt[75], M.lang) + ' / ' + short(M.S.lootAt[100], M.lang), M.t.honorable + ' 75 % / ' + M.t.bandit + ' 100 %']);
-    if (M.S.harvest) tiles.push([M.t.recycled, short(M.S.harvested, M.lang), nf(M.S.harvest.recyclers, M.lang) + ' ' + M.t.recyclers]);
-    tiles.push([M.t.moon, M.S.moonChance + ' %', M.B.moonCreated ? M.t.moonMade : '']);
-    if (opts.showBalance !== false) {
-      tiles.push([M.t.balance + ' · ' + M.t.att, signed(M.S.gainA, M.lang), '', M.S.gainA >= 0]);
-      tiles.push([M.t.balance + ' · ' + M.t.def, signed(M.S.gainD, M.lang), '', M.S.gainD >= 0]);
-    }
+    const tiles = tilesOf(M, opts);
     const per = 3, tw = (W - pad * 2 - (per - 1) * 16) / per;
     tiles.forEach((tl, i) => {
       const tx = pad + (i % per) * (tw + 16), ty = y + Math.floor(i / per) * 112;
@@ -662,17 +727,7 @@
       (s.units.length ? '<table><tbody>' + s.units.map((u) => '<tr><th scope="row">' + esc(u.name) + '</th><td class="' + (u.end === 0 ? 'zero' : '') + '">' + esc(nf(u.end, M.lang)) + '</td><td class="of">/ ' + esc(nf(u.start, M.lang)) + '</td><td class="lost">' + (u.lost ? '−' + esc(nf(u.lost, M.lang)) : '') + '</td></tr>').join('') + '</tbody></table>'
         : (M.layout === 'summary' ? '' : '<p class="cr-none">' + esc(t.none) + '</p>')) + '</section>';
     const tile = (label, value, sub, cls) => '<div class="cr-tile ' + (cls || '') + '"><span>' + esc(label) + '</span><b>' + esc(value) + '</b>' + (sub ? '<small>' + esc(sub) + '</small>' : '') + '</div>';
-    const tiles = [];
-    if (M.S.lootTotal) tiles.push(tile(t.loot, short(M.S.lootTotal, M.lang), resLine(M.S.loot, M)));
-    tiles.push(tile(t.debris, short(M.S.debrisTotal, M.lang), nf(M.S.recyclers, M.lang) + ' ' + t.recyclers + (M.S.reapers ? ' · ' + t.left + ' ' + short(M.S.debrisLeft, M.lang) : '')));
-    if (M.S.reapers) tiles.push(tile(t.reapers + ' (' + nf(M.S.reapers.count, M.lang) + ')', (M.S.reapers.estimated ? '≈ ' : '') + short(M.S.reapers.harvest, M.lang), t.reaped));
-    if (M.S.lootAt) tiles.push(tile(t.lootIf, short(M.S.lootAt[75], M.lang) + ' / ' + short(M.S.lootAt[100], M.lang), t.honorable + ' 75 % / ' + t.bandit + ' 100 %'));
-    if (M.S.harvest) tiles.push(tile(t.recycled, short(M.S.harvested, M.lang), nf(M.S.harvest.recyclers, M.lang) + ' ' + t.recyclers));
-    tiles.push(tile(t.moon, M.S.moonChance + ' %', M.B.moonCreated ? t.moonMade : ''));
-    if (opts.showBalance !== false) {
-      tiles.push(tile(t.balance + ' · ' + t.att, signed(M.S.gainA, M.lang), '', M.S.gainA >= 0 ? 'good' : 'bad'));
-      tiles.push(tile(t.balance + ' · ' + t.def, signed(M.S.gainD, M.lang), '', M.S.gainD >= 0 ? 'good' : 'bad'));
-    }
+    const tiles = tilesOf(M, opts).map((x) => tile(x[0], x[1], x[2], x[3] === true ? 'good' : x[3] === false ? 'bad' : ''));
     return '<article class="cr-card" style="' + vars + '"><header class="cr-head"><h2 translate="no">' + esc(M.title) + '</h2><p>' + esc(meta(M)) + '</p></header>' +
       '<div class="cr-sides">' + M.sides.map(side).join('') + '</div><p class="cr-result">' + esc(resultText(M)) + '</p><div class="cr-tiles">' + tiles.join('') + '</div>' +
       (opts.notes ? '<p class="cr-notes">' + esc(opts.notes) + '</p>' : '') + '</article>';

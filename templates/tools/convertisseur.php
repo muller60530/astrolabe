@@ -55,15 +55,32 @@
       <div class="cv3-tabs" role="tablist">
         <button type="button" role="tab" data-tab="sum" aria-selected="true">Bilan</button>
         <button type="button" role="tab" data-tab="set" aria-selected="false">Réglages</button>
+        <button type="button" role="tab" data-tab="links" aria-selected="false">Rapports <span class="cv3-count" data-cv="links-n" hidden></span></button>
         <button type="button" role="tab" data-tab="share" aria-selected="false">Partager</button>
       </div>
       <section class="cv2-recap cv3-pane is-on" data-pane="sum" data-cv="recap" hidden></section>
     <section class="cv3-opts cv3-pane" data-pane="set" data-cv="opts" hidden>
       <div class="cv3-set">
-        <label class="field">Débris recyclés par<select data-o="recycler"><option value="attacker">l'attaquant</option><option value="defender">le défenseur</option><option value="none">personne</option></select></label>
+        <label class="field">Débris recyclés par<select data-o="recycler"><option value="attacker">l'attaquant</option><option value="defender">le défenseur</option><option value="none">personne</option><option value="reports">selon les rapports de recyclage</option></select></label>
         <label class="field">Disposition<select data-o="layout"><option value="full">Complète</option><option value="losses">Pertes seulement</option><option value="summary">Résumé</option></select></label>
         <label class="field">Langue du rendu<select data-o="lang"><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option></select></label>
         <label class="field cv3-note">Commentaire<input type="text" data-o="notes" maxlength="500" placeholder="Facultatif, affiché sous le rapport"></label>
+      </div>
+      <div class="cv3-block">
+        <div class="cv3-bh"><h2 class="cv2-h">Titre du rapport</h2><button type="button" class="cv3-legend-btn" data-cv="legend-btn" aria-expanded="false">Légende</button></div>
+        <input type="text" class="cv3-tpl" data-o="titleTpl" maxlength="160" placeholder="Vide : « Attaquant contre Défenseur »" spellcheck="false">
+        <div class="cv3-legend" data-cv="legend" hidden>
+          <code>{{att}}</code> attaquant · <code>{{def}}</code> défenseur · <code>{{td}}</code> pertes totales · <code>{{tda}}</code> pertes attaquant · <code>{{tdd}}</code> pertes défenseur ·
+          <code>{{loot}}</code> butin · <code>{{debris}}</code> débris · <code>{{gain}}</code> bilan attaquant · <code>{{gaind}}</code> bilan défenseur · <code>{{coords}}</code> · <code>{{date}}</code> · <code>{{moon}}</code> · <code>{{rounds}}</code>
+        </div>
+        <div class="cv3-tplbar"><span class="muted small">Modèles</span>
+          <button type="button" data-tpl="[TOT: {{td}}] {{att}} vs. {{def}} (A: {{tda}}, D: {{tdd}})">Classique</button>
+          <button type="button" data-tpl="{{att}} vs {{def}} · {{td}}">Compact</button>
+          <button type="button" data-tpl="{{att}} vs {{def}} · bilan {{gain}}">Profit</button>
+          <button type="button" data-tpl="Raid {{coords}} · butin {{loot}}">Raid</button>
+          <button type="button" data-tpl="">Aucun</button>
+        </div>
+        <p class="cv3-tplprev" data-cv="tplprev"></p>
       </div>
       <div class="cv3-block">
         <div class="cv3-bh"><h2 class="cv2-h">Design de l'image</h2></div>
@@ -72,7 +89,13 @@
       <div class="cv3-block">
         <div class="cv3-bh"><h2 class="cv2-h">Options</h2><span class="cv3-mini"><button type="button" data-cv="all">Tout</button><button type="button" data-cv="none">Aucun</button></span></div>
         <div class="cv3-toggles">
+          <label class="cv3-tg"><input type="checkbox" data-o="advanced" checked><span>Résumé avancé</span></label>
           <label class="cv3-tg"><input type="checkbox" data-o="showBalance" checked><span>Afficher le bilan</span></label>
+          <label class="cv3-tg"><input type="checkbox" data-o="showMoon" checked><span>Afficher la chance de lune</span></label>
+          <label class="cv3-tg"><input type="checkbox" data-o="showTags" checked><span>Afficher les tags d'alliance</span></label>
+          <label class="cv3-tg"><input type="checkbox" data-o="merge" checked><span>Fusionner les flottes d'un même joueur</span></label>
+          <label class="cv3-tg"><input type="checkbox" data-o="autoFuel"><span>Calculer le deutérium du trajet</span></label>
+          <label class="cv3-tg"><input type="checkbox" data-o="hideTime"><span>Masquer l'heure</span></label>
           <label class="cv3-tg"><input type="checkbox" data-o="hideCoords"><span>Masquer les coordonnées</span></label>
           <label class="cv3-tg"><input type="checkbox" data-o="hideTech"><span>Masquer les technologies</span></label>
           <label class="cv3-tg"><input type="checkbox" data-o="anonymize"><span>Masquer les pseudos</span></label>
@@ -82,7 +105,11 @@
         <summary>Calculs : univers, trajet, recyclage, fret</summary>
         <div class="cv3-set">
           <?= View::partial('tools/_uni', ['universes' => $universes, 'u' => $u]) ?>
-          <label class="field">Deutérium du trajet<input type="number" data-o="fuel" min="0" value="0" inputmode="numeric"></label>
+          <label class="field">Deutérium du trajet (à ajouter)<input type="number" data-o="fuel" min="0" value="0" inputmode="numeric"></label>
+          <label class="field">Vitesse de la flotte<select data-o="speedPct"><?php for ($v = 100; $v >= 10; $v -= 10): ?><option value="<?= $v ?>"><?= $v ?> %</option><?php endfor; ?></select></label>
+          <label class="field">Réacteur à combustion<input type="number" data-o="combustion" min="0" max="40" value="0" inputmode="numeric"></label>
+          <label class="field">Réacteur à impulsion<input type="number" data-o="impulse" min="0" max="40" value="0" inputmode="numeric"></label>
+          <label class="field">Propulsion hyperespace<input type="number" data-o="hyperdrive" min="0" max="40" value="0" inputmode="numeric"></label>
           <label class="field">Technologie hyperespace<input type="number" data-o="hyperTech" min="0" max="40" value="0" inputmode="numeric"></label>
           <label class="field">Fret des recycleurs (+ %)<input type="number" data-o="cargoRec" min="0" step="any" value="0" inputmode="decimal"></label>
           <label class="field">Fret des faucheurs (+ %)<input type="number" data-o="cargoReap" min="0" step="any" value="0" inputmode="decimal"></label>
@@ -91,6 +118,13 @@
       </details>
     </section>
 
+      <section class="cv3-pane cv3-links" data-pane="links" data-cv="links" hidden>
+        <p class="muted small cv3-links-intro">Ajoute les autres rapports du même combat : colle une clé (ou plusieurs) puis Entrée. Les raids suivants acceptent aussi le texte du rapport.</p>
+        <div class="cv3-lk" data-link="recA"><h3>Attaquants · recyclages</h3><input type="text" placeholder="rr-fr-…" spellcheck="false"><ul></ul></div>
+        <div class="cv3-lk" data-link="mis"><h3>Attaquants · missiles</h3><input type="text" placeholder="mr-fr-…" spellcheck="false"><ul></ul></div>
+        <div class="cv3-lk" data-link="raid"><h3>Attaquants · raids suivants</h3><textarea rows="1" placeholder="cr-fr-… ou texte du rapport" spellcheck="false"></textarea><ul></ul></div>
+        <div class="cv3-lk" data-link="recD"><h3>Défenseurs · recyclages</h3><input type="text" placeholder="rr-fr-…" spellcheck="false"><ul></ul></div>
+      </section>
       <section class="stack cv3-pane cv3-share" data-pane="share" data-cv="save" hidden>
         <h2 class="cv2-h">Partager</h2>
         <label class="field">Titre<input type="text" data-cv="title" maxlength="120"></label>

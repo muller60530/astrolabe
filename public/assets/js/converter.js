@@ -15,6 +15,8 @@
   };
 
   let B = null;          // bataille en cours (modifiable)
+  // Rapports associés au combat : recyclages des deux camps, missiles, raids suivants
+  const LINKS = { recA: [], recD: [], mis: [], raid: [] };
   let fmt = 'image';
   let skin = 'nuit';
   let harvests = [];   // rapports de recyclage lus avec leur clé
@@ -32,6 +34,7 @@
     const u = root.querySelector('[data-uni]');
     const d = u && u.selectedOptions[0] ? u.selectedOptions[0].dataset : {};
     o.debrisFactor = d.df != null ? +d.df : 0.3;
+    o.uni = { galaxies: +d.gal || 9, systems: +d.sys || 499, donutGalaxy: d.dg !== '0', donutSystem: d.ds !== '0', fleetSpeed: +d.fleet || 1, deutFactor: d.deut != null ? +d.deut : 1 };
     o.debrisFactorDef = +d.dfd || 0;
     o.fuel = +o.fuel || 0;
     o.notes = (o.notes || '').trim();
@@ -157,12 +160,20 @@
   let timer = 0;
   function update() { clearTimeout(timer); timer = setTimeout(render, 120); save(); }
   function render() {
-    if (!B || !B.participants.length) { ['edit', 'opts', 'out', 'save', 'recap', 'tabs'].forEach((k) => { $(k).hidden = true; }); $('empty').hidden = false; root.classList.remove('has-report'); return; }
+    if (!B || !B.participants.length) { ['edit', 'opts', 'out', 'save', 'recap', 'tabs', 'links'].forEach((k) => { $(k).hidden = true; }); $('empty').hidden = false; root.classList.remove('has-report'); return; }
     $('empty').hidden = true; root.classList.add('has-report'); if (document.activeElement !== text) text.style.height = '';
     const o = opt();
-    B.harvests = harvests;
+    B.harvests = harvests.map((x) => Object.assign({ side: 'attacker' }, x))
+      .concat(LINKS.recA.filter((x) => x.data).map((x) => Object.assign({}, x.data, { side: 'attacker' })))
+      .concat(LINKS.recD.filter((x) => x.data).map((x) => Object.assign({}, x.data, { side: 'defender' })));
+    B.missiles = LINKS.mis.filter((x) => x.data).map((x) => x.data);
+    B.raids = LINKS.raid.filter((x) => x.data).map((x) => x.data);
+    const tp = $('tplprev'); if (tp) tp.textContent = o.titleTpl ? '' : '';
     const M = R.model(B, o);
     drawRecap(M);
+    if (tp) tp.textContent = o.titleTpl ? T('Aperçu') + ' : ' + M.title : '';
+    const nL = LINKS.recA.length + LINKS.recD.length + LINKS.mis.length + LINKS.raid.length, nb = $('links-n');
+    if (nb) { nb.hidden = !nL; nb.textContent = nL; }
     const pre = $('pre'), img = $('img'), count = $('count');
     $('download').hidden = fmt !== 'image';
     pre.hidden = fmt === 'image'; img.hidden = fmt !== 'image';
@@ -178,7 +189,7 @@
     const tech = (role) => { const p = B.participants.find((x) => x.role === role); return p ? [p.tech.weapons, p.tech.shields, p.tech.armour].map((x) => x == null ? 0 : +(x / 10).toFixed(1)).join(',') : ''; };
     const uni = root.querySelector('[data-uni]');
     $('to-sim').href = '/outils/simulateur' + (uni && uni.value ? '?u=' + uni.value : '') + '#' + new URLSearchParams({ a: pick('attacker'), d: pick('defender'), ta: tech('attacker'), td: tech('defender') }).toString();
-    ['edit', 'opts', 'out', 'save', 'tabs'].forEach((k) => { $(k).hidden = false; });
+    ['edit', 'opts', 'out', 'save', 'tabs', 'links'].forEach((k) => { $(k).hidden = false; });
     if (!$('title').dataset.touched) $('title').value = M.title;
   }
 
@@ -295,6 +306,66 @@
     simBtn.addEventListener('click', () => { text.value = ''; B = R.fromSim(lastSim); showWarnings([]); drawEdit(); render(); save(); });
   }
 
+  // ------------------------------------------------------------ Rapports associés (clés de recyclage, missiles, raids suivants)
+  const DEF_IDS = { 401: 1, 402: 1, 403: 1, 404: 1, 405: 1, 406: 1, 407: 1, 408: 1 };
+  /** Rapport de missiles : lecture tolérante (missiles envoyés, défenses détruites → valeur perdue par le défenseur). */
+  function parseMissile(raw) {
+    let sent = 0, defLoss = 0; const lost = {};
+    (function walk(x, k) {
+      if (Array.isArray(x)) { x.forEach((y) => walk(y, k)); return; }
+      if (!x || typeof x !== 'object') { if (typeof x === 'number' && /missile/i.test(k || '') && /(sent|launch|count|fired|amount)/i.test(k || '') && !sent) sent = x; return; }
+      const id = +(x.defense_type || x.defence_type || x.type || x.techId || x.id || 0);
+      const n = +(x.destroyed || x.lost || x.count_destroyed || x.units_destroyed || 0);
+      if (DEF_IDS[id] && n > 0) lost[id] = (lost[id] || 0) + n;
+      for (const kk in x) walk(x[kk], kk);
+    })(raw, '');
+    for (const id in lost) { const u = C.UNITS[id]; if (u) defLoss += lost[id] * (u[1] + u[2] + u[3]); }
+    return { sent, defLoss, lost };
+  }
+  function drawLinks() {
+    root.querySelectorAll('[data-link]').forEach((box) => {
+      const k = box.dataset.link, ul = box.querySelector('ul');
+      ul.replaceChildren(...LINKS[k].map((x, i) => h('li', { class: x.err ? 'err' : x.data ? 'ok' : 'wait' },
+        h('span', {}, x.label || (x.key ? x.key.slice(0, 18) + '…' : T('texte collé'))), x.err ? h('small', {}, x.err) : x.sub ? h('small', {}, x.sub) : null,
+        h('button', { type: 'button', 'aria-label': T('Retirer'), onclick: () => { LINKS[k].splice(i, 1); drawLinks(); update(); } }, '×'))));
+    });
+  }
+  async function addLinks(k, txt) {
+    txt = String(txt || '').trim(); if (!txt) return;
+    const keys = [...new Set((txt.match(KEY_RX) || []).map((x) => x.toLowerCase()))];
+    if (!keys.length) {
+      if (k !== 'raid') { LINKS[k].push({ err: T('aucune clé reconnue') }); drawLinks(); return; }
+      const b = R.parse(txt);
+      LINKS.raid.push(b.participants.length ? { data: b, label: T('Raid (texte)'), sub: R.short(R.model(b, opt()).S.lootTotal, 'fr') + ' ' + T('de butin') } : { err: T('rapport illisible') });
+      drawLinks(); update(); return;
+    }
+    const items = keys.filter((key) => !LINKS[k].some((x) => x.key === key)).map((key) => ({ key }));
+    LINKS[k].push(...items); drawLinks();
+    let j = {};
+    try { const r = await fetch('/api/v1/cles-rapport?cles=' + encodeURIComponent(items.map((x) => x.key).join(',')), { headers: { Accept: 'application/json' } }); j = await r.json(); }
+    catch (e) { items.forEach((x) => { x.err = T('serveur injoignable'); }); drawLinks(); return; }
+    for (const x of items) {
+      const code = (j.errors || {})[x.key];
+      const it = (j.items || []).find((y) => y.key === x.key);
+      if (code) { x.err = code === 'no_access' ? T('lecture des clés pas encore ouverte') : code === 'not_found' ? T('clé inconnue ou expirée') : T('erreur') + ' ' + code; continue; }
+      if (!it) { x.err = T('rien reçu'); continue; }
+      if ((k === 'recA' || k === 'recD') && it.kind === 'harvest') { x.data = it.harvest; x.label = T('Recyclage') + ' ' + (it.harvest.coords || ''); x.sub = R.short((+it.harvest.metal || 0) + (+it.harvest.crystal || 0) + (+it.harvest.deuterium || 0), 'fr') + ' · ' + (it.harvest.recyclers || 0) + ' ' + T('recycleurs'); }
+      else if (k === 'mis' && it.kind === 'missile') { x.data = parseMissile(it.raw); x.label = T('Missiles'); x.sub = x.data.sent + ' ' + T('missiles') + ' · ' + R.short(x.data.defLoss, 'fr') + ' ' + T('détruit'); }
+      else if (k === 'raid' && it.kind === 'combat') { x.data = it.battle; x.label = T('Raid') + ' ' + (it.battle.coords || ''); x.sub = R.short(R.model(it.battle, opt()).S.lootTotal, 'fr') + ' ' + T('de butin'); }
+      else x.err = T('ce n\'est pas le bon type de rapport');
+    }
+    drawLinks(); update();
+  }
+  root.querySelectorAll('[data-link] input, [data-link] textarea').forEach((inp) => {
+    const k = inp.closest('[data-link]').dataset.link;
+    inp.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); addLinks(k, inp.value); inp.value = ''; } });
+    // Un collage s'ajoute tout seul (clé ou rapport complet)
+    inp.addEventListener('paste', () => setTimeout(() => { KEY_RX.lastIndex = 0; if (KEY_RX.test(inp.value) || (k === 'raid' && inp.value.length > 80)) { addLinks(k, inp.value); inp.value = ''; } KEY_RX.lastIndex = 0; }, 0));
+  });
+  // Titre : modèles et légende
+  root.querySelectorAll('[data-tpl]').forEach((b) => b.addEventListener('click', () => { const el = root.querySelector('[data-o="titleTpl"]'); el.value = b.dataset.tpl; $('title').dataset.touched = ''; update(); }));
+  $('legend-btn').addEventListener('click', () => { const l = $('legend'); l.hidden = !l.hidden; $('legend-btn').setAttribute('aria-expanded', String(!l.hidden)); });
+
   // ------------------------------------------------------------ Enregistrer et partager
   const MINE = 'radar.convert.mine';
   const mine = () => { try { return JSON.parse(localStorage.getItem(MINE) || '[]'); } catch (e) { return []; } };
@@ -312,7 +383,7 @@
     });
     if (o.hideCoords) delete c.coords;
     delete c.warnings;
-    c.harvests = harvests;
+    c.harvests = B.harvests || harvests;
     return c;
   }
   function drawMine() {
@@ -344,7 +415,7 @@
     const csrfEl = document.querySelector('input[name=_csrf]');
     try {
       const r = await fetch('/api/v1/combats', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrfEl ? csrfEl.value : '' },
-        body: JSON.stringify({ battle: clean, harvests, opts: { lang: o.lang, skin, layout: o.layout, showBalance: o.showBalance, recycler: o.recycler, fuel: o.fuel, notes: o.notes, debrisFactor: o.debrisFactor, debrisFactorDef: o.debrisFactorDef, hyperTech: o.hyperTech, cargoBonus: o.cargoBonus, cargoRec: o.cargoRec, cargoReap: o.cargoReap, hideCoords: o.hideCoords, hideTech: o.hideTech, anonymize: o.anonymize },
+        body: JSON.stringify({ battle: clean, harvests: clean.harvests || [], opts: { lang: o.lang, skin, layout: o.layout, showBalance: o.showBalance, recycler: o.recycler, fuel: o.fuel, notes: o.notes, debrisFactor: o.debrisFactor, debrisFactorDef: o.debrisFactorDef, hyperTech: o.hyperTech, cargoBonus: o.cargoBonus, cargoRec: o.cargoRec, cargoReap: o.cargoReap, hideCoords: o.hideCoords, hideTech: o.hideTech, anonymize: o.anonymize, advanced: o.advanced, showMoon: o.showMoon, showTags: o.showTags, merge: o.merge, hideTime: o.hideTime, titleTpl: o.titleTpl, autoFuel: o.autoFuel, speedPct: o.speedPct, combustion: o.combustion, impulse: o.impulse, hyperdrive: o.hyperdrive, uni: o.uni },
           skin, title: $('title').value, public: $('public').value === '1', image: cv.toDataURL('image/png'), api_key: apiKey, host, universe_id: uni && uni.value ? +uni.value : null }) });
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || r.status);
@@ -365,7 +436,7 @@
   function save() {
     try {
       const o = {}; root.querySelectorAll('[data-o]').forEach((el) => { o[el.dataset.o] = el.type === 'checkbox' ? el.checked : el.value; });
-      localStorage.setItem(STORE, JSON.stringify({ text: text.value, fmt, skin, o, B: text.value.trim() ? null : B }));
+      localStorage.setItem(STORE, JSON.stringify({ text: text.value, fmt, skin, o, B: text.value.trim() ? null : B, links: LINKS }));
     } catch (e) {}
   }
   try {
@@ -373,6 +444,7 @@
     if (s) {
       for (const k in (s.o || {})) { const el = root.querySelector('[data-o="' + k + '"]'); if (el) { if (el.type === 'checkbox') el.checked = s.o[k]; else el.value = s.o[k]; } }
       if (s.skin && R.SKINS[s.skin]) { skin = s.skin; drawSkins(); }
+      if (s.links) for (const k in LINKS) LINKS[k] = (s.links[k] || []).filter((x) => x.data); drawLinks();
       if (s.fmt) { fmt = s.fmt; root.querySelectorAll('[data-fmt]').forEach((x) => x.setAttribute('aria-selected', String(x.dataset.fmt === fmt))); }
       if (s.text) { text.value = s.text; read(); } else if (s.B) { B = s.B; drawEdit(); render(); }
     }
