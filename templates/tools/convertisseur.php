@@ -31,39 +31,6 @@
     <p class="cv3-empty-cta"><button type="button" class="primary" data-cv="example2">Essayer avec un exemple</button> <span class="muted small">Depuis le jeu, le bouton « Convertir » de l'extension remplit tout seul.</span></p>
   </section>
 
-  <section class="card cv3-opts" data-cv="opts" hidden>
-    <div class="cv3-set">
-      <label class="field">Débris recyclés par<select data-o="recycler"><option value="attacker">l'attaquant</option><option value="defender">le défenseur</option><option value="none">personne</option></select></label>
-      <label class="field">Disposition<select data-o="layout"><option value="full">Complète</option><option value="losses">Pertes seulement</option><option value="summary">Résumé</option></select></label>
-      <label class="field">Langue du rendu<select data-o="lang"><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option></select></label>
-      <label class="field cv3-note">Commentaire<input type="text" data-o="notes" maxlength="500" placeholder="Facultatif, affiché sous le rapport"></label>
-    </div>
-    <div class="cv3-block">
-      <div class="cv3-bh"><h2 class="cv2-h">Design de l'image</h2></div>
-      <div class="cv-skins cv3-skins" role="radiogroup" aria-label="Design" data-cv="skins"></div>
-    </div>
-    <div class="cv3-block">
-      <div class="cv3-bh"><h2 class="cv2-h">Options</h2><span class="cv3-mini"><button type="button" data-cv="all">Tout</button><button type="button" data-cv="none">Aucun</button></span></div>
-      <div class="cv3-toggles">
-        <label class="cv3-tg"><input type="checkbox" data-o="showBalance" checked><span>Afficher le bilan</span></label>
-        <label class="cv3-tg"><input type="checkbox" data-o="hideCoords"><span>Masquer les coordonnées</span></label>
-        <label class="cv3-tg"><input type="checkbox" data-o="hideTech"><span>Masquer les technologies</span></label>
-        <label class="cv3-tg"><input type="checkbox" data-o="anonymize"><span>Masquer les pseudos</span></label>
-      </div>
-    </div>
-    <details class="cv2-more cv3-block">
-      <summary>Calculs : univers, trajet, recyclage, fret</summary>
-      <div class="cv3-set">
-        <?= View::partial('tools/_uni', ['universes' => $universes, 'u' => $u]) ?>
-        <label class="field">Deutérium du trajet<input type="number" data-o="fuel" min="0" value="0" inputmode="numeric"></label>
-        <label class="field">Technologie hyperespace<input type="number" data-o="hyperTech" min="0" max="40" value="0" inputmode="numeric"></label>
-        <label class="field">Fret des recycleurs (+ %)<input type="number" data-o="cargoRec" min="0" step="any" value="0" inputmode="decimal"></label>
-        <label class="field">Fret des faucheurs (+ %)<input type="number" data-o="cargoReap" min="0" step="any" value="0" inputmode="decimal"></label>
-      </div>
-      <p class="muted small">Depuis le jeu, l'extension remplit ton niveau d'hyperespace et tes bonus de fret.</p>
-    </details>
-  </section>
-
   <div class="cv2-main">
     <section class="card cv2-preview" data-cv="out" hidden>
       <div class="cv2-bar">
@@ -84,10 +51,47 @@
       <span class="muted small" data-cv="count"></span>
     </section>
 
-    <aside class="cv2-side">
-      <section class="card cv2-recap" data-cv="recap" hidden></section>
+    <aside class="cv2-side cv3-side card" data-cv="tabs" hidden>
+      <div class="cv3-tabs" role="tablist">
+        <button type="button" role="tab" data-tab="sum" aria-selected="true">Bilan</button>
+        <button type="button" role="tab" data-tab="set" aria-selected="false">Réglages</button>
+        <button type="button" role="tab" data-tab="share" aria-selected="false">Partager</button>
+      </div>
+      <section class="cv2-recap cv3-pane is-on" data-pane="sum" data-cv="recap" hidden></section>
+    <section class="cv3-opts cv3-pane" data-pane="set" data-cv="opts" hidden>
+      <div class="cv3-set">
+        <label class="field">Débris recyclés par<select data-o="recycler"><option value="attacker">l'attaquant</option><option value="defender">le défenseur</option><option value="none">personne</option></select></label>
+        <label class="field">Disposition<select data-o="layout"><option value="full">Complète</option><option value="losses">Pertes seulement</option><option value="summary">Résumé</option></select></label>
+        <label class="field">Langue du rendu<select data-o="lang"><option value="fr">Français</option><option value="en">English</option><option value="de">Deutsch</option><option value="es">Español</option></select></label>
+        <label class="field cv3-note">Commentaire<input type="text" data-o="notes" maxlength="500" placeholder="Facultatif, affiché sous le rapport"></label>
+      </div>
+      <div class="cv3-block">
+        <div class="cv3-bh"><h2 class="cv2-h">Design de l'image</h2></div>
+        <div class="cv-skins cv3-skins" role="radiogroup" aria-label="Design" data-cv="skins"></div>
+      </div>
+      <div class="cv3-block">
+        <div class="cv3-bh"><h2 class="cv2-h">Options</h2><span class="cv3-mini"><button type="button" data-cv="all">Tout</button><button type="button" data-cv="none">Aucun</button></span></div>
+        <div class="cv3-toggles">
+          <label class="cv3-tg"><input type="checkbox" data-o="showBalance" checked><span>Afficher le bilan</span></label>
+          <label class="cv3-tg"><input type="checkbox" data-o="hideCoords"><span>Masquer les coordonnées</span></label>
+          <label class="cv3-tg"><input type="checkbox" data-o="hideTech"><span>Masquer les technologies</span></label>
+          <label class="cv3-tg"><input type="checkbox" data-o="anonymize"><span>Masquer les pseudos</span></label>
+        </div>
+      </div>
+      <details class="cv2-more cv3-block">
+        <summary>Calculs : univers, trajet, recyclage, fret</summary>
+        <div class="cv3-set">
+          <?= View::partial('tools/_uni', ['universes' => $universes, 'u' => $u]) ?>
+          <label class="field">Deutérium du trajet<input type="number" data-o="fuel" min="0" value="0" inputmode="numeric"></label>
+          <label class="field">Technologie hyperespace<input type="number" data-o="hyperTech" min="0" max="40" value="0" inputmode="numeric"></label>
+          <label class="field">Fret des recycleurs (+ %)<input type="number" data-o="cargoRec" min="0" step="any" value="0" inputmode="decimal"></label>
+          <label class="field">Fret des faucheurs (+ %)<input type="number" data-o="cargoReap" min="0" step="any" value="0" inputmode="decimal"></label>
+        </div>
+        <p class="muted small">Depuis le jeu, l'extension remplit ton niveau d'hyperespace et tes bonus de fret.</p>
+      </details>
+    </section>
 
-      <section class="card stack" data-cv="save" hidden>
+      <section class="stack cv3-pane cv3-share" data-pane="share" data-cv="save" hidden>
         <h2 class="cv2-h">Partager</h2>
         <label class="field">Titre<input type="text" data-cv="title" maxlength="120"></label>
         <label class="field">Visibilité<select data-cv="public"><option value="0">Seulement avec le lien</option><option value="1">Public (liste des rapports)</option></select></label>

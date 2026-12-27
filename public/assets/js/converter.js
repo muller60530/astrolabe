@@ -127,6 +127,11 @@
     }
   }
   drawSkins();
+  // Onglets du panneau latéral : Bilan, Réglages, Partager
+  root.querySelectorAll('[data-tab]').forEach((t) => t.addEventListener('click', () => {
+    root.querySelectorAll('[data-tab]').forEach((x) => x.setAttribute('aria-selected', String(x === t)));
+    root.querySelectorAll('.cv3-pane').forEach((p) => p.classList.toggle('is-on', p.dataset.pane === t.dataset.tab));
+  }));
 
   // ------------------------------------------------------------ Sortie
   // ------------------------------------------------------------ Récapitulatif (à droite de l'aperçu)
@@ -134,7 +139,7 @@
     const S = M.S, box = $('recap'), sh = (n) => R.short(n, 'fr');
     const row = (label, value, sub, cls) => h('div', { class: 'cv2-k' + (cls ? ' ' + cls : '') }, h('span', {}, T(label)), h('b', {}, value), sub ? h('small', {}, sub) : null);
     const win = { attacker: 'Victoire de l\'attaquant', defender: 'Victoire du défenseur', draw: 'Match nul' }[S.winner] || 'Issue inconnue';
-    box.replaceChildren(
+    box.replaceChildren(...[
       h('div', { class: 'cv2-result ' + (S.winner || '') }, T(win)),
       row('Pertes attaquant / défenseur', sh(S.A.cost.total) + ' / ' + sh(S.D.cost.total)),
       S.lootTotal ? row('Butin pris (' + S.lootPct + ' %)', sh(S.lootTotal), [S.loot.metal ? sh(S.loot.metal) + ' métal' : '', S.loot.crystal ? sh(S.loot.crystal) + ' cristal' : '', S.loot.deuterium ? sh(S.loot.deuterium) + ' deut.' : ''].filter(Boolean).join(' · ')) : null,
@@ -145,14 +150,14 @@
         S.reapers.estimated ? 'jusqu\'à 30 % du champ, fret ' + sh(S.reapers.cap) : 'donné par le jeu', 'good') : null,
       S.debrisTotal ? row(S.reapers ? 'Reste à recycler' : 'À recycler', S.recyclers.toLocaleString('fr-FR') + ' recycleurs', sh(S.debrisLeft) + ' · ' + sh(S.recCap) + ' par recycleur') : null,
       (S.moonChance || M.B.moonCreated) ? row('Lune', S.moonChance + ' %', M.B.moonCreated ? 'une lune s\'est formée' : '') : null,
-      row('Bilan attaquant / défenseur', (S.gainA >= 0 ? '+' : '−') + sh(Math.abs(S.gainA)) + ' / ' + (S.gainD >= 0 ? '+' : '−') + sh(Math.abs(S.gainD))));
+      row('Bilan attaquant / défenseur', (S.gainA >= 0 ? '+' : '−') + sh(Math.abs(S.gainA)) + ' / ' + (S.gainD >= 0 ? '+' : '−') + sh(Math.abs(S.gainD)))].filter(Boolean));
     box.hidden = false;
   }
 
   let timer = 0;
   function update() { clearTimeout(timer); timer = setTimeout(render, 120); save(); }
   function render() {
-    if (!B || !B.participants.length) { ['edit', 'opts', 'out', 'save', 'recap'].forEach((k) => { $(k).hidden = true; }); $('empty').hidden = false; return; }
+    if (!B || !B.participants.length) { ['edit', 'opts', 'out', 'save', 'recap', 'tabs'].forEach((k) => { $(k).hidden = true; }); $('empty').hidden = false; return; }
     $('empty').hidden = true;
     const o = opt();
     B.harvests = harvests;
@@ -173,7 +178,7 @@
     const tech = (role) => { const p = B.participants.find((x) => x.role === role); return p ? [p.tech.weapons, p.tech.shields, p.tech.armour].map((x) => x == null ? 0 : +(x / 10).toFixed(1)).join(',') : ''; };
     const uni = root.querySelector('[data-uni]');
     $('to-sim').href = '/outils/simulateur' + (uni && uni.value ? '?u=' + uni.value : '') + '#' + new URLSearchParams({ a: pick('attacker'), d: pick('defender'), ta: tech('attacker'), td: tech('defender') }).toString();
-    ['edit', 'opts', 'out', 'save'].forEach((k) => { $(k).hidden = false; });
+    ['edit', 'opts', 'out', 'save', 'tabs'].forEach((k) => { $(k).hidden = false; });
     if (!$('title').dataset.touched) $('title').value = M.title;
   }
 
