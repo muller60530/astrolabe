@@ -1,0 +1,210 @@
+<?php
+declare(strict_types=1);
+
+namespace Radar\Controller;
+
+use Radar\Core\Config;
+use Radar\Core\Db;
+use Radar\Core\Log;
+use Radar\Core\Request;
+use Radar\Core\Response;
+use Radar\Core\Session;
+use Radar\Service\Discord;
+use Radar\Service\Notifier;
+
+/**
+ * Bot Discord du site : l'utilisateur ajoute le bot à son serveur, choisit un salon,
+ * puis le site y publie lui-même (alertes, suivi du compte, combats, annonces d'alliance).
+ */
+final class DiscordBotController extends Base
+{
+    /** Étape 1 : envoie chez Discord pour choisir le serveur. ?pour=compte ou ?pour=espace-<id> */
+    public function install(Request $req): Response
+    {
+        $user = $this->requireUser();
+        if (!$user) {
+            return $this->loginRedirect($req);
+        }
+        if (!Discord::botEnabled()) {
+            return $this->page('error', ['code' => 503, 'message' => 'Le bot Discord n\'est pas encore configuré sur le serveur.'], 503);
+        }
+        $for = (string) $req->get('pour', 'compte');
+        if (preg_match('/^espace-(\d+)$/', $for, $m) && !$this->spaceAdmin((int) $m[1], (int) $user['id'])) {
+            return $this->page('error', ['code' => 403, 'message' => 'Seuls les responsables de l\'espace peuvent relier un salon.'], 403);
+        }
+        Session::start();
+        $_SESSION['dbot_state'] = bin2hex(random_bytes(16));
+        $_SESSION['dbot_for'] = preg_match('/^(compte|espace-\d+)$/', $for) ? $for : 'compte';
+        return Response::redirect(Discord::installUrl($_SESSION['dbot_state']), 302);
+    }
+
+    /** Étape 2 : retour de Discord avec le serveur où le bot vient d'arriver. */
+    public function callback(Request $req): Response
+    {
+        $user = $this->requireUser();
+        if (!$user) {
+            return $this->loginRedirect($req);
+        }
+        Session::start();
+        $state = (string) $req->get('state', '');
+        $expected = (string) ($_SESSION['dbot_state'] ?? '');
+        unset($_SESSION['dbot_state']);
+        if ($req->get('error')) {
+            Session::flash('info', 'Ajout du bot annulé.');
+            return Response::redirect($this->back());
+        }
+        if ($expected === '' || !hash_equals($expected, $state) || !$req->get('code')) {
+            return $this->page('error', ['code' => 400, 'message' => 'Lien d\'installation expiré : recommence depuis le site.'], 400);
+        }
+        try {
+            $g = Discord::guildFromInstall((string) $req->get('code'));
+        } catch (\Throwable $e) {
+            Log::warn('installation bot discord', ['err' => $e->getMessage()]);
+            return $this->page('error', ['code' => 502, 'message' => 'Discord n\'a pas confirmé l\'ajout du bot. Réessaie.'], 502);
+        }
+        $_SESSION['dbot_guilds'][$g['id']] = $g['name'];
+        return Response::redirect('/discord/bot/salon?serveur=' . $g['id']);
+    }
+
+    /** Étape 3 : choix du salon où le site publiera. */
+    public function channels(Request $req): Response
+    {
+        $user = $this->requireUser();
+        if (!$user) {
+            return $this->loginRedirect($req);
+        }
+        $guilds = $this->guilds((int) $user['id']);
+        $gid = (string) $req->get('serveur', (string) array_key_first($guilds));
+        if (!isset($guilds[$gid])) {
+            Session::flash('info', 'Ajoute d\'abord le bot à ton serveur Discord.');
+            return Response::redirect($this->back());
+        }
+        try {
+            $list = Discord::botChannels($gid);
+        } catch (\Throwable $e) {
+            return $this->page('account/discord_bot', ['guilds' => $guilds, 'gid' => $gid, 'channels' => [], 'error' => $e->getMessage(), 'for' => $this->target()]);
+        }
+        return $this->page('account/discord_bot', ['guilds' => $guilds, 'gid' => $gid, 'channels' => $list, 'error' => null, 'for' => $this->target(), 'noindex' => true]);
+    }
+
+    /** Étape 4 : enregistre le salon et envoie un message de bienvenue (qui vérifie les droits du bot). */
+    public function save(Request $req): Response
+    {
+        $user = $this->requireUser() ?? throw new Unauthenticated();
+        if ($r = $this->checkCsrf($req)) {
+            return $r;
+        }
+        $uid = (int) $user['id'];
+        $guilds = $this->guilds($uid);
+        $gid = $req->str('serveur');
+        $cid = $req->str('salon');
+        if (!isset($guilds[$gid])) {
+            return Response::redirect($this->back());
+        }
+        $ch = null;
+        try {
+            foreach (Discord::botChannels($gid) as $c) {
+                if ($c['id'] === $cid) {
+                    $ch = $c;
+                }
+            }
+        } catch (\Throwable $e) {
+            Session::flash('error', $e->getMessage());
+            return Response::redirect('/discord/bot/salon?serveur=' . $gid);
+        }
+        if (!$ch) {
+            Session::flash('error', 'Choisis un salon de la liste.');
+            return Response::redirect('/discord/bot/salon?serveur=' . $gid);
+        }
+        $for = $this->target();
+        try {
+            Discord::botPost($cid, [
+                'title' => 'Radar Galactique est connecté',
+                'text' => $for === 'compte'
+                    ? 'Ce salon recevra les publications de ' . ($user['email'] ? 'ton compte' : 'ce compte') . ' : alertes de surveillance, suivi du compte et rapports de combat.'
+                    : 'Ce salon recevra les annonces de l\'espace d\'alliance.',
+                'url' => Config::appUrl() . ($for === 'compte' ? '/compte#alertes' : '/espaces/' . substr($for, 7)),
+            ]);
+        } catch (\Throwable $e) {
+            Session::flash('error', 'Le bot ne peut pas écrire dans #' . $ch['name'] . ' : ' . $e->getMessage() . '.');
+            return Response::redirect('/discord/bot/salon?serveur=' . $gid);
+        }
+        if (preg_match('/^espace-(\d+)$/', $for, $m)) {
+            $sid = (int) $m[1];
+            if (!$this->spaceAdmin($sid, $uid)) {
+                throw new Unauthenticated();
+            }
+            Db::run('UPDATE space SET discord_webhook = ? WHERE id = ?', ['bot:' . $gid . ':' . $cid . ':' . mb_substr($ch['name'], 0, 80), $sid]);
+            Session::flash('ok', 'Salon #' . $ch['name'] . ' relié à l\'espace : un message de test vient d\'y être publié.');
+            return Response::redirect('/espaces/' . $sid);
+        }
+        if (Db::value('SELECT count(*) FROM alert_channel WHERE user_id = ?', [$uid]) >= 10) {
+            Session::flash('error', 'Dix canaux au maximum.');
+            return Response::redirect('/compte#alertes');
+        }
+        $dup = Db::value("SELECT id FROM alert_channel WHERE user_id = ? AND type = 'discord' AND config->>'channel' = ?", [$uid, $cid]);
+        if (!$dup) {
+            Db::run("INSERT INTO alert_channel (user_id, type, label, config, verified) VALUES (?, 'discord', ?, CAST(? AS jsonb), TRUE)", [
+                $uid, mb_substr($guilds[$gid] . ' · #' . $ch['name'], 0, 60),
+                json_encode(['bot' => true, 'guild' => $gid, 'guild_name' => $guilds[$gid], 'channel' => $cid, 'channel_name' => $ch['name']], JSON_UNESCAPED_UNICODE),
+            ]);
+        }
+        Session::flash('ok', 'Salon #' . $ch['name'] . ' ajouté : un message de test vient d\'y être publié.');
+        return Response::redirect('/compte#alertes');
+    }
+
+    /** Publie un combat partagé dans un salon de l'utilisateur (bouton du convertisseur et de la page du combat). */
+    public function publishCombat(Request $req): Response
+    {
+        $user = $this->apiUser($req, true);
+        if (!$user) {
+            return Response::json(['error' => 'login'], 401);
+        }
+        $j = $req->json();
+        $rep = Db::one('SELECT public_id, title, kind, space_id, is_public FROM report WHERE public_id = ?', [(string) ($j['id'] ?? '')]);
+        $ch = Db::one("SELECT config FROM alert_channel WHERE user_id = ? AND type = 'discord' AND id = ?", [(int) $user['id'], (int) ($j['channel'] ?? 0)]);
+        if (!$rep || !$ch) {
+            return Response::json(['error' => 'not_found'], 404);
+        }
+        $url = Config::appUrl() . '/r/' . $rep['public_id'];
+        try {
+            Notifier::discordSend(json_decode((string) $ch['config'], true) ?: [], [
+                'title' => '⚔️ ' . ($rep['title'] ?: 'Rapport de combat'),
+                'text' => mb_substr(trim((string) ($j['text'] ?? '')), 0, 1500) ?: 'Rapport converti sur Radar Galactique.',
+                'url' => $url,
+                'image' => $url . '/image.png',
+            ]);
+        } catch (\Throwable $e) {
+            return Response::json(['error' => 'discord', 'message' => $e->getMessage()], 502);
+        }
+        return Response::json(['ok' => true]);
+    }
+
+    /** Serveurs que l'utilisateur a reliés : ceux installés pendant la session et ceux de ses canaux. @return array<string,string> */
+    private function guilds(int $uid): array
+    {
+        Session::start();
+        $g = (array) ($_SESSION['dbot_guilds'] ?? []);
+        foreach (Db::all("SELECT config->>'guild' AS id, config->>'guild_name' AS name FROM alert_channel WHERE user_id = ? AND type = 'discord' AND config->>'guild' IS NOT NULL", [$uid]) as $r) {
+            $g[(string) $r['id']] ??= (string) $r['name'];
+        }
+        return $g;
+    }
+
+    private function target(): string
+    {
+        Session::start();
+        return (string) ($_SESSION['dbot_for'] ?? 'compte');
+    }
+
+    private function back(): string
+    {
+        $for = $this->target();
+        return preg_match('/^espace-(\d+)$/', $for, $m) ? '/espaces/' . $m[1] : '/compte#alertes';
+    }
+
+    private function spaceAdmin(int $sid, int $uid): bool
+    {
+        return (bool) Db::value("SELECT 1 FROM space_member WHERE space_id = ? AND user_id = ? AND role IN ('owner', 'admin')", [$sid, $uid]);
+    }
+}

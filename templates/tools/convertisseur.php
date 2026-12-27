@@ -131,6 +131,18 @@
         <label class="field">Visibilité<select data-cv="public"><option value="0">Seulement avec le lien</option><option value="1">Public (liste des rapports)</option></select></label>
         <div class="row"><button type="button" class="primary" data-cv="share">Obtenir le lien</button><span class="small" data-cv="share-out"></span></div>
         <p class="muted small">Enregistré tel qu'affiché : un pseudo masqué n'est pas envoyé.</p>
+        <div class="cv3-dpub">
+          <h3 class="cv2-h">Publier sur Discord</h3>
+          <?php if (!empty($discord)): ?>
+            <div class="row"><select data-cv="dchan" aria-label="Salon Discord"><?php foreach ($discord as $c): ?><option value="<?= (int) $c['id'] ?>"><?= e($c['label']) ?></option><?php endforeach; ?></select>
+            <button type="button" data-cv="dpub">Publier</button></div>
+            <span class="small" data-cv="dpub-out"></span>
+          <?php elseif (\Radar\Core\Session::user()): ?>
+            <p class="small muted"><a href="/discord/bot/ajouter?pour=compte">Ajoute le bot Radar Galactique</a> à ton serveur : le rapport y sera publié avec son image en un clic.</p>
+          <?php else: ?>
+            <p class="small muted"><a href="/connexion?retour=/outils/convertisseur">Connecte-toi</a> pour publier dans ton salon Discord avec le bot.</p>
+          <?php endif; ?>
+        </div>
         <div data-cv="mine"></div>
       </section>
     </aside>

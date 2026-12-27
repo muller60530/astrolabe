@@ -5,6 +5,7 @@ use Radar\Controller\AccountController as Acc;
 use Radar\Controller\AdminController as Admin;
 use Radar\Controller\ApiController as Api;
 use Radar\Controller\AuthController as Auth;
+use Radar\Controller\DiscordBotController as DBot;
 use Radar\Controller\PublicController as Pub;
 use Radar\Controller\SpaceController as Space;
 use Radar\Controller\ToolsController as Tools;
@@ -158,6 +159,12 @@ $r->post("$U/surveiller", [Acc::class, 'toggleWatch']);
 
 // Webhooks
 $r->post('/discord/interactions', [Hook::class, 'discord']);
+// Bot Discord du site : installation sur un serveur, choix du salon, publication
+$r->get('/discord/bot/ajouter', [DBot::class, 'install']);
+$r->get('/discord/bot/retour', [DBot::class, 'callback']);
+$r->get('/discord/bot/salon', [DBot::class, 'channels']);
+$r->post('/discord/bot/salon', [DBot::class, 'save']);
+$r->post('/api/v1/discord/publier', [DBot::class, 'publishCombat']);
 $r->post('/telegram/webhook', [Hook::class, 'telegram']);
 
 return $r;

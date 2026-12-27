@@ -240,7 +240,7 @@ final class SpaceController extends Base
             return;
         }
         try {
-            Notifier::discordWebhook($s['discord_webhook'], ['title' => $s['name'], 'text' => $text, 'url' => Config::appUrl() . '/espaces/' . $s['id']]);
+            Notifier::discordSend(Notifier::spaceDiscord($s['discord_webhook']) ?? [], ['title' => $s['name'], 'text' => $text, 'url' => Config::appUrl() . '/espaces/' . $s['id']]);
         } catch (\Throwable $e) {
             Log::warn('webhook espace', ['space' => $s['id'], 'err' => $e->getMessage()]);
         }

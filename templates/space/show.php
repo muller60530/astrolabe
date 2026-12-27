@@ -97,9 +97,17 @@ $metrics = ['total' => 'Points', 'economy' => 'Économie', 'research' => 'Recher
   <?php if ($isAdmin): ?>
   <section class="card" id="reglages" data-tab="Réglages" data-tab-icon="gear">
     <h2>Réglages</h2>
-    <form method="post" action="/espaces/<?= $sid ?>/reglages" class="stack"><?= csrf_field() ?><input type="hidden" name="action" value="webhook">
-      <label>Webhook Discord de l'alliance<input type="url" name="webhook" value="<?= e($s['discord_webhook'] ?? '') ?>" placeholder="https://discord.com/api/webhooks/…"></label>
+    <?php $dc = \Radar\Service\Notifier::spaceDiscord($s['discord_webhook'] ?? null); ?>
+    <div class="stack">
+      <strong>Salon Discord de l'alliance</strong>
+      <?php if ($dc && isset($dc['channel'])): ?><p class="small">Relié par le bot : <strong>#<?= e($dc['channel_name'] ?: $dc['channel']) ?></strong></p><?php elseif ($dc): ?><p class="small muted">Relié par webhook.</p><?php endif; ?>
+      <?php if (\Radar\Service\Discord::botEnabled()): ?><a class="btn primary" href="/discord/bot/ajouter?pour=espace-<?= $sid ?>"><?= $dc ? 'Changer de salon' : 'Ajouter le bot au serveur de l\'alliance' ?></a><?php endif; ?>
+      <details class="small"><summary>Ou par webhook</summary>
+      <form method="post" action="/espaces/<?= $sid ?>/reglages" class="stack"><?= csrf_field() ?><input type="hidden" name="action" value="webhook">
+      <label>Webhook Discord de l'alliance<input type="url" name="webhook" value="<?= e($dc && isset($dc['webhook']) ? $dc['webhook'] : '') ?>" placeholder="https://discord.com/api/webhooks/…"></label>
       <button type="submit">Enregistrer</button></form>
+      </details>
+    </div>
     <form method="post" action="/espaces/<?= $sid ?>/reglages" style="margin-top:12px"><?= csrf_field() ?><input type="hidden" name="action" value="code"><button type="submit" class="small">Changer le code d'invitation</button></form>
     <?php if ($s['role'] === 'owner'): ?>
     <form method="post" action="/espaces/<?= $sid ?>/reglages" class="stack" style="margin-top:12px"><?= csrf_field() ?><input type="hidden" name="action" value="delete">

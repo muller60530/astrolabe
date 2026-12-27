@@ -55,6 +55,140 @@ final class Discord
         return ['id' => (string) $u['id'], 'username' => (string) ($u['global_name'] ?? $u['username'] ?? 'Discord')];
     }
 
+    // ------------------------------------------------------------ Bot (envoi par le site)
+    /** Voir les salons, envoyer des messages, intégrer des liens, joindre des fichiers, lire l'historique. */
+    public const BOT_PERMISSIONS = 1024 | 2048 | 16384 | 32768 | 65536;
+
+    public static function botEnabled(): bool
+    {
+        return self::oauthEnabled() && (bool) Config::get('DISCORD_BOT_TOKEN');
+    }
+
+    /** Lien d'installation du bot sur un serveur Discord (l'utilisateur choisit le serveur chez Discord). */
+    public static function installUrl(string $state): string
+    {
+        return 'https://discord.com/oauth2/authorize?' . http_build_query([
+            'client_id' => Config::get('DISCORD_CLIENT_ID'),
+            'scope' => 'bot applications.commands',
+            'permissions' => (string) self::BOT_PERMISSIONS,
+            'response_type' => 'code',
+            'redirect_uri' => Config::appUrl() . '/discord/bot/retour',
+            'integration_type' => '0',
+            'state' => $state,
+        ]);
+    }
+
+    /**
+     * Échange le code d'installation : Discord renvoie le serveur où le bot vient d'être ajouté.
+     * C'est la preuve que la personne a bien les droits sur ce serveur.
+     * @return array{id:string, name:string}
+     */
+    public static function guildFromInstall(string $code): array
+    {
+        $r = Http::request('POST', self::API . '/oauth2/token', ['Content-Type' => 'application/x-www-form-urlencoded'], http_build_query([
+            'client_id' => Config::get('DISCORD_CLIENT_ID'),
+            'client_secret' => Config::get('DISCORD_CLIENT_SECRET'),
+            'grant_type' => 'authorization_code',
+            'code' => $code,
+            'redirect_uri' => Config::appUrl() . '/discord/bot/retour',
+        ]));
+        $tok = json_decode($r['body'], true) ?: [];
+        if ($r['status'] !== 200 || empty($tok['guild']['id'])) {
+            throw new \RuntimeException('Installation du bot refusée par Discord');
+        }
+        return ['id' => (string) $tok['guild']['id'], 'name' => (string) ($tok['guild']['name'] ?? 'Serveur')];
+    }
+
+    private static function bot(string $method, string $path, ?array $body = null): array
+    {
+        $h = ['Authorization' => 'Bot ' . Config::get('DISCORD_BOT_TOKEN')];
+        if ($body !== null) {
+            $h['Content-Type'] = 'application/json';
+        }
+        for ($try = 0; $try < 2; $try++) {
+            $r = Http::request($method, self::API . $path, $h, $body !== null ? json_encode($body, JSON_UNESCAPED_UNICODE) : null, 15);
+            if ($r['status'] === 429 && $try === 0) {
+                // Limite de débit : Discord indique combien attendre
+                $wait = (float) ((json_decode($r['body'], true) ?: [])['retry_after'] ?? 1);
+                usleep((int) (min(5, max(0.2, $wait)) * 1e6));
+                continue;
+            }
+            return [$r['status'], json_decode($r['body'], true) ?: []];
+        }
+        return [429, []];
+    }
+
+    /** Le bot est-il (encore) sur ce serveur ? */
+    public static function botInGuild(string $guildId): bool
+    {
+        [$st] = self::bot('GET', '/guilds/' . rawurlencode($guildId));
+        return $st === 200;
+    }
+
+    /** Salons écrits (texte et annonces) du serveur, dans l'ordre de Discord. @return list<array{id:string,name:string,category:string}> */
+    public static function botChannels(string $guildId): array
+    {
+        [$st, $list] = self::bot('GET', '/guilds/' . rawurlencode($guildId) . '/channels');
+        if ($st !== 200 || !is_array($list)) {
+            throw new \RuntimeException($st === 403 || $st === 404 ? 'Le bot n\'est plus sur ce serveur.' : 'Discord HTTP ' . $st);
+        }
+        $cats = [];
+        foreach ($list as $c) {
+            if ((int) ($c['type'] ?? -1) === 4) {
+                $cats[(string) $c['id']] = [(int) ($c['position'] ?? 0), (string) $c['name']];
+            }
+        }
+        $out = [];
+        foreach ($list as $c) {
+            if (!in_array((int) ($c['type'] ?? -1), [0, 5], true)) {
+                continue;
+            }
+            $cat = $cats[(string) ($c['parent_id'] ?? '')] ?? [-1, ''];
+            $out[] = ['id' => (string) $c['id'], 'name' => (string) $c['name'], 'category' => $cat[1], 'sort' => [$cat[0], (int) ($c['position'] ?? 0)]];
+        }
+        usort($out, fn ($a, $b) => $a['sort'] <=> $b['sort']);
+        return array_map(fn ($c) => ['id' => $c['id'], 'name' => $c['name'], 'category' => $c['category']], $out);
+    }
+
+    /**
+     * Message posté par le bot dans un salon.
+     * @param array{title:string, text:string, url:string, image?:string, color?:int, fields?:list<array{name:string,value:string,inline?:bool}>} $msg
+     */
+    public static function botPost(string $channelId, array $msg): void
+    {
+        if (!preg_match('/^\d{5,25}$/', $channelId)) {
+            throw new \RuntimeException('Salon Discord invalide');
+        }
+        $embed = [
+            'title' => mb_substr($msg['title'], 0, 250),
+            'description' => mb_substr($msg['text'], 0, 3500),
+            'url' => $msg['url'],
+            'color' => $msg['color'] ?? 0xF5B544,
+            'footer' => ['text' => 'Radar Galactique · radargalactique.com'],
+            'timestamp' => gmdate('c'),
+        ];
+        if (!empty($msg['image'])) {
+            $embed['image'] = ['url' => $msg['image']];
+        }
+        if (!empty($msg['fields'])) {
+            $embed['fields'] = array_slice($msg['fields'], 0, 10);
+        }
+        [$st, $j] = self::bot('POST', '/channels/' . $channelId . '/messages', [
+            'allowed_mentions' => ['parse' => []],
+            'embeds' => [$embed],
+            'components' => [['type' => 1, 'components' => [['type' => 2, 'style' => 5, 'label' => 'Ouvrir sur Radar Galactique', 'url' => $msg['url']]]]],
+        ]);
+        if ($st >= 300) {
+            $code = (int) ($j['code'] ?? 0);
+            throw new \RuntimeException(match (true) {
+                $code === 50001, $code === 50013 => 'le bot n\'a pas le droit d\'écrire dans ce salon (vérifie ses permissions)',
+                $code === 10003 => 'ce salon n\'existe plus',
+                $st === 401 => 'jeton du bot invalide côté serveur',
+                default => 'Discord HTTP ' . $st,
+            });
+        }
+    }
+
     // ---------------------------------------------------------- Interactions
     public static function verify(string $signature, string $timestamp, string $body): bool
     {

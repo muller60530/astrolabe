@@ -90,7 +90,7 @@ final class Notifier
     {
         switch ($channel) {
             case 'discord':
-                self::discordWebhook((string) ($config['webhook'] ?? ''), $msg);
+                self::discordSend($config, $msg);
                 break;
             case 'telegram':
                 $token = Config::get('TELEGRAM_BOT_TOKEN');
@@ -121,6 +121,26 @@ final class Notifier
             default:
                 throw new \RuntimeException('Canal inconnu');
         }
+    }
+
+    /** Salon Discord : par le bot du site (config.channel) ou, pour les anciens canaux, par webhook. */
+    public static function discordSend(array $config, array $msg): void
+    {
+        if (!empty($config['channel'])) {
+            Discord::botPost((string) $config['channel'], $msg);
+            return;
+        }
+        self::discordWebhook((string) ($config['webhook'] ?? ''), $msg);
+    }
+
+    /** Valeur de la colonne space.discord_webhook : « bot:<serveur>:<salon> » ou adresse de webhook. */
+    public static function spaceDiscord(?string $v): ?array
+    {
+        $v = (string) $v;
+        if (preg_match('/^bot:(\d+):(\d+)(?::(.*))?$/', $v, $m)) {
+            return ['guild' => $m[1], 'channel' => $m[2], 'channel_name' => $m[3] ?? ''];
+        }
+        return $v !== '' ? ['webhook' => $v] : null;
     }
 
     public static function validDiscordWebhook(string $url): bool

@@ -420,6 +420,7 @@
       const j = await r.json();
       if (!r.ok) throw new Error(j.error || r.status);
       setMine([{ id: j.id, url: j.url, token: j.token, title: $('title').value, at: Date.now() }].concat(mine()));
+      lastShared = j.id;
       drawMine();
       out.className = 'small good';
       out.innerHTML = '';
@@ -430,6 +431,29 @@
       out.className = 'small bad';
       out.textContent = String(e.message) === 'rate_limited' ? T('Trop d\'enregistrements d\'affilée : réessaie dans quelques minutes.') : T('Échec de l\'enregistrement.');
     } finally { btn.disabled = false; }
+  });
+
+  // Publication dans un salon Discord par le bot du site (enregistre d'abord le lien si besoin)
+  let lastShared = null;
+  const dpub = $('dpub');
+  if (dpub) dpub.addEventListener('click', async () => {
+    const out = $('dpub-out');
+    if (!lastShared) { $('share').click(); for (let i = 0; i < 40 && !lastShared; i++) await new Promise((r) => setTimeout(r, 250)); }
+    if (!lastShared) { out.className = 'small bad'; out.textContent = T('Enregistre d\'abord le rapport.'); return; }
+    dpub.disabled = true; out.className = 'small muted'; out.textContent = T('Publication…');
+    const M = R.model(sanitized(opt()), opt());
+    const lines = [M.t.att + ' : ' + R.short(M.S.A.cost.total, 'fr') + ' ' + T('de pertes'), M.t.def + ' : ' + R.short(M.S.D.cost.total, 'fr') + ' ' + T('de pertes'),
+      M.t.debris + ' : ' + R.short(M.S.debrisTotal, 'fr') + (M.S.lootTotal ? ' · ' + M.t.loot + ' : ' + R.short(M.S.lootTotal, 'fr') : ''),
+      M.t.balance + ' : ' + M.t.att + ' ' + (M.S.gainA >= 0 ? '+' : '−') + R.short(Math.abs(M.S.gainA), 'fr') + ' · ' + M.t.def + ' ' + (M.S.gainD >= 0 ? '+' : '−') + R.short(Math.abs(M.S.gainD), 'fr')];
+    const csrfEl = document.querySelector('input[name=_csrf]');
+    try {
+      const r = await fetch('/api/v1/discord/publier', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json', 'X-CSRF-Token': csrfEl ? csrfEl.value : '' },
+        body: JSON.stringify({ id: lastShared, channel: +$('dchan').value, text: lines.join('\n') }) });
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.message || j.error || r.status);
+      out.className = 'small good'; out.textContent = T('Publié sur Discord.');
+    } catch (e) { out.className = 'small bad'; out.textContent = T('Discord a refusé : ') + e.message; }
+    finally { dpub.disabled = false; }
   });
 
   // ------------------------------------------------------------ Mémoire du navigateur

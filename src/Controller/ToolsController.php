@@ -42,6 +42,9 @@ final class ToolsController extends Base
             'universes' => Stats::universes(),
             'u' => $u,
             'title' => self::TOOLS[$slug][0],
+            // Salons Discord de l'utilisateur, pour publier un combat avec le bot
+            'discord' => ($me = \Radar\Core\Session::user()) && $slug === 'convertisseur'
+                ? \Radar\Core\Db::all("SELECT id, label FROM alert_channel WHERE user_id = ? AND type = 'discord' ORDER BY id", [(int) $me['id']]) : [],
         ]);
     }
 }

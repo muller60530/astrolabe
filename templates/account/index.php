@@ -28,14 +28,22 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
   </tbody></table>
 
   <div class="side-by-side" style="margin-top:16px">
-    <form method="post" action="/compte/canaux" class="stack card">
-      <?= csrf_field() ?><input type="hidden" name="type" value="discord">
-      <h3>Salon Discord</h3>
-      <label>Adresse du webhook<input type="url" name="webhook" required placeholder="https://discord.com/api/webhooks/…"></label>
-      <span class="muted small">Dans Discord : Paramètres du salon › Intégrations › Webhooks › Nouveau webhook › Copier l'URL.</span>
-      <label>Nom<input type="text" name="label" maxlength="60" placeholder="Salon #alertes"></label>
-      <button class="primary" type="submit">Ajouter</button>
-    </form>
+    <div class="stack card dbot-card">
+      <h3>Bot Discord</h3>
+      <?php if (\Radar\Service\Discord::botEnabled()): ?>
+        <p class="small">Ajoute le bot <strong>Radar Galactique</strong> à ton serveur : le site publie lui-même tes alertes, ton suivi et tes rapports de combat dans le salon choisi.</p>
+        <a class="btn primary dbot-add" href="/discord/bot/ajouter?pour=compte">Ajouter le bot à un serveur</a>
+        <?php if (array_filter($channels, fn ($c) => $c['type'] === 'discord' && !empty((json_decode((string) $c['config'], true) ?: [])['guild']))): ?><a class="small" href="/discord/bot/salon">Relier un autre salon d'un serveur déjà ajouté</a><?php endif; ?>
+      <?php else: ?><p class="muted small">Le bot n'est pas encore activé sur le site.</p><?php endif; ?>
+      <details class="small"><summary>Ou par webhook (ancienne méthode)</summary>
+        <form method="post" action="/compte/canaux" class="stack" style="margin-top:8px">
+          <?= csrf_field() ?><input type="hidden" name="type" value="discord">
+          <label>Adresse du webhook<input type="url" name="webhook" required placeholder="https://discord.com/api/webhooks/…"></label>
+          <label>Nom<input type="text" name="label" maxlength="60" placeholder="Salon #alertes"></label>
+          <button type="submit">Ajouter le webhook</button>
+        </form>
+      </details>
+    </div>
     <div class="stack card">
       <h3>Autres canaux</h3>
       <?php if ($telegramBot): ?><form method="post" action="/compte/canaux"><?= csrf_field() ?><input type="hidden" name="type" value="telegram"><button type="submit">Relier Telegram</button></form><?php endif; ?>

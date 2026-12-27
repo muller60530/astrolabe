@@ -141,7 +141,7 @@ final class TrackingController extends Base
                 . ', bilan ' . ((float) $t['gain'] - (float) $t['lost'] >= 0 ? '+' : '−') . \short(abs((float) $t['gain'] - (float) $t['lost'])) . '.'
                 . ($pts ? "\nPoints (InfoCompte) : " . \short((float) $pts['total']) : '') . "\nDétail : graphiques, activités, expéditions.";
             try {
-                \Radar\Service\Notifier::discordWebhook((string) ((json_decode((string) $ch['config'], true) ?: [])['webhook'] ?? ''), [
+                \Radar\Service\Notifier::discordSend(json_decode((string) $ch['config'], true) ?: [], [
                     'title' => 'Suivi du compte' . ($link['label'] ? ' — ' . $link['label'] : '') . ' · ' . $link['uni_name'],
                     'text' => $text, 'url' => \Radar\Core\Config::appUrl() . '/partage/' . $link['token'],
                 ]);

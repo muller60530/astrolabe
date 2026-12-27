@@ -654,7 +654,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     </tbody>
   </table></div>
   <?php endif; ?>
-  <?php if (!$discord): ?><p class="muted small">Pour publier sur Discord : ajoute un webhook de ton salon dans <a href="/compte#alertes">Mon compte › Alertes</a>.</p><?php endif; ?>
+  <?php if (!$discord): ?><p class="muted small">Pour publier sur Discord : <a href="/discord/bot/ajouter?pour=compte">ajoute le bot Radar Galactique</a> à ton serveur.</p><?php endif; ?>
 </section>
 <?php endif; ?>
 
