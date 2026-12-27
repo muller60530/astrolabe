@@ -157,8 +157,8 @@
   let timer = 0;
   function update() { clearTimeout(timer); timer = setTimeout(render, 120); save(); }
   function render() {
-    if (!B || !B.participants.length) { ['edit', 'opts', 'out', 'save', 'recap', 'tabs'].forEach((k) => { $(k).hidden = true; }); $('empty').hidden = false; return; }
-    $('empty').hidden = true;
+    if (!B || !B.participants.length) { ['edit', 'opts', 'out', 'save', 'recap', 'tabs'].forEach((k) => { $(k).hidden = true; }); $('empty').hidden = false; root.classList.remove('has-report'); return; }
+    $('empty').hidden = true; root.classList.add('has-report'); if (document.activeElement !== text) text.style.height = '';
     const o = opt();
     B.harvests = harvests;
     const M = R.model(B, o);
@@ -243,7 +243,7 @@
     if (B) drawEdit();
     render(); save();
   }
-  function grow() { text.style.height = 'auto'; text.style.height = Math.min(150, text.scrollHeight + 2) + 'px'; }
+  function grow() { if (root.classList.contains('has-report') && document.activeElement !== text) { text.style.height = ''; return; } text.style.height = 'auto'; text.style.height = Math.min(150, text.scrollHeight + 2) + 'px'; }
   function read() {
     grow();
     const s = text.value.trim();
