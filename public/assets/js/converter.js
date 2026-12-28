@@ -1,6 +1,7 @@
 /* Radar Galactique — page du convertisseur de rapports de combat (lecture : report.js, coûts : calc.js). */
 (function () {
   'use strict';
+  const U = (k) => (window.RGNum ? window.RGNum.u(k) : ({ G: '\u00a0Md', M: '\u00a0M', k: '\u00a0k', pct: '\u202f%' })[k]);
   const R = window.RadarReport, C = window.RadarCalc;
   const root = document.querySelector('[data-converter]');
   if (!R || !C || !root) return;
@@ -149,10 +150,10 @@
       S.lootAt ? h('div', { class: 'cv2-k cv2-tri' }, h('span', {}, T('Butin selon la cible')),
         h('div', {}, [[50, 'normale'], [75, 'honorable'], [100, 'bandit']].map(([q, l]) => h('div', { class: q === S.lootPct ? 'on' : '' }, h('b', {}, sh(S.lootAt[q])), h('small', {}, q + ' % · ' + T(l)))))) : null,
       S.debrisTotal ? row('Champ de débris', sh(S.debrisTotal), [S.debris.metal ? sh(S.debris.metal) + ' métal' : '', S.debris.crystal ? sh(S.debris.crystal) + ' cristal' : '', S.debris.deuterium ? sh(S.debris.deuterium) + ' deut.' : ''].filter(Boolean).join(' · ')) : null,
-      S.reapers ? row('Faucheurs (' + S.reapers.count.toLocaleString('fr-FR') + ') récoltent', (S.reapers.estimated ? '≈ ' : '') + sh(S.reapers.harvest),
+      S.reapers ? row('Faucheurs (' + S.reapers.count.toLocaleString(document.documentElement.lang || 'fr') + ') récoltent', (S.reapers.estimated ? '≈ ' : '') + sh(S.reapers.harvest),
         S.reapers.estimated ? 'jusqu\'à 30 % du champ, fret ' + sh(S.reapers.cap) : 'donné par le jeu', 'good') : null,
-      S.debrisTotal ? row(S.reapers ? 'Reste à recycler' : 'À recycler', S.recyclers.toLocaleString('fr-FR') + ' recycleurs', sh(S.debrisLeft) + ' · ' + sh(S.recCap) + ' par recycleur') : null,
-      (S.moonChance || M.B.moonCreated) ? row('Lune', S.moonChance + ' %', M.B.moonCreated ? 'une lune s\'est formée' : '') : null,
+      S.debrisTotal ? row(S.reapers ? 'Reste à recycler' : 'À recycler', S.recyclers.toLocaleString(document.documentElement.lang || 'fr') + ' recycleurs', sh(S.debrisLeft) + ' · ' + sh(S.recCap) + ' par recycleur') : null,
+      (S.moonChance || M.B.moonCreated) ? row('Lune', S.moonChance + U('pct'), M.B.moonCreated ? 'une lune s\'est formée' : '') : null,
       row('Bilan attaquant / défenseur', (S.gainA >= 0 ? '+' : '−') + sh(Math.abs(S.gainA)) + ' / ' + (S.gainD >= 0 ? '+' : '−') + sh(Math.abs(S.gainD)))].filter(Boolean));
     box.hidden = false;
   }

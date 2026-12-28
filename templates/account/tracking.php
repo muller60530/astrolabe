@@ -24,7 +24,7 @@ $delta = function (?float $now, ?float $before, bool $lowerIsBetter = false, boo
         return '';
     } else {
         $d = ($now - $before) / abs($before) * 100;
-        $txt = ($d > 0 ? '▲ ' : ($d < 0 ? '▼ ' : '= ')) . nf(abs($d), abs($d) < 10 ? 1 : 0) . ' %';
+        $txt = ($d > 0 ? '▲ ' : ($d < 0 ? '▼ ' : '= ')) . pct(abs($d), abs($d) < 10 ? 1 : 0);
     }
     $good = $lowerIsBetter ? $d < 0 : $d > 0;
     return '<span class="tr-delta ' . ($d == 0 ? '' : ($good ? 'good' : 'bad')) . '" title="Par rapport à la période précédente">' . e($txt) . '</span>';
@@ -114,7 +114,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     <span class="sub"><span><?= $tot['stolen'] > 0 ? 'dont ' . e($msu($tot['stolen'])) . ' de butin volé' : 'unités détruites' ?></span><?= $delta($tot['loss'], $prev['loss'] ?? null, true) ?></span></div>
   <div class="kpi"><span class="label">Rentabilité</span><span class="value"><?= $tot['loss'] > 0 ? nf($tot['gain'] / $tot['loss'], 1) . ' ×' : '—' ?></span>
     <span class="sub"><span>gains pour 1 de pertes</span></span></div>
-  <div class="kpi"><span class="label">Victoires</span><span class="value"><?= $tot['winrate'] !== null ? nf($tot['winrate'], 0) . ' %' : '—' ?></span>
+  <div class="kpi"><span class="label">Victoires</span><span class="value"><?= $tot['winrate'] !== null ? pct($tot['winrate'], 0) : '—' ?></span>
     <span class="sub"><span><?= nf((int) $by['combat']['wins']) ?> / <?= nf((int) ($by['combat']['wins'] + $by['combat']['losses'] + $by['combat']['draws'])) ?> combats</span><?= $delta($tot['winrate'], $prev['winrate'] ?? null, false, true) ?></span></div>
   <div class="kpi"><span class="label">Rapports</span><span class="value"><?= nf((int) $tot['n']) ?></span>
     <span class="sub"><span><?= nf($activeDays) ?> <?= $chart['hourly'] ? 'heure(s)' : 'jour(s)' ?> d'activité<?= $tot['darkmatter'] > 0 ? ' · AM ' . e(short($tot['darkmatter'])) : '' ?></span><?= $delta($tot['n'], $prev['n'] ?? null) ?></span></div>
@@ -371,7 +371,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
       <tbody>
       <?php foreach ($foes as $fo): $fn = (float) $fo['gain'] - (float) $fo['lost']; ?>
         <tr><th scope="row"><a href="<?= e($qs(['type' => 'combat', 'q' => $fo['name'], 'resultat' => null, 'page' => null])) ?>#journal"><?= e($fo['name']) ?></a><?= (int) $fo['defenses'] ? ' <span class="chip bad" title="Combats où tu défendais">' . (int) $fo['defenses'] . ' en défense</span>' : '' ?></th>
-          <td class="num"><?= nf((int) $fo['n']) ?></td><td class="num hide-sm"><?= nf((int) $fo['wins'] / max(1, (int) $fo['n']) * 100) ?> %</td>
+          <td class="num"><?= nf((int) $fo['n']) ?></td><td class="num hide-sm"><?= pct((int) $fo['wins'] / max(1, (int) $fo['n']) * 100) ?></td>
           <td class="num <?= $fn >= 0 ? 'good' : 'bad' ?>"><?= e($sign($fn)) ?></td></tr>
       <?php endforeach; ?>
       </tbody>
@@ -391,7 +391,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   <div class="tr-exd-kpis">
     <div><span class="l">Expéditions</span><span class="v"><?= nf((int) $k['n']) ?></span></div>
     <div><span class="l">Gain moyen</span><span class="v"><?= e($msu($k['gain'] / $n)) ?></span><span class="s muted">par expédition, vaisseaux compris</span></div>
-    <div><span class="l">Sans gain</span><span class="v"><?= nf($k['fails'] / $n * 100, 1) ?> %</span><span class="s muted">rien, retard, pirates, perte</span></div>
+    <div><span class="l">Sans gain</span><span class="v"><?= pct($k['fails'] / $n * 100, 1) ?></span><span class="s muted">rien, retard, pirates, perte</span></div>
     <div><span class="l">Antimatière</span><span class="v"><?= nf((int) $k['dm']) ?></span></div>
     <div><span class="l">Vaisseaux trouvés</span><span class="v"><?= nf((int) $k['ships']) ?></span><span class="s muted"><?= e($msu($k['ships_value'])) ?> en coût</span></div>
     <div><span class="l">Flottes perdues</span><span class="v <?= $k['lostn'] ? 'bad' : '' ?>"><?= nf((int) $k['lostn']) ?></span><?php if ($k['lost']): ?><span class="s muted"><?= e(short($k['lost'])) ?></span><?php endif; ?></div>
@@ -405,7 +405,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
         <thead><tr><th scope="col">Système</th><th class="num" scope="col">Exp.</th><th class="num" scope="col">Moyenne <small>MSU</small></th><th class="num hide-sm" scope="col">Total <small>MSU</small></th><th class="num hide-sm" scope="col">Sans gain</th></tr></thead>
         <tbody><?php foreach ($exd['systems'] as $r): ?>
           <tr><th scope="row">[<?= e($r['sys']) ?>:16]</th><td class="num"><?= nf((int) $r['n']) ?></td><td class="num good"><?= e(short((float) $r['avg'])) ?></td>
-            <td class="num hide-sm"><?= e(short((float) $r['gain'])) ?></td><td class="num hide-sm"><?= nf((int) $r['fails'] / max(1, (int) $r['n']) * 100) ?> %</td></tr>
+            <td class="num hide-sm"><?= e(short((float) $r['gain'])) ?></td><td class="num hide-sm"><?= pct((int) $r['fails'] / max(1, (int) $r['n']) * 100) ?></td></tr>
         <?php endforeach; ?></tbody>
       </table></div></div>
     <?php endif; ?>
@@ -514,7 +514,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
         <thead><tr><th scope="col">Type</th><th class="num" scope="col">Nombre</th><th scope="col" class="tr-obar-h">Valeur <small>MSU</small></th><th class="num hide-sm" scope="col">Récomp.</th><th class="num hide-sm" scope="col">Moy.</th><th class="num hide-sm" scope="col">Record</th></tr></thead>
         <tbody><?php foreach ($orx['ships'] as $f): ?>
           <tr><th scope="row"><?= e($f['label']) ?></th><td class="num"><?= nf($f['n']) ?></td>
-            <td><span class="tr-obar"><i style="width:<?= round($f['value'] / $topV * 100, 1) ?>%"></i></span><span class="tr-obar-v"><?= e(short($f['value'])) ?> <small class="muted"><?= nf($f['value'] / $tv * 100, 1) ?> %</small></span></td>
+            <td><span class="tr-obar"><i style="width:<?= round($f['value'] / $topV * 100, 1) ?>%"></i></span><span class="tr-obar-v"><?= e(short($f['value'])) ?> <small class="muted"><?= pct($f['value'] / $tv * 100, 1) ?></small></span></td>
             <td class="num hide-sm"><?= nf($f['rewards']) ?></td><td class="num hide-sm"><?= nf($f['n'] / max(1, $f['rewards'])) ?></td><td class="num hide-sm"><?= nf($f['best']) ?></td></tr>
         <?php endforeach; ?></tbody>
         <tfoot><tr><th scope="row">Total</th><td class="num"><?= nf(array_sum(array_column($orx['ships'], 'n'))) ?></td><td><?= e(short($tv)) ?></td><td class="hide-sm" colspan="3"></td></tr></tfoot>
@@ -531,8 +531,8 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
       <div class="table-wrap"><table class="t tr-otable">
         <thead><tr><th scope="col">Ressource</th><th class="num" scope="col">Quantité</th><th scope="col" class="tr-obar-h">Valeur <small>MSU</small></th><th class="num hide-sm" scope="col">Récomp.</th><th class="num hide-sm" scope="col">Moy.</th><th class="num hide-sm" scope="col">Record</th></tr></thead>
         <tbody><?php foreach ($ores as $r): ?>
-          <tr><th scope="row"><i class="tr-rsw" style="background:<?= $rcol[$r['key']] ?>"></i><?= e($r['label']) ?></th><td class="num"><?= e(short($r['qty'])) ?> <small class="muted"><?= nf($r['qty'] / $rq * 100, 1) ?> %</small></td>
-            <td><span class="tr-obar"><i style="width:<?= $topR > 0 ? round($r['value'] / $topR * 100, 1) : 0 ?>%;background:<?= $rcol[$r['key']] ?>"></i></span><span class="tr-obar-v"><?= e(short($r['value'])) ?> <small class="muted"><?= nf($r['value'] / $rv * 100, 1) ?> %</small></span></td>
+          <tr><th scope="row"><i class="tr-rsw" style="background:<?= $rcol[$r['key']] ?>"></i><?= e($r['label']) ?></th><td class="num"><?= e(short($r['qty'])) ?> <small class="muted"><?= pct($r['qty'] / $rq * 100, 1) ?></small></td>
+            <td><span class="tr-obar"><i style="width:<?= $topR > 0 ? round($r['value'] / $topR * 100, 1) : 0 ?>%;background:<?= $rcol[$r['key']] ?>"></i></span><span class="tr-obar-v"><?= e(short($r['value'])) ?> <small class="muted"><?= pct($r['value'] / $rv * 100, 1) ?></small></span></td>
             <td class="num hide-sm"><?= nf($r['n']) ?></td><td class="num hide-sm"><?= $r['n'] ? e(short($r['qty'] / $r['n'])) : '—' ?></td><td class="num hide-sm"><?= $r['best'] ? e(short($r['best'])) : '—' ?></td></tr>
         <?php endforeach; ?></tbody>
         <tfoot><tr><th scope="row">Total</th><td class="num"><?= e(short($rq)) ?></td><td><?= e(short($rv)) ?></td><td class="hide-sm" colspan="3"></td></tr></tfoot>
@@ -605,16 +605,16 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
       <thead><tr><th scope="col">Catégorie</th><th class="num" scope="col">Points</th><th class="num" scope="col">Part</th><?php if ($ic['from']): ?><th class="num" scope="col">Progression</th><?php endif; ?></tr></thead>
       <?php foreach ($groups as $g => $cats): $gv = array_sum(array_column($cats, 'v')); $gp = $ic['from'] ? $gv - array_sum(array_map(fn($c) => (float) $c['prev'], $cats)) : null; ?>
       <tbody>
-        <tr class="tr-ic-g"><th scope="row"><?= e($g) ?></th><td class="num"><?= nf((int) round($gv)) ?></td><td class="num"><?= nf($gv / $T * 100, 1) ?> %</td><?php if ($ic['from']): ?><td class="num <?= $gp > 0 ? 'good' : ($gp < 0 ? 'bad' : '') ?>"><?= $gp ? e($sign($gp)) : '' ?></td><?php endif; ?></tr>
+        <tr class="tr-ic-g"><th scope="row"><?= e($g) ?></th><td class="num"><?= nf((int) round($gv)) ?></td><td class="num"><?= pct($gv / $T * 100, 1) ?></td><?php if ($ic['from']): ?><td class="num <?= $gp > 0 ? 'good' : ($gp < 0 ? 'bad' : '') ?>"><?= $gp ? e($sign($gp)) : '' ?></td><?php endif; ?></tr>
         <?php foreach ($cats as $k => $c): $d = $c['prev'] !== null ? $c['v'] - $c['prev'] : null; ?>
         <tr><th scope="row" class="sub"><i class="sw" style="background:<?= e($c['color']) ?>"></i><?= e($c['label']) ?><?= $k === 'orion' && !$c['v'] ? ' <span class="muted small">(rien de lu)</span>' : '' ?><?= $k === 'fleet' ? ' <span class="muted small" title="Points officiels moins toutes les autres catégories">(déduite)</span>' : '' ?></th>
-          <td class="num"><?= nf((int) round($c['v'])) ?></td><td class="num muted"><?= nf($c['v'] / $T * 100, 1) ?> %</td><?php if ($ic['from']): ?><td class="num <?= $d > 0 ? 'good' : ($d < 0 ? 'bad' : '') ?>"><?= $d && abs($d) >= 1 ? e($sign($d)) : '' ?></td><?php endif; ?></tr>
+          <td class="num"><?= nf((int) round($c['v'])) ?></td><td class="num muted"><?= pct($c['v'] / $T * 100, 1) ?></td><?php if ($ic['from']): ?><td class="num <?= $d > 0 ? 'good' : ($d < 0 ? 'bad' : '') ?>"><?= $d && abs($d) >= 1 ? e($sign($d)) : '' ?></td><?php endif; ?></tr>
         <?php endforeach; ?>
       </tbody>
       <?php endforeach; $dt = $ic['prevTotal'] !== null ? $ic['total'] - $ic['prevTotal'] : null; ?>
       <tfoot>
         <tr><th scope="row">Total</th><td class="num"><b><?= nf((int) round($ic['total'])) ?></b></td><td></td><?php if ($ic['from']): ?><td class="num <?= $dt > 0 ? 'good' : ($dt < 0 ? 'bad' : '') ?>"><?= $dt ? e($sign($dt)) : '' ?></td><?php endif; ?></tr>
-        <tr><th scope="row" class="muted">dont indestructibles</th><td class="num muted"><?= nf((int) round($ic['indestructible'])) ?></td><td class="num muted"><?= nf($ic['indestructible'] / $T * 100, 1) ?> %</td><?php if ($ic['from']): ?><td></td><?php endif; ?></tr>
+        <tr><th scope="row" class="muted">dont indestructibles</th><td class="num muted"><?= nf((int) round($ic['indestructible'])) ?></td><td class="num muted"><?= pct($ic['indestructible'] / $T * 100, 1) ?></td><?php if ($ic['from']): ?><td></td><?php endif; ?></tr>
       </tfoot>
     </table></div>
   </div>

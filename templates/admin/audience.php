@@ -47,7 +47,7 @@ $bw = $pw / max(1, $n); $gap = min(6, max(1, $bw * .25)); $every = max(1, (int) 
   <div class="kpi"><span class="label">Pages vues</span><span class="value"><?= nf((int) $cur['views']) ?></span><span class="sub"><?= $delta((float) $cur['views'], (float) $prev['views']) ?> <span class="muted"><?= nf(round($cur['views'] / $visits, 1)) ?> par visiteur</span></span></div>
   <div class="kpi"><span class="label">Comptes connectés</span><span class="value"><?= nf((int) $cur['users']) ?></span><span class="sub"><?= $delta((float) $cur['users'], (float) $prev['users']) ?> <span class="muted">distincts sur la période</span></span></div>
   <div class="kpi"><span class="label">Nouveaux comptes</span><span class="value"><?= nf((int) $cur['signups']) ?></span><span class="sub"><?= $delta((float) $cur['signups'], (float) $prev['signups']) ?></span></div>
-  <div class="kpi"><span class="label">Sur mobile</span><span class="value"><?= nf(round($cur['mobile'] / $visits * 100)) ?> %</span><span class="sub"><span class="muted"><?= nf(round($cur['bounce'] / $visits * 100)) ?> % n'ont vu qu'une page</span></span></div>
+  <div class="kpi"><span class="label">Sur mobile</span><span class="value"><?= pct(round($cur['mobile'] / $visits * 100)) ?></span><span class="sub"><span class="muted"><?= pct(round($cur['bounce'] / $visits * 100)) ?> n'ont vu qu'une page</span></span></div>
 </section>
 
 <section class="card" style="margin-top:16px">
@@ -78,7 +78,7 @@ $bw = $pw / max(1, $n); $gap = min(6, max(1, $bw * .25)); $every = max(1, (int) 
       <tbody>
       <?php foreach ($pages as $p): $pc = $p['views'] / $totViews * 100; ?>
         <tr class="au-bar"><td><span class="b" style="width:<?= round($pc / ($pages[0]['views'] / $totViews * 100) * 100, 1) ?>%"></span><code><?= e($p['path']) ?></code></td>
-          <td class="num"><?= nf((int) $p['views']) ?></td><td class="num muted"><?= nf(round($pc, 1)) ?> %</td></tr>
+          <td class="num"><?= nf((int) $p['views']) ?></td><td class="num muted"><?= pct(round($pc, 1)) ?></td></tr>
       <?php endforeach; ?>
       </tbody></table></div>
     <p class="muted small">Les adresses sont regroupées par modèle (<code>:n</code> = un numéro, <code>:id</code> = un identifiant).</p>

@@ -1,6 +1,7 @@
 /* Progression heure par heure : filtre de période, barre de répartition et horloge d'activité. */
 (function () {
   'use strict';
+  const U = (k) => (window.RGNum ? window.RGNum.u(k) : ({ G: '\u00a0Md', M: '\u00a0M', k: '\u00a0k', pct: '\u202f%' })[k]);
   const box = document.querySelector('[data-hourly]');
   if (!box) return;
   const LOC = document.documentElement.lang || 'fr';
@@ -32,7 +33,7 @@
       d.innerHTML = '<i class="hr-sw t-' + k + '"></i><span class="l"></span><strong></strong><span class="p muted"></span>';
       d.querySelector('.l').textContent = T(TYPES[k]);
       d.querySelector('strong').textContent = sum[k] ? '+' + fmt(sum[k]) : '0';
-      d.querySelector('.p').textContent = pos > 0 ? Math.round(100 * sum[k] / pos) + ' %' : '';
+      d.querySelector('.p').textContent = pos > 0 ? Math.round(100 * sum[k] / pos) + U('pct') : '';
       leg.appendChild(d);
     });
     const t = document.createElement('div'); t.className = 'hr-leg total';

@@ -10,13 +10,23 @@ function e(mixed $v): string
     return htmlspecialchars((string) $v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 }
 
-/** Nombre au format français : 18 452 310. */
+/** Nombre dans l'écriture de la langue affichée : 18 452 310 (fr), 18,452,310 (en), 18.452.310 (de, es). */
 function nf(int|float|string|null $n, int $dec = 0): string
 {
     if ($n === null || $n === '') {
         return '—';
     }
-    return number_format((float) $n, $dec, ',', "\u{202F}");
+    $f = \Radar\Core\I18n::numbers();
+    return number_format((float) $n, $dec, $f['dec'], $f['thou']);
+}
+
+/** Pourcentage : « 12,5 % » (fr), « 12.5% » (en). */
+function pct(int|float|string|null $n, int $dec = 0): string
+{
+    if ($n === null || $n === '') {
+        return '—';
+    }
+    return nf($n, $dec) . \Radar\Core\I18n::numbers()['pct'];
 }
 
 /** Nombre signé : +124 880 / −80. */
@@ -29,7 +39,7 @@ function nfs(int|float|string|null $n): string
     return ($n > 0 ? '+' : ($n < 0 ? '−' : '')) . nf(abs($n));
 }
 
-/** Format court : 1,58 M, 940 k. */
+/** Format court : 1,58 M, 940 k (fr) · 1.58 M, 2.83 bn (en) · 1,58 Mio., 2,83 Mrd. (de). */
 function short(int|float|string|null $n): string
 {
     if ($n === null) {
@@ -38,14 +48,15 @@ function short(int|float|string|null $n): string
     $n = (float) $n;
     $a = abs($n);
     $sign = $n < 0 ? '−' : '';
+    $u = \Radar\Core\I18n::numbers();
     if ($a >= 1e9) {
-        return $sign . nf($a / 1e9, 2) . ' Md';
+        return $sign . nf($a / 1e9, 2) . "\u{00A0}" . $u['G'];
     }
     if ($a >= 1e6) {
-        return $sign . nf($a / 1e6, 2) . ' M';
+        return $sign . nf($a / 1e6, 2) . "\u{00A0}" . $u['M'];
     }
     if ($a >= 1e4) {
-        return $sign . nf($a / 1e3, 0) . ' k';
+        return $sign . nf($a / 1e3, 0) . "\u{00A0}" . $u['k'];
     }
     return $sign . nf($a);
 }

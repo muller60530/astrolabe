@@ -2,6 +2,19 @@
  * Traduction des textes créés en JavaScript, avec le dictionnaire de la page (window.RG_I18N, servi par /i18n.js).
  * Même principe que côté serveur : texte exact, puis motifs. Les éléments marqués translate="no" sont ignorés.
  */
+// Écriture des nombres par langue (même table que I18n::NUMBERS côté serveur) : unités courtes et espace avant « % »
+window.RGNum = (function () {
+  const L = (document.documentElement.lang || 'fr').slice(0, 2);
+  const N = {
+    fr: { G: '\u00a0Md', M: '\u00a0M', k: '\u00a0k', pct: '\u202f%' },
+    en: { G: '\u00a0bn', M: '\u00a0M', k: '\u00a0k', pct: '%' },
+    de: { G: '\u00a0Mrd.', M: '\u00a0Mio.', k: '\u00a0Tsd.', pct: '\u202f%' },
+    es: { G: '\u00a0mil M', M: '\u00a0M', k: '\u00a0k', pct: '\u202f%' },
+  }[L] || { G: '\u00a0bn', M: '\u00a0M', k: '\u00a0k', pct: '%' };
+  const loc = { fr: 'fr-FR', en: 'en-GB', de: 'de-DE', es: 'es-ES' }[L] || 'en-GB';
+  return { lang: L, loc, u: (k) => N[k] };
+})();
+
 (function () {
   'use strict';
   const D = window.RG_I18N;

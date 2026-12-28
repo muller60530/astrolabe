@@ -6,6 +6,7 @@
  */
 (function () {
   'use strict';
+  const U = (k) => (window.RGNum ? window.RGNum.u(k) : ({ G: '\u00a0Md', M: '\u00a0M', k: '\u00a0k', pct: '\u202f%' })[k]);
   const C = window.RadarCalc, R = window.RadarReport;
   const root = document.querySelector('[data-simulator]');
   if (!C || !root) return;
@@ -229,7 +230,7 @@
       generalLevels: S.set.generalBonus === false ? 0 : 2,
       runs, seed: (Date.now() & 0x7fffffff) || 1, debrisFactor: pct(S.set.df, U.df), debrisFactorDef: pct(S.set.dfd, U.dfd),
       debrisDeut: !!S.set.debrisDeut, defRebuild: (+S.set.rebuild || 0) / 100, rapidfire: S.set.rapidfire !== false
-    }, (p) => { const v = Math.round(p * 100); fill.style.width = v + '%'; pctEl.textContent = v + ' %'; done.textContent = fmt(Math.round(p * runs)); ov.querySelector('[role="progressbar"]').setAttribute('aria-valuenow', v); })
+    }, (p) => { const v = Math.round(p * 100); fill.style.width = v + '%'; pctEl.textContent = v + U('pct'); done.textContent = fmt(Math.round(p * runs)); ov.querySelector('[role="progressbar"]').setAttribute('aria-valuenow', v); })
       .catch((e) => { close(); if (e && e.message !== 'annulé') { out.hidden = false; out.replaceChildren(h('p', { class: 'bad' }, T('La simulation a échoué :') + ' ' + e.message)); } return null; });
     if (!r) return;
     close();
@@ -269,9 +270,9 @@
     });
     const gainD = -loot.total * pWin - r.defenders.reduce((x, p) => x + p.cost.total, 0) + (S.set.attRecycle ? debrisTotal * (1 - pWin) : debrisTotal);
     const verdict = r.winPct.attacker >= 90 ? ['good', 'Attaque sûre'] : r.winPct.attacker >= 50 ? ['warn', 'Attaque risquée'] : ['bad', 'Attaque déconseillée'];
-    const odds = h('div', { class: 'sim-odds', role: 'img', 'aria-label': T('Attaquants') + ' ' + r.winPct.attacker + ' %, ' + T('égalité') + ' ' + r.winPct.draw + ' %, ' + T('défenseurs') + ' ' + r.winPct.defender + ' %' },
+    const odds = h('div', { class: 'sim-odds', role: 'img', 'aria-label': T('Attaquants') + ' ' + r.winPct.attacker + ' %, ' + T('égalité') + ' ' + r.winPct.draw + ' %, ' + T('défenseurs') + ' ' + r.winPct.defender + U('pct') },
       ...[['a', r.winPct.attacker, 'Attaquants'], ['n', r.winPct.draw, 'Égalité'], ['d', r.winPct.defender, 'Défenseurs']].filter((x) => x[1] > 0)
-        .map(([c, v, l]) => h('span', { class: 'o-' + c, style: 'flex:' + v }, v >= 30 ? T(l) + ' ' + v + ' %' : v + ' %')));
+        .map(([c, v, l]) => h('span', { class: 'o-' + c, style: 'flex:' + v }, v >= 30 ? T(l) + ' ' + v + U('pct') : v + U('pct'))));
     const resRow = (o) => short(o.metal) + ' · ' + short(o.crystal) + ' · ' + short(o.deuterium);
     const pTable = (label, P, R0, start) => {
       const rows = Object.keys(start).map((id) => [T(C.name(id)), fmt(start[id]), fmt(Math.round(R0.loss[id] || 0)), R0.min[id] === R0.max[id] ? fmt(R0.min[id] || 0) : fmt(R0.min[id] || 0) + ' – ' + fmt(R0.max[id] || 0), fmt(Math.round(R0.surv[id] || 0))]);
@@ -300,16 +301,16 @@
     const tot = (o) => RES.reduce((x, [k]) => x + (o[k] || 0), 0);
     function rtables() {
       const issue = card('Issue', null, [
-        h('tr', {}, h('th', { scope: 'row' }, T('Victoire des attaquants')), h('td', { class: 'n ' + (r.winPct.attacker >= 50 ? 'good' : '') }, r.winPct.attacker + ' %')),
-        h('tr', {}, h('th', { scope: 'row' }, T('Victoire des défenseurs')), h('td', { class: 'n ' + (r.winPct.defender >= 50 ? 'bad' : '') }, r.winPct.defender + ' %')),
-        h('tr', {}, h('th', { scope: 'row' }, T('Égalité')), h('td', { class: 'n' }, r.winPct.draw + ' %')),
+        h('tr', {}, h('th', { scope: 'row' }, T('Victoire des attaquants')), h('td', { class: 'n ' + (r.winPct.attacker >= 50 ? 'good' : '') }, r.winPct.attacker + U('pct'))),
+        h('tr', {}, h('th', { scope: 'row' }, T('Victoire des défenseurs')), h('td', { class: 'n ' + (r.winPct.defender >= 50 ? 'bad' : '') }, r.winPct.defender + U('pct'))),
+        h('tr', {}, h('th', { scope: 'row' }, T('Égalité')), h('td', { class: 'n' }, r.winPct.draw + U('pct'))),
         h('tr', {}, h('th', { scope: 'row' }, T('Tours (moyenne)')), h('td', { class: 'n' }, r.rounds.toFixed(1).replace('.', ','))),
         h('tr', {}, h('th', { scope: 'row' }, T('Pertes attaquants, 8 cas sur 10')), h('td', { class: 'n' }, short(r.costRangeA.p10) + ' – ' + short(r.costRangeA.p90)))]);
       const debris = card('Débris restants', null, [
         ...RES.map(([k, l]) => h('tr', {}, resCell(k, l), h('td', { class: 'n' }, fmt(Math.round(r.debris[k] || 0))))),
         h('tr', { class: 'sum' }, h('th', { scope: 'row' }, '='), h('td', { class: 'n' }, fmt(Math.round(debrisTotal)))),
         h('tr', {}, h('th', { scope: 'row' }, T('Recycleurs')), h('td', { class: 'n strong' }, fmt(recN) + ' ', h('small', { class: 'muted' }, '(' + short(recCap) + ' ' + T('chacun') + ')'))),
-        h('tr', {}, h('th', { scope: 'row' }, T('Chance de lune')), h('td', { class: 'n ' + (r.moonChance >= 20 ? 'good' : '') }, r.moonChance + ' %'))]);
+        h('tr', {}, h('th', { scope: 'row' }, T('Chance de lune')), h('td', { class: 'n ' + (r.moonChance >= 20 ? 'good' : '') }, r.moonChance + U('pct')))]);
       const lp = (title, L, P) => card(title, ['', 'Pertes', 'Profit'], RES.map(([k, l]) => h('tr', {}, resCell(k, l), h('td', { class: 'n bad' }, L[k] ? '−' + fmt(Math.round(L[k])) : '0'), h('td', { class: 'n ' + cls(P[k]) }, sgn(P[k])))),
         h('tr', { class: 'sum' }, h('th', { scope: 'row' }, '='), h('td', { class: 'n bad' }, tot(L) ? '−' + fmt(Math.round(tot(L))) : '0'), h('td', { class: 'n strong ' + cls(tot(P)) }, sgn(tot(P)))));
       const plunder = card('Pillage', ['', 'Capturé', 'Possible'], RES.map(([k, l]) => h('tr', {}, resCell(k, l), h('td', { class: 'n' }, fmt(Math.round((loot[k] || 0) * pWin))), h('td', { class: 'n muted' }, fmt(Math.round(possible[k] || 0))))),

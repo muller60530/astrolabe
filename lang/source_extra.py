@@ -516,8 +516,8 @@ PATTERNS = [
  (r'^(\S+) en défense$', ('$1 in defence', '$1 in Verteidigung', '$1 en defensa')),
  (r'^utilisée? il y a (\S+) ?j$', ('used $1 d ago', 'vor $1 T genutzt', 'usado hace $1 d')),
  (r'^(\S+) par visiteur$', ('$1 per visitor', '$1 pro Besucher', '$1 por visitante')),
- (r'^(\S+) % n\'ont vu qu\'une page$', ('$1 % saw only one page', '$1 % sahen nur eine Seite', 'el $1 % vio solo una página')),
- (r'^Étape (\d+) : apparence et fonctions essentielles$', ('Step $1: appearance and essential features', 'Schritt $1: Aussehen und wichtigste Funktionen', 'Paso $1: apariencia y funciones esenciales')),
+ (r'^(\S+)[   ]?% n\'ont vu qu\'une page$', ('$1% saw only one page', '$1 % sahen nur eine Seite', 'el $1 % vio solo una página')),
+ (r'^Étape (\d(?:[\d.,  ]*\d)?) : apparence et fonctions essentielles$', ('Step $1: appearance and essential features', 'Schritt $1: Aussehen und wichtigste Funktionen', 'Paso $1: apariencia y funciones esenciales')),
  (r'^sur (\S+) jour\(s\)$', ('over $1 day(s)', 'über $1 Tag(e)', 'en $1 día(s)')),
  (r'^sur (\S+) ?j$', ('over $1 d', 'über $1 T', 'en $1 d')),
  (r'^moyenne sur (\S+) jours$', ('average over $1 days', 'Durchschnitt über $1 Tage', 'media en $1 días')),
@@ -543,13 +543,13 @@ PATTERNS = [
  (r'^Page (\S+) sur (\S+) · (.+)$', ('Page $1 of $2 · $3', 'Seite $1 von $2 · $3', 'Página $1 de $2 · $3')),
  (r'^(\S+) à confirmer ·$', ('$1 to confirm ·', '$1 zu bestätigen ·', '$1 por confirmar ·')),
  (r'^(\S+) univers actifs · (\S+) joueurs suivis$', ('$1 active universes · $2 players tracked', '$1 aktive Universen · $2 verfolgte Spieler', '$1 universos activos · $2 jugadores seguidos')),
- (r'^Détail par planète et lune \((\d+)\)$', ('Details by planet and moon ($1)', 'Details nach Planet und Mond ($1)', 'Detalle por planeta y luna ($1)')),
+ (r'^Détail par planète et lune \((\d(?:[\d.,  ]*\d)?)\)$', ('Details by planet and moon ($1)', 'Details nach Planet und Mond ($1)', 'Detalle por planeta y luna ($1)')),
  (r'^Candidatures bêta-testeur \((\S+) à examiner\)$', ('Beta-tester applications ($1 to review)', 'Betatester-Bewerbungen ($1 zu prüfen)', 'Solicitudes de probador beta ($1 por revisar)')),
  (r'^\(au moins (\S+) expéditions, par gain moyen\)$', ('(at least $1 expeditions, by average gain)', '(mindestens $1 Expeditionen, nach durchschnittlichem Gewinn)', '(al menos $1 expediciones, por ganancia media)')),
- (r'^Général : \+(\d+) niveaux de combat$', ('General: +$1 combat levels', 'General: +$1 Kampfstufen', 'General: +$1 niveles de combate')),
- (r'^(\d+)\. ?Crée un jeton$', ('$1. Create a token', '$1. Erstelle ein Token', '$1. Crea un token')),
- (r'^(\d+)\. ?Colle-le dans l\'extension$', ('$1. Paste it into the extension', '$1. Füge es in die Erweiterung ein', '$1. Pégalo en la extensión')),
- (r'^(\d+)\. ?Consulte et partage$', ('$1. View and share', '$1. Ansehen und teilen', '$1. Consulta y comparte')),
+ (r'^Général : \+(\d(?:[\d.,  ]*\d)?) niveaux de combat$', ('General: +$1 combat levels', 'General: +$1 Kampfstufen', 'General: +$1 niveles de combate')),
+ (r'^(\d(?:[\d.,  ]*\d)?)\. ?Crée un jeton$', ('$1. Create a token', '$1. Erstelle ein Token', '$1. Crea un token')),
+ (r'^(\d(?:[\d.,  ]*\d)?)\. ?Colle-le dans l\'extension$', ('$1. Paste it into the extension', '$1. Füge es in die Erweiterung ein', '$1. Pégalo en la extensión')),
+ (r'^(\d(?:[\d.,  ]*\d)?)\. ?Consulte et partage$', ('$1. View and share', '$1. Ansehen und teilen', '$1. Consulta y comparte')),
  (r'^Balayage guidé : une page par appui sur N$', ('Guided browsing: one page per press of N', 'Geführtes Durchsuchen: eine Seite pro Druck auf N', 'Barrido guiado: una página por pulsación de N')),
  (r'^Top (\S+) avant février$', ('Top $1 before February', 'Top $1 vor Februar', 'Top $1 antes de febrero')),
  (r'^InfoCompte du (\S+) à (\S+) · progression depuis le (\S+)$', ('InfoCompte of $1 at $2 · progress since $3', 'InfoCompte vom $1 um $2 · Entwicklung seit $3', 'InfoCompte del $1 a las $2 · progresión desde el $3')),
@@ -582,7 +582,7 @@ PATTERNS += [
 ]
 PATTERNS_LAST = [
  (r'^(.+?), (.+)$', ('{{$1}}, {{$2}}',) * 3),
- (r'^(\d[\d   .]*) (\D.+)$', ('$1 {{$2}}',) * 3),
+ (r'^(\d[\d   .,]*) (\D.+)$', ('$1 {{$2}}',) * 3),
 ]
 
 EXACT.update({
@@ -664,4 +664,31 @@ EXACT.update({
 "Autorisation refusée.": ("Permission denied.", "Berechtigung verweigert.", "Permiso denegado."),
 "Notifications activées sur ce navigateur.": ("Notifications enabled in this browser.", "Benachrichtigungen in diesem Browser aktiviert.", "Notificaciones activadas en este navegador."),
 "univers sur": ("universes out of", "Universen von", "universos de"),
+})
+
+# --- Résumé Discord (texte et image), dans la langue de l'univers
+EXACT.update({
+"Top points · 24 h": ("Top points · 24 h", "Top Punkte · 24 Std.", "Top puntos · 24 h"),
+"Flop points · 24 h": ("Biggest drops · 24 h", "Größte Verluste · 24 Std.", "Mayores bajadas · 24 h"),
+"Militaire · 24 h": ("Military · 24 h", "Militär · 24 Std.", "Militar · 24 h"),
+"Économie · 24 h": ("Economy · 24 h", "Wirtschaft · 24 Std.", "Economía · 24 h"),
+"Recherche · 24 h": ("Research · 24 h", "Forschung · 24 Std.", "Investigación · 24 h"),
+"Alliances · 24 h": ("Alliances · 24 h", "Allianzen · 24 Std.", "Alianzas · 24 h"),
+"Plus gros combats · 24 h": ("Biggest battles · 24 h", "Größte Kämpfe · 24 Std.", "Mayores combates · 24 h"),
+"Événements · 24 h": ("Events · 24 h", "Ereignisse · 24 Std.", "Eventos · 24 h"),
+"contre": ("vs", "gegen", "contra"),
+"détruits": ("destroyed", "zerstört", "destruidos"),
+"lunes": ("moons", "Monde", "lunas"),
+"lunes détruites": ("moons destroyed", "zerstörte Monde", "lunas destruidas"),
+"inactifs": ("inactive", "inaktiv", "inactivos"),
+"nouveaux": ("new", "neu", "nuevos"),
+"vacances": ("vacation", "Urlaub", "vacaciones"),
+"pseudos": ("name changes", "Namensänderungen", "cambios de nick"),
+"calme plat": ("all quiet", "alles ruhig", "todo tranquilo"),
+"le résumé des dernières 24 h": ("the last 24 hours in brief", "die letzten 24 Stunden im Überblick", "el resumen de las últimas 24 h"),
+"Le résumé des dernières 24 h": ("The last 24 hours in brief", "Die letzten 24 Stunden im Überblick", "El resumen de las últimas 24 h"),
+"Classements et événements de l'univers.": ("Universe rankings and events.", "Ranglisten und Ereignisse des Universums.", "Clasificaciones y eventos del universo."),
+"Données publiques du jeu · relevé horaire": ("Public game data · hourly reading", "Öffentliche Spieldaten · stündliche Erfassung", "Datos públicos del juego · registro horario"),
+"Rien à signaler.": ("Nothing to report.", "Nichts zu melden.", "Nada que señalar."),
+"Aucun gros combat repéré.": ("No big battle spotted.", "Kein großer Kampf entdeckt.", "Ningún gran combate detectado."),
 })

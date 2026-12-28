@@ -23,7 +23,7 @@ $table = function (array $rows, bool $up) use ($b, $link, $kind) { ?>
         <td class="num"><?= nf($r['rank']) ?> <?php if ($rd > 0): ?><span class="rk up" title="Places gagnées">▲<?= $rd ?></span><?php elseif ($rd < 0): ?><span class="rk down" title="Places perdues">▼<?= -$rd ?></span><?php else: ?><span class="rk same">=</span><?php endif; ?></td>
         <td class="num"><?= nf($r['score']) ?></td>
         <td class="num <?= $up ? 'good' : 'bad' ?>"><strong><?= nfs($r['delta']) ?></strong></td>
-        <td class="num <?= $up ? 'good' : 'bad' ?>"><?= $r['pct'] !== null ? ($r['pct'] > 0 ? '+' : '−') . number_format(abs((float) $r['pct']), abs((float) $r['pct']) < 10 ? 1 : 0, ',', ' ') . ' %' : '—' ?></td>
+        <td class="num <?= $up ? 'good' : 'bad' ?>"><?= $r['pct'] !== null ? ($r['pct'] > 0 ? '+' : '−') . pct(abs((float) $r['pct']), abs((float) $r['pct']) < 10 ? 1 : 0) : '—' ?></td>
       </tr>
     <?php endforeach; ?>
     </tbody></table></div>

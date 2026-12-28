@@ -5,6 +5,7 @@
  */
 (function () {
   'use strict';
+  const U = (k) => (window.RGNum ? window.RGNum.u(k) : ({ G: '\u00a0Md', M: '\u00a0M', k: '\u00a0k', pct: '\u202f%' })[k]);
   const LOC = document.documentElement.lang || 'fr';
   const NS = 'http://www.w3.org/2000/svg';
   const T = (x) => (window.T ? window.T(x) : x);
@@ -19,14 +20,14 @@
   };
   const short = (v) => {
     const a = Math.abs(v), s = v < 0 ? '−' : '';
-    if (a >= 1e9) return s + (a / 1e9).toLocaleString(LOC, { maximumFractionDigits: 2 }) + ' Md';
-    if (a >= 1e6) return s + (a / 1e6).toLocaleString(LOC, { maximumFractionDigits: 2 }) + ' M';
-    if (a >= 1e4) return s + Math.round(a / 1e3).toLocaleString(LOC) + ' k';
+    if (a >= 1e9) return s + (a / 1e9).toLocaleString(LOC, { maximumFractionDigits: 2 }) + U('G');
+    if (a >= 1e6) return s + (a / 1e6).toLocaleString(LOC, { maximumFractionDigits: 2 }) + U('M');
+    if (a >= 1e4) return s + Math.round(a / 1e3).toLocaleString(LOC) + U('k');
     return s + Math.round(a).toLocaleString(LOC);
   };
   const full = (v) => Math.round(v).toLocaleString(LOC);
   const signed = (v) => (v > 0 ? '+' : v < 0 ? '−' : '') + short(Math.abs(v));
-  const pct = (v) => v.toLocaleString(LOC, { maximumFractionDigits: v < 10 ? 1 : 0 }) + ' %';
+  const pct = (v) => v.toLocaleString(LOC, { maximumFractionDigits: v < 10 ? 1 : 0 }) + U('pct');
 
   // Couleurs par entité (palette catégorielle validée sur fond sombre ; jamais réattribuées selon le rang)
   const COLORS = {
@@ -462,7 +463,7 @@
       h('span', { class: 'chip ' + (b.winner === 'draw' ? 'warn' : won ? 'good' : 'bad'), text: b.winner === 'draw' ? T('Match nul') : won ? T('Victoire') : T('Défaite') }),
       mine ? h('span', { class: 'chip', text: mine === 'attacker' ? T('Tu attaquais') : T('Tu défendais') }) : null,
       b.rounds ? h('span', { class: 'chip muted', text: b.rounds + ' ' + T('tour(s)') }) : null,
-      b.moonChance !== null ? h('span', { class: 'chip ' + (b.moonCreated ? 'good' : 'muted'), text: (b.moonCreated ? T('Lune créée') : T('Chance de lune')) + ' ' + b.moonChance + ' %' }) : null));
+      b.moonChance !== null ? h('span', { class: 'chip ' + (b.moonCreated ? 'good' : 'muted'), text: (b.moonCreated ? T('Lune créée') : T('Chance de lune')) + ' ' + b.moonChance + U('pct') }) : null));
     const grid = h('div', { class: 'tr-mgrid' });
     if (b.loot && (b.loot.metal || b.loot.crystal || b.loot.deuterium)) grid.append(resBlock(mine === 'defender' ? 'Butin volé' : 'Butin' + (b.lootPct ? ' (' + b.lootPct + ' %)' : ''), b.loot, mine === 'defender' ? 'bad' : 'good'));
     if (b.debris && (b.debris.metal || b.debris.crystal || b.debris.deuterium)) grid.append(resBlock('Champ de débris', b.debris));
@@ -676,14 +677,16 @@ document.addEventListener('click', function (e) {
   function count(root) {
     if (reduce) return;
     root.querySelectorAll('.kpi .value').forEach(function (v) {
-      var t = v.textContent, m = /^([^\d]*)([\d\s\u202f\u00a0]*\d(?:,\d+)?)(.*)$/.exec(t.trim());
+      // Séparateurs de la langue affichée : « 12,63 » (fr, de, es) ou « 12.63 » (en)
+      var lang = document.documentElement.lang || 'fr', ds = (1.5).toLocaleString(lang).charAt(1), ts = ds === ',' ? '.' : ',';
+      var t = v.textContent, m = /^([^\d]*)(\d[\d\s\u202f\u00a0.,]*\d|\d)(.*)$/.exec(t.trim());
       if (!m) return;
-      var raw = m[2].replace(/[\s\u202f\u00a0]/g, ''), dec = (raw.split(',')[1] || '').length, target = parseFloat(raw.replace(',', '.'));
+      var raw = m[2].replace(/[\s\u202f\u00a0]/g, '').split(ts).join(''), dec = (raw.split(ds)[1] || '').length, target = parseFloat(raw.replace(ds, '.'));
       if (!isFinite(target) || target === 0) return;
       var t0 = performance.now(), D = 900;
       (function step(now) {
         var k = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - k, 3), x = target * e;
-        v.textContent = m[1] + x.toLocaleString('fr-FR', { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3];
+        v.textContent = m[1] + x.toLocaleString(lang, { minimumFractionDigits: dec, maximumFractionDigits: dec }) + m[3];
         if (k < 1) requestAnimationFrame(step); else v.textContent = t;
       })(t0);
     });

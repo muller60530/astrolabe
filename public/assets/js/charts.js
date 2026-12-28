@@ -6,15 +6,16 @@
  */
 (function () {
   'use strict';
+  const U = (k) => (window.RGNum ? window.RGNum.u(k) : ({ G: '\u00a0Md', M: '\u00a0M', k: '\u00a0k', pct: '\u202f%' })[k]);
   const NS = 'http://www.w3.org/2000/svg';
   const LOC = () => document.documentElement.lang || 'fr';
   const T = (s) => (window.T ? window.T(s) : s);
   const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
   const fmt = (v) => {
     const a = Math.abs(v);
-    if (a >= 1e9) return (v / 1e9).toLocaleString(LOC(), { maximumFractionDigits: 2 }) + ' Md';
-    if (a >= 1e6) return (v / 1e6).toLocaleString(LOC(), { maximumFractionDigits: 2 }) + ' M';
-    if (a >= 1e4) return Math.round(v / 1e3).toLocaleString(LOC()) + ' k';
+    if (a >= 1e9) return (v / 1e9).toLocaleString(LOC(), { maximumFractionDigits: 2 }) + U('G');
+    if (a >= 1e6) return (v / 1e6).toLocaleString(LOC(), { maximumFractionDigits: 2 }) + U('M');
+    if (a >= 1e4) return Math.round(v / 1e3).toLocaleString(LOC()) + U('k');
     return Math.round(v).toLocaleString(LOC());
   };
   const time = (t) => new Date(t.length === 10 ? t + 'T12:00:00Z' : t.replace(' ', 'T').replace(/\+00$/, 'Z')).getTime();

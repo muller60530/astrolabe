@@ -1,6 +1,7 @@
 /* Radar Galactique — interface des outils. Les calculs sont dans calc.js (RadarCalc). */
 (function () {
   'use strict';
+  const U = (k) => (window.RGNum ? window.RGNum.u(k) : ({ G: '\u00a0Md', M: '\u00a0M', k: '\u00a0k', pct: '\u202f%' })[k]);
   const LOC = document.documentElement.lang || 'fr';
   const C = window.RadarCalc;
   const form = document.querySelector('[data-tool]');
@@ -139,9 +140,9 @@
       return [C.name(id), fmt(start[id]), fmt(lost), min[id] === max[id] ? fmt(min[id] || 0) : fmt(min[id] || 0) + ' – ' + fmt(max[id] || 0), fmt(start[id] - lost)];
     });
     const head = ['Unité', 'Engagées', 'Perdues (moy.)', 'Perdues (min – max)', 'Restantes (moy.)'];
-    const odds = h('div', { class: 'sim-odds', role: 'img', 'aria-label': 'Attaquant ' + r.winPct.attacker + ' %, égalité ' + r.winPct.draw + ' %, défenseur ' + r.winPct.defender + ' %' },
+    const odds = h('div', { class: 'sim-odds', role: 'img', 'aria-label': 'Attaquant ' + r.winPct.attacker + ' %, égalité ' + r.winPct.draw + ' %, défenseur ' + r.winPct.defender + U('pct') },
       ...[['a', r.winPct.attacker, 'Attaquant'], ['n', r.winPct.draw, 'Égalité'], ['d', r.winPct.defender, 'Défenseur']].filter((x) => x[1] > 0)
-        .map(([c, v, l]) => h('span', { class: 'o-' + c, style: 'flex:' + v }, v >= 30 ? l + ' ' + v + ' %' : v + ' %')));
+        .map(([c, v, l]) => h('span', { class: 'o-' + c, style: 'flex:' + v }, v >= 30 ? l + ' ' + v + U('pct') : v + U('pct'))));
     const hist = h('div', { class: 'sim-hist', 'aria-label': 'Nombre de tours' }, ...r.roundHist.slice(1).map((n, i) => h('div', { class: 'hb' },
       h('span', { class: 'bar', style: 'height:' + Math.max(n ? 4 : 0, Math.round(100 * n / runs)) + '%' }), h('span', { class: 'lb' }, String(i + 1)))));
     const verdict = r.winPct.attacker >= 90 ? ['good', 'Attaque sûre'] : r.winPct.attacker >= 50 ? ['warn', 'Attaque risquée'] : ['bad', 'Attaque déconseillée'];
@@ -157,9 +158,9 @@
       odds,
       h('div', { class: 'grid', style: 'margin-top:14px' },
         kpi('Pertes attaquant', short(r.costA.total), short(r.costRangeA.p10) + ' à ' + short(r.costRangeA.p90) + ' dans 8 cas sur 10'),
-        kpi('Pertes défenseur', short(r.costD.total), 'défenses reconstruites à ' + num('rebuild', 70) + ' %'),
+        kpi('Pertes défenseur', short(r.costD.total), 'défenses reconstruites à ' + num('rebuild', 70) + U('pct')),
         kpi('Champ de débris', short(debrisTotal), fmt(r.recyclers) + ' recycleurs · ' + fmt(Math.ceil(debrisTotal / 10000)) + ' éclaireurs'),
-        kpi('Chance de lune', r.moonChance + ' %', r.moonChance >= 20 ? 'maximum atteint' : ''),
+        kpi('Chance de lune', r.moonChance + U('pct'), r.moonChance >= 20 ? 'maximum atteint' : ''),
         kpi('Butin si victoire', short(loot.total), missing > 0 ? 'il manque ' + fmt(C.transportersNeeded(missing, 203, num('a-hyper'))) + ' grands transporteurs pour tout prendre' : 'fret suffisant (' + short(cap) + ')', missing > 0 ? 'warn' : ''),
         kpi('Bilan estimé', (profit >= 0 ? '+' : '−') + short(Math.abs(profit)), fuel ? 'trajet ' + short(fuel) + ' de deutérium (' + flight + ' aller)' : 'sans le deutérium du trajet', profit >= 0 ? 'good' : 'bad')),
       h('div', { class: 'side-by-side', style: 'margin-top:16px' },
@@ -227,7 +228,7 @@
       const t = C.duration(d, speed, p, fs);
       const f = C.fuel(fleet, techs, d, t, fs, U.deut);
       const arr = new Date(now + t * 1000), back = new Date(now + 2 * t * 1000);
-      rows.push([p + ' %', C.fmtDuration(t), fmt(f), arr.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }), back.toLocaleString(LOC, { weekday: 'short', hour: '2-digit', minute: '2-digit' })]);
+      rows.push([p + U('pct'), C.fmtDuration(t), fmt(f), arr.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }), back.toLocaleString(LOC, { weekday: 'short', hour: '2-digit', minute: '2-digit' })]);
     }
     show(h('p', {}, 'Distance ' + fmt(d) + ' · vitesse du plus lent ' + fmt(speed) + ' · flotte x' + fs + ' · fret ' + fmt(C.cargo(fleet, num('hyperspace')))),
       table(['Vitesse', 'Durée', 'Deutérium (aller)', 'Arrivée si départ maintenant', 'Retour'], rows));
@@ -269,7 +270,7 @@
     const res = C.split({ metal: num('metal'), crystal: num('crystal'), deuterium: num('deut') }, list, str('mode'));
     show(table(['Participant', 'Part', 'Métal', 'Cristal', 'Deutérium', 'Doit recevoir (+) ou donner (−)'], res.map((r, i) => {
       const owed = r.metal + r.crystal + r.deuterium - (list[i].collected || 0);
-      return [r.name, Math.round(r.share * 100) + ' %', fmt(r.metal), fmt(r.crystal), fmt(r.deuterium), (owed >= 0 ? '+' : '−') + fmt(Math.abs(owed))];
+      return [r.name, Math.round(r.share * 100) + U('pct'), fmt(r.metal), fmt(r.crystal), fmt(r.deuterium), (owed >= 0 ? '+' : '−') + fmt(Math.abs(owed))];
     })));
   };
 
@@ -284,7 +285,7 @@
     if (sim) {
       const list = (u, loss) => Object.keys(u).map((id) => '  ' + T(C.name(id)) + ' : ' + fmt(u[id]) + ' (−' + fmt(loss[id] || 0) + ')').join('\n');
       lines.push('', b(att), list(sim.A, sim.r.lossA), '', b(def), list(sim.D, sim.r.lossD) || '  —', '',
-        T('Victoire attaquant') + ' : ' + sim.r.winPct.attacker + ' %',
+        T('Victoire attaquant') + ' : ' + sim.r.winPct.attacker + U('pct'),
         T('Pertes de l\'attaquant') + ' : ' + fmt(sim.r.costA.total) + ' · ' + T('Pertes du défenseur') + ' : ' + fmt(sim.r.costD.total),
         T('Champ de débris') + ' : ' + fmt(sim.r.debris.metal) + ' ' + T('Métal') + ', ' + fmt(sim.r.debris.crystal) + ' ' + T('Cristal') + ' (' + T('Chance de lune') + ' ' + sim.r.moonChance + ' %)',
         T('Butin') + ' : ' + fmt(sim.loot.total));
@@ -328,10 +329,10 @@
   run.moon = () => {
     const size = num('size', 8000), rips = Math.max(1, num('rips', 1));
     const r = C.moonDestruction(size, rips);
-    const rows = [1, 2, 3, 5, 10, 20, 50].map((n) => { const x = C.moonDestruction(size, n); return [n + ' étoile(s)', x.destroy.toFixed(1) + ' %', x.loss.toFixed(1) + ' %', (100 - x.destroy).toFixed(1) + ' %']; });
+    const rows = [1, 2, 3, 5, 10, 20, 50].map((n) => { const x = C.moonDestruction(size, n); return [n + ' étoile(s)', x.destroy.toFixed(1) + U('pct'), x.loss.toFixed(1) + U('pct'), (100 - x.destroy).toFixed(1) + U('pct')]; });
     show(h('div', { class: 'grid' },
-      h('div', { class: 'kpi' }, h('span', { class: 'label' }, 'Destruction de la lune'), h('span', { class: 'value' }, r.destroy.toFixed(1) + ' %')),
-      h('div', { class: 'kpi' }, h('span', { class: 'label' }, 'Perte des étoiles'), h('span', { class: 'value bad' }, r.loss.toFixed(1) + ' %'))),
+      h('div', { class: 'kpi' }, h('span', { class: 'label' }, 'Destruction de la lune'), h('span', { class: 'value' }, r.destroy.toFixed(1) + U('pct'))),
+      h('div', { class: 'kpi' }, h('span', { class: 'label' }, 'Perte des étoiles'), h('span', { class: 'value bad' }, r.loss.toFixed(1) + U('pct')))),
       h('h3', { style: 'margin-top:16px' }, 'Selon le nombre d\'étoiles de la mort'),
       table(['Flotte', 'Lune détruite', 'Étoiles perdues', 'Lune intacte'], rows),
       h('p', { class: 'muted small' }, 'La perte des étoiles ne dépend que du diamètre de la lune. Les deux tirages sont indépendants.'));

@@ -25,8 +25,16 @@ final class DigestImage
         return function_exists('imagettftext') && function_exists('imagecreatefromjpeg');
     }
 
+    private string $lang = 'fr';
+
+    private function t(string $s): string
+    {
+        return \Radar\Core\I18n::t($s, $this->lang);
+    }
+
     public function render(array $d): string
     {
+        $this->lang = (string) ($d['lang'] ?? 'fr');
         $this->fonts = dirname(__DIR__, 2) . '/resources/fonts/';
         // Hauteur selon le contenu : une rubrique seule donne une image plus basse
         $this->h = self::H;
@@ -84,7 +92,7 @@ final class DigestImage
             }
         }
         $this->text(11.5, 'Medium', [140, 152, 172], $p, $this->h - 20, 'Radar Galactique · radargalactique.com');
-        $this->textRight(11.5, 'Medium', [140, 152, 172], self::W - $p, $this->h - 20, 'Données publiques du jeu · relevé horaire');
+        $this->textRight(11.5, 'Medium', [140, 152, 172], self::W - $p, $this->h - 20, $this->t('Données publiques du jeu · relevé horaire'));
 
         $out = imagecreatetruecolor(self::W, $this->h);
         imagecopyresampled($out, $im, 0, 0, 0, 0, self::W, $this->h, $W, $H);
@@ -112,7 +120,7 @@ final class DigestImage
         $ry = $y + 48;
         if ($s['kind'] === 'rank') {
             if (!$s['rows']) {
-                $this->text(14, 'Medium', [150, 160, 180], $x + 20, $ry + 20, 'Rien à signaler.');
+                $this->text(14, 'Medium', [150, 160, 180], $x + 20, $ry + 20, $this->t('Rien à signaler.'));
             }
             foreach ($s['rows'] as $i => $r) {
                 $cy = $ry + $i * 30 + 15;
@@ -137,13 +145,13 @@ final class DigestImage
             }
         } elseif ($s['kind'] === 'battle') {
             if (!$s['rows']) {
-                $this->text(14, 'Medium', [150, 160, 180], $x + 20, $ry + 20, 'Aucun gros combat repéré.');
+                $this->text(14, 'Medium', [150, 160, 180], $x + 20, $ry + 20, $this->t('Aucun gros combat repéré.'));
             }
             foreach ($s['rows'] as $i => $r) {
                 $cy = $ry + $i * 46;
                 $this->textRight(21, 'ExtraBold', $col, $x + $w - 22, $cy + 26, $r['value']);
                 $vw = $this->width(21, 'ExtraBold', $r['value']);
-                $line = $r['a'] ? $r['a'] . '  contre  ' . $r['d'] : $r['d'];
+                $line = $r['a'] ? $r['a'] . '  ' . $this->t('contre') . '  ' . $r['d'] : $r['d'];
                 $this->text(15, 'SemiBold', [236, 240, 248], $x + 20, $cy + 20, $this->fit($line, 15, 'SemiBold', $w - 60 - $vw));
                 $this->text(11.5, 'Medium', [140, 152, 172], $x + 20, $cy + 38, 'ressources détruites');
             }

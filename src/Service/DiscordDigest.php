@@ -158,6 +158,20 @@ final class DiscordDigest
     {
         $u = Db::one('SELECT * FROM universe WHERE id = ?', [$universeId]) ?? throw new \RuntimeException('Univers inconnu');
         $n = max(3, min(10, $n));
+        // Langue de l'univers : textes et écriture des nombres (fr, en, de, es ; anglais pour les autres communautés)
+        $lang = isset(\Radar\Core\I18n::LANGS[(string) $u['community']]) ? (string) $u['community'] : 'en';
+        $t = fn (string $x) => \Radar\Core\I18n::t($x, $lang);
+        \Radar\Core\I18n::setLocale($lang);
+        try {
+            return self::buildIn($u, $items, $n, $lang, $t);
+        } finally {
+            \Radar\Core\I18n::setLocale(null);
+        }
+    }
+
+    private static function buildIn(array $u, array $items, int $n, string $lang, \Closure $t): array
+    {
+        $universeId = (int) $u['id'];
         $uname = strtoupper((string) $u['community']) . ' · ' . $u['name'];
         $sign = fn ($v) => ($v >= 0 ? '+' : '−') . \short(abs((float) $v));
         $chg = fn (array $r) => isset($r['rank_delta']) && (int) $r['rank_delta'] !== 0 ? ((int) $r['rank_delta'] > 0 ? '▲' : '▼') . abs((int) $r['rank_delta']) : '';
@@ -173,7 +187,7 @@ final class DiscordDigest
                 case 'flop':
                     $total ??= $mv('player', 'total');
                     $list = $total[$it] ?? [];
-                    $sections[] = ['kind' => 'rank', 'title' => ($it === 'top' ? 'Top' : 'Flop') . ' points · 24 h', 'color' => $col, 'rows' => $rows($list, $n)];
+                    $sections[] = ['kind' => 'rank', 'title' => $t(($it === 'top' ? 'Top' : 'Flop') . ' points · 24 h'), 'color' => $col, 'rows' => $rows($list, $n)];
                     if ($r = $list[0] ?? null) {
                         $summary[] = ($it === 'top' ? '📈 ' : '📉 ') . '**' . $r['name'] . '** ' . $sign($r['delta']);
                     }
@@ -182,24 +196,24 @@ final class DiscordDigest
                 case 'economy':
                 case 'research':
                     $list = $mv('player', $it)['top'] ?? [];
-                    $sections[] = ['kind' => 'rank', 'title' => ['military' => 'Militaire', 'economy' => 'Économie', 'research' => 'Recherche'][$it] . ' · 24 h', 'color' => $col, 'rows' => $rows($list, min($n, 5))];
+                    $sections[] = ['kind' => 'rank', 'title' => $t(['military' => 'Militaire', 'economy' => 'Économie', 'research' => 'Recherche'][$it] . ' · 24 h'), 'color' => $col, 'rows' => $rows($list, min($n, 5))];
                     if ($r = $list[0] ?? null) {
                         $summary[] = ['military' => '⚔️ ', 'economy' => '🏭 ', 'research' => '🔬 '][$it] . '**' . $r['name'] . '** ' . $sign($r['delta']);
                     }
                     break;
                 case 'alliances':
                     $list = $mv('alliance', 'total')['top'] ?? [];
-                    $sections[] = ['kind' => 'rank', 'title' => 'Alliances · 24 h', 'color' => $col,
+                    $sections[] = ['kind' => 'rank', 'title' => $t('Alliances · 24 h'), 'color' => $col,
                         'rows' => array_map(fn ($r) => ['name' => (string) $r['name'], 'tag' => (string) $r['tag'], 'value' => $sign($r['delta']), 'change' => $chg($r)], array_slice($list, 0, min($n, 5)))];
                     break;
                 case 'battle':
                     $b = Stats::battles($universeId, 24);
                     usort($b, fn ($x, $y) => $y['value'] <=> $x['value']);
                     $who = fn (?array $p) => $p ? ($p['tag'] ? '[' . $p['tag'] . '] ' : '') . $p['name'] : '';
-                    $sections[] = ['kind' => 'battle', 'title' => 'Plus gros combats · 24 h', 'color' => $col,
+                    $sections[] = ['kind' => 'battle', 'title' => $t('Plus gros combats · 24 h'), 'color' => $col,
                         'rows' => array_map(fn ($x) => ['a' => $who($x['attacker']), 'd' => $who($x['defender']), 'value' => \short($x['value'] * 1000)], array_slice($b, 0, 3))];
                     if ($x = $b[0] ?? null) {
-                        $summary[] = '💥 **' . ($x['attacker'] ? $x['attacker']['name'] . '** contre **' : '') . $x['defender']['name'] . '** ≈ ' . \short($x['value'] * 1000);
+                        $summary[] = '💥 **' . ($x['attacker'] ? $x['attacker']['name'] . '** ' . $t('contre') . ' **' : '') . $x['defender']['name'] . '** ≈ ' . \short($x['value'] * 1000);
                     }
                     break;
                 case 'events':
@@ -207,20 +221,20 @@ final class DiscordDigest
                     $chips = [];
                     foreach (['moon_new' => 'lunes', 'moon_destroyed' => 'lunes détruites', 'became_inactive' => 'inactifs', 'player_new' => 'nouveaux', 'vacation_on' => 'vacances', 'name_change' => 'pseudos'] as $k => $l) {
                         if (!empty($c[$k])) {
-                            $chips[] = ['n' => number_format((float) $c[$k], 0, ',', ' '), 'label' => $l];
+                            $chips[] = ['n' => nf((float) $c[$k]), 'label' => $t($l)];
                         }
                     }
-                    $sections[] = ['kind' => 'chips', 'title' => 'Événements · 24 h', 'color' => $col, 'rows' => $chips ?: [['n' => '0', 'label' => 'calme plat']]];
+                    $sections[] = ['kind' => 'chips', 'title' => $t('Événements · 24 h'), 'color' => $col, 'rows' => $chips ?: [['n' => '0', 'label' => $t('calme plat')]]];
                     break;
             }
         }
         $tz = new \DateTimeZone('Europe/Paris');
         return [
-            'msg' => ['title' => '📡 ' . $uname . ' · le résumé des dernières 24 h', 'text' => implode("\n", $summary) ?: 'Classements et événements de l\'univers.',
+            'msg' => ['title' => '📡 ' . $uname . ' · ' . $t('le résumé des dernières 24 h'), 'text' => implode("\n", $summary) ?: $t('Classements et événements de l\'univers.'),
                 'url' => Config::appUrl() . ub($u), 'color' => 0x5CC8FF],
-            'image' => ['universe' => $uname, 'title' => 'Le résumé des dernières 24 h', 'date' => (new \DateTimeImmutable('now', $tz))->format('d/m/Y · H:i'), 'sections' => $sections],
+            'image' => ['lang' => $lang, 'universe' => $uname, 'title' => $t('Le résumé des dernières 24 h'), 'date' => (new \DateTimeImmutable('now', $tz))->format('d/m/Y · H:i'), 'sections' => $sections],
             'fields' => array_map(fn ($s) => ['name' => $s['title'], 'value' => mb_substr(implode($s['kind'] === 'chips' ? ' · ' : "\n", array_map(fn ($r, $i) => $s['kind'] === 'chips' ? '**' . $r['n'] . '** ' . $r['label']
-                : ($s['kind'] === 'battle' ? '**' . trim(($r['a'] ? $r['a'] . '** contre **' : '') . $r['d']) . '** ≈ ' . $r['value'] . ' détruits'
+                : ($s['kind'] === 'battle' ? '**' . trim(($r['a'] ? $r['a'] . '** ' . $t('contre') . ' **' : '') . $r['d']) . '** ≈ ' . $r['value'] . ' ' . $t('détruits')
                 : '`' . str_pad((string) ($i + 1), 2, ' ', STR_PAD_LEFT) . '` ' . ($r['tag'] ? '[' . $r['tag'] . '] ' : '') . '**' . $r['name'] . '** ' . $r['value'] . ($r['change'] ? ' ' . $r['change'] : '')), $s['rows'], array_keys($s['rows']))) ?: '—', 0, 1020), 'inline' => false], $sections),
         ];
     }

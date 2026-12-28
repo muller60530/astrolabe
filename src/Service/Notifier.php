@@ -76,7 +76,7 @@ final class Notifier
             'name_change' => ($d['old'] ?? '?') . ' → ' . ($d['new'] ?? '?'),
             'planet_relocated' => ($d['from'] ?? '?') . ' → ' . ($d['to'] ?? '?'),
             'moon_new', 'moon_destroyed', 'planet_new', 'planet_destroyed' => (string) ($d['coords'] ?? ''),
-            'fleet_loss' => '−' . number_format((int) ($d['points'] ?? 0), 0, ',', ' ') . ' points militaires',
+            'fleet_loss' => '−' . nf((int) ($d['points'] ?? 0)) . ' points militaires',
             'rank_milestone' => 'top ' . ($d['top'] ?? '?') . ', rang ' . ($d['rank'] ?? '?'),
             'alliance_join', 'alliance_leave' => isset($d['tag']) ? '[' . $d['tag'] . ']' : '',
             'alliance_rename' => '[' . ($d['old_tag'] ?? '') . '] → [' . ($d['tag'] ?? '') . ']',

@@ -1,13 +1,14 @@
 /* Petits graphiques de toutes les catégories (courbes lissées), avec période et ouverture en grand. */
 (function () {
   'use strict';
+  const U = (k) => (window.RGNum ? window.RGNum.u(k) : ({ G: '\u00a0Md', M: '\u00a0M', k: '\u00a0k', pct: '\u202f%' })[k]);
   const box = document.querySelector('[data-minis]');
   if (!box) return;
   const LOC = document.documentElement.lang || 'fr';
   const NS = 'http://www.w3.org/2000/svg';
   const T = (s) => (window.T ? window.T(s) : s);
   const full = (v) => Math.round(v).toLocaleString(LOC);
-  const short = (v) => { const a = Math.abs(v); return a >= 1e9 ? (v / 1e9).toLocaleString(LOC, { maximumFractionDigits: 2 }) + ' Md' : a >= 1e6 ? (v / 1e6).toLocaleString(LOC, { maximumFractionDigits: 2 }) + ' M' : full(v); };
+  const short = (v) => { const a = Math.abs(v); return a >= 1e9 ? (v / 1e9).toLocaleString(LOC, { maximumFractionDigits: 2 }) + U('G') : a >= 1e6 ? (v / 1e6).toLocaleString(LOC, { maximumFractionDigits: 2 }) + U('M') : full(v); };
   const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
   const time = (t) => new Date(t.length === 10 ? t + 'T12:00:00Z' : t).getTime();
   const cache = {};

@@ -1630,7 +1630,29 @@
 "jours précédents": "días anteriores",
 "Autorisation refusée.": "Permiso denegado.",
 "Notifications activées sur ce navigateur.": "Notificaciones activadas en este navegador.",
-"univers sur": "universos de"
+"univers sur": "universos de",
+"Top points · 24 h": "Top puntos · 24 h",
+"Flop points · 24 h": "Mayores bajadas · 24 h",
+"Militaire · 24 h": "Militar · 24 h",
+"Économie · 24 h": "Economía · 24 h",
+"Recherche · 24 h": "Investigación · 24 h",
+"Alliances · 24 h": "Alianzas · 24 h",
+"Plus gros combats · 24 h": "Mayores combates · 24 h",
+"Événements · 24 h": "Eventos · 24 h",
+"contre": "contra",
+"détruits": "destruidos",
+"lunes détruites": "lunas destruidas",
+"inactifs": "inactivos",
+"nouveaux": "nuevos",
+"vacances": "vacaciones",
+"pseudos": "cambios de nick",
+"calme plat": "todo tranquilo",
+"le résumé des dernières 24 h": "el resumen de las últimas 24 h",
+"Le résumé des dernières 24 h": "El resumen de las últimas 24 h",
+"Classements et événements de l'univers.": "Clasificaciones y eventos del universo.",
+"Données publiques du jeu · relevé horaire": "Datos públicos del juego · registro horario",
+"Rien à signaler.": "Nada que señalar.",
+"Aucun gros combat repéré.": "Ningún gran combate detectado."
 },
 "patterns": [
 [
@@ -1682,11 +1704,11 @@
 "$1 por visitante"
 ],
 [
-"^(\\S+) % n'ont vu qu'une page$",
+"^(\\S+)[   ]?% n'ont vu qu'une page$",
 "el $1 % vio solo una página"
 ],
 [
-"^Étape (\\d+) : apparence et fonctions essentielles$",
+"^Étape (\\d(?:[\\d.,  ]*\\d)?) : apparence et fonctions essentielles$",
 "Paso $1: apariencia y funciones esenciales"
 ],
 [
@@ -1790,7 +1812,7 @@
 "$1 universos activos · $2 jugadores seguidos"
 ],
 [
-"^Détail par planète et lune \\((\\d+)\\)$",
+"^Détail par planète et lune \\((\\d(?:[\\d.,  ]*\\d)?)\\)$",
 "Detalle por planeta y luna ($1)"
 ],
 [
@@ -1802,19 +1824,19 @@
 "(al menos $1 expediciones, por ganancia media)"
 ],
 [
-"^Général : \\+(\\d+) niveaux de combat$",
+"^Général : \\+(\\d(?:[\\d.,  ]*\\d)?) niveaux de combat$",
 "General: +$1 niveles de combate"
 ],
 [
-"^(\\d+)\\. ?Crée un jeton$",
+"^(\\d(?:[\\d.,  ]*\\d)?)\\. ?Crée un jeton$",
 "$1. Crea un token"
 ],
 [
-"^(\\d+)\\. ?Colle-le dans l'extension$",
+"^(\\d(?:[\\d.,  ]*\\d)?)\\. ?Colle-le dans l'extension$",
 "$1. Pégalo en la extensión"
 ],
 [
-"^(\\d+)\\. ?Consulte et partage$",
+"^(\\d(?:[\\d.,  ]*\\d)?)\\. ?Consulte et partage$",
 "$1. Consulta y comparte"
 ],
 [
@@ -1846,15 +1868,15 @@
 "$1 visitas"
 ],
 [
-"^Lu : (\\d+) types? d'unités, (.+) de ressources(, technologies)?\\.$",
+"^Lu : (\\d(?:[\\d.,  ]*\\d)?) types? d'unités, (.+) de ressources(, technologies)?\\.$",
 "Leído: $1 tipo(s) de unidades, $2 de recursos$3."
 ],
 [
-"^(\\d+) combats simulés en (\\d+) ms · ([\\d.]+) tours en moyenne$",
+"^(\\d(?:[\\d.,  ]*\\d)?) combats simulés en (\\d(?:[\\d.,  ]*\\d)?) ms · ([\\d.]+) tours en moyenne$",
 "$1 combates simulados en $2 ms · $3 rondas de media"
 ],
 [
-"^défenses reconstruites à (\\d+) %$",
+"^défenses reconstruites à (\\d(?:[\\d.,  ]*\\d)?)[   ]?%$",
 "defensas reconstruidas al $1 %"
 ],
 [
@@ -1878,15 +1900,15 @@
 "· {{$1}}"
 ],
 [
-"^il y a (\\d+) min$",
+"^il y a (\\d(?:[\\d.,  ]*\\d)?) min$",
 "hace $1 min"
 ],
 [
-"^il y a (\\d+) h$",
+"^il y a (\\d(?:[\\d.,  ]*\\d)?) h$",
 "hace $1 h"
 ],
 [
-"^il y a (\\d+) j$",
+"^il y a (\\d(?:[\\d.,  ]*\\d)?) j$",
 "hace $1 d"
 ],
 [
@@ -1894,11 +1916,11 @@
 "({{il y a $1}})"
 ],
 [
-"^(\\d+) j (\\d+) h (\\d+) min$",
+"^(\\d(?:[\\d.,  ]*\\d)?) j (\\d(?:[\\d.,  ]*\\d)?) h (\\d(?:[\\d.,  ]*\\d)?) min$",
 "$1 d $2 h $3 min"
 ],
 [
-"^(\\d+) j$",
+"^(\\d(?:[\\d.,  ]*\\d)?) j$",
 "$1 d"
 ],
 [
@@ -1918,7 +1940,7 @@
 "Evolución de $1 a $2"
 ],
 [
-"^(.+) : (.+) points · rang (\\d+)$",
+"^(.+) : (.+) points · rang (\\d(?:[\\d.,  ]*\\d)?)$",
 "$1: $2 puntos · puesto $3"
 ],
 [
@@ -1954,7 +1976,7 @@
 "puesto $1"
 ],
 [
-"^Page (\\d+) / (\\d+)$",
+"^Page (\\d(?:[\\d.,  ]*\\d)?) / (\\d(?:[\\d.,  ]*\\d)?)$",
 "Página $1 / $2"
 ],
 [
@@ -1962,19 +1984,19 @@
 "Resultados para «$1»"
 ],
 [
-"^Galaxie (\\d+)$",
+"^Galaxie (\\d(?:[\\d.,  ]*\\d)?)$",
 "Galaxia $1"
 ],
 [
-"^Systèmes (\\d+) à (\\d+)$",
+"^Systèmes (\\d(?:[\\d.,  ]*\\d)?) à (\\d(?:[\\d.,  ]*\\d)?)$",
 "Sistemas $1 a $2"
 ],
 [
-"^Systèmes (\\d+)–(\\d+) : (\\d+) planètes, (\\d+) d'inactifs$",
+"^Systèmes (\\d(?:[\\d.,  ]*\\d)?)–(\\d(?:[\\d.,  ]*\\d)?) : (\\d(?:[\\d.,  ]*\\d)?) planètes, (\\d(?:[\\d.,  ]*\\d)?) d'inactifs$",
 "Sistemas $1–$2: $3 planetas, $4 inactivos"
 ],
 [
-"^Galaxie (\\d+) : (\\d+) planètes occupées, (\\d+) d'inactifs\\. Dans ces 10 systèmes : (\\d+) affichées, dont (\\d+) d'inactifs\\.$",
+"^Galaxie (\\d(?:[\\d.,  ]*\\d)?) : (\\d(?:[\\d.,  ]*\\d)?) planètes occupées, (\\d(?:[\\d.,  ]*\\d)?) d'inactifs\\. Dans ces 10 systèmes : (\\d(?:[\\d.,  ]*\\d)?) affichées, dont (\\d(?:[\\d.,  ]*\\d)?) d'inactifs\\.$",
 "Galaxia $1: $2 planetas ocupados, $3 inactivos. En estos 10 sistemas: $4 mostrados, $5 inactivos."
 ],
 [
@@ -1982,23 +2004,23 @@
 "Posición libre"
 ],
 [
-"^(\\d+) cibles? autour de (.+)$",
+"^(\\d(?:[\\d.,  ]*\\d)?) cibles? autour de (.+)$",
 "$1 objetivos alrededor de $2"
 ],
 [
-"^(\\d+) planètes · (\\d+) %$",
+"^(\\d(?:[\\d.,  ]*\\d)?) planètes · (\\d(?:[\\d.,  ]*\\d)?)[   ]?%$",
 "$1 planetas · $2 %"
 ],
 [
-"^(\\d+) membres$",
+"^(\\d(?:[\\d.,  ]*\\d)?) membres$",
 "$1 miembros"
 ],
 [
-"^(\\d+) positions libres\\.$",
+"^(\\d(?:[\\d.,  ]*\\d)?) positions libres\\.$",
 "$1 posiciones libres."
 ],
 [
-"^(\\d+) syst\\.$",
+"^(\\d(?:[\\d.,  ]*\\d)?) syst\\.$",
 "$1 sist."
 ],
 [
@@ -2010,19 +2032,19 @@
 "$1 a $2"
 ],
 [
-"^Vague (\\d+)$",
+"^Vague (\\d(?:[\\d.,  ]*\\d)?)$",
 "Oleada $1"
 ],
 [
-"^Joueur (\\d+)$",
+"^Joueur (\\d(?:[\\d.,  ]*\\d)?)$",
 "Jugador $1"
 ],
 [
-"^(\\d+) étoile\\(s\\)$",
+"^(\\d(?:[\\d.,  ]*\\d)?) étoile\\(s\\)$",
 "$1 estrella(s)"
 ],
 [
-"^(\\d+) pts$",
+"^(\\d(?:[\\d.,  ]*\\d)?) pts$",
 "$1 pts"
 ],
 [
@@ -2046,15 +2068,15 @@
 "Velocidad $1"
 ],
 [
-"^Univers \\((\\d+)\\)$",
+"^Univers \\((\\d(?:[\\d.,  ]*\\d)?)\\)$",
 "Universos ($1)"
 ],
 [
-"^Univers (\\d+) · éco x(\\d+) · flotte x(\\d+) · (\\d+) galaxies$",
+"^Univers (\\d(?:[\\d.,  ]*\\d)?) · éco x(\\d(?:[\\d.,  ]*\\d)?) · flotte x(\\d(?:[\\d.,  ]*\\d)?) · (\\d(?:[\\d.,  ]*\\d)?) galaxies$",
 "Universo $1 · eco x$2 · flota x$3 · $4 galaxias"
 ],
 [
-"^(.+) · univers (\\d+)$",
+"^(.+) · univers (\\d(?:[\\d.,  ]*\\d)?)$",
 "$1 · universo $2"
 ],
 [
@@ -2066,15 +2088,15 @@
 "actualizado {{$1}}"
 ],
 [
-"^(\\d+) actifs sur 7 j$",
+"^(\\d(?:[\\d.,  ]*\\d)?) actifs sur 7 j$",
 "$1 activos en 7 d"
 ],
 [
-"^(\\d+) espaces · (\\d+) jetons$",
+"^(\\d(?:[\\d.,  ]*\\d)?) espaces · (\\d(?:[\\d.,  ]*\\d)?) jetons$",
 "$1 espacios · $2 tokens"
 ],
 [
-"^(\\d+) échecs sur 7 j$",
+"^(\\d(?:[\\d.,  ]*\\d)?) échecs sur 7 j$",
 "$1 fallos en 7 d"
 ],
 [
@@ -2086,19 +2108,19 @@
 "Coste de las pérdidas: $1 ($2 M, $3 C, $4 D)"
 ],
 [
-"^Coût des pertes : (.+)\\. Défenses reconstruites à (\\d+) %\\.$",
+"^Coût des pertes : (.+)\\. Défenses reconstruites à (\\d(?:[\\d.,  ]*\\d)?)[   ]?%\\.$",
 "Coste de las pérdidas: $1. Defensas reconstruidas al $2 %."
 ],
 [
-"^(\\d+) simulations en (\\d+) ms\\. Le jeu tire ses cibles au hasard : le résultat réel peut s'écarter de la moyenne\\.$",
+"^(\\d(?:[\\d.,  ]*\\d)?) simulations en (\\d(?:[\\d.,  ]*\\d)?) ms\\. Le jeu tire ses cibles au hasard : le résultat réel peut s'écarter de la moyenne\\.$",
 "$1 simulaciones en $2 ms. El juego elige los objetivos al azar: el resultado real puede alejarse de la media."
 ],
 [
-"^Distance (.+) · vitesse du plus lent (.+) · flotte x(\\d+) · fret (.+)$",
+"^Distance (.+) · vitesse du plus lent (.+) · flotte x(\\d(?:[\\d.,  ]*\\d)?) · fret (.+)$",
 "Distancia $1 · velocidad más lenta $2 · flota x$3 · carga $4"
 ],
 [
-"^Distance (.+) · vitesse (.+) · flotte x(\\d+)$",
+"^Distance (.+) · vitesse (.+) · flotte x(\\d(?:[\\d.,  ]*\\d)?)$",
 "Distancia $1 · velocidad $2 · flota x$3"
 ],
 [
@@ -2126,7 +2148,7 @@
 "Prueba fallida: $1"
 ],
 [
-"^Liste de surveillance pleine \\((\\d+) entrées\\)\\.$",
+"^Liste de surveillance pleine \\((\\d(?:[\\d.,  ]*\\d)?) entrées\\)\\.$",
 "Lista de vigilancia llena ($1 entradas)."
 ],
 [
@@ -2146,7 +2168,7 @@
 "$1 — {{$2}}"
 ],
 [
-"^top (\\d+), rang (\\d+)$",
+"^top (\\d(?:[\\d.,  ]*\\d)?), rang (\\d(?:[\\d.,  ]*\\d)?)$",
 "top $1, puesto $2"
 ],
 [
@@ -2154,39 +2176,39 @@
 "−$1 puntos militares"
 ],
 [
-"^(.+) planètes · (\\d+) %$",
+"^(.+) planètes · (\\d(?:[\\d.,  ]*\\d)?)[   ]?%$",
 "$1 planetas · $2 %"
 ],
 [
-"^Pays suivis enregistrés\\. Univers arrêtés : (\\d+), relancés : (\\d+)\\. Les nouveaux univers arrivent dans moins d'une minute\\.$",
+"^Pays suivis enregistrés\\. Univers arrêtés : (\\d(?:[\\d.,  ]*\\d)?), relancés : (\\d(?:[\\d.,  ]*\\d)?)\\. Les nouveaux univers arrivent dans moins d'une minute\\.$",
 "Países guardados. Universos detenidos: $1, reactivados: $2. Los nuevos universos llegan en menos de un minuto."
 ],
 [
-"^(\\d+) univ\\.$",
+"^(\\d(?:[\\d.,  ]*\\d)?) univ\\.$",
 "$1 univ."
 ],
 [
-"^(\\d+) suivis$",
+"^(\\d(?:[\\d.,  ]*\\d)?) suivis$",
 "$1 seguidos"
 ],
 [
-"^Univers (\\d+) · ouvert il y a (.+)$",
+"^Univers (\\d(?:[\\d.,  ]*\\d)?) · ouvert il y a (.+)$",
 "Universo $1 · abierto {{il y a $2}}"
 ],
 [
-"^il y a (\\d+) mois$",
+"^il y a (\\d(?:[\\d.,  ]*\\d)?) mois$",
 "hace $1 meses"
 ],
 [
-"^il y a (\\d+) ans$",
+"^il y a (\\d(?:[\\d.,  ]*\\d)?) ans$",
 "hace $1 años"
 ],
 [
-"^Univers (\\d+)$",
+"^Univers (\\d(?:[\\d.,  ]*\\d)?)$",
 "Universo $1"
 ],
 [
-"^(\\d+) univers sur (\\d+)$",
+"^(\\d(?:[\\d.,  ]*\\d)?) univers sur (\\d(?:[\\d.,  ]*\\d)?)$",
 "$1 de $2 universos"
 ],
 [
@@ -2206,19 +2228,19 @@
 "$1 activos, $2 inactivos, $3 de vacaciones"
 ],
 [
-"^éco x(\\d+)$",
+"^éco x(\\d(?:[\\d.,  ]*\\d)?)$",
 "eco x$1"
 ],
 [
-"^flotte x(\\d+)$",
+"^flotte x(\\d(?:[\\d.,  ]*\\d)?)$",
 "flota x$1"
 ],
 [
-"^(\\d+) galaxies$",
+"^(\\d(?:[\\d.,  ]*\\d)?) galaxies$",
 "$1 galaxias"
 ],
 [
-"^débris (\\d+) %$",
+"^débris (\\d(?:[\\d.,  ]*\\d)?)[   ]?%$",
 "escombros $1 %"
 ],
 [
@@ -2234,15 +2256,15 @@
 "· top 5 en {{$1}}, {{$2}}"
 ],
 [
-"^· événements par jour, (\\d+) jours$",
+"^· événements par jour, (\\d(?:[\\d.,  ]*\\d)?) jours$",
 "· eventos por día, $1 días"
 ],
 [
-"^([+−]?[\\d  ]+) points \\(([+−]?\\d+) %\\)$",
-"$1 puntos ($2 %)"
+"^([+−]?[\\d  .,]+) points \\(([+−]?[\\d.,]+[   ]?%)\\)$",
+"$1 puntos ($2)"
 ],
 [
-"^([+−]?[\\d  ]+) points$",
+"^([+−]?[\\d  .,]+) points$",
 "$1 puntos"
 ],
 [
@@ -2258,11 +2280,11 @@
 "pérdidas del atacante ≈ $1"
 ],
 [
-"^([+−]?\\d+) % en 7 jours$",
+"^([+−]?\\d+)[   ]?% en 7 jours$",
 "$1 % en 7 días"
 ],
 [
-"^(\\d+) passages inactifs, (\\d+) retours · (\\d+) nouvelles lunes en 7 jours$",
+"^(\\d(?:[\\d.,  ]*\\d)?) passages inactifs, (\\d(?:[\\d.,  ]*\\d)?) retours · (\\d(?:[\\d.,  ]*\\d)?) nouvelles lunes en 7 jours$",
 "$1 pasaron a inactivos, $2 volvieron · $3 nuevas lunas en 7 días"
 ],
 [
@@ -2270,15 +2292,15 @@
 "Hasta 6 {{$1}} lado a lado: curvas, perfil y puntos."
 ],
 [
-"^#(\\d[\\d  ]*)$",
+"^#(\\d[\\d  .,]*)$",
 "#$1"
 ],
 [
-"^rang (\\d+), devant$",
+"^rang (\\d(?:[\\d.,  ]*\\d)?), devant$",
 "puesto $1, por delante"
 ],
 [
-"^dans (\\d+) j · vers le (.+) · écart (.+) points ·$",
+"^dans (\\d(?:[\\d.,  ]*\\d)?) j · vers le (.+) · écart (.+) points ·$",
 "en $1 d · hacia el $2 · diferencia $3 puntos ·"
 ],
 [
@@ -2286,15 +2308,15 @@
 "· hacia el $1 · diferencia $2 puntos ·"
 ],
 [
-"^Qui tient quelle zone de l'univers : chaque case regroupe (\\d+) systèmes, colorée par l'alliance qui y a le plus de planètes\\. Plus la case est vive, plus la zone est peuplée\\.$",
+"^Qui tient quelle zone de l'univers : chaque case regroupe (\\d(?:[\\d.,  ]*\\d)?) systèmes, colorée par l'alliance qui y a le plus de planètes\\. Plus la case est vive, plus la zone est peuplée\\.$",
 "Quién domina cada zona: cada casilla agrupa $1 sistemas, coloreada por la alianza con más planetas. Cuanto más viva, más poblada."
 ],
 [
-"^(\\d+) planètes · (\\d+) inactifs$",
+"^(\\d(?:[\\d.,  ]*\\d)?) planètes · (\\d(?:[\\d.,  ]*\\d)?) inactifs$",
 "$1 planetas · $2 inactivos"
 ],
 [
-"^Galaxie (\\d+) : (\\d+) planètes occupées, (\\d+) d'inactifs\\. Dans ces (\\d+) systèmes : (\\d+) affichées, dont (\\d+) d'inactifs\\.$",
+"^Galaxie (\\d(?:[\\d.,  ]*\\d)?) : (\\d(?:[\\d.,  ]*\\d)?) planètes occupées, (\\d(?:[\\d.,  ]*\\d)?) d'inactifs\\. Dans ces (\\d(?:[\\d.,  ]*\\d)?) systèmes : (\\d(?:[\\d.,  ]*\\d)?) affichées, dont (\\d(?:[\\d.,  ]*\\d)?) d'inactifs\\.$",
 "Galaxia $1: $2 planetas ocupados, $3 inactivos. En estos $4 sistemas: $5 mostrados, $6 inactivos."
 ],
 [
@@ -2302,11 +2324,11 @@
 "Alrededor de $1"
 ],
 [
-"^dans ±(\\d+) systèmes$",
+"^dans ±(\\d(?:[\\d.,  ]*\\d)?) systèmes$",
 "en ±$1 sistemas"
 ],
 [
-"^(\\d+) cibles?, de la plus rentable à la moins rentable$",
+"^(\\d(?:[\\d.,  ]*\\d)?) cibles?, de la plus rentable à la moins rentable$",
 "$1 objetivos, del más rentable al menos"
 ],
 [
@@ -2322,7 +2344,7 @@
 "desde hace {{$1}}"
 ],
 [
-"^(\\d+) mois$",
+"^(\\d(?:[\\d.,  ]*\\d)?) mois$",
 "$1 meses"
 ],
 [
@@ -2330,15 +2352,15 @@
 "$1 años"
 ],
 [
-"^(\\d+) syst\\.$",
+"^(\\d(?:[\\d.,  ]*\\d)?) syst\\.$",
 "$1 sist."
 ],
 [
-"^([+−]) (\\d+) syst\\.$",
+"^([+−]) (\\d(?:[\\d.,  ]*\\d)?) syst\\.$",
 "$1 $2 sist."
 ],
 [
-"^prochaine : dans (\\d+) (min|h|j)$",
+"^prochaine : dans (\\d(?:[\\d.,  ]*\\d)?) (min|h|j)$",
 "próxima: en $1 {{$2}}"
 ],
 [
@@ -2350,7 +2372,7 @@
 "próxima: {{$1}} ·"
 ],
 [
-"^nouvel essai dans (\\d+) min( · dernier succès )?(.*)$",
+"^nouvel essai dans (\\d(?:[\\d.,  ]*\\d)?) min( · dernier succès )?(.*)$",
 "nuevo intento en $1 min{{$2}}{{$3}}"
 ],
 [
@@ -2362,7 +2384,7 @@
 "de $1 jugadores seguidos"
 ],
 [
-"^dont (\\d+) avec lune$",
+"^dont (\\d(?:[\\d.,  ]*\\d)?) avec lune$",
 "$1 con luna"
 ],
 [
@@ -2370,11 +2392,11 @@
 "Comparado con el registro del $1"
 ],
 [
-"^(\\d+) relevés$",
+"^(\\d(?:[\\d.,  ]*\\d)?) relevés$",
 "$1 registros"
 ],
 [
-"^· (\\d+) h$",
+"^· (\\d(?:[\\d.,  ]*\\d)?) h$",
 "· $1 h"
 ],
 [
@@ -2390,11 +2412,11 @@
 " que coinciden con los filtros"
 ],
 [
-"^(\\d+) en vacances$",
+"^(\\d(?:[\\d.,  ]*\\d)?) en vacances$",
 "$1 de vacaciones"
 ],
 [
-"^OK \\((\\d+)\\)$",
+"^OK \\((\\d(?:[\\d.,  ]*\\d)?)\\)$",
 "OK ($1)"
 ],
 [
@@ -2402,7 +2424,7 @@
 "{{$1}}, {{$2}}"
 ],
 [
-"^(\\d[\\d   .]*) (\\D.+)$",
+"^(\\d[\\d   .,]*) (\\D.+)$",
 "$1 {{$2}}"
 ]
 ]

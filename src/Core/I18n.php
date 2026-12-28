@@ -25,6 +25,24 @@ final class I18n
     private static ?string $locale = null;
     private static array $dicts = [];
 
+    /**
+     * Écriture des nombres par langue : séparateur décimal, séparateur de milliers,
+     * unités courtes (mille, million, milliard) et espace avant « % ».
+     */
+    public const NUMBERS = [
+        'fr' => ['dec' => ',', 'thou' => "\u{202F}", 'k' => 'k', 'M' => 'M', 'G' => 'Md', 'pct' => "\u{202F}%"],
+        'en' => ['dec' => '.', 'thou' => ',', 'k' => 'k', 'M' => 'M', 'G' => 'bn', 'pct' => '%'],
+        'de' => ['dec' => ',', 'thou' => '.', 'k' => 'Tsd.', 'M' => 'Mio.', 'G' => 'Mrd.', 'pct' => "\u{202F}%"],
+        'es' => ['dec' => ',', 'thou' => '.', 'k' => 'k', 'M' => 'M', 'G' => 'mil M', 'pct' => "\u{202F}%"],
+    ];
+
+    /** Format des nombres de la langue en cours (français hors requête web : tâches, e-mails sans langue). */
+    public static function numbers(?string $lang = null): array
+    {
+        $lang ??= self::$locale ?? (PHP_SAPI === 'cli' ? 'fr' : self::locale());
+        return self::NUMBERS[$lang] ?? self::NUMBERS['en'];
+    }
+
     public static function setLocale(?string $lang): void
     {
         self::$locale = $lang !== null && isset(self::LANGS[$lang]) ? $lang : null;

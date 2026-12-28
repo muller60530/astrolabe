@@ -52,6 +52,6 @@ final class Storage
             $b /= 1024;
             $i++;
         }
-        return number_format($b, $i ? 1 : 0, ',', ' ') . ' ' . $u[$i];
+        return nf($b, $i ? 1 : 0) . ' ' . $u[$i];
     }
 }

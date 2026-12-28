@@ -1,14 +1,15 @@
 /* Graphique en courbe SVG, sans dépendance : [data-chart][data-src] avec sélecteur de catégorie et de période. */
 (function () {
   'use strict';
+  const U = (k) => (window.RGNum ? window.RGNum.u(k) : ({ G: '\u00a0Md', M: '\u00a0M', k: '\u00a0k', pct: '\u202f%' })[k]);
   const LOC = document.documentElement.lang || 'fr';
   const NS = 'http://www.w3.org/2000/svg';
   const el = (tag, attrs, parent) => { const n = document.createElementNS(NS, tag); for (const k in attrs) n.setAttribute(k, attrs[k]); if (parent) parent.appendChild(n); return n; };
   const fmt = (v) => {
     const a = Math.abs(v);
-    if (a >= 1e9) return (v / 1e9).toLocaleString(LOC, { maximumFractionDigits: 2 }) + ' Md';
-    if (a >= 1e6) return (v / 1e6).toLocaleString(LOC, { maximumFractionDigits: 3 }) + ' M';
-    if (a >= 1e4) return Math.round(v / 1e3).toLocaleString(LOC) + ' k';
+    if (a >= 1e9) return (v / 1e9).toLocaleString(LOC, { maximumFractionDigits: 2 }) + U('G');
+    if (a >= 1e6) return (v / 1e6).toLocaleString(LOC, { maximumFractionDigits: 3 }) + U('M');
+    if (a >= 1e4) return Math.round(v / 1e3).toLocaleString(LOC) + U('k');
     return Math.round(v).toLocaleString(LOC);
   };
   const dateLabel = (t, range) => {
@@ -39,7 +40,7 @@
     const items = [
       ['Début', full(first), when(xs[0], pts[0].t.length > 10)],
       ['Actuel', full(last), when(xs[xs.length - 1], pts[pts.length - 1].t.length > 10)],
-      ['Variation', signed(diff), first > 0 ? (diff >= 0 ? '+' : '−') + (Math.abs(diff) / first * 100).toLocaleString(LOC, { maximumFractionDigits: 1 }) + ' %' : '', diff > 0 ? 'good' : diff < 0 ? 'bad' : ''],
+      ['Variation', signed(diff), first > 0 ? (diff >= 0 ? '+' : '−') + (Math.abs(diff) / first * 100).toLocaleString(LOC, { maximumFractionDigits: 1 }) + U('pct') : '', diff > 0 ? 'good' : diff < 0 ? 'bad' : ''],
       ['Par jour', signed(diff / days), days >= 1 ? T('moyenne') : T('rythme sur 24 h')],
       ['Plus bas', full(min), ''],
       ['Plus haut', full(max), ''],

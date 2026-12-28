@@ -416,7 +416,7 @@ final class PublicController extends Base
         $pm = Stats::movers($uid, 'player', 'total', '24h', 5);
         if ($t = $pm['top'][0] ?? null) {
             $out[] = ['kind' => 'up', 'who' => [$b . '/joueur/' . $t['id'], $t['name']], 'text' => 'signe la plus forte progression du jour :',
-                'value' => nfs($t['delta']) . ' points' . ($t['pct'] !== null ? ' (' . nfs(round((float) $t['pct'])) . ' %)' : '')];
+                'value' => nfs($t['delta']) . ' points' . ($t['pct'] !== null ? ' (' . nfs(round((float) $t['pct'])) . \Radar\Core\I18n::numbers()['pct'] . ')' : '')];
         }
         $am = Stats::movers($uid, 'alliance', 'total', '24h', 5);
         if ($t = $am['top'][0] ?? null) {

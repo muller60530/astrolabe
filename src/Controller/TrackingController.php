@@ -137,7 +137,7 @@ final class TrackingController extends Base
             $t = Db::one("SELECT count(*) AS n, coalesce(sum(greatest(" . self::MSU . ", 0)), 0) AS gain, coalesce(sum(" . self::LOST . "), 0) AS lost
                 FROM journal_entry WHERE user_id = ? AND universe_id = ? AND happened_at > now() - interval '7 days'", [$uid, (int) $link['universe_id']]);
             $pts = Db::one('SELECT total, data FROM account_points WHERE user_id = ? AND universe_id = ? ORDER BY taken_at DESC LIMIT 1', [$uid, (int) $link['universe_id']]);
-            $text = 'Sur 7 jours : ' . number_format((float) $t['n'], 0, ',', ' ') . ' rapports, gains ' . \short((float) $t['gain']) . ', pertes ' . \short((float) $t['lost'])
+            $text = 'Sur 7 jours : ' . nf((float) $t['n']) . ' rapports, gains ' . \short((float) $t['gain']) . ', pertes ' . \short((float) $t['lost'])
                 . ', bilan ' . ((float) $t['gain'] - (float) $t['lost'] >= 0 ? '+' : '−') . \short(abs((float) $t['gain'] - (float) $t['lost'])) . '.'
                 . ($pts ? "\nPoints (InfoCompte) : " . \short((float) $pts['total']) : '') . "\nDétail : graphiques, activités, expéditions.";
             try {
