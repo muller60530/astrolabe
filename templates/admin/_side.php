@@ -17,6 +17,7 @@ $I = [
     'export' => '<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
     'univers' => '<circle cx="12" cy="12" r="6"/><path d="M3 15c3 2 15-4 18-8"/>',
     'pays' => '<path d="M4 21V4M4 4h13l-2 4 2 4H4"/>',
+    'positions' => '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/>',
     'stockage' => '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
     'menus' => '<path d="M4 6h16M4 12h16M4 18h10"/>',
     'extension' => '<path d="M9 3h6v4h-6zM5 7h14v4a7 7 0 0 1-14 0zM12 18v3"/>',
@@ -25,7 +26,7 @@ $I = [
 $groups = [
     'Pilotage' => [['tableau', 'Tableau de bord', '/admin#tableau', null], $hasAudience ? ['audience', 'Audience du site', '/admin/audience', null] : null],
     'Joueurs' => [['comptes', 'Comptes', '/admin/comptes', $nAcc], ['beta', 'Bêta-testeurs', '/admin#beta', $pending], ['bugs', 'Bugs et idées', '/beta', $bugs], ['export', 'Export avant-première', '/admin/toolkit.csv', null]],
-    'Collecte' => [['univers', 'Univers', '/admin#univers', $errs ?: null], ['pays', 'Pays suivis', '/admin#pays', null], ['stockage', 'Stockage', '/admin#stockage', null]],
+    'Collecte' => [['univers', 'Univers', '/admin#univers', $errs ?: null], ['pays', 'Pays suivis', '/admin#pays', null], ['stockage', 'Stockage', '/admin#stockage', null], ['positions', 'Positions libres', '/admin/positions-libres', null]],
     'Site' => [['menus', 'Menus du site', '/admin#menus', null], ['discord', 'Bot Discord', '/admin#discord', \Radar\Service\Discord::botEnabled() ? null : '!'], ['extension', 'Extension', '/extension', null]],
 ];
 ?>

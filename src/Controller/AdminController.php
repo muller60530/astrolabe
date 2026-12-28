@@ -157,6 +157,47 @@ final class AdminController extends Base
     }
 
     /** Audience du site : pages vues, visiteurs uniques (anonymes), comptes connectés, pages les plus vues, provenance. */
+    /**
+     * Positions libres : systèmes où aucune planète connue n'occupe la position cherchée (8 par défaut).
+     * Base = carte publique du jeu (hebdomadaire) + systèmes vus par l'extension (plus récents).
+     */
+    public function freeSlots(Request $req): Response
+    {
+        $this->admin();
+        $unis = Db::all("SELECT u.id, u.community, u.name, u.host, u.galaxies, u.systems,
+                (SELECT to_timestamp(api_timestamp) FROM fetch_state f WHERE f.universe_id = u.id AND f.file = 'universe.xml') AS map_at
+            FROM universe u WHERE u.active OR EXISTS (SELECT 1 FROM planet p WHERE p.universe_id = u.id) ORDER BY u.community, u.name");
+        $uid = (int) $req->get('univers');
+        $u = null;
+        foreach ($unis as $x) {
+            if ((int) $x['id'] === $uid) {
+                $u = $x;
+            }
+        }
+        $pos = max(1, min(15, (int) ($req->get('position') ?: 8)));
+        $g = (int) $req->get('galaxie');
+        $from = max(1, (int) ($req->get('de') ?: 1));
+        $to = (int) ($req->get('a') ?: 0);
+        $rows = [];
+        $total = 0;
+        if ($u) {
+            $g = $g >= 1 && $g <= (int) $u['galaxies'] ? $g : 0;
+            $to = $to >= $from ? min($to, (int) $u['systems']) : (int) $u['systems'];
+            $gs = $g ? 'SELECT ' . $g . ' AS g' : 'SELECT generate_series(1, ' . (int) $u['galaxies'] . ') AS g';
+            $sql = "WITH sys AS (SELECT gg.g, ss.s FROM ($gs) gg, generate_series(?::int, ?::int) ss(s)),
+                pl AS (SELECT galaxy AS g, system AS s, count(*) AS n, count(*) FILTER (WHERE position = ?) AS taken, max(ext_seen_at) AS seen
+                       FROM planet WHERE universe_id = ? AND deleted_at IS NULL GROUP BY 1, 2)
+                SELECT sys.g, sys.s, coalesce(pl.n, 0) AS planets, pl.seen FROM sys LEFT JOIN pl ON pl.g = sys.g AND pl.s = sys.s
+                WHERE coalesce(pl.taken, 0) = 0";
+            $args = [$from, $to, $pos, (int) $u['id']];
+            $total = (int) Db::value("SELECT count(*) FROM ($sql) x", $args);
+            $sort = $req->get('tri') === 'calme' ? 'planets, g, s' : ($req->get('tri') === 'vu' ? 'seen DESC NULLS LAST, g, s' : 'g, s');
+            $rows = Db::all("$sql ORDER BY $sort LIMIT 1000", $args);
+        }
+        return $this->page('admin/free_slots', ['title' => 'Positions libres', 'unis' => $unis, 'u' => $u, 'pos' => $pos, 'g' => $g,
+            'from' => $from, 'to' => $to, 'rows' => $rows, 'total' => $total, 'tri' => (string) $req->get('tri')]);
+    }
+
     public function audience(Request $req): Response
     {
         $this->admin();
