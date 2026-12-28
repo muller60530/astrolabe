@@ -21,5 +21,11 @@ cp extension/public-repo/EXTENSION.md "$OUT/docs/EXTENSION.md"
 cp extension/public-repo/AGENTS.md "$OUT/AGENTS.md"   # règles ToolDev : version officielle (publique) seulement
 cp extension/lang-template.mjs "$OUT/bin/lang-template.mjs"
 chmod +x "$OUT/bin/release-extension"
+# Paquets prêts à installer (version officielle seulement), téléchargeables sans compte
+mkdir -p "$OUT/download"
+for f in chrome firefox; do
+  rm -f "/tmp/rgc-$f.zip"; (cd extension/dist/public-$f && zip -qr "/tmp/rgc-$f.zip" .)
+  mv "/tmp/rgc-$f.zip" "$OUT/download/radar-galactique-companion-$V-$f.zip"
+done
 printf '\n# Paquets de l'"'"'extension (construits par bin/release-extension)\ndist/\nreleases/\n' >> "$OUT/.gitignore"
 echo "Dépôt mis à jour : $OUT (version $V) — vérifier puis committer"
