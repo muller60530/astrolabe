@@ -1,8 +1,8 @@
-[Browser Extension] Radar Galactique Companion 1.66.12
+[Browser Extension] Radar Galactique Companion 1.66.13
 
 **1. Tool Information**
 - Tool Name: Radar Galactique Companion
-- Current Version: 1.66.12 (final version for review — no update will be published while the review is open)
+- Current Version: 1.66.13 (final version for review — no update will be published while the review is open)
 - Author / Team: muller60530
 - Website / Repository: https://github.com/muller60530/radar-galactique-companion (companion website: https://radargalactique.com)
 - Support / Contact: GitHub issues on the repository, or private message on this forum
@@ -14,7 +14,7 @@ Browser Extension
 
 **3. Browser / Platform Compatibility**
 - Supported Browsers / Platforms: Chrome, Edge, Opera, Brave (Chromium, Manifest V3); Firefox (Manifest V3)
-- Minimum Version Requirements: Chromium 116+ (side panel API); Firefox 128+
+- Minimum Version Requirements: Chromium 114+ (side panel API); Firefox 128+
 
 **4. Supported OGame Languages / Communities**
 Works on every community: it reads page structure and game data, not translated text, for its features. Exception: report parsing recognises the French and English wording of spy, combat, recycling, expedition and Orion messages. Interface: French and English (language file `extension/lib/lang/en.js`, more languages can be added from a template).
@@ -32,14 +32,14 @@ Espionage (messages, spy reports)
 
 Combat reports
 - Bar under each combat report: loot as honorable target (75 %) or bandit (100 %), debris, reapers and recyclers needed.
-- "Convert" button: opens the combat report converter on radargalactique.com (the report is sent only when the player clicks).
+- "Convert" button: opens the combat report converter on radargalactique.com in a new tab, with the report's API key in the address fragment (only on click).
 - "Recycle" button: shows the debris field in a small window with the galaxy page. The player clicks "Harvest" in the game's own tooltip.
 
 Galaxy and players
 - Loot marker next to spied planets; dot that opens the player card; click on a player name to list their planets.
 - Marks (✕ new, ⇄ moved) compared with the public map; debris field size as number or image; highlight debris above a chosen threshold.
 - Players and alliances coloured by the player's own markers; player rank and alliance rank and member count after names.
-- Keys A / D for the previous / next system, Enter to reload the same system, Space to continue in the same direction (one key press = one system).
+- Keys A / D open the previous / next system, Enter reopens the same system, Space continues in the same direction. Each key press opens one galaxy page, like a link; no game field is filled.
 - "Radar · Galaxy" box under the system: changes since the last visit and guided browsing of a list of systems (one key or click per system).
 - List of Orion anomalies seen while browsing the galaxy.
 - Optional (off by default): share seen anomalies and the "Do not probe" list with the player's alliance space on the website.
@@ -51,13 +51,13 @@ Orion (control centre)
 
 Planets, costs, events, movements
 - Resources of each planet under its name in the planet list.
-- Under a building, research or ship card: cost, what is missing, cumulated levels, cargo needed to bring the missing resources, delay at the planet's production.
+- Under a building, research or ship card: cost, what is missing, cumulated levels, cargo needed to bring the missing resources, delay at the planet's production, solar satellites needed when energy is negative (display only).
 - Event list: ships and cargo under each fleet, ship abbreviations, colour per mission, summary of own fleets and resources in flight.
 - Fleet movements: ships and cargo instead of the animated track, colour per mission, target name, return time if recalled now (display only).
 
 Shortcuts and cards
 - F1–F11 (except F5) open the planets of the list, Shift for the moon (one key = one page).
-- Next event in the browser tab title; end time in building cards; +10 / +100 / ×10 buttons that change the amount field of the card (no order is placed); galaxy rows coloured by player status; personal links in the left menu.
+- Next event in the browser tab title; end time in building cards; galaxy rows coloured by player status; personal links in the left menu.
 
 Empire and expeditions
 - Empire box in the overview, time until storage is full, development plan (mines, plasma, colonies ranked by payback).
@@ -80,14 +80,14 @@ Optional link to radargalactique.com (all off by default, needs explicit consent
 - External requests: only https://radargalactique.com, from the background script, declared through OGame Request Guard 1.0.0 (shipped byte-identical, sha256 ef8d4c200da1e54e05f23815db033d41d24638d2a4e27fb3f5ae0af0d119af5f). Frequency: one request per player action (button click, opening a player card or a galaxy system), or one request per page of messages read when the optional upload is enabled. No timer, no polling, no retry.
 
 **8. UI Modifications**
-Additions only, placed next to the game's elements: info bars under reports, small buttons, colours and labels in the galaxy, event list and movements, boxes in the overview and building cards, a toolbar button and a side panel. The game's own controls are never hidden, replaced or clicked. Advertising, shop, premium, footer and legal elements are never touched. Screenshots below.
+Additions only, placed next to the game's elements: info bars under reports, small buttons, colours and labels in the galaxy, event list and movements, boxes in the overview and building cards, a toolbar button and a side panel. The game's own controls and fields are never hidden, replaced, filled or clicked. Advertising, shop, premium, footer and legal elements are never touched. Screenshots below.
 
 **9. Screenshots / Demo**
 [attach the screenshots here]
 
 **10. Installation Instructions**
-- Chrome / Edge / Opera / Brave: download radar-galactique-companion-1.66.12-chrome.zip, unzip, open chrome://extensions, enable developer mode, "Load unpacked", select the folder.
-- Firefox: download radar-galactique-companion-1.66.12-firefox.zip, open about:debugging → This Firefox → "Load temporary add-on" → select manifest.json in the zip.
+- Chrome / Edge / Opera / Brave: download radar-galactique-companion-1.66.13-chrome.zip, unzip, open chrome://extensions, enable developer mode, "Load unpacked", select the folder.
+- Firefox: download radar-galactique-companion-1.66.13-firefox.zip, open about:debugging → This Firefox → "Load temporary add-on" → select manifest.json in the zip.
 - Open an OGame Origin game page; features appear right away. Settings: toolbar button → side panel, or the "Radar" button in the game page.
 
 **11. Data Handling / Privacy**
@@ -99,8 +99,8 @@ Additions only, placed next to the game's elements: info bars under reports, sma
 Open Source. The code is not minified or bundled: the `extension/` folder of the repository is exactly what is in the packages. The rules followed are in AGENTS.md at the root of the repository.
 
 **13. Changelog**
-Version 1.66.12
-- Removed: fleet dispatch panel and every action on the dispatch form (fields, mission, speed); raid queue; "Recall last" buttons; deleting messages from the extension; automatic reload of the message list; scheduled retry after a failed upload.
+Version 1.66.13
+- Removed: fleet dispatch panel and every action on the dispatch form (fields, mission, speed); raid queue; "Recall last" buttons; deleting messages from the extension; automatic reload of the message list; scheduled retry after a failed upload; amount buttons in building cards; galaxy navigation through the game's form (replaced by plain page links).
 - Changed: interface strictly read-only; the game's advertising and footer are never hidden, even in the debris window.
 - Added: OGame Request Guard 1.0.0 for all external requests; AGENTS.md; English interface.
 
