@@ -1296,3 +1296,8 @@ body.sim-busy { overflow: hidden; }
 .dpub .dpub-r.on { background: rgba(88,101,242,.12); }
 .dpub-r i { font-style: normal; margin-right: 8px; }
 .dpub-r select { width: 100%; padding: 6px 8px; font-size: 13px; }
+
+/* Bilan Orion partagé (/orion/…) */
+.orion-share { padding: 0; overflow: hidden; margin: 14px 0; }
+.orion-share img { display: block; width: 100%; height: auto; }
+.orion-share-actions { gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }

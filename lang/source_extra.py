@@ -708,3 +708,29 @@ EXACT.update({
 "Aucun vaisseau gagné.": ("No ship won.", "Kein Schiff gewonnen.", "Ninguna nave ganada."),
 "Vaisseaux au coût de construction · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": ("Ships at build cost · 1 crystal = 1.5 metal, 1 deuterium = 3 metal", "Schiffe zu Baukosten · 1 Kristall = 1,5 Metall, 1 Deuterium = 3 Metall", "Naves a coste de construcción · 1 cristal = 1,5 metal, 1 deuterio = 3 metal"),
 })
+
+# --- Lien vers l'image « Bilan Orion du jour »
+EXACT.update({
+"Bilan Orion du jour en image": ("Orion daily report as an image", "Orion-Tagesbilanz als Bild", "Balance de Orión del día en imagen"),
+"Un lien à coller dans Discord : l'image s'affiche en grand": ("A link to paste in Discord: the image shows in full size", "Ein Link zum Einfügen in Discord: das Bild wird groß angezeigt", "Un enlace para pegar en Discord: la imagen se muestra en grande"),
+"Aucune activité Orion sur les 60 derniers jours.": ("No Orion activity in the last 60 days.", "Keine Orion-Aktivität in den letzten 60 Tagen.", "Ninguna actividad de Orión en los últimos 60 días."),
+"Jour": ("Day", "Tag", "Día"),
+"Créer le lien de l'image": ("Create the image link", "Bild-Link erstellen", "Crear el enlace de la imagen"),
+"Le bilan est figé à la création ; refais-le pour un jour déjà partagé, le lien reste le même et l'image se met à jour.": ("The report is frozen when created; redo it for a day already shared, the link stays the same and the image is updated.", "Die Bilanz wird beim Erstellen festgehalten; erstelle sie für einen bereits geteilten Tag erneut, der Link bleibt gleich und das Bild wird aktualisiert.", "El balance se fija al crearlo; rehazlo para un día ya compartido, el enlace sigue igual y la imagen se actualiza."),
+"Liens archivés": ("Archived links", "Archivierte Links", "Enlaces archivados"),
+"Lien": ("Link", "Link", "Enlace"),
+"Vues": ("Views", "Aufrufe", "Vistas"),
+"Retirer": ("Remove", "Entfernen", "Retirar"),
+"Retirer le lien": ("Remove the link", "Link entfernen", "Retirar el enlace"),
+"Télécharger l'image": ("Download the image", "Bild herunterladen", "Descargar la imagen"),
+"Copier le lien": ("Copy link", "Link kopieren", "Copiar enlace"),
+"Colle le lien dans Discord : l'image s'affiche en grand. Valeurs en MSU, vaisseaux au coût de construction.": ("Paste the link in Discord: the image shows in full size. Values in MSU, ships at build cost.", "Füge den Link in Discord ein: das Bild wird groß angezeigt. Werte in MSU, Schiffe zu Baukosten.", "Pega el enlace en Discord: la imagen se muestra en grande. Valores en MSU, naves a coste de construcción."),
+"Choisis un jour avec une activité Orion.": ("Choose a day with Orion activity.", "Wähle einen Tag mit Orion-Aktivität.", "Elige un día con actividad de Orión."),
+"Lien retiré : il ne fonctionne plus.": ("Link removed: it no longer works.", "Link entfernt: er funktioniert nicht mehr.", "Enlace retirado: ya no funciona."),
+})
+PATTERNS += [
+ (r'^Bilan Orion du (\S+)( · (.+))?$', ('Orion report of $1$2', 'Orion-Bilanz vom $1$2', 'Balance de Orión del $1$2')),
+ (r'^Lien du bilan Orion prêt : (\S+)$', ('Orion report link ready: $1', 'Link zur Orion-Bilanz bereit: $1', 'Enlace del balance de Orión listo: $1')),
+ (r'^Gain net (.+) MSU$', ('Net gain $1 MSU', 'Nettogewinn $1 MSU', 'Ganancia neta $1 MSU')),
+ (r'^(\S+) · lien existant$', ('$1 · existing link', '$1 · vorhandener Link', '$1 · enlace existente')),
+]

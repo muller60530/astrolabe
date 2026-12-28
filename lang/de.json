@@ -1663,7 +1663,19 @@
 "de la valeur": "des Werts",
 "Autres": "Andere",
 "Aucun vaisseau gagné.": "Kein Schiff gewonnen.",
-"Vaisseaux au coût de construction · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": "Schiffe zu Baukosten · 1 Kristall = 1,5 Metall, 1 Deuterium = 3 Metall"
+"Vaisseaux au coût de construction · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": "Schiffe zu Baukosten · 1 Kristall = 1,5 Metall, 1 Deuterium = 3 Metall",
+"Bilan Orion du jour en image": "Orion-Tagesbilanz als Bild",
+"Un lien à coller dans Discord : l'image s'affiche en grand": "Ein Link zum Einfügen in Discord: das Bild wird groß angezeigt",
+"Aucune activité Orion sur les 60 derniers jours.": "Keine Orion-Aktivität in den letzten 60 Tagen.",
+"Créer le lien de l'image": "Bild-Link erstellen",
+"Le bilan est figé à la création ; refais-le pour un jour déjà partagé, le lien reste le même et l'image se met à jour.": "Die Bilanz wird beim Erstellen festgehalten; erstelle sie für einen bereits geteilten Tag erneut, der Link bleibt gleich und das Bild wird aktualisiert.",
+"Liens archivés": "Archivierte Links",
+"Lien": "Link",
+"Vues": "Aufrufe",
+"Retirer le lien": "Link entfernen",
+"Colle le lien dans Discord : l'image s'affiche en grand. Valeurs en MSU, vaisseaux au coût de construction.": "Füge den Link in Discord ein: das Bild wird groß angezeigt. Werte in MSU, Schiffe zu Baukosten.",
+"Choisis un jour avec une activité Orion.": "Wähle einen Tag mit Orion-Aktivität.",
+"Lien retiré : il ne fonctionne plus.": "Link entfernt: er funktioniert nicht mehr."
 },
 "patterns": [
 [
@@ -1873,6 +1885,22 @@
 [
 "^· les (\\S+) premiers en (.+), (\\S+) h$",
 "· die ersten $1 in {{$2}}, $3 Std."
+],
+[
+"^Bilan Orion du (\\S+)( · (.+))?$",
+"Orion-Bilanz vom $1$2"
+],
+[
+"^Lien du bilan Orion prêt : (\\S+)$",
+"Link zur Orion-Bilanz bereit: $1"
+],
+[
+"^Gain net (.+) MSU$",
+"Nettogewinn $1 MSU"
+],
+[
+"^(\\S+) · lien existant$",
+"$1 · vorhandener Link"
 ],
 [
 "^(\\d[\\d  .,]*) vues$",

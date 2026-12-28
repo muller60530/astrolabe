@@ -432,3 +432,10 @@ td .tr-oitem { margin-top: 4px; }
 .tr-rsw { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 7px; vertical-align: 0; }
 .tr-orion-side { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .tr-orion-side .tr-evo-card { flex: 1; }
+
+/* Bilan Orion du jour : lien vers l'image, liens archivés */
+.tr-oshare { margin: 14px 0; }
+.tr-oshare-new { gap: 10px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 10px; }
+.tr-oshare-new .muted { flex: 1 1 260px; }
+.tr-oshare-list td { vertical-align: middle; }
+.tr-oshare-thumb { display: inline-block; vertical-align: middle; width: 120px; height: auto; border-radius: 6px; margin-right: 8px; border: 1px solid rgba(255,255,255,.08); }

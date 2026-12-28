@@ -101,6 +101,60 @@ final class TrackingController extends Base
     }
 
     /** Créer, retirer ou publier sur Discord un lien de partage (formulaires de /compte/suivi). */
+    /** Lien vers l'image « Bilan Orion du jour » : créer (ou mettre à jour), retirer. */
+    public function orionLink(Request $req): Response
+    {
+        $user = $this->requireUser() ?? throw new Unauthenticated();
+        if ($r = $this->checkCsrf($req)) {
+            return $r;
+        }
+        $uid = (int) $user['id'];
+        $uni = (int) $req->str('univers');
+        $back = '/compte/suivi?univers=' . $uni . '#orion-liens';
+        if ($req->str('action') === 'delete') {
+            \Radar\Service\OrionShare::remove($uid, $req->str('token', '', 16));
+            Session::flash('ok', 'Lien retiré : il ne fonctionne plus.');
+            return Response::redirect($back);
+        }
+        $date = $req->str('jour', '', 10);
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !Db::value('SELECT 1 FROM journal_entry WHERE user_id = ? AND universe_id = ? LIMIT 1', [$uid, $uni])) {
+            Session::flash('error', 'Choisis un jour avec une activité Orion.');
+            return Response::redirect($back);
+        }
+        try {
+            $tok = \Radar\Service\OrionShare::save($uid, $uni, $date);
+            Session::flash('ok', 'Lien du bilan Orion prêt : ' . \Radar\Core\Config::appUrl() . '/orion/' . $tok);
+        } catch (\Throwable $e) {
+            Session::flash('error', $e->getMessage());
+        }
+        return Response::redirect($back);
+    }
+
+    /** Page publique du bilan : l'image, et les balises qui la font apparaître en grand dans Discord. */
+    public function orionPage(Request $req): Response
+    {
+        $link = \Radar\Service\OrionShare::find((string) ($req->params['token'] ?? '')) ?? throw new NotFound('Bilan introuvable');
+        $ua = (string) ($req->header('User-Agent') ?? '');
+        if ($ua !== '' && !preg_match('/bot|crawl|spider|preview|discord|slack|telegram|whatsapp|facebook/i', $ua)) {
+            \Radar\Service\OrionShare::countView($link['token']);
+        }
+        $u = Db::one('SELECT id, name, community FROM universe WHERE id = ?', [(int) $link['universe_id']]);
+        $d = $link['data'] ?? [];
+        $url = \Radar\Core\Config::appUrl() . '/orion/' . $link['token'];
+        $title = 'Bilan Orion du ' . ($d['date'] ?? '') . ($d['player'] ?? '' ? ' · ' . $d['player'] : '');
+        $net = (float) ($d['gain'] ?? 0) - (float) ($d['lost'] ?? 0);
+        $desc = 'Gain net ' . ($net >= 0 ? '+' : '−') . short(abs($net)) . ' MSU · ' . nf((int) ($d['rewards'] ?? 0)) . ' récompense(s) · ' . nf((int) ($d['battles'] ?? 0)) . ' combat(s)';
+        return $this->page('orion_share', ['title' => $title, 'link' => $link, 'u' => $u, 'desc' => $desc, 'img' => $url . '/image.png?v=' . substr(md5((string) ($link['updated_at'] ?? '')), 0, 8), 'noindex' => true,
+            'meta' => ['og:title' => $title, 'og:type' => 'article', 'og:url' => $url, 'og:description' => $desc, 'og:image' => $url . '/image.png?v=' . substr(md5((string) ($link['updated_at'] ?? '')), 0, 8),
+                'og:image:width' => '1200', 'twitter:card' => 'summary_large_image']]);
+    }
+
+    public function orionImage(Request $req): Response
+    {
+        $link = \Radar\Service\OrionShare::find((string) ($req->params['token'] ?? '')) ?? throw new NotFound('Bilan introuvable');
+        return new Response(\Radar\Service\OrionShare::png($link), 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=86400']);
+    }
+
     public function share(Request $req): Response
     {
         $user = $this->requireUser() ?? throw new Unauthenticated();
@@ -542,8 +596,12 @@ final class TrackingController extends Base
 
         $shares = $share ? [] : Db::all('SELECT id, token, label, created_at, expires_at, views, last_view FROM share_link WHERE user_id = ? AND universe_id = ? ORDER BY created_at DESC', [$uidUser, $uni]);
         $discord = $share ? [] : Db::all("SELECT id, label FROM alert_channel WHERE user_id = ? AND type = 'discord' ORDER BY id", [$uidUser]);
+        // Bilan Orion du jour à partager par un lien : jours avec une activité Orion (60 derniers jours) et liens archivés
+        $orionDays = $share || !$uni ? [] : array_column(Db::all("SELECT DISTINCT to_char((happened_at AT TIME ZONE 'Europe/Paris')::date, 'YYYY-MM-DD') AS d FROM journal_entry
+            WHERE user_id = ? AND universe_id = ? AND happened_at > now() - interval '60 days' AND (kind = 'anomaly' OR (" . self::ORION_COMBAT . ")) ORDER BY 1 DESC", [$uidUser, $uni]), 'd');
+        $orionLinks = $share || !$uni ? [] : \Radar\Service\OrionShare::list($uidUser, $uni);
         return $this->page('account/tracking', [
-            'share' => $share, 'shares' => $shares, 'noindex' => (bool) $share, 'discord' => $discord, 'shareBase' => $share ? '/partage/' . $share['token'] : '/compte/suivi',
+            'share' => $share, 'shares' => $shares, 'orionDays' => $orionDays, 'orionLinks' => $orionLinks, 'noindex' => (bool) $share, 'discord' => $discord, 'shareBase' => $share ? '/partage/' . $share['token'] : '/compte/suivi',
             'title' => $share ? 'Suivi partagé' : 'Suivi du compte', 'user' => $user, 'days' => $days, 'uni' => $uni, 'universes' => $universes,
             'by' => $by, 'tot' => $tot, 'prev' => $prev, 'expe' => $expe, 'activeDays' => $activeDays, 'lostUnits' => $lostUnits,
             'estimated' => $estimated, 'withRaw' => $withRaw, 'foes' => $foes, 'records' => $records, 'player' => $player, 'scores' => $scores, 'chart' => $chart, 'daily' => $daily, 'ic' => $ic, 'exd' => $exd, 'disc' => $disc, 'orx' => $orion,
@@ -763,6 +821,55 @@ final class TrackingController extends Base
     }
 
     /** Valeur en unités standard des vaisseaux reçus ({id: nombre}), au coût de construction. */
+    /**
+     * Bilan Orion d'une journée (heure de Paris) : gains des récompenses, vaisseaux et ressources gagnés,
+     * pertes des combats d'anomalie (détail par type quand le rapport complet est connu).
+     * @return array données de OrionCard (sans la langue ni le libellé de l'univers)
+     */
+    public static function orionDay(int $userId, int $universeId, string $date): array
+    {
+        $tz = new \DateTimeZone('Europe/Paris');
+        $from = new \DateTimeImmutable($date . ' 00:00:00', $tz);
+        $base = 'user_id = ? AND universe_id = ? AND happened_at >= ? AND happened_at < ?';
+        $args = [$userId, $universeId, $from->format('c'), $from->modify('+1 day')->format('c')];
+        $ow = $base . " AND kind = 'anomaly'";
+        $k = Db::one("SELECT count(*) AS n, coalesce(sum(" . self::MSU . "), 0) AS gain,
+                coalesce(sum((data->>'metal')::numeric), 0) AS metal, coalesce(sum((data->>'crystal')::numeric), 0) AS crystal,
+                coalesce(sum((data->>'deuterium')::numeric), 0) AS deuterium FROM journal_entry WHERE $ow", $args);
+        $ships = [];
+        foreach (Db::all("SELECT s.id::int AS id, sum(s.n::bigint) AS n FROM journal_entry e,
+                jsonb_each_text(CASE WHEN jsonb_typeof(e.data->'shipsFound') = 'object' THEN e.data->'shipsFound' ELSE '{}'::jsonb END) AS s(id, n)
+                WHERE e.user_id = ? AND e.universe_id = ? AND e.happened_at >= ? AND e.happened_at < ? AND e.kind = 'anomaly' GROUP BY 1", $args) as $f) {
+            $ships[] = ['name' => self::UNITS[(int) $f['id']][0] ?? ('Unité ' . $f['id']), 'qty' => (int) $f['n'], 'value' => self::shipsMsu([$f['id'] => $f['n']])];
+        }
+        $cw = $base . ' AND ' . self::ORION_COMBAT;
+        $c = Db::one("SELECT count(*) AS n, coalesce(sum(" . self::LOST . "), 0) AS lost FROM journal_entry WHERE $cw", $args);
+        $losses = [];
+        foreach (Db::all("SELECT data->>'side' AS side, game_player_id, raw->'fleets' AS fleets, raw->'result'->'totalValueOfUnitsLost' AS tv, raw->'combatrounds' AS rounds
+                          FROM journal_entry WHERE $cw AND raw->'fleets' IS NOT NULL", $args) as $r) {
+            $b = self::battle(json_decode((string) $r['fleets'], true) ?: [], ['totalValueOfUnitsLost' => json_decode((string) $r['tv'], true) ?: []], (string) $r['side'], (int) $r['game_player_id'], json_decode((string) $r['rounds'], true) ?: []);
+            foreach ($b['sides'] as $sd) {
+                foreach ($sd['fleets'] as $f) {
+                    if (!$f['me']) {
+                        continue;
+                    }
+                    foreach ($f['units'] as $u) {
+                        if ($u['lost'] > 0) {
+                            $losses[$u['id']] ??= ['name' => $u['name'], 'qty' => 0, 'value' => 0.0];
+                            $losses[$u['id']]['qty'] += $u['lost'];
+                            $losses[$u['id']]['value'] += $u['lostValue'];
+                        }
+                    }
+                }
+            }
+        }
+        $player = Db::value("SELECT p.name FROM player p WHERE p.universe_id = ? AND p.game_id = (SELECT game_player_id FROM journal_entry
+            WHERE user_id = ? AND universe_id = ? AND game_player_id IS NOT NULL ORDER BY happened_at DESC LIMIT 1)", [$universeId, $userId, $universeId]);
+        return ['player' => (string) ($player ?: ''), 'date' => $from->format('d/m/Y'), 'gain' => (float) $k['gain'], 'lost' => (float) $c['lost'],
+            'rewards' => (int) $k['n'], 'battles' => (int) $c['n'], 'ships' => $ships, 'losses' => array_values($losses),
+            'res' => ['metal' => (float) $k['metal'], 'crystal' => (float) $k['crystal'], 'deuterium' => (float) $k['deuterium']]];
+    }
+
     public static function shipsMsu(array $ships): float
     {
         $t = 0.0;
