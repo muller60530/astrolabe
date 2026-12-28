@@ -1406,6 +1406,14 @@
     draw();
     wrap.append(welcome);
   }
+  /** Résultat de vérification ramené à la version installée : rien à proposer si on a déjà la version annoncée ou plus récente. */
+  function freshUpdate(u) {
+    if (!u) return null;
+    let mine = u.current;
+    try { mine = api.runtime.getManifest().version; } catch (e) { /* contexte invalidé */ }
+    const gt = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+    return Object.assign({}, u, { current: mine, newer: gt(u.latest, mine) });
+  }
   /** Mise à jour disponible : l'extension installée « non empaquetée » ne peut pas se remplacer seule. */
   function updateBanner() {
     const u = state.update, ff = /Firefox/.test(navigator.userAgent);
@@ -1751,7 +1759,7 @@
     state.enemyPhx = s.enemyPhalanx || {};
     state.phalanx = s.phalanxLv || {};
     state.anomShared = s.anomalyShared || null; state.noSpy = s.noSpy || {}; state.noSpyShared = s.noSpyShared || null;
-    state.update = s.updateAvail || null; state.updateCheck = !!s.updateCheck;
+    state.update = freshUpdate(s.updateAvail); state.updateCheck = !!s.updateCheck;
     if (!s.onboarded) setTimeout(openWelcome, 600);
     state.anoms = s.anomalyDir || {};
     state.icHist = s.infoCompteHist || {};
@@ -1787,7 +1795,7 @@
     if (ch.mapCompare) state.mapCompare = !!ch.mapCompare.newValue;
     if (ch.mapDiffs) state.mapDiffs = ch.mapDiffs.newValue || {};
     if (ch.anomalyDir) state.anoms = ch.anomalyDir.newValue || {};
-    if (ch.updateAvail) state.update = ch.updateAvail.newValue || null;
+    if (ch.updateAvail) state.update = freshUpdate(ch.updateAvail.newValue);
     if (ch.anomalyShared) state.anomShared = ch.anomalyShared.newValue || null;
     if (ch.noSpy) state.noSpy = ch.noSpy.newValue || {};
     if (ch.phalanxLv) state.phalanx = ch.phalanxLv.newValue || {};

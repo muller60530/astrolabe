@@ -68,10 +68,14 @@ if (api.alarms) api.alarms.clear('journal-sync').catch(() => {});
 // disponible est lue sur le site (simple lecture, aucune donnée envoyée). L'extension ne se met pas à jour seule :
 // elle affiche « Mise à jour » et le lien de téléchargement.
 const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < 4; i++) { if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) > (y[i] || 0); } return false; };
+// Nouvelle version installée : l'ancien résultat de vérification ne vaut plus rien
+if (api.runtime.onInstalled) api.runtime.onInstalled.addListener(() => { api.storage.local.remove('updateAvail').catch(() => {}); });
 async function checkUpdate(force) {
   const { updateCheck, updateAvail } = await api.storage.local.get(['updateCheck', 'updateAvail']);
   if (!updateCheck && !force) return null;
-  if (!force && updateAvail && Date.now() - (updateAvail.checked || 0) < 20 * 3600e3) return updateAvail;
+  const installed = api.runtime.getManifest().version;
+  // Résultat gardé 20 h, mais jamais celui d'une autre version : après une mise à jour, la bannière « 1.66.6 disponible » restait
+  if (!force && updateAvail && updateAvail.current === installed && Date.now() - (updateAvail.checked || 0) < 20 * 3600e3) return updateAvail;
   const s = await settings();
   const r = await fetch(s.server.replace(/\/$/, '') + '/extension/version', { headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error('HTTP ' + r.status);

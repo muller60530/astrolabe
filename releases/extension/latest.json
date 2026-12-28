@@ -1,5 +1,5 @@
 {
-  "version": "1.66.7",
-  "at": "2026-12-28T09:16:42.430Z",
-  "notes": "Panneau des planètes en galaxie : une planète ou un joueur trop récent pour la carte publique peut être référencé sur Radar Galactique en un clic."
+  "version": "1.66.8",
+  "at": "2026-12-28T09:26:29.588Z",
+  "notes": "Correctif : la bannière de mise à jour n'annonce plus une version déjà installée."
 }
