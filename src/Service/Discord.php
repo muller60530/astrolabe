@@ -118,6 +118,30 @@ final class Discord
         return [429, []];
     }
 
+    /** Compte du bot (vérifie le jeton). @return array{ok:bool, name?:string, id?:string, error?:string} */
+    public static function botCheck(): array
+    {
+        if (!Config::get('DISCORD_BOT_TOKEN')) {
+            return ['ok' => false, 'error' => 'jeton du bot absent'];
+        }
+        [$st, $j] = self::bot('GET', '/users/@me');
+        if ($st !== 200) {
+            return ['ok' => false, 'error' => $st === 401 ? 'jeton du bot refusé par Discord' : 'Discord HTTP ' . $st];
+        }
+        $app = (string) Config::get('DISCORD_CLIENT_ID');
+        if ($app !== '' && (string) ($j['id'] ?? '') !== $app) {
+            return ['ok' => false, 'error' => 'le jeton appartient à une autre application (ID ' . ($j['id'] ?? '?') . ')'];
+        }
+        return ['ok' => true, 'name' => (string) ($j['username'] ?? 'bot'), 'id' => (string) ($j['id'] ?? '')];
+    }
+
+    /** Nombre de serveurs où le bot est installé. */
+    public static function botGuildCount(): ?int
+    {
+        [$st, $j] = self::bot('GET', '/users/@me/guilds?limit=200');
+        return $st === 200 && is_array($j) ? count($j) : null;
+    }
+
     /** Le bot est-il (encore) sur ce serveur ? */
     public static function botInGuild(string $guildId): bool
     {

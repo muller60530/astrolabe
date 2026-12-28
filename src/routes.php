@@ -104,6 +104,7 @@ $r->post('/admin/doublons', [Admin::class, 'duplicatesClean']);
 $r->post('/admin/univers', [Admin::class, 'universe']);
 $r->post('/admin/pays', [Admin::class, 'communities']);
 $r->post('/admin/menus', [Admin::class, 'menus']);
+$r->post('/admin/discord', [Admin::class, 'discord']);
 
 // API v1
 $r->get('/api/v1/universes', [Api::class, 'universes']);

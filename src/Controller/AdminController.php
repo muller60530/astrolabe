@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Radar\Controller;
 
 use Radar\Collector\Collector;
+use Radar\Core\Config;
 use Radar\Core\Db;
 use Radar\Core\Request;
 use Radar\Core\Response;
@@ -27,6 +28,9 @@ final class AdminController extends Base
     public function index(Request $req): Response
     {
         $this->admin();
+        $dconf = ['sources' => \Radar\Service\DiscordConf::sources(), 'client_id' => (string) Config::get('DISCORD_CLIENT_ID'), 'public_key' => (string) Config::get('DISCORD_PUBLIC_KEY'),
+            'check' => \Radar\Service\Discord::botEnabled() ? \Radar\Service\Discord::botCheck() : null, 'subs' => count(\Radar\Service\DiscordDigest::subscriptions())];
+        \Radar\Core\View::share('dconf', $dconf);
         $universes = Db::all(
             "SELECT u.id, u.host, u.name, u.community, u.number, u.active, u.speed, u.speed_fleet_war,
                     (SELECT count(*) FROM player p WHERE p.universe_id = u.id AND p.deleted_at IS NULL) AS players,
@@ -125,6 +129,31 @@ final class AdminController extends Base
         $a += Db::run('DELETE FROM journal_entry WHERE id IN (' . \Radar\Service\JournalDup::idsSql() . ')')->rowCount();
         Session::flash('ok', ($a + $b + $c + $m) . ' entrée(s) supprimée(s) : ' . ($a + $b) . ' doublon(s) du journal, ' . $c . ' rapport(s) partagé(s) en double, ' . $m . ' rapport(s) d\'espionnage classé(s) à tort (expéditions, récoltes ou épaves).');
         return Response::redirect('/admin?doublons=1#stockage');
+    }
+
+    /** Bot Discord : identifiants de l'application (sans toucher au .env), vérification, commandes slash. */
+    public function discord(Request $req): Response
+    {
+        $this->admin();
+        if ($r = $this->checkCsrf($req)) {
+            return $r;
+        }
+        $act = $req->str('action');
+        if ($act === 'enregistrer') {
+            \Radar\Service\DiscordConf::save([
+                'DISCORD_CLIENT_ID' => $req->str('client_id'), 'DISCORD_PUBLIC_KEY' => $req->str('public_key'),
+                'DISCORD_CLIENT_SECRET' => $req->str('client_secret'), 'DISCORD_BOT_TOKEN' => $req->str('bot_token'),
+            ]);
+            $c = \Radar\Service\Discord::botCheck();
+            Session::flash($c['ok'] ? 'ok' : 'error', $c['ok'] ? 'Identifiants enregistrés : le bot « ' . $c['name'] . ' » répond.' : 'Enregistré, mais ' . $c['error'] . '.');
+        } elseif ($act === 'commandes') {
+            try {
+                Session::flash('ok', 'Commandes slash : ' . mb_substr(\Radar\Service\Discord::registerCommands(), 0, 300));
+            } catch (\Throwable $e) {
+                Session::flash('error', 'Commandes refusées : ' . $e->getMessage());
+            }
+        }
+        return Response::redirect('/admin#discord');
     }
 
     /** Audience du site : pages vues, visiteurs uniques (anonymes), comptes connectés, pages les plus vues, provenance. */

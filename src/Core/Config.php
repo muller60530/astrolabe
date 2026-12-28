@@ -34,7 +34,18 @@ final class Config
         if ($env !== false && $env !== '') {
             return $env;
         }
-        return self::$values[$key] ?? $default;
+        $v = self::$values[$key] ?? null;
+        if (($v === null || $v === '') && str_starts_with($key, 'DISCORD_')) {
+            // Identifiants Discord saisis dans l'administration quand le .env ne les donne pas
+            $v = \Radar\Service\DiscordConf::value($key) ?? $v;
+        }
+        return $v ?? $default;
+    }
+
+    /** Valeur du fichier .env seul (sans repli). */
+    public static function raw(string $key): string
+    {
+        return (string) (self::$values[$key] ?? '');
     }
 
     public static function int(string $key, int $default): int

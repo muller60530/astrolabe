@@ -107,6 +107,34 @@
   </div>
 </section>
 
+<?php $dc = \Radar\Core\View::shared('dconf'); $src = $dc['sources']; $app = \Radar\Core\Config::appUrl(); $srcLbl = ['env' => 'fichier .env', 'admin' => 'enregistré ici', 'none' => 'manquant']; ?>
+<section class="card" id="discord" data-tab="Bot Discord" data-tab-icon="bell">
+  <h2>Bot Discord</h2>
+  <?php if ($dc['check'] && $dc['check']['ok']): ?>
+    <p class="good">✓ Le bot <strong><?= e($dc['check']['name']) ?></strong> est actif : bouton « Ajouter le bot » sur chaque univers, alertes et publications. <?= nf($dc['subs']) ?> salon(s) abonné(s) au résumé quotidien.</p>
+  <?php elseif ($dc['check']): ?>
+    <p class="bad">✗ Identifiants présents mais le bot ne répond pas : <?= e($dc['check']['error']) ?>.</p>
+  <?php else: ?>
+    <p class="bad">Bot pas encore activé. Trois minutes dans le portail Discord, puis colle les valeurs ci-dessous (inutile de toucher au serveur).</p>
+  <?php endif; ?>
+  <ol class="dsetup small">
+    <li>Ouvre <a href="https://discord.com/developers/applications" target="_blank" rel="noopener">le portail développeur Discord</a> › <strong>New Application</strong> › nom « Radar Galactique » (ou ouvre l'application existante).</li>
+    <li><strong>General Information</strong> : copie l'<em>Application ID</em> et la <em>Public Key</em>. Mets <code data-copy="<?= e($app) ?>/discord/interactions"><?= e($app) ?>/discord/interactions</code> dans <em>Interactions Endpoint URL</em> (après l'enregistrement ci-dessous).</li>
+    <li><strong>OAuth2</strong> : copie le <em>Client Secret</em> et ajoute ces deux <em>Redirects</em> : <code data-copy="<?= e($app) ?>/discord/bot/retour"><?= e($app) ?>/discord/bot/retour</code> et <code data-copy="<?= e($app) ?>/connexion/discord/retour"><?= e($app) ?>/connexion/discord/retour</code>.</li>
+    <li><strong>Bot</strong> : <em>Reset Token</em>, copie le jeton ; laisse <em>Public Bot</em> activé pour que chaque joueur puisse l'ajouter à son serveur.</li>
+  </ol>
+  <form method="post" action="/admin/discord" class="dconf">
+    <?= csrf_field() ?>
+    <label class="field">Application ID <span class="muted small"><?= e($srcLbl[$src['DISCORD_CLIENT_ID']]) ?></span><input name="client_id" inputmode="numeric" value="<?= e($dc['client_id']) ?>" <?= $src['DISCORD_CLIENT_ID'] === 'env' ? 'disabled' : '' ?>></label>
+    <label class="field">Public Key <span class="muted small"><?= e($srcLbl[$src['DISCORD_PUBLIC_KEY']]) ?></span><input name="public_key" value="<?= e($dc['public_key']) ?>" spellcheck="false" <?= $src['DISCORD_PUBLIC_KEY'] === 'env' ? 'disabled' : '' ?>></label>
+    <label class="field">Client Secret <span class="muted small"><?= e($srcLbl[$src['DISCORD_CLIENT_SECRET']]) ?></span><input type="password" name="client_secret" autocomplete="off" placeholder="<?= $src['DISCORD_CLIENT_SECRET'] !== 'none' ? '•••••••• (vide = inchangé)' : '' ?>" <?= $src['DISCORD_CLIENT_SECRET'] === 'env' ? 'disabled' : '' ?>></label>
+    <label class="field">Jeton du bot <span class="muted small"><?= e($srcLbl[$src['DISCORD_BOT_TOKEN']]) ?></span><input type="password" name="bot_token" autocomplete="off" placeholder="<?= $src['DISCORD_BOT_TOKEN'] !== 'none' ? '•••••••• (vide = inchangé)' : '' ?>" <?= $src['DISCORD_BOT_TOKEN'] === 'env' ? 'disabled' : '' ?>></label>
+    <div class="row"><button class="primary" name="action" value="enregistrer">Enregistrer et vérifier</button>
+      <button name="action" value="commandes" <?= $dc['check'] && $dc['check']['ok'] ? '' : 'disabled' ?>>Enregistrer les commandes slash</button></div>
+    <p class="muted small">Le secret et le jeton sont chiffrés en base. Une valeur présente dans le fichier .env du serveur reste prioritaire (champ grisé).</p>
+  </form>
+</section>
+
 <section class="card" id="menus" data-tab="Menus" data-tab-icon="list">
   <div class="card-head"><h2>Menus du site</h2></div>
   <p class="muted small">Un menu décoché disparaît de la navigation pour tout le monde (haut de page et barre du bas sur mobile). Ses pages restent joignables par leur adresse ; dans ton menu d'administrateur, il reste visible et marqué « masqué ».</p>
