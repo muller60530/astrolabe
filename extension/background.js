@@ -298,7 +298,7 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
               .catch((e) => {
                 api.storage.local.set({ journalAuto: { at: Date.now(), ok: false, error: String(e.message || e) } });
                 // Serveur momentanément indisponible : un nouvel essai dans une minute
-                if (/HTTP 5\d\d|Failed to fetch|NetworkError/.test(String(e.message || e))) setTimeout(() => pushJournal().then((n) => api.storage.local.set({ journalAuto: { at: Date.now(), sent: n, ok: true } })).catch(() => {}), 60e3);
+/*@strict-remove*/if (/HTTP 5\d\d|Failed to fetch|NetworkError/.test(String(e.message || e))) setTimeout(() => pushJournal().then((n) => api.storage.local.set({ journalAuto: { at: Date.now(), sent: n, ok: true } })).catch(() => {}), 60e3);/*@strict-end*/
               });
           }
         }

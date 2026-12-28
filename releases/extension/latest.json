@@ -1,5 +1,5 @@
 {
-  "version": "1.66.11",
-  "at": "2026-12-28T10:50:22.827Z",
-  "notes": "Version officielle : lecture seule de la page du jeu. Plus aucun clic ni saisie à la place du joueur (envoi de flotte, rappel, suppression de messages, file de raids retirés), aucun rechargement automatique, éléments commerciaux du jeu jamais masqués."
+  "version": "1.66.12",
+  "at": "2026-12-28T10:54:17.555Z",
+  "notes": "Version officielle : plus aucune nouvelle tentative programmée après un envoi de rapports échoué (l'envoi reste désactivé par défaut et ne part qu'après activation et saisie d'un jeton)."
 }
