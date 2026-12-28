@@ -50,7 +50,14 @@
     .ref-msg { color: #9fb0c2; font-size: 10.5px; line-height: 1.35; }
     button.ref { cursor: pointer; padding: 4px 6px; border-radius: 4px; border: 1px solid #ff9600; background: linear-gradient(180deg, #3a2a10, #22180a); color: #ffb347; font: 700 10.5px Verdana, Arial, sans-serif; }
     button.ref:hover:not(:disabled) { background: #4a3412; color: #fff; }
-    button.ref:disabled { opacity: .6; cursor: default; }`;
+    button.ref:disabled { opacity: .6; cursor: default; }
+    .r.home .c { color: #f4c542; font-weight: 700; } .r.home.here .c { color: #ffb347; }
+    .pm { display: inline-block; margin-right: 3px; padding: 0 3px; border-radius: 3px; background: #f4c542; color: #1b1f2a; font-size: 8.5px; font-weight: 700; line-height: 12px; vertical-align: 1px; }
+    .nw { display: inline-block; margin-left: 3px; padding: 0 3px; border-radius: 3px; background: #2f8f5b; color: #fff; font-size: 8.5px; font-weight: 700; line-height: 12px; vertical-align: 1px; }
+    a.sp.m.fresh { box-shadow: 0 0 0 1px #2f8f5b, 0 0 6px #2f8f5b; }
+    .upd { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-top: 1px solid #1f2b38; font-size: 10px; color: #8fd3a8; }
+    .upd button.ref { padding: 2px 6px; font-size: 10px; }
+    .ft .home { color: #f4c542; font-weight: 700; }`;
   let hostEl = null, current = null;
 
   function el(tag, attrs, ...kids) { const n = document.createElement(tag); for (const a in attrs || {}) { if (a.startsWith('on')) n.addEventListener(a.slice(2), attrs[a]); else if (attrs[a] != null) n.setAttribute(a, attrs[a]); } kids.flat().forEach((k) => k != null && k !== '' && n.append(k)); return n; }
@@ -71,7 +78,18 @@
       list, foot ? el('div', { class: 'ft' }, foot) : null));
     void c;
   }
-  async function show(coords, shownName) {
+  /** Option « carte du site » active (accord, jeton, envoi des systèmes vus) : plus besoin de demander pour mettre la carte à jour. */
+  const autoRef = () => new Promise((res) => api.storage.local.get(['consent', 'token', 'gxSync'], (x) => res(!!(x && x.consent === true && x.gxSync === true && /^rg_[a-f0-9]{48}$/.test(x.token || '')))));
+  /** Planètes du joueur dans le système affiché, lues dans la galaxie (positions, lunes) : plus récentes que la carte publique. */
+  function liveOf(gameId, name) {
+    const snap = typeof window.RadarGxSnapshot === 'function' ? window.RadarGxSnapshot() : null;
+    if (!snap) return { snap: null, rows: [] };
+    const same = (a, b) => String(a || '').toLowerCase().replace(/\s+/g, '') === String(b || '').toLowerCase().replace(/\s+/g, '');
+    return { snap, rows: snap.positions.filter((p) => (gameId && p.playerId === gameId) || (!gameId && name && same(p.playerName, name))).map((p) => ({ coords: snap.g + ':' + snap.s + ':' + p.p, name: p.name, moon: !!p.moonId })) };
+  }
+  async function reference(snap) { return snap ? ask({ type: 'galaxyRef', payload: snap }) : { ok: false, error: 'Système pas encore chargé : réessaie dans un instant.' }; }
+
+  async function show(coords, shownName, again) {
     if (!on('gx.planets')) return;
     current = coords;
     try { sessionStorage.setItem('radarGxPlayer', JSON.stringify({ coords, name: shownName || '' })); } catch (e) { /* */ }
@@ -81,6 +99,12 @@
     if (!r.ok || !r.data || !r.data.player) {
       if (!r.ok) { draw(shownName || coords, el('div', { class: 'l' }), 'Univers non suivi par Radar Galactique.', null); return; }
       // Planète trop récente pour la carte publique : un clic l'envoie au site depuis la galaxie affichée, puis la fiche se recharge
+      if (!again && await autoRef()) {
+        // Référencement activé : on met la carte à jour sans redemander, puis la fiche se recharge
+        const res = await reference(liveOf(0, shownName).snap);
+        if (current !== coords) return;
+        if (res.ok) { show(coords, shownName, true); return; }
+      }
       const msgEl = el('div', { class: 'ref-msg' }, 'Pas encore sur la carte publique (planète ou joueur trop récent).');
       const btn = el('button', { class: 'ref', type: 'button', title: 'Envoie à Radar Galactique les planètes de ce système (positions, joueurs, lunes)' }, 'Référencer sur Radar Galactique');
       btn.addEventListener('click', async () => {
@@ -90,13 +114,21 @@
         const res = await ask({ type: 'galaxyRef', payload: snap });
         if (current !== coords) return;
         if (!res.ok) { btn.disabled = false; btn.textContent = 'Référencer sur Radar Galactique'; msgEl.textContent = res.error || 'Envoi refusé.'; return; }
-        show(coords, shownName);
+        show(coords, shownName, true);
       });
       draw(shownName || coords, el('div', { class: 'l refbox' }, msgEl, btn), null, null);
       return;
     }
     const P = r.data.player, c = cur();
-    const planets = (r.data.planets || []).slice().sort((a, b) => {
+    const base = (r.data.planets || []).map((p) => Object.assign({}, p));
+    const live = liveOf(+P.game_id || 0, P.name);
+    let fresh = 0;
+    live.rows.forEach((lp) => {
+      const k = base.find((p) => p.coords === lp.coords);
+      if (!k) { base.push(Object.assign(lp, { fresh: 'planet' })); fresh++; }
+      else if (lp.moon && !k.moon) { k.moon = true; k.freshMoon = true; fresh++; }
+    });
+    const planets = base.slice().sort((a, b) => {
       const A = a.coords.split(':').map(Number), B = b.coords.split(':').map(Number);
       return A[0] - B[0] || A[1] - B[1] || A[2] - B[2];
     });
@@ -111,11 +143,13 @@
       const lg = logs[p.coords], last = lg && lg.length ? lg[lg.length - 1] : null;
       const at = last ? last.t - (last.m ? last.m * 60000 : 0) : 0;
       const t = el('span', { class: 't', 'data-at': at || '', 'data-seen': last ? last.t : '' });
-      return el('div', { class: 'r' + (here ? ' here' : '') },
-        el('a', { class: 'go', href: sysUrl(g, s), 'data-g': g, 'data-s': s, onclick: goSystem, title: (p.name || '') + ' [' + p.coords + ']' + (here ? ' · système affiché' : ' · ouvrir ce système') }, el('span', { class: 'c' }, p.coords), el('span', { class: 'n' }, p.name || '')),
+      return el('div', { class: 'r' + (here ? ' here' : '') + (p.home ? ' home' : '') },
+        el('a', { class: 'go', href: sysUrl(g, s), 'data-g': g, 'data-s': s, onclick: goSystem, title: (p.home ? 'Planète mère · ' : '') + (p.name || '') + ' [' + p.coords + ']' + (p.fresh ? ' · vue maintenant en galaxie, pas encore sur la carte publique' : '') + (here ? ' · système affiché' : ' · ouvrir ce système') },
+          el('span', { class: 'c' }, p.coords),
+          el('span', { class: 'n' }, p.home ? el('span', { class: 'pm' }, 'PM') : null, p.name || '', p.fresh ? el('span', { class: 'nw' }, 'new') : null)),
         t,
         spyBtn('sp p', p.coords, false, probes, 'Espionner la planète (' + probeLabel(probes) + ')', '👁', spyUrl),
-        p.moon ? spyBtn('sp m', p.coords, true, probes, 'Espionner la lune' + (p.moon_size ? ' (' + p.moon_size.toLocaleString('fr-FR') + ' km)' : '') + ' (' + probeLabel(probes) + ')', '', spyUrl) : el('span', { class: 'nm' }));
+        p.moon ? spyBtn('sp m' + (p.freshMoon ? ' fresh' : ''), p.coords, true, probes, (p.freshMoon ? 'Nouvelle lune vue en galaxie · ' : '') + 'Espionner la lune' + (p.moon_size ? ' (' + p.moon_size.toLocaleString('fr-FR') + ' km)' : '') + ' (' + probeLabel(probes) + ')', '', spyUrl) : el('span', { class: 'nm' }));
     }));
     timers(list);
     // Marques de couleur (joueur, alliance) : comme les listes colorées d'AntiGame
@@ -123,8 +157,24 @@
       list.append(window.RadarMarks.palette('p', P.game_id, 'Joueur'));
       if (P.alliance && P.alliance.tag) list.append(window.RadarMarks.palette('a', P.alliance.tag, '[' + P.alliance.tag + ']'));
     }
-    const moons = planets.filter((p) => p.moon).length;
-    draw(P.name || shownName, list, planets.length + ' planète' + (planets.length > 1 ? 's' : '') + (moons ? ' · ' + moons + ' lune' + (moons > 1 ? 's' : '') : '') + (r.data.map_at ? ' · carte du ' + new Date(r.data.map_at).toLocaleDateString('fr-FR') : ''), coords);
+    if (fresh) {
+      const box = el('div', { class: 'upd' });
+      list.append(box);
+      if (await autoRef()) {
+        // Référencement activé : la galaxie affichée part vers la carte en ligne sans redemander
+        box.textContent = fresh > 1 ? fresh + ' nouveautés vues en galaxie · carte en ligne mise à jour…' : 'Nouveauté vue en galaxie · carte en ligne mise à jour…';
+        reference(live.snap).then((res) => { box.textContent = res.ok ? 'Carte en ligne mise à jour.' : 'Carte en ligne : ' + (res.error || 'envoi refusé.'); });
+      } else {
+        const msg = el('span', {}, (fresh > 1 ? fresh + ' nouveautés' : 'Nouveauté') + ' vue en galaxie');
+        const b = el('button', { class: 'ref', type: 'button', title: 'Envoie le système affiché à Radar Galactique (planètes, joueurs, lunes)' }, 'Mettre à jour la carte');
+        b.addEventListener('click', async () => { b.disabled = true; const res = await reference(live.snap); msg.textContent = res.ok ? 'Carte en ligne mise à jour.' : (res.error || 'Envoi refusé.'); b.remove(); });
+        box.append(msg, b);
+      }
+    }
+    const moons = planets.filter((p) => p.moon).length, home = planets.find((p) => p.home);
+    const foot = el('span', {}, home ? el('span', { class: 'home', title: 'Planète mère' + (home.name ? ' · ' + home.name : '') }, 'PM ' + home.coords + ' · ') : null,
+      planets.length + ' planète' + (planets.length > 1 ? 's' : '') + (moons ? ' · ' + moons + ' lune' + (moons > 1 ? 's' : '') : '') + (r.data.map_at ? ' · carte du ' + new Date(r.data.map_at).toLocaleDateString('fr-FR') : ''));
+    draw(P.name || shownName, list, foot, coords);
   }
 
   /**

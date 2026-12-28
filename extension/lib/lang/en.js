@@ -6,8 +6,15 @@
 (globalThis.RadarLang = globalThis.RadarLang || {}).en = {
   name: 'English',
   // Abréviations remplacées dans les textes de Radar (mot entier) : vaisseaux et unités
-  words: { GT: 'LC', PT: 'SC', 'ÉCL': 'PF', Md: 'B', 'niv.': 'lvl', '2e': '2nd', j: 'd' },
+  words: { PM: 'HW', GT: 'LC', PT: 'SC', 'ÉCL': 'PF', Md: 'B', 'niv.': 'lvl', '2e': '2nd', j: 'd' },
   strings: {
+      "Planète mère": "Homeworld",
+      "Mettre à jour la carte": "Update the map",
+      "Carte en ligne mise à jour.": "Online map updated.",
+      "Nouveauté vue en galaxie": "New item seen in the galaxy",
+      "Nouveauté vue en galaxie · carte en ligne mise à jour…": "New item seen in the galaxy · updating the online map…",
+      "Nouvelle lune vue en galaxie · ": "New moon seen in the galaxy · ",
+      "Envoie le système affiché à Radar Galactique (planètes, joueurs, lunes)": "Sends the displayed system to Radar Galactique (planets, players, moons)",
       "Suivant →": "Next →",
       "Suivant": "Next",
       "niveau ≥": "level ≥",

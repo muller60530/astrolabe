@@ -922,9 +922,16 @@ final class ApiController extends Base
             return Response::json(['player' => null, 'planets' => [], 'map_at' => $mapAt, 'universe' => self::pub(Db::one('SELECT * FROM universe WHERE id = ?', [(int) $u['id']]))]);
         }
         $p = Stats::player((int) $u['id'], (int) $pl['player_id']);
-        $planets = array_map(fn($x) => ['coords' => $x['galaxy'] . ':' . $x['system'] . ':' . $x['position'], 'name' => $x['name'], 'moon' => $x['moon_size'] !== null,
-            'moon_size' => $x['moon_size'] !== null ? (int) $x['moon_size'] : null, 'first_seen' => $x['first_seen'], 'recent' => $x['recent_event']],
-            Stats::planets((int) $p['id']));
+        $rows = Stats::planets((int) $p['id']);
+        // Planète mère : la première créée, donc le plus petit identifiant du jeu
+        $ids = array_filter(array_map(fn($x) => (int) $x['game_id'], $rows), fn($id) => $id > 0);
+        $homeId = $ids ? min($ids) : 0;
+        // Lune : taille connue (carte publique) ou lune vue en galaxie par l'extension (identifiant sans taille)
+        $planets = array_map(fn($x) => ['coords' => $x['galaxy'] . ':' . $x['system'] . ':' . $x['position'], 'name' => $x['name'],
+            'moon' => $x['moon_size'] !== null || $x['moon_game_id'] !== null,
+            'moon_size' => $x['moon_size'] !== null ? (int) $x['moon_size'] : null, 'home' => $homeId > 0 && (int) $x['game_id'] === $homeId,
+            'first_seen' => $x['first_seen'], 'recent' => $x['recent_event']],
+            $rows);
         $scores = [];
         foreach (['total', 'economy', 'research', 'military', 'military_built', 'military_destroyed', 'military_lost', 'honor'] as $c) {
             if (array_key_exists($c, $p)) {
