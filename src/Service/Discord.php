@@ -101,7 +101,8 @@ final class Discord
 
     private static function bot(string $method, string $path, ?array $body = null): array
     {
-        $h = ['Authorization' => 'Bot ' . Config::get('DISCORD_BOT_TOKEN')];
+        // Discord exige ce format d'agent pour les bots (sinon refus 403 par son pare-feu)
+        $h = ['Authorization' => 'Bot ' . Config::get('DISCORD_BOT_TOKEN'), 'User-Agent' => 'DiscordBot (' . Config::appUrl() . ', 1.0)'];
         if ($body !== null) {
             $h['Content-Type'] = 'application/json';
         }
@@ -154,7 +155,17 @@ final class Discord
     {
         [$st, $list] = self::bot('GET', '/guilds/' . rawurlencode($guildId) . '/channels');
         if ($st !== 200 || !is_array($list)) {
-            throw new \RuntimeException($st === 403 || $st === 404 ? 'Le bot n\'est plus sur ce serveur.' : 'Discord HTTP ' . $st);
+            // Diagnostic précis : la cause la plus fréquente est un jeton de bot d'une autre application que l'ID enregistré
+            $who = self::botCheck();
+            if (!$who['ok']) {
+                throw new \RuntimeException('Le bot ne peut pas lire ce serveur : ' . $who['error'] . '. Vérifie le jeton dans Admin › Bot Discord.');
+            }
+            $code = (int) ($list['code'] ?? 0);
+            throw new \RuntimeException(match (true) {
+                $st === 404 || $code === 10004 => 'Discord ne trouve pas ce serveur pour le bot « ' . $who['name'] . ' » : il n\'y a pas été ajouté (l\'ajout a peut-être été annulé). Recommence « Ajouter le bot ».',
+                $code === 50001 => 'Le bot « ' . $who['name'] . ' » n\'est pas sur ce serveur (Discord : accès manquant). Recommence « Ajouter le bot » et valide bien l\'écran d\'autorisation jusqu\'au bout.',
+                default => 'Discord HTTP ' . $st . ($code ? ' (code ' . $code . ')' : '') . ' pour le bot « ' . $who['name'] . ' ».',
+            });
         }
         $cats = [];
         foreach ($list as $c) {
@@ -367,7 +378,7 @@ final class Discord
                 $uni,
             ]],
         ];
-        $r = Http::request('PUT', self::API . '/applications/' . $app . '/commands', ['Authorization' => 'Bot ' . $bot, 'Content-Type' => 'application/json'], json_encode($commands));
+        $r = Http::request('PUT', self::API . '/applications/' . $app . '/commands', ['Authorization' => 'Bot ' . $bot, 'Content-Type' => 'application/json', 'User-Agent' => 'DiscordBot (' . Config::appUrl() . ', 1.0)'], json_encode($commands));
         if ($r['status'] >= 300) {
             throw new \RuntimeException('Discord HTTP ' . $r['status'] . ' : ' . $r['body']);
         }

@@ -22,7 +22,9 @@ final class Http
         foreach ($headers as $k => $v) {
             $h[] = $k . ': ' . $v;
         }
-        $h[] = 'User-Agent: ' . Config::get('HTTP_USER_AGENT', 'RadarGalactique/1.0 (+' . Config::appUrl() . ')');
+        if (!array_key_exists('User-Agent', $headers)) {
+            $h[] = 'User-Agent: ' . Config::get('HTTP_USER_AGENT', 'RadarGalactique/1.0 (+' . Config::appUrl() . ')');
+        }
         curl_setopt_array($ch, [
             CURLOPT_CUSTOMREQUEST => $method,
             CURLOPT_RETURNTRANSFER => true,
