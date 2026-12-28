@@ -447,7 +447,7 @@
       ['mv.target', 'Nom de la cible après la mission'], ['mv.reversal', 'Heure de retour si rappel maintenant']/*@strict-remove*/, ['mv.recallLast', 'Bouton « Rappeler la dernière » (actif après 0,8 s de survol)']/*@strict-end*/]],
     ['misc', 'Raccourcis et fiches', [
       ['keys.planets', 'Touches F1 à F11 (sauf F5) : planètes de la liste, Maj : lune'], ['title.next', 'Titre de l\'onglet : prochain événement'],
-      ['detail.end', 'Fiches : heure de fin de construction'], ['detail.amount', 'Fiches : boutons +10, +100, ×10 pour la quantité'], ['gx.status', 'Galaxie : lignes colorées selon le statut du joueur'], ['menu.links', 'Liens perso dans le menu de gauche']]],
+      ['detail.end', 'Fiches : heure de fin de construction']/*@strict-remove*/, ['detail.amount', 'Fiches : boutons +10, +100, ×10 pour la quantité']/*@strict-end*/, ['gx.status', 'Galaxie : lignes colorées selon le statut du joueur'], ['menu.links', 'Liens perso dans le menu de gauche']]],
     /*@strict-remove*/['anomaly', 'Anomalies', [['recall', 'Bouton Rappeler dans la liste des événements'], ['recall.orion', 'Bouton Rappeler la flotte sur la page Orion']]],/*@strict-end*/
     ['empire', 'Empire et expéditions', [
       ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Plan de développement : mines, plasma et colonies classées par amortissement', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['buildlist', 'Liste de constructions (＋ dans la fiche d\'un bâtiment ou d\'une recherche, liste dans la vue d\'ensemble)'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]

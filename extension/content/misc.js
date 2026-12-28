@@ -85,6 +85,8 @@
     }
     // Boutons +10 / +100 / ×10 (chantier spatial, défense)
     let bar = box.querySelector('.radar-amtbar');
+    // @strict-add if (bar) bar.remove(); return;   // version officielle : aucune saisie dans un champ du jeu
+    // @strict-remove
     if (!on('detail.amount') || !amt) { if (bar) bar.remove(); return; }
     if (bar) return;
     bar = document.createElement('span'); bar.className = 'radar-amtbar';
@@ -95,6 +97,7 @@
       bar.append(b);
     });
     amt.after(bar);
+    // @strict-end
   }
 
   // ------------------------------------------------------------ Galaxie : lignes selon le statut du joueur

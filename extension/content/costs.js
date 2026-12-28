@@ -178,7 +178,7 @@
             const inp = d.amtEl;
             out.push(el('div', { class: 'r', title: 'Énergie manquante : ' + full(-energy) + ' ; un satellite produit ' + full(per) + ' ici' },
               el('span', {}, 'Énergie'), el('span', {}, el('span', { style: 'color:#e2453c' }, '−' + full(-energy)), ' → ', el('b', {}, full(need) + ' sat.'))));
-            if (inp) out.push(el('button', { title: 'Mettre ' + full(need) + ' dans la case du jeu (tu cliques ensuite sur Construire)', onclick: () => { inp.value = String(need); ['input', 'keyup', 'change'].forEach((ev) => inp.dispatchEvent(new Event(ev, { bubbles: true }))); } }, 'Mettre ' + full(need) + ' satellites'));
+            /*@strict-remove*/if (inp) out.push(el('button', { title: 'Mettre ' + full(need) + ' dans la case du jeu (tu cliques ensuite sur Construire)', onclick: () => { inp.value = String(need); ['input', 'keyup', 'change'].forEach((ev) => inp.dispatchEvent(new Event(ev, { bubbles: true }))); } }, 'Mettre ' + full(need) + ' satellites'));/*@strict-end*/
           } else out.push(el('div', { class: 'r ok', title: 'Un satellite produit ' + full(per) + ' ici' }, el('span', {}, 'Énergie'), el('span', {}, '+' + full(energy) + ' ✓')));
         }
       }

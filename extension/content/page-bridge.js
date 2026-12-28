@@ -99,6 +99,7 @@ document.addEventListener('radar:recycle', (e) => {
   new MutationObserver(() => markFull()).observe(document.documentElement, { childList: true, subtree: true });
 })();
 
+// @strict-remove
 // Galaxie : système précédent / suivant / réafficher, par les fonctions du jeu (touches A, D, Espace, Entrée)
 document.addEventListener('radar:gx:nav', (e) => {
   let d = {}; try { d = JSON.parse(e.detail); } catch (x) { return; }
@@ -112,6 +113,7 @@ document.addEventListener('radar:gx:nav', (e) => {
     window.submitForm();
   }
 });
+// @strict-end
 
 // @strict-remove
 // Surveillance des missions d'anomalie (option du joueur) : la liste des missions n'est pas dans la page Orion brute,

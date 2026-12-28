@@ -181,6 +181,7 @@
   // Clic sur une planète de la liste : le jeu charge le système dans la vue actuelle (pas de rechargement de page,
   // le panneau reste ouvert) ; Ctrl/⌘/Maj/clic du milieu gardent le lien normal (nouvel onglet).
   function goSystem(e) {
+    // @strict-add return;   // version officielle : le lien s'ouvre normalement
     const a = e.currentTarget;
     if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !document.getElementById('galaxy_input')) return;
     e.preventDefault();
@@ -193,6 +194,7 @@
   // Tous les liens de l'extension vers un système (panneaux, puces, fiches, y compris en shadow DOM) : sur la page Galaxie,
   // le système est chargé sur place par le jeu au lieu de recharger la page.
   document.addEventListener('click', (e) => {
+    // @strict-add return;   // version officielle : le lien s'ouvre normalement
     if (e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || !document.getElementById('galaxy_input')) return;
     const path = e.composedPath ? e.composedPath() : [e.target];
     const a = path.find((n) => n && n.tagName === 'A' && n.href);

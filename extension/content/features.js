@@ -269,7 +269,13 @@
     else if (k === 'enter') op = 'submit';
     if (!op) return;
     e.preventDefault(); e.stopPropagation();
+    // @strict-remove
     document.dispatchEvent(new CustomEvent('radar:gx:nav', { detail: JSON.stringify({ op }) }));
+    // @strict-end
+    // @strict-add // Version officielle : une touche = une page de la galaxie, ouverte comme un lien (aucun formulaire du jeu rempli)
+    // @strict-add const g = +document.querySelector('#galaxy_input').value || 1, sIn = document.querySelector('#system_input'), s0 = +(sIn && sIn.value) || 1;
+    // @strict-add const s = op === 'ArrowLeft' ? (s0 > 1 ? s0 - 1 : 499) : op === 'ArrowRight' ? (s0 < 499 ? s0 + 1 : 1) : s0;
+    // @strict-add location.href = location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + g + '&system=' + s;
   }, true);
 
   // ------------------------------------------------------------ Carte du site : système vu (option « gxSync », coupée par défaut)
