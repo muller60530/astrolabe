@@ -300,6 +300,14 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
           .catch((e) => { delete gxSent[key]; api.storage.local.set({ gxSent, gxSyncState: { at: Date.now(), ok: false, error: String(e.message || e) } }); });
         break;
       }
+      case 'galaxyRef': {
+        // Un clic sur « Référencer » dans le panneau : ce système seulement, avec l'accord d'envoi et un jeton
+        const st = await settings();
+        if (st.consent !== true) { reply({ ok: false, error: 'Active d\'abord l\'envoi vers Radar Galactique dans les réglages.' }); return; }
+        if (!/^rg_[a-f0-9]{48}$/.test(st.token || '')) { reply({ ok: false, error: 'Enregistre ton jeton Radar Galactique dans les réglages.' }); return; }
+        reply(await call('/api/v1/me/galaxy', { method: 'POST', body: msg.payload || {} }).then((d) => ({ ok: true, data: d })).catch((e) => ({ ok: false, error: e.message })));
+        return;
+      }
       case 'myPlanets': {
         // Position de mes planètes pour la carte : seulement avec l'accord, le réglage et un jeton ; au plus une fois
         // par 6 h, ou tout de suite si la liste a changé (nouvelle colonie, déménagement, lune).

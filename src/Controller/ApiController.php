@@ -478,8 +478,15 @@ final class ApiController extends Base
             }
             $seenPos[$pos] = true;
             $player = Db::one('SELECT id FROM player WHERE universe_id = ? AND game_id = ?', [$uid, $plg]);
+            $pname = mb_substr(trim((string) ($p['playerName'] ?? '')), 0, 40);
+            if (!$player && $pname !== '' && !str_contains($pname, '…')) {
+                // Joueur pas encore dans l'API publique (nouveau compte) : référencé depuis la galaxie, l'API complétera la fiche
+                $player = ['id' => Db::value('INSERT INTO player (universe_id, game_id, name) VALUES (?, ?, ?)
+                    ON CONFLICT (universe_id, game_id) DO UPDATE SET deleted_at = NULL RETURNING id', [$uid, $plg, $pname])];
+                $events[] = ['type' => 'player_new', 'refs' => ['player_id' => (int) $player['id']], 'data' => ['name' => $pname, 'source' => 'galaxie']];
+            }
             if (!$player) {
-                continue;   // joueur pas encore dans l'API : il arrivera avec elle
+                continue;
             }
             $pid = (int) $player['id'];
             $name = mb_substr(trim((string) ($p['name'] ?? '')), 0, 40);

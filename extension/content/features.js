@@ -275,7 +275,7 @@
   // ------------------------------------------------------------ Carte du site : système vu (option « gxSync », coupée par défaut)
   // Planètes, joueurs (identifiants du jeu), lunes et positions vides du système affiché ; envoyé par le service worker
   // seulement avec l'accord, l'option et un jeton (voir background.js).
-  function observeSystem(g, s) {
+  function observeSystem(g, s, now) {
     const rows = [...document.querySelectorAll('#galaxyContent .galaxyRow[id^="galaxyRow"]')];
     if (rows.length < 15) return;
     const me = meta('ogame-player-id');
@@ -288,13 +288,15 @@
       const playerId = pl ? num(pl.getAttribute('rel')) : (row.querySelector('.cellPlayerName .ownPlayerRow') ? +me : 0);
       const nm = row.querySelector('.cellPlanetName span') || row.querySelector('.cellPlanetName');
       const moon = row.querySelector('.cellMoon .micromoon[data-moon-id]');
-      positions.push({ p: pos, planetId: +mp.getAttribute('data-planet-id'), playerId, name: nm ? [...nm.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim() : '',
+      positions.push({ p: pos, planetId: +mp.getAttribute('data-planet-id'), playerId, playerName: pl ? cleanName(pl.textContent) : '', name: nm ? [...nm.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent).join('').trim() : '',
         moonId: moon && !moon.classList.contains('moon_c') ? +moon.getAttribute('data-moon-id') : null, moonChecked: true });
     });
     if (positions.length + empty.length < 15) return;   // système pas encore complet à l'écran
     // Le jeu vide les lignes puis les remplit : on n'envoie qu'un système affiché, chargement fini et stable 1,5 s
     const ld = document.getElementById('galaxyLoading');
     if (ld && ld.offsetParent !== null) return;
+    // Demande du panneau « Référencer » : le système affiché, tout de suite, sans attendre l'option
+    if (now) return { host, g, s, positions, empty };
     const key = g + ':' + s + '|' + JSON.stringify([positions, empty]);
     clearTimeout(observeSystem.t);
     observeSystem.t = setTimeout(() => {
@@ -304,6 +306,12 @@
       send('galaxySystem', { host, g, s, positions, empty });
     }, 1500);
   }
+
+  /** Système affiché, lu à la demande (panneau des planètes : « Référencer sur la carte »). */
+  window.RadarGxSnapshot = () => {
+    const gIn = document.querySelector('#galaxy_input'), sIn = document.querySelector('#system_input');
+    return gIn && sIn ? observeSystem(+gIn.value, +sIn.value, true) || null : null;
+  };
 
   /** « LeGitan (i) 416 » → « LeGitan » ; garde « … » si le jeu a coupé le pseudo. */
   function cleanName(t) {

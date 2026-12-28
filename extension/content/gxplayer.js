@@ -45,7 +45,12 @@
     a.sp:hover { outline: 1px solid #ff9600; }
     a.sp.p { background: #2b6a3a; } a.sp.m { background: radial-gradient(circle at 35% 35%, #e6e6e6, #6d6d6d); color: #111; }
     .nm { width: 14px; }
-    .ft { padding: 3px 6px; border-top: 1px solid #1f2b38; color: #7f8fa1; font-size: 10px; }`;
+    .ft { padding: 3px 6px; border-top: 1px solid #1f2b38; color: #7f8fa1; font-size: 10px; }
+    .refbox { padding: 6px; display: grid; gap: 6px; }
+    .ref-msg { color: #9fb0c2; font-size: 10.5px; line-height: 1.35; }
+    button.ref { cursor: pointer; padding: 4px 6px; border-radius: 4px; border: 1px solid #ff9600; background: linear-gradient(180deg, #3a2a10, #22180a); color: #ffb347; font: 700 10.5px Verdana, Arial, sans-serif; }
+    button.ref:hover:not(:disabled) { background: #4a3412; color: #fff; }
+    button.ref:disabled { opacity: .6; cursor: default; }`;
   let hostEl = null, current = null;
 
   function el(tag, attrs, ...kids) { const n = document.createElement(tag); for (const a in attrs || {}) { if (a.startsWith('on')) n.addEventListener(a.slice(2), attrs[a]); else if (attrs[a] != null) n.setAttribute(a, attrs[a]); } kids.flat().forEach((k) => k != null && k !== '' && n.append(k)); return n; }
@@ -74,7 +79,20 @@
     const r = await ask({ type: 'api', path: '/api/v1/planetes-joueur?host=' + encodeURIComponent(host) + '&c=' + encodeURIComponent(coords) });
     if (current !== coords) return;
     if (!r.ok || !r.data || !r.data.player) {
-      draw(shownName || coords, el('div', { class: 'l' }), r.ok ? 'Pas sur la carte publique (planète trop récente ?).' : 'Univers non suivi par Radar Galactique.', null);
+      if (!r.ok) { draw(shownName || coords, el('div', { class: 'l' }), 'Univers non suivi par Radar Galactique.', null); return; }
+      // Planète trop récente pour la carte publique : un clic l'envoie au site depuis la galaxie affichée, puis la fiche se recharge
+      const msgEl = el('div', { class: 'ref-msg' }, 'Pas encore sur la carte publique (planète ou joueur trop récent).');
+      const btn = el('button', { class: 'ref', type: 'button', title: 'Envoie à Radar Galactique les planètes de ce système (positions, joueurs, lunes)' }, 'Référencer sur Radar Galactique');
+      btn.addEventListener('click', async () => {
+        const snap = typeof window.RadarGxSnapshot === 'function' ? window.RadarGxSnapshot() : null;
+        if (!snap) { msgEl.textContent = 'Système pas encore chargé : réessaie dans un instant.'; return; }
+        btn.disabled = true; btn.textContent = 'Envoi…';
+        const res = await ask({ type: 'galaxyRef', payload: snap });
+        if (current !== coords) return;
+        if (!res.ok) { btn.disabled = false; btn.textContent = 'Référencer sur Radar Galactique'; msgEl.textContent = res.error || 'Envoi refusé.'; return; }
+        show(coords, shownName);
+      });
+      draw(shownName || coords, el('div', { class: 'l refbox' }, msgEl, btn), null, null);
       return;
     }
     const P = r.data.player, c = cur();

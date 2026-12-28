@@ -438,9 +438,11 @@ final class Collector
             $allianceMap[(int) $a['game_id']] = $a;
         }
         $existing = [];
-        foreach (Db::all('SELECT id, game_id, name, status, alliance_id, deleted_at FROM player WHERE universe_id = ?', [$uid]) as $p) {
+        foreach (Db::all('SELECT id, game_id, name, status, alliance_id, deleted_at, extract(epoch FROM first_seen)::bigint AS since FROM player WHERE universe_id = ?', [$uid]) as $p) {
             $existing[(int) $p['game_id']] = $p;
         }
+        // Date du fichier : un joueur référencé depuis la galaxie après cette date n'y est pas encore, il n'est pas supprimé
+        $fileTs = preg_match('/timestamp="(\d+)"/', substr($xml, 0, 400), $tm) ? (int) $tm[1] : time();
         $allianceById = [];
         foreach ($allianceMap as $a) {
             $allianceById[(int) $a['id']] = $a;
@@ -504,7 +506,7 @@ final class Collector
             }
         }
         foreach ($existing as $gid => $old) {
-            if (!isset($incoming[$gid]) && $old['deleted_at'] === null) {
+            if (!isset($incoming[$gid]) && $old['deleted_at'] === null && (int) $old['since'] < $fileTs) {
                 Db::run('UPDATE player SET deleted_at = now() WHERE id = ?', [(int) $old['id']]);
                 Db::run('UPDATE membership_history SET left_at = now() WHERE player_id = ? AND left_at IS NULL', [(int) $old['id']]);
                 if (!$initial) {
