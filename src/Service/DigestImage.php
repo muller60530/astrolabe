@@ -12,22 +12,22 @@ namespace Radar\Service;
  *   ['kind' => 'battle', 'title' => …, 'rows' => [['a' => 'X', 'd' => 'Y', 'value' => '2,83 Md']]],
  *   ['kind' => 'chips', 'title' => …, 'rows' => [['n' => '44', 'label' => 'inactifs'], …]] ]]
  */
-final class DigestImage
+class DigestImage
 {
-    private const S = 2;            // facteur de suréchantillonnage
-    private const W = 1200, H = 675;
-    private \GdImage $im;
-    private string $fonts;
-    private int $h = self::H;
+    protected const S = 2;            // facteur de suréchantillonnage
+    protected const W = 1200, H = 675;
+    protected \GdImage $im;
+    protected string $fonts;
+    protected int $h = self::H;
 
     public static function available(): bool
     {
         return function_exists('imagettftext') && function_exists('imagecreatefromjpeg');
     }
 
-    private string $lang = 'fr';
+    protected string $lang = 'fr';
 
-    private function t(string $s): string
+    protected function t(string $s): string
     {
         return \Radar\Core\I18n::t($s, $this->lang);
     }
@@ -173,18 +173,18 @@ final class DigestImage
     }
 
     // ------------------------------------------------------------ primitives (coordonnées de l'image finale)
-    private function c(array $rgb, int $alpha = 0): int
+    protected function c(array $rgb, int $alpha = 0): int
     {
         return imagecolorallocatealpha($this->im, $rgb[0], $rgb[1], $rgb[2], $alpha);
     }
 
-    private function font(string $w): string
+    protected function font(string $w): string
     {
         return $this->fonts . ($w === 'ExtraBold' ? 'InterDisplay-ExtraBold.otf' : 'Inter-' . $w . '.otf');
     }
 
     /** Texte à gauche ; renvoie l'abscisse de fin. */
-    private function text(float $size, string $w, array $rgb, float $x, float $y, string $t, float $spacing = 0): float
+    protected function text(float $size, string $w, array $rgb, float $x, float $y, string $t, float $spacing = 0): float
     {
         $S = self::S;
         if ($spacing > 0) {
@@ -198,23 +198,23 @@ final class DigestImage
         return $b[2] / $S;
     }
 
-    private function width(float $size, string $w, string $t): float
+    protected function width(float $size, string $w, string $t): float
     {
         $b = imagettfbbox($size * self::S * 0.75, 0, $this->font($w), $t);
         return ($b[2] - $b[0]) / self::S;
     }
 
-    private function textRight(float $size, string $w, array $rgb, float $x, float $y, string $t): void
+    protected function textRight(float $size, string $w, array $rgb, float $x, float $y, string $t): void
     {
         $this->text($size, $w, $rgb, $x - $this->width($size, $w, $t), $y, $t);
     }
 
-    private function textCenter(float $size, string $w, array $rgb, float $x, float $y, string $t): void
+    protected function textCenter(float $size, string $w, array $rgb, float $x, float $y, string $t): void
     {
         $this->text($size, $w, $rgb, $x - $this->width($size, $w, $t) / 2, $y, $t);
     }
 
-    private function fit(string $t, float $size, string $w, float $max): string
+    protected function fit(string $t, float $size, string $w, float $max): string
     {
         if ($this->width($size, $w, $t) <= $max) {
             return $t;
@@ -225,7 +225,7 @@ final class DigestImage
         return $t . '…';
     }
 
-    private function rrect(float $x, float $y, float $w, float $h, float $r, array $rgb, int $alpha): void
+    protected function rrect(float $x, float $y, float $w, float $h, float $r, array $rgb, int $alpha): void
     {
         $S = self::S;
         [$x, $y, $w, $h, $r] = [(int) ($x * $S), (int) ($y * $S), (int) ($w * $S), (int) ($h * $S), (int) min($r * $S, $w * $S / 2, $h * $S / 2)];
@@ -238,13 +238,13 @@ final class DigestImage
         }
     }
 
-    private function circle(float $x, float $y, float $r, array $rgb): void
+    protected function circle(float $x, float $y, float $r, array $rgb): void
     {
         imagefilledellipse($this->im, (int) ($x * self::S), (int) ($y * self::S), (int) (2 * $r * self::S), (int) (2 * $r * self::S), $this->c($rgb));
     }
 
     /** Petit radar du site. */
-    private function logo(float $x, float $y, float $r): void
+    protected function logo(float $x, float $y, float $r): void
     {
         $S = self::S;
         imagesetthickness($this->im, 3 * $S);

@@ -692,3 +692,19 @@ EXACT.update({
 "Rien à signaler.": ("Nothing to report.", "Nichts zu melden.", "Nada que señalar."),
 "Aucun gros combat repéré.": ("No big battle spotted.", "Kein großer Kampf entdeckt.", "Ningún gran combate detectado."),
 })
+
+# --- Carte « Bilan Orion du jour » (image à partager)
+EXACT.update({
+"Bilan Orion du jour": ("Orion daily report", "Orion-Tagesbilanz", "Balance de Orión del día"),
+"Gain net": ("Net gain", "Nettogewinn", "Ganancia neta"),
+"Gains": ("Gains", "Gewinne", "Ganancias"),
+"Pertes": ("Losses", "Verluste", "Pérdidas"),
+"Activité": ("Activity", "Aktivität", "Actividad"),
+"rentabilité": ("return", "Rendite", "rentabilidad"),
+"récompenses": ("rewards", "Belohnungen", "recompensas"),
+"combats": ("battles", "Kämpfe", "combates"),
+"de la valeur": ("of the value", "des Werts", "del valor"),
+"Autres": ("Others", "Andere", "Otros"),
+"Aucun vaisseau gagné.": ("No ship won.", "Kein Schiff gewonnen.", "Ninguna nave ganada."),
+"Vaisseaux au coût de construction · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": ("Ships at build cost · 1 crystal = 1.5 metal, 1 deuterium = 3 metal", "Schiffe zu Baukosten · 1 Kristall = 1,5 Metall, 1 Deuterium = 3 Metall", "Naves a coste de construcción · 1 cristal = 1,5 metal, 1 deuterio = 3 metal"),
+})

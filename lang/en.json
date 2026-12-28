@@ -1652,7 +1652,18 @@
 "Classements et événements de l'univers.": "Universe rankings and events.",
 "Données publiques du jeu · relevé horaire": "Public game data · hourly reading",
 "Rien à signaler.": "Nothing to report.",
-"Aucun gros combat repéré.": "No big battle spotted."
+"Aucun gros combat repéré.": "No big battle spotted.",
+"Bilan Orion du jour": "Orion daily report",
+"Gain net": "Net gain",
+"Gains": "Gains",
+"Activité": "Activity",
+"rentabilité": "return",
+"récompenses": "rewards",
+"combats": "battles",
+"de la valeur": "of the value",
+"Autres": "Others",
+"Aucun vaisseau gagné.": "No ship won.",
+"Vaisseaux au coût de construction · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": "Ships at build cost · 1 crystal = 1.5 metal, 1 deuterium = 3 metal"
 },
 "patterns": [
 [

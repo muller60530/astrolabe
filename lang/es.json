@@ -1652,7 +1652,18 @@
 "Classements et événements de l'univers.": "Clasificaciones y eventos del universo.",
 "Données publiques du jeu · relevé horaire": "Datos públicos del juego · registro horario",
 "Rien à signaler.": "Nada que señalar.",
-"Aucun gros combat repéré.": "Ningún gran combate detectado."
+"Aucun gros combat repéré.": "Ningún gran combate detectado.",
+"Bilan Orion du jour": "Balance de Orión del día",
+"Gain net": "Ganancia neta",
+"Gains": "Ganancias",
+"Activité": "Actividad",
+"rentabilité": "rentabilidad",
+"récompenses": "recompensas",
+"combats": "combates",
+"de la valeur": "del valor",
+"Autres": "Otros",
+"Aucun vaisseau gagné.": "Ninguna nave ganada.",
+"Vaisseaux au coût de construction · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": "Naves a coste de construcción · 1 cristal = 1,5 metal, 1 deuterio = 3 metal"
 },
 "patterns": [
 [
