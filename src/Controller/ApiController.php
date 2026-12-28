@@ -214,6 +214,10 @@ final class ApiController extends Base
             if (!is_array($e) || !in_array($e['kind'] ?? '', ['expedition', 'combat', 'debris', 'discovery', 'anomaly', 'wreck'], true)) {
                 continue;
             }
+            // Les anciennes versions de l'extension prenaient des rapports d'espionnage (bâtiment « Dock spatial ») pour des épaves
+            if ($e['kind'] === 'wreck' && !preg_match('/[ée]pave s.est form[ée]e|wreck(age)? (has )?formed|wreckage (has been|was) created/iu', (string) ($e['raw']['_text'] ?? ''))) {
+                continue;
+            }
             $cid = mb_substr((string) ($e['id'] ?? ''), 0, 80);
             $at = (int) ($e['at'] ?? 0);
             if ($cid === '' || $at <= 0 || $at > time() + 3600) {

@@ -175,7 +175,8 @@ final class TrackingController extends Base
             $universes = array_values(array_filter($universes, fn ($x) => (int) $x['id'] === (int) $share['universe_id']));
         }
         $uni = $share ? (int) $share['universe_id'] : ($req->get('univers') !== null && $req->get('univers') !== '' ? (int) $req->get('univers') : (int) ($universes[0]['id'] ?? 0));
-        $base = 'user_id = ?' . ($uni ? ' AND universe_id = ?' : '');
+        // Épaves lues par erreur dans des rapports d'espionnage (anciennes versions de l'extension) : ignorées sans être effacées
+        $base = 'user_id = ?' . ($uni ? ' AND universe_id = ?' : '') . " AND (kind <> 'wreck' OR coalesce(raw->>'_text', '') ~* '([ée]pave s.est form[ée]e|wreck(age)? (has )?formed|wreckage (has been|was) created)')";
         $bargs = $uni ? [$uidUser, $uni] : [$uidUser];
         $where = $base . ' AND happened_at >= ?';
         $args = [...$bargs, $since];
@@ -262,7 +263,7 @@ final class TrackingController extends Base
                 coalesce(sum(" . self::LOST . "), 0) AS lost FROM journal_entry WHERE $cw", $args);
         $allc = (float) Db::value("SELECT coalesce(sum((data->>'enemyLost')::numeric), 0) FROM journal_entry WHERE $where AND kind = 'combat'", $args);
         if ((int) $ok['n'] > 0 || (int) $oc['n'] > 0) {
-            $e = fn (string $w) => str_replace(['user_id', 'universe_id', 'happened_at'], ['e.user_id', 'e.universe_id', 'e.happened_at'], $w);
+            $e = fn (string $w) => str_replace(['user_id', 'universe_id', 'happened_at', '(kind <>', 'coalesce(raw->>'], ['e.user_id', 'e.universe_id', 'e.happened_at', '(e.kind <>', 'coalesce(e.raw->>'], $w);
             // Vaisseaux gagnés par type : total, nombre de récompenses qui en contiennent, moyenne et record par récompense
             $oships = [];
             foreach (Db::all("SELECT s.id::int AS id, sum(s.n::bigint) AS n, count(*) AS rewards, max(s.n::bigint) AS best

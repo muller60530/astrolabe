@@ -1,5 +1,5 @@
 {
-  "version": "1.66.5",
-  "at": "2026-12-27T10:35:56.424Z",
-  "notes": "Rapport complet en un clic depuis le tableau d'espionnage (ligne ou bouton Détail), carte dépliable, écran de chargement du simulateur."
+  "version": "1.66.6",
+  "at": "2026-12-28T07:54:26.846Z",
+  "notes": "Correctif : les rapports d'espionnage ne sont plus comptés comme des épaves récupérées."
 }

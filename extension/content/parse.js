@@ -306,13 +306,15 @@
    * Épave récupérée (dock spatial) : « Une épave s'est formée suite à l'attaque sur Aria [4:215:8]. Les vaisseaux suivants seront
    * amenés dans votre dock spatial Lune [4:180:8] : Butin Vaisseau de bataille 364 ». Vaisseaux et leur valeur au coût de construction.
    */
-  const WRECK = /[ée]pave s.est form[ée]e|wreck(?:age|field)? (?:has )?formed|dock spatial|space ?dock/i;
+  // Seul le message « Une épave s'est formée… » compte : « Dock spatial » apparaît aussi dans la liste des bâtiments d'un rapport d'espionnage
+  const WRECK = /[ée]pave s.est form[ée]e|wreck(?:age)? (?:has )?formed|wreckage (?:has been|was) created/i;
+  const SPY = /rapport d.espionnage|espionage report|spionagebericht|informe de espionaje|chance de contre-espionnage|counter-espionage|ressources sur|resources on|valeur de la flotte|fleet value|butin\s*:\s*\d+\s*%/i;
   function wrecksInPage() {
     const out = [];
     document.querySelectorAll('[data-msg-id]').forEach((el) => {
       const t = (el.innerText || el.textContent || '').replace(/\u00a0/g, ' ').replace(/\s+/g, ' ');
       // (pas un rapport de combat, d'expédition ni une récompense Orion, même s'ils parlent d'épave ou de dock)
-      if (!WRECK.test(t) || REWARD.test(t) || /rapport de combat|combat report/i.test(t.slice(0, 120))
+      if (!WRECK.test(t) || SPY.test(t) || REWARD.test(t) || /rapport de combat|combat report/i.test(t.slice(0, 120))
         || el.querySelector('.rawMessageData[data-raw-messagetype="25"], .rawMessageData[data-raw-expeditionresult], .rawMessageData[data-raw-fleets], .rawMessageData[data-raw-result]')) return;
       const ships = {};
       const tail = t.slice(Math.max(0, t.search(/butin|loot|vaisseaux suivants|following ships/i)));
