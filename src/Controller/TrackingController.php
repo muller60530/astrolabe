@@ -273,6 +273,13 @@ final class TrackingController extends Base
                     'best' => (int) $f['best'], 'value' => self::shipsMsu([$f['id'] => $f['n']])];
             }
             usort($oships, fn ($a, $b) => $b['value'] <=> $a['value']);
+            // Ressources gagnées : quantités brutes, valeur en MSU, récompenses qui en contiennent, moyenne et record
+            $ores = [];
+            $rr = Db::one("SELECT " . implode(', ', array_map(fn ($k) => "coalesce(sum((data->>'$k')::numeric), 0) AS {$k}_q, count(*) FILTER (WHERE (data->>'$k')::numeric > 0) AS {$k}_n, coalesce(max((data->>'$k')::numeric), 0) AS {$k}_b", ['metal', 'crystal', 'deuterium'])) . " FROM journal_entry WHERE $ow", $args);
+            foreach (['metal' => ['Métal', 1.0], 'crystal' => ['Cristal', 1.5], 'deuterium' => ['Deutérium', 3.0]] as $k => [$lb, $f]) {
+                $q = (float) $rr[$k . '_q'];
+                $ores[] = ['key' => $k, 'label' => $lb, 'qty' => $q, 'value' => $q * $f, 'n' => (int) $rr[$k . '_n'], 'best' => (float) $rr[$k . '_b']];
+            }
             $missions = Db::all("SELECT m, count(*) AS n, avg(" . self::MSU . ") AS avg, sum(" . self::MSU . ") AS gain,
                     coalesce(sum((data->>'ships')::bigint), 0) AS ships, max(" . self::MSU . ") AS best
                 FROM (SELECT e.*, " . self::ORION_MISSION . " AS m FROM journal_entry e WHERE " . $e($ow) . ") x GROUP BY 1 ORDER BY sum(" . self::MSU . ") DESC LIMIT 15", $args);
@@ -330,7 +337,7 @@ final class TrackingController extends Base
             $oitems = Db::all("SELECT it->>'name' AS name, sum(coalesce((it->>'n')::int, 1)) AS n, count(*) AS times, max(it->>'img') AS img
                 FROM journal_entry, jsonb_array_elements(CASE WHEN jsonb_typeof(data->'items') = 'array' THEN data->'items' ELSE '[]'::jsonb END) it
                 WHERE $ow GROUP BY 1 ORDER BY 2 DESC LIMIT 30", $args);
-            $orion = ['items' => $oitems, 'rewards' => $orewards, 'k' => array_map('floatval', $ok), 'c' => array_map('floatval', $oc), 'allDestroyed' => $allc, 'ships' => $oships, 'missions' => $missions,
+            $orion = ['res' => $ores, 'items' => $oitems, 'rewards' => $orewards, 'k' => array_map('floatval', $ok), 'c' => array_map('floatval', $oc), 'allDestroyed' => $allc, 'ships' => $oships, 'missions' => $missions,
                 'daily' => array_values($od), 'series' => $oseries, 'combats' => $ocombats];
         }
         // --- Découvertes : type, expérience par forme de vie, artéfacts ---
@@ -531,6 +538,7 @@ final class TrackingController extends Base
                 'missions' => array_map(fn ($r) => ['key' => (string) $r['m'], 'label' => (string) $r['m'], 'value' => (float) $r['gain'], 'sub' => (int) $r['n'] . ' récompense(s)'], $orion['missions'])] : null,
         ];
         if ($orion) $chart['donuts']['orionMissions'] = self::foldOther($chart['orion']['missions'], 6);
+        if ($orion) $chart['donuts']['orionResources'] = array_values(array_map(fn ($r) => ['key' => $r['key'], 'label' => $r['label'], 'value' => $r['value'], 'qty' => $r['qty']], array_filter($orion['res'], fn ($r) => $r['qty'] > 0)));
 
         $shares = $share ? [] : Db::all('SELECT id, token, label, created_at, expires_at, views, last_view FROM share_link WHERE user_id = ? AND universe_id = ? ORDER BY created_at DESC', [$uidUser, $uni]);
         $discord = $share ? [] : Db::all("SELECT id, label FROM alert_channel WHERE user_id = ? AND type = 'discord' ORDER BY id", [$uidUser]);

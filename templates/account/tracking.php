@@ -255,9 +255,15 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
       <?php endif; ?>
     </div>
     <?php if ($hasOrion): ?>
+    <div class="tr-orion-side">
     <div class="tr-evo-card orion tr-orion-ships">
       <div class="tr-ot-head"><strong>Vaisseaux gagnés</strong><span class="muted small">Orion, en MSU</span></div>
       <div data-donut="orionShips" data-unit="msu" data-title="Vaisseaux gagnés avec Orion"></div>
+    </div>
+    <div class="tr-evo-card orion tr-orion-ships">
+      <div class="tr-ot-head"><strong>Ressources gagnées</strong><span class="muted small">Orion, en MSU</span></div>
+      <div data-donut="orionResources" data-unit="msu" data-title="Ressources gagnées avec Orion"></div>
+    </div>
     </div>
     <?php endif; ?>
   </div>
@@ -444,7 +450,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 <?php endif; ?>
 
 <?php if (!empty($orx)): $o = $orx['k']; $oc = $orx['c']; $on = max(1, $o['n']); $pts = fn (float $v) => nf(round($v / 1000));
-  $oTabs = ['evo' => 'Évolution', 'rewards' => 'Récompenses', 'ships' => 'Vaisseaux', 'missions' => 'Missions', 'combats' => 'Combats', 'days' => 'Jour par jour'];
+  $oTabs = ['evo' => 'Évolution', 'rewards' => 'Récompenses', 'ships' => 'Vaisseaux', 'res' => 'Ressources', 'missions' => 'Missions', 'combats' => 'Combats', 'days' => 'Jour par jour'];
   $oCount = ['rewards' => count($orx['rewards']), 'ships' => count($orx['ships']), 'missions' => count($orx['missions']), 'combats' => count($orx['combats']), 'days' => count($orx['daily'])];
   $more = fn (int $n, int $keep, string $what) => $n > $keep ? '<button type="button" class="btn ghost small tr-omore" data-more aria-expanded="false" data-label="Voir les ' . ($n - $keep) . ' ' . $what . ' de plus">Voir les ' . ($n - $keep) . ' ' . $what . ' de plus</button>' : ''; ?>
 <h2 class="tr-chapter reveal" id="orion"><span>05</span>Orion</h2>
@@ -515,6 +521,24 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
       </table></div>
     </div>
     <p class="muted small tr-note">Moyenne et record : par récompense qui contient ce type. Valeur au coût de construction.</p>
+    <?php endif; ?>
+  </div>
+
+  <div class="tr-opanel" role="tabpanel" id="op-res" aria-labelledby="ot-res" hidden>
+    <?php $ores = $orx['res'] ?? []; $rv = array_sum(array_column($ores, 'value')); if ($rv <= 0): ?><p class="muted">Aucune ressource gagnée sur la période.</p><?php else: $rq = max(1.0, array_sum(array_column($ores, 'qty'))); $topR = max(array_column($ores, 'value')); $rcol = ['metal' => '#9887ef', 'crystal' => '#e24d8b', 'deuterium' => '#d28e05']; ?>
+    <div class="tr-osplit">
+      <div><div data-donut="orionResources" data-unit="msu"></div></div>
+      <div class="table-wrap"><table class="t tr-otable">
+        <thead><tr><th scope="col">Ressource</th><th class="num" scope="col">Quantité</th><th scope="col" class="tr-obar-h">Valeur <small>MSU</small></th><th class="num hide-sm" scope="col">Récomp.</th><th class="num hide-sm" scope="col">Moy.</th><th class="num hide-sm" scope="col">Record</th></tr></thead>
+        <tbody><?php foreach ($ores as $r): ?>
+          <tr><th scope="row"><i class="tr-rsw" style="background:<?= $rcol[$r['key']] ?>"></i><?= e($r['label']) ?></th><td class="num"><?= e(short($r['qty'])) ?> <small class="muted"><?= nf($r['qty'] / $rq * 100, 1) ?> %</small></td>
+            <td><span class="tr-obar"><i style="width:<?= $topR > 0 ? round($r['value'] / $topR * 100, 1) : 0 ?>%;background:<?= $rcol[$r['key']] ?>"></i></span><span class="tr-obar-v"><?= e(short($r['value'])) ?> <small class="muted"><?= nf($r['value'] / $rv * 100, 1) ?> %</small></span></td>
+            <td class="num hide-sm"><?= nf($r['n']) ?></td><td class="num hide-sm"><?= $r['n'] ? e(short($r['qty'] / $r['n'])) : '—' ?></td><td class="num hide-sm"><?= $r['best'] ? e(short($r['best'])) : '—' ?></td></tr>
+        <?php endforeach; ?></tbody>
+        <tfoot><tr><th scope="row">Total</th><td class="num"><?= e(short($rq)) ?></td><td><?= e(short($rv)) ?></td><td class="hide-sm" colspan="3"></td></tr></tfoot>
+      </table></div>
+    </div>
+    <p class="muted small tr-note">Quantité : ressources brutes reçues. Valeur en MSU (métal 1, cristal 1,5, deutérium 3) : c'est elle qui fait le camembert. Moyenne et record : par récompense qui contient cette ressource.</p>
     <?php endif; ?>
   </div>
 
