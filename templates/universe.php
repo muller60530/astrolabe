@@ -39,6 +39,8 @@
   <?php if (\Radar\Service\Discord::botEnabled()): ?>
     <div class="bf-bot"><span class="bf-bot-ico" aria-hidden="true">🤖</span><span>Ce briefing chaque matin dans votre Discord : <strong>top et flop des points, militaire, plus gros combats, lunes</strong>.</span>
       <a class="btn small dbot-add" href="/discord/bot/ajouter?pour=univers-<?= (int) $u['id'] ?>">Ajouter le bot <?= e($u['name']) ?></a></div>
+  <?php elseif (($me = \Radar\Core\Session::user()) && !empty($me['is_admin'])): ?>
+    <div class="bf-bot"><span class="bf-bot-ico" aria-hidden="true">🤖</span><span><strong>Bot Discord pas encore activé</strong> (visible par les administrateurs seulement) : il manque <code>DISCORD_CLIENT_ID</code>, <code>DISCORD_CLIENT_SECRET</code> ou <code>DISCORD_BOT_TOKEN</code> dans le fichier <code>.env</code> du serveur.</span></div>
   <?php endif; ?>
 </section>
 <?php endif; ?>
