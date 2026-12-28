@@ -164,6 +164,8 @@ $r->get('/discord/bot/ajouter', [DBot::class, 'install']);
 $r->get('/discord/bot/retour', [DBot::class, 'callback']);
 $r->get('/discord/bot/salon', [DBot::class, 'channels']);
 $r->post('/discord/bot/salon', [DBot::class, 'save']);
+$r->get('/discord/bot/publications', [DBot::class, 'publications']);
+$r->post('/discord/bot/publications', [DBot::class, 'publicationsSave']);
 $r->post('/api/v1/discord/publier', [DBot::class, 'publishCombat']);
 $r->post('/telegram/webhook', [Hook::class, 'telegram']);
 

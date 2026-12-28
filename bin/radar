@@ -165,6 +165,8 @@ try {
                         $lastCollect = time();
                     }
                     (new Notifier())->sendPending();
+                    // Résumés quotidiens publiés par le bot Discord (chaque salon à son heure)
+                    \Radar\Service\DiscordDigest::runDue();
                     if (time() - $lastMaint >= 3600) {
                         (new Maintenance())->run();
                         // Pics de valeurs aberrantes des 3 derniers jours (fichier mal servi par le jeu).

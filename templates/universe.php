@@ -36,6 +36,10 @@
         <strong><?= e($f['value']) ?></strong></span></li>
     <?php endforeach; ?>
   </ul>
+  <?php if (\Radar\Service\Discord::botEnabled()): ?>
+    <div class="bf-bot"><span class="bf-bot-ico" aria-hidden="true">🤖</span><span>Ce briefing chaque matin dans votre Discord : <strong>top et flop des points, militaire, plus gros combats, lunes</strong>.</span>
+      <a class="btn small dbot-add" href="/discord/bot/ajouter?pour=univers-<?= (int) $u['id'] ?>">Ajouter le bot <?= e($u['name']) ?></a></div>
+  <?php endif; ?>
 </section>
 <?php endif; ?>
 

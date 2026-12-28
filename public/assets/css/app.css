@@ -1273,3 +1273,15 @@ body.sim-busy { overflow: hidden; }
 .dbot .dbot-ch { flex-direction: row !important; justify-content: flex-start; align-items: center; text-align: left; margin: 0; }
 .dbot .dbot-ch input { width: auto; margin: 0; }
 .dbot .dbot-guilds a.on { background: rgba(88,101,242,.22); border-color: #5865f2; color: #fff; }
+/* Bot Discord : briefing et publications */
+.bf-bot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(88,101,242,.12); border: 1px solid rgba(88,101,242,.35); font-size: 13.5px; }
+.bf-bot > span:nth-child(2) { flex: 1; min-width: 220px; }
+.bf-bot .btn { background: #5865f2; border-color: #5865f2; color: #fff; }
+.dpubs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 14px; }
+.dpub { display: grid; gap: 12px; }
+.dpub-head { display: flex; justify-content: space-between; gap: 10px; align-items: flex-start; }
+.dpub-head h2 { margin: 0; font-size: 17px; } .dpub-head p { margin: 2px 0 0; }
+.dpub-set { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.dpub-items { border: 1px solid var(--line); border-radius: 12px; padding: 8px 12px 10px; display: grid; gap: 4px; margin: 0; }
+.dpub-items legend { font-size: 11.5px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); padding: 0 4px; }
+.dpub .row { display: flex; flex-wrap: wrap; gap: 8px; } .dpub .ghost { margin-left: auto; }

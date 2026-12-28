@@ -33,6 +33,7 @@ $types = ['discord' => 'Discord', 'telegram' => 'Telegram', 'email' => 'E-mail',
       <?php if (\Radar\Service\Discord::botEnabled()): ?>
         <p class="small">Ajoute le bot <strong>Radar Galactique</strong> à ton serveur : le site publie lui-même tes alertes, ton suivi et tes rapports de combat dans le salon choisi.</p>
         <a class="btn primary dbot-add" href="/discord/bot/ajouter?pour=compte">Ajouter le bot à un serveur</a>
+        <a class="small" href="/discord/bot/publications">Résumés quotidiens d'univers publiés par le bot</a>
         <?php if (array_filter($channels, fn ($c) => $c['type'] === 'discord' && !empty((json_decode((string) $c['config'], true) ?: [])['guild']))): ?><a class="small" href="/discord/bot/salon">Relier un autre salon d'un serveur déjà ajouté</a><?php endif; ?>
       <?php else: ?><p class="muted small">Le bot n'est pas encore activé sur le site.</p><?php endif; ?>
       <details class="small"><summary>Ou par webhook (ancienne méthode)</summary>
