@@ -11,7 +11,9 @@
   function tr(text) {
     const trim = text.trim();
     if (!trim) return text;
-    let out = Object.prototype.hasOwnProperty.call(D.exact, trim) ? D.exact[trim] : null;
+    const has = (k) => Object.prototype.hasOwnProperty.call(D.exact, k);
+    const norm = trim.replace(/[\s\u00A0\u202F]+/g, ' ');   // espaces insécables : même entrée que l'espace normal
+    let out = has(trim) ? D.exact[trim] : has(norm) ? D.exact[norm] : null;
     if (out === null) {
       for (const [re, rep] of pats) {
         if (re.test(trim)) { out = trim.replace(re, rep).replace(/\{\{(.+?)\}\}/g, (m, x) => tr(x)); break; }

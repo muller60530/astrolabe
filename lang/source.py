@@ -1252,13 +1252,26 @@ PATTERNS = [
  (r'^Comparé au relevé du (.+)$', ('Compared with the snapshot of $1', 'Verglichen mit der Erfassung vom $1', 'Comparado con el registro del $1')),
  (r'^(\d+) relevés$', ('$1 snapshots', '$1 Erfassungen', '$1 registros')),
  (r'^· (\d+) h$', ('· $1 h', '· $1 Std.', '· $1 h')),
- (r'^(.+) (joueurs|alliances)( correspondant aux filtres)? · (.+)$', ('$1 {{$2}}{{$3}} · {{$4}}', '$1 {{$2}}{{$3}} · {{$4}}', '$1 {{$2}}{{$3}} · {{$4}}')),
+ (r'^(.+) (joueurs|alliances) correspondant aux filtres · (.+)$', ('$1 {{$2}} matching the filters · {{$3}}', '$1 {{$2}} passend zu den Filtern · {{$3}}', '$1 {{$2}} que coinciden con los filtros · {{$3}}')),
+ (r'^(.+) (joueurs|alliances) · (.+)$', ('$1 {{$2}} · {{$3}}', '$1 {{$2}} · {{$3}}', '$1 {{$2}} · {{$3}}')),
  (r'^ correspondant aux filtres$', (' matching the filters', ' passend zu den Filtern', ' que coinciden con los filtros')),
  (r'^(\d+) en vacances$', ('$1 on vacation', '$1 im Urlaub', '$1 de vacaciones')),
  (r'^OK \((\d+)\)$', ('OK ($1)',) * 3),
 ]
 
+def merge_extra():
+    # Textes ajoutés ensuite (lang/source_extra.py) : les entrées existantes restent prioritaires
+    import importlib.util
+    here = os.path.dirname(os.path.abspath(__file__))
+    spec = importlib.util.spec_from_file_location('source_extra', os.path.join(here, 'source_extra.py'))
+    if not spec: return
+    m = importlib.util.module_from_spec(spec); spec.loader.exec_module(m)
+    for k, v in m.EXACT.items(): EXACT.setdefault(k, v)
+    PATTERNS[:0] = m.PATTERNS
+    PATTERNS.extend(getattr(m, 'PATTERNS_LAST', []))
+
 def build():
+    merge_extra()
     here = os.path.dirname(os.path.abspath(__file__))
     for i, lang in enumerate(LANGS):
         exact = {fr: tr[i] for fr, tr in EXACT.items()}

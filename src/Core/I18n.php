@@ -116,7 +116,8 @@ final class I18n
             return $text;
         }
         $d = self::dict($lang);
-        $out = $d['exact'][$trim] ?? null;
+        // Espaces insécables (avant « ? », « : »…) et retours à la ligne du gabarit : même entrée qu'une espace simple
+        $out = $d['exact'][$trim] ?? $d['exact'][preg_replace('/[\s\x{00A0}\x{202F}]+/u', ' ', $trim) ?? $trim] ?? null;
         if ($out === null) {
             foreach ($d['patterns'] as [$re, $rep]) {
                 $res = @preg_replace('/' . str_replace('/', '\/', $re) . '/u', $rep, $trim, 1, $n);
@@ -167,8 +168,13 @@ final class I18n
                 if (preg_match('#^<(script|style|pre|code|textarea)\b#i', $p, $m) && !str_ends_with($p, '/>')) {
                     $skip = strtolower($m[1]);
                 } elseif (preg_match('#^<([a-z0-9]+)\b[^>]*\btranslate="no"#i', $p, $m) && !str_ends_with($p, '/>')) {
-                    // Noms de joueurs, d'alliances, de planètes : jamais traduits.
+                    // Noms de joueurs, d'alliances, de planètes : jamais traduits (leur infobulle l'est).
                     $skip = strtolower($m[1]);
+                    $parts[$i] = preg_replace_callback(
+                        '/\b(title|aria-label)="([^"]*)"/u',
+                        fn($m2) => $m2[1] . '="' . self::esc(self::t(self::unesc($m2[2]), $lang)) . '"',
+                        $p
+                    ) ?? $p;
                     continue;
                 }
                 $parts[$i] = preg_replace_callback(
