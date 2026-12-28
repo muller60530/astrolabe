@@ -74,6 +74,11 @@
     G.mission0 = +pageVar('mission') || 0;
   }
 
+  // @strict-add // Version officielle : seule la lecture du fret et de la vitesse réels des vaisseaux (données de la page) est gardée.
+  // @strict-add // Aucun panneau, aucune saisie ni aucun clic dans le formulaire d'envoi (AGENTS.md des ToolDev, §2 et §3).
+  // @strict-add readPage();
+  // @strict-add return;
+  // @strict-remove
   // ------------------------------------------------------------ Lecture et écriture du formulaire du jeu
   const $ = (s) => document.querySelector(s);
   const visible = (e) => !!(e && e.getClientRects().length);
@@ -585,4 +590,5 @@
     const d = '1234567890'.indexOf(e.key); if (d < 0) return;
     const id = ORDER[d]; if (S.avail[id]) { cmd({ op: 'mission', m: id }); e.preventDefault(); }
   });
+  // @strict-end
 })();

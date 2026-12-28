@@ -1,5 +1,5 @@
 {
-  "version": "1.66.9",
-  "at": "2026-12-28T10:34:29.092Z",
-  "notes": "Toutes les requêtes de l'extension passent désormais par l'OGame Request Guard 1.0.0 de l'équipe ToolDev (fichier livré tel quel). Seules requêtes : le site radargalactique.com, depuis le service worker ; aucune requête vers les serveurs d'OGame."
+  "version": "1.66.10",
+  "at": "2026-12-28T10:46:49.340Z",
+  "notes": "Version officielle mise au strict niveau des règles ToolDev : la page d'envoi de flotte n'est plus modifiée (aucune saisie ni clic automatique), la liste des messages n'est plus rechargée automatiquement après une suppression, et les éléments commerciaux du jeu ne sont jamais masqués. Fret et vitesse réels des vaisseaux toujours lus pour les calculs."
 }

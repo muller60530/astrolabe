@@ -19,7 +19,7 @@ const files = ['background.js', 'content', 'sidepanel', 'lib', 'icons', '_locale
 const FLAVORS = {
   full: { alerts: true },
   // Version publique (soumise aux ToolDev) : sans alertes ni rappels, sans envois directs de flotte, sans requête au jeu
-  public: { alerts: false, strict: true, off: ['gx.spyDirect', 'combat.recycleDirect', 'gx.recycleDirect'] }
+  public: { alerts: false, strict: true, off: ['gx.spyDirect', 'combat.recycleDirect', 'gx.recycleDirect'], drop: ['content/dispatch.js'] }
 };
 // Fichiers de langue : toutes les langues de lib/lang sont chargées (manifeste et panneau), sans liste à tenir à jour
 function langFiles(dir) { try { return readdirSync(join(dir, 'lib', 'lang')).filter((f) => f.endsWith('.js')).sort().map((f) => 'lib/lang/' + f); } catch (e) { return []; } }
@@ -61,10 +61,13 @@ for (const [flavor, flags] of Object.entries(FLAVORS)) for (const target of ['ch
   for (const cs of m.content_scripts) {
     if (cs.world !== 'MAIN' && cs.js.includes('content/guard.js')) cs.js.splice(cs.js.indexOf('content/guard.js') + 1, 0, 'lib/flavor.js');
     if (!flags.alerts) cs.js = cs.js.filter((j) => j !== 'content/alerts.js');
+    if (flags.drop) cs.js = cs.js.filter((j) => !flags.drop.includes(j));
     cs.js = withLangs(cs.js, langFiles(out));
   }
   writeFileSync(panel, panelLangs(readFileSync(panel, 'utf8'), langFiles(out)));
   if (!flags.alerts) rmSync(join(out, 'content', 'alerts.js'), { force: true });
+  // Barre d'envoi de flotte (remplit et clique le formulaire du jeu) : absente de la version officielle
+  for (const f of flags.drop || []) rmSync(join(out, f), { force: true });
   strictify(out, !!flags.strict);
   if (flags.strict) {
     m.permissions = m.permissions.filter((p) => p !== 'notifications' && p !== 'alarms');

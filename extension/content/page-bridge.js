@@ -148,6 +148,7 @@ document.addEventListener('radar:spy:count', () => {
   document.dispatchEvent(new CustomEvent('radar:spy:count:done', { detail: JSON.stringify({ count: Number.isInteger(v) && v > 0 ? v : 0 }) }));
 });
 
+// @strict-remove
 /*
  * Page d'envoi de flotte, façon AntiGame : le panneau Radar agit directement sur le formulaire du jeu
  * (fleetDispatcher) — cible, mission, vitesse, chargement — par les fonctions du jeu, comme les clics du joueur,
@@ -220,14 +221,12 @@ document.addEventListener('radar:spy:count', () => {
     autoDone = key;
     const p = proposal(d);
     const coordKey = [t.galaxy, t.system, t.position].join(':');
-    // @strict-remove
     if (p.type && +t.type !== p.type && !forcedOnce.has(coordKey)) {           // que des recycleurs vers une autre cible : champ de débris, une seule fois (le jeu revérifie)
       forcedOnce.add(coordKey);
       d.targetPlanet.type = p.type; d.refreshTarget && d.refreshTarget(); ajaxDone = false; autoDone = '';
       d.updateTarget(false); if (!d.loading) d.fetchTargetPlayerData();
       return;
     }
-    // @strict-end
     if (p.m && d.isMissionAvailable(p.m) && d.mission !== p.m) d.selectMission(p.m);
   }
   const wrap = (name, after) => {
@@ -243,7 +242,6 @@ document.addEventListener('radar:spy:count', () => {
     [['metal', 'updateMetal'], ['crystal', 'updateCrystal'], ['deuterium', 'updateDeuterium']].forEach(([k, fn]) => { if (want[k]) { $('#' + k).val(want[k]); d[fn](); } });
     d.refresh();
   }
-  // @strict-remove
   // Vaisseaux changés à l'étape 1 : le jeu ne recalcule les missions possibles qu'au changement de cible ou à l'étape 2.
   // On lui demande la même vérification que quand le joueur tape des coordonnées (une seule, après la dernière saisie).
   let shipTmr = null, lastShips = '';
@@ -256,7 +254,6 @@ document.addEventListener('radar:spy:count', () => {
     if (!d.loading) d.fetchTargetPlayerData();
   }
   ['selectShip', 'selectShips', 'resetShips', 'selectMaxShips', 'selectAllShips', 'selectStandardFleet', 'selectExpeditionFleet'].forEach((n) => wrap(n, () => { clearTimeout(shipTmr); shipTmr = setTimeout(recheck, 700); }));
-  // @strict-end
   wrap('refreshDataAfterAjax', function () { ajaxDone = true; setTimeout(() => { autoMission(); keepCargo(); push(); }, 0); });
   wrap('refresh', push);
   // Nouvelle vérification de la cible : on attend sa réponse avant de proposer une mission
@@ -286,9 +283,7 @@ document.addEventListener('radar:spy:count', () => {
         if ([1, 2, 3].includes(+c.type)) d.targetPlanet.type = +c.type;
         autoDone = ''; ajaxDone = false;
         d.updateTarget(); d.refresh();
-        // @strict-remove
         clearTimeout(shipTmr); shipTmr = setTimeout(recheck, 600);
-        // @strict-end
       }
       if (c.op === 'mission') {
         const m = +c.m;
@@ -314,3 +309,4 @@ document.addEventListener('radar:spy:count', () => {
   tell('radar:fd:ready', {});
   push();
 })();
+// @strict-end

@@ -172,6 +172,8 @@
   // (comme un clic du joueur sur l'onglet), et si la liste n'a pas été remplacée, on recharge la page.
   let refreshT = 0;
   function refreshMessages(delay) {
+    // @strict-add void delay;   // version officielle : le joueur recharge lui-même la liste (aucun clic ni rechargement automatique)
+    // @strict-remove
     clearTimeout(refreshT);
     refreshT = setTimeout(() => {
       const holder = document.querySelector('#messages .messagesHolder, #messagewrapper .messagesHolder, .messagesHolder');
@@ -187,6 +189,7 @@
         if (!fresh) location.reload();
       }, 2500);
     }, delay);
+    // @strict-end
   }
   let lastEntries = [];
   function syncBadges(entries) {
@@ -408,8 +411,9 @@
         const st = doc.createElement('style'); st.id = 'radar-db-css';
         st.textContent = '.radar-db-row{outline:2px solid #ff9600!important;outline-offset:-2px}.radar-db-cell{outline:3px solid #ff9600!important;outline-offset:1px;border-radius:4px;box-shadow:0 0 14px #ff9600!important}'
           + 'html.radar-db-only #left,html.radar-db-only #links,html.radar-db-only #rechts,html.radar-db-only #planetList,html.radar-db-only #bar,html.radar-db-only #topnav,html.radar-db-only #toolbarcomponent,'
-          + 'html.radar-db-only #mmonetbar,html.radar-db-only #siteFooter,html.radar-db-only #eventboxContent,html.radar-db-only #eventlistcomponent,html.radar-db-only #galaxyHeader,html.radar-db-only #galaxyheadbg2,'
-          + 'html.radar-db-only .galaxyRow:not(.radar-db-row),html.radar-db-only #galaxytable tr.row:not(.radar-db-row),html.radar-db-only #galaxyContent .row:not(.radar-db-row),html.radar-db-only #galaxyFooter,html.radar-db-only #banner_skyscraper{display:none!important}'
+          // Jamais la barre de publicité, le pied de page ni les bannières du jeu (règles ToolDev : contenu commercial et légal intouchable)
+          + 'html.radar-db-only #eventboxContent,html.radar-db-only #eventlistcomponent,html.radar-db-only #galaxyHeader,html.radar-db-only #galaxyheadbg2,'
+          + 'html.radar-db-only .galaxyRow:not(.radar-db-row),html.radar-db-only #galaxytable tr.row:not(.radar-db-row),html.radar-db-only #galaxyContent .row:not(.radar-db-row),html.radar-db-only #galaxyFooter{display:none!important}'
           + 'html.radar-db-only body{overflow:hidden!important}';
         (doc.head || doc.documentElement).appendChild(st);
       }
