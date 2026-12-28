@@ -88,7 +88,8 @@
     // « Rappeler la dernière »
     let btn = document.getElementById('radar-mv-recall');
     const slots = document.querySelector('.fleetStatus .fleetSlots') || document.querySelector('.fleetStatus');
-    if (!on('mv.recallLast') || !lastEl || !slots) { if (btn) btn.remove(); }
+    // @strict-add const noRecall = true;   // version officielle : pas de bouton qui clique le rappel du jeu
+    if (!on('mv.recallLast') || typeof noRecall !== 'undefined' || !lastEl || !slots) { if (btn) btn.remove(); }
     else {
       if (!btn) {
         btn = document.createElement('a'); btn.id = 'radar-mv-recall'; btn.href = 'javascript:void(0)';
@@ -100,7 +101,7 @@
           if (!btn.classList.contains('ready')) return;
           const f = document.getElementById('fleet' + btn.dataset.id);
           const a = f && f.querySelector('.reversal .icon_link, .reversal a');
-          if (a) a.click();
+          /*@strict-remove*/if (a) a.click();/*@strict-end*/
         });
         slots.after(btn);
       }

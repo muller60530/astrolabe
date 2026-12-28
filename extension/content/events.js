@@ -106,6 +106,7 @@
   function recallLast(table) {
     let btn = document.getElementById('radar-ev-recall');
     const links = [...table.querySelectorAll('a.recallFleet[data-fleet-id]')];
+    // @strict-add if (btn) btn.remove(); return;   // version officielle : pas de bouton qui clique le rappel du jeu
     if (!on('ev.recallLast') || !links.length) { if (btn) btn.remove(); return; }
     const last = links.reduce((a, b) => (+b.getAttribute('data-fleet-id') > +a.getAttribute('data-fleet-id') ? b : a));
     const tr = last.closest('tr');
@@ -116,7 +117,7 @@
         e.preventDefault();
         if (btn.disabled) return;
         const a = document.querySelector('#eventContent a.recallFleet[data-fleet-id="' + btn.dataset.fleet + '"]');
-        if (a) a.click();
+        /*@strict-remove*/if (a) a.click();/*@strict-end*/
       });
       (document.getElementById('radar-ev-summary') || table).before(btn);
     }

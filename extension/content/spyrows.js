@@ -210,6 +210,7 @@
       chip('Sans les attaquées', CFG.hideAttacked, () => { CFG.hideAttacked = !CFG.hideAttacked; }));
     const lab = document.createElement('span'); lab.className = 'radar-sr-lab'; lab.textContent = 'Filtrer :';
     chips.prepend(lab);
+    // @strict-remove
     // File de raids : les cibles affichées (filtres et tri appliqués), dans l'ordre de la liste
     const order = [...(msgs[0] && msgs[0].parentElement ? msgs[0].parentElement.children : [])];
     const queue = shown.filter((d) => d.x.loot > 0 && d.m.querySelector('.radar-bar:not(.radar-combat) .radar-attack'))
@@ -234,6 +235,7 @@
       };
       chips.append(q);
     }
+    // @strict-end
     const viewBtn = chip(CFG.table ? '☰ Vue cartes' : '▦ Vue tableau', false, () => { CFG.table = !CFG.table; });
     viewBtn.title = CFG.table ? 'Afficher chaque rapport en carte détaillée' : 'Tableau compact de toutes les cibles, comme AntiGame';
     chips.insertBefore(viewBtn, chips.querySelector('.radar-sr-queue'));
@@ -283,7 +285,7 @@
         + '<td class="n ' + (x.fv > 0 ? 'fl' : 'z') + '" title="' + (x.fv > 0 ? n0(x.fv) + ' · ' : '') + esc(x.fleet ? list(x.fleet) || 'aucune' : 'non vue') + '">' + (x.fleet === null ? '?' : x.fv > 0 ? ab(x.fv) : '—') + '</td>'
         + '<td class="n ' + (x.dv > 0 ? 'df' : 'z') + (risky ? ' risk' : '') + '" title="' + (x.dv > 0 ? n0(x.dv) + ' · ' : '') + esc(x.def ? list(x.def) || 'aucune' : 'non vue') + (risky ? ' · plus de défense et de flotte que de butin' : '') + '">' + (x.def === null ? '?' : x.dv > 0 ? (risky ? '⚠ ' : '') + ab(x.dv) : '—') + '</td>'
         + '<td class="a">' + icon('go', 'Attaquer : page d\'envoi préremplie, tu cliques toi-même sur « Envoyer »', ICON.go) + icon('sim', 'Simuler', ICON.sim)
-          + icon('det', 'Rapport complet (fenêtre du jeu)', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>') + icon('del', 'Supprimer le rapport (commande du jeu)', '🗑') + '</td>';
+          + icon('det', 'Rapport complet', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>') /*@strict-remove*/+ icon('del', 'Supprimer le rapport (commande du jeu)', '🗑')/*@strict-end*/ + '</td>';
       const bar = d.m.querySelector('.radar-bar:not(.radar-combat)');
       const hit = (el) => { if (!el) return false; el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); el.click(); return true; };
       tr.querySelectorAll('.ti').forEach((b) => b.addEventListener('click', (e) => {
@@ -295,14 +297,14 @@
         else if (b.classList.contains('del')) {
           // Le vrai bouton du jeu (dans son conteneur) : c'est lui qui porte la commande de suppression
           const btn = d.m.querySelector('button.msgDeleteBtn, .msgFilteredHeaderDeleteAction button, [data-message-action="delete"], .icon_refuse');
-          if (btn) { btn.click(); tr.style.opacity = '.35'; tr.style.pointerEvents = 'none'; }
+          /*@strict-remove*/if (btn) { btn.click(); tr.style.opacity = '.35'; tr.style.pointerEvents = 'none'; }/*@strict-end*/
         }
       }));
       if (!(bar && bar.querySelector('.radar-attack'))) tr.querySelector('.ti.go').disabled = true;
       const coLink = tr.querySelector('.co a'); if (coLink) coLink.addEventListener('click', (e) => e.stopPropagation());
       // Rapport complet en un clic : le lien « Plus de détails » du jeu (sa fenêtre), sinon la carte dépliée
       const detailLink = d.m.querySelector('a.msg_action_link.overlay[href*="messagedetails"], message-footer-details a[href*="messagedetails"]');
-      function openDetail() { if (detailLink) detailLink.click(); else toggleCard(true); }
+      function openDetail() { /*@strict-remove*/if (detailLink) detailLink.click(); else /*@strict-end*/toggleCard(true); }
       function toggleCard(force) {
         const open = force === true ? true : !d.m.classList.contains('radar-sr-show');
         d.m.classList.toggle('radar-sr-show', open); tr.classList.toggle('open', open);

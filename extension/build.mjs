@@ -19,7 +19,7 @@ const files = ['background.js', 'content', 'sidepanel', 'lib', 'icons', '_locale
 const FLAVORS = {
   full: { alerts: true },
   // Version publique (soumise aux ToolDev) : sans alertes ni rappels, sans envois directs de flotte, sans requête au jeu
-  public: { alerts: false, strict: true, off: ['gx.spyDirect', 'combat.recycleDirect', 'gx.recycleDirect'], drop: ['content/dispatch.js'] }
+  public: { alerts: false, strict: true, off: ['gx.spyDirect', 'combat.recycleDirect', 'gx.recycleDirect', 'recall', 'recall.orion', 'ev.recallLast', 'mv.recallLast'], drop: ['content/dispatch.js', 'content/raidqueue.js', 'content/recall.js'] }
 };
 // Fichiers de langue : toutes les langues de lib/lang sont chargées (manifeste et panneau), sans liste à tenir à jour
 function langFiles(dir) { try { return readdirSync(join(dir, 'lib', 'lang')).filter((f) => f.endsWith('.js')).sort().map((f) => 'lib/lang/' + f); } catch (e) { return []; } }
@@ -58,6 +58,7 @@ for (const [flavor, flags] of Object.entries(FLAVORS)) for (const target of ['ch
   writeFileSync(join(out, 'background.js'), flavorJs + readFileSync(join(here, 'background.js'), 'utf8'));
   const panel = join(out, 'sidepanel', 'panel.html');
   writeFileSync(panel, readFileSync(panel, 'utf8').replace('<script src="../lib/calc.js"></script>', '<script src="../lib/flavor.js"></script>\n<script src="../lib/calc.js"></script>'));
+  if (flags.strict) m.description = 'Espionnage, combats, galaxie, empire, InfoCompte et suivi du compte à côté d\'OGame. Lecture seule de la page : aucune action dans le jeu à la place du joueur.';
   for (const cs of m.content_scripts) {
     if (cs.world !== 'MAIN' && cs.js.includes('content/guard.js')) cs.js.splice(cs.js.indexOf('content/guard.js') + 1, 0, 'lib/flavor.js');
     if (!flags.alerts) cs.js = cs.js.filter((j) => j !== 'content/alerts.js');

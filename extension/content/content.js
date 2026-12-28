@@ -208,6 +208,7 @@
           b = document.createElement('span'); b.className = 'radar-sync';
           const ic = document.createElement('span'); ic.className = 'rs-i';
           const del = document.createElement('button'); del.type = 'button'; del.className = 'rs-del'; del.textContent = '🗑'; del.title = 'Supprimer ce message (commande de suppression du jeu)';
+          // @strict-remove
           del.addEventListener('click', (ev) => { ev.preventDefault(); ev.stopPropagation(); const d = delOf(el); if (!d) return; d.click();
             // Le jeu n'a pas retiré le message de l'affichage (vue compacte, liste vide…) : on recharge la rubrique,
             // qui montre alors l'état réel côté serveur
@@ -217,6 +218,8 @@
               if (still || none) refreshMessages(0);
             }, 1200); });
           b.append(ic, del);
+          // @strict-end
+          // @strict-add b.append(ic);   // version officielle : le joueur supprime avec le bouton du jeu
           const head = el.querySelector('.msgHead, .msg_head, .msgHeadContent, .msgTitle') || el;
           head.append(b);
         }
@@ -430,8 +433,10 @@
       const icon = cell && (cell.querySelector('[class*="tooltip"], .microdebris, a, img, span') || cell);
       if (icon && !row.__radarTip) {
         row.__radarTip = true;
+        // @strict-remove
         const W = fr.contentWindow;
         ['mouseover', 'mouseenter', 'mousemove'].forEach((t) => icon.dispatchEvent(new W.MouseEvent(t, { bubbles: true, view: W })));
+        // @strict-end
       }
       return true;
     };

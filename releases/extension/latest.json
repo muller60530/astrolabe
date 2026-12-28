@@ -1,5 +1,5 @@
 {
-  "version": "1.66.10",
-  "at": "2026-12-28T10:46:49.340Z",
-  "notes": "Version officielle mise au strict niveau des règles ToolDev : la page d'envoi de flotte n'est plus modifiée (aucune saisie ni clic automatique), la liste des messages n'est plus rechargée automatiquement après une suppression, et les éléments commerciaux du jeu ne sont jamais masqués. Fret et vitesse réels des vaisseaux toujours lus pour les calculs."
+  "version": "1.66.11",
+  "at": "2026-12-28T10:50:22.827Z",
+  "notes": "Version officielle : lecture seule de la page du jeu. Plus aucun clic ni saisie à la place du joueur (envoi de flotte, rappel, suppression de messages, file de raids retirés), aucun rechargement automatique, éléments commerciaux du jeu jamais masqués."
 }

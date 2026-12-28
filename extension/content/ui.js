@@ -441,14 +441,14 @@
     ['costs', 'Coûts dans les fiches', [['costs', 'Coût, ce qui manque et niveaux cumulés sous la fiche d\'un bâtiment, d\'une recherche ou d\'un vaisseau'], ['costs.cargo', 'Transporteurs pour apporter ce qui manque', 'costs'], ['costs.time', 'Délai avec la production de la planète', 'costs']]],
     ['events', 'Liste des événements', [
       ['ev.details', 'Vaisseaux et chargement sous chaque flotte'], ['ev.abbr', 'Abréviations des vaisseaux (PT, GT, VB…)', 'ev.details'],
-      ['ev.colors', 'Couleur par mission, retours assombris'], ['ev.summary', 'Résumé : mes flottes, vaisseaux, ressources en vol'], ['ev.recallLast', 'Bouton « Rappeler la dernière »']]],
+      ['ev.colors', 'Couleur par mission, retours assombris'], ['ev.summary', 'Résumé : mes flottes, vaisseaux, ressources en vol']/*@strict-remove*/, ['ev.recallLast', 'Bouton « Rappeler la dernière »']/*@strict-end*/]],
     ['movement', 'Mouvements de flotte', [
       ['mv.details', 'Vaisseaux et chargement à la place de la piste animée'], ['mv.abbr', 'Abréviations des vaisseaux', 'mv.details'], ['mv.colors', 'Couleur par mission, retours assombris'],
-      ['mv.target', 'Nom de la cible après la mission'], ['mv.reversal', 'Heure de retour si rappel maintenant'], ['mv.recallLast', 'Bouton « Rappeler la dernière » (actif après 0,8 s de survol)']]],
+      ['mv.target', 'Nom de la cible après la mission'], ['mv.reversal', 'Heure de retour si rappel maintenant']/*@strict-remove*/, ['mv.recallLast', 'Bouton « Rappeler la dernière » (actif après 0,8 s de survol)']/*@strict-end*/]],
     ['misc', 'Raccourcis et fiches', [
       ['keys.planets', 'Touches F1 à F11 (sauf F5) : planètes de la liste, Maj : lune'], ['title.next', 'Titre de l\'onglet : prochain événement'],
       ['detail.end', 'Fiches : heure de fin de construction'], ['detail.amount', 'Fiches : boutons +10, +100, ×10 pour la quantité'], ['gx.status', 'Galaxie : lignes colorées selon le statut du joueur'], ['menu.links', 'Liens perso dans le menu de gauche']]],
-    ['anomaly', 'Anomalies', [['recall', 'Bouton Rappeler dans la liste des événements'], ['recall.orion', 'Bouton Rappeler la flotte sur la page Orion']]],
+    /*@strict-remove*/['anomaly', 'Anomalies', [['recall', 'Bouton Rappeler dans la liste des événements'], ['recall.orion', 'Bouton Rappeler la flotte sur la page Orion']]],/*@strict-end*/
     ['empire', 'Empire et expéditions', [
       ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Plan de développement : mines, plasma et colonies classées par amortissement', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['buildlist', 'Liste de constructions (＋ dans la fiche d\'un bâtiment ou d\'une recherche, liste dans la vue d\'ensemble)'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
   ];
