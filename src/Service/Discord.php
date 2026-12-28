@@ -119,6 +119,43 @@ final class Discord
         return [429, []];
     }
 
+    /**
+     * Message du bot avec une image jointe (affichée en grand dans l'encadré).
+     * @param array{title:string, text:string, url:string, color?:int} $msg
+     */
+    public static function botPostImage(string $channelId, array $msg, string $png, string $filename = 'radar.png'): void
+    {
+        if (!preg_match('/^\d{5,25}$/', $channelId)) {
+            throw new \RuntimeException('Salon Discord invalide');
+        }
+        $payload = [
+            'allowed_mentions' => ['parse' => []],
+            'embeds' => [[
+                'title' => mb_substr($msg['title'], 0, 250), 'description' => mb_substr($msg['text'], 0, 2000), 'url' => $msg['url'],
+                'color' => $msg['color'] ?? 0xF5B544, 'image' => ['url' => 'attachment://' . $filename],
+                'footer' => ['text' => 'Radar Galactique · radargalactique.com'], 'timestamp' => gmdate('c'),
+            ]],
+            'components' => [['type' => 1, 'components' => [['type' => 2, 'style' => 5, 'label' => 'Ouvrir sur Radar Galactique', 'url' => $msg['url']]]]],
+            'attachments' => [['id' => 0, 'filename' => $filename]],
+        ];
+        $b = 'rg' . bin2hex(random_bytes(12));
+        $body = "--$b\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n" . json_encode($payload, JSON_UNESCAPED_UNICODE) . "\r\n"
+            . "--$b\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"$filename\"\r\nContent-Type: image/png\r\n\r\n" . $png . "\r\n--$b--\r\n";
+        $h = ['Authorization' => 'Bot ' . Config::get('DISCORD_BOT_TOKEN'), 'User-Agent' => 'DiscordBot (' . Config::appUrl() . ', 1.0)', 'Content-Type' => 'multipart/form-data; boundary=' . $b];
+        for ($try = 0; $try < 2; $try++) {
+            $r = Http::request('POST', self::API . '/channels/' . $channelId . '/messages', $h, $body, 30);
+            if ($r['status'] === 429 && $try === 0) {
+                usleep((int) (min(5, max(0.2, (float) ((json_decode($r['body'], true) ?: [])['retry_after'] ?? 1))) * 1e6));
+                continue;
+            }
+            break;
+        }
+        if ($r['status'] >= 300) {
+            $code = (int) ((json_decode($r['body'], true) ?: [])['code'] ?? 0);
+            throw new \RuntimeException($code === 50001 || $code === 50013 ? 'le bot n\'a pas le droit d\'écrire ou de joindre une image dans ce salon' : 'Discord HTTP ' . $r['status'] . ($code ? ' (code ' . $code . ')' : ''));
+        }
+    }
+
     /** Compte du bot (vérifie le jeton). @return array{ok:bool, name?:string, id?:string, error?:string} */
     public static function botCheck(): array
     {

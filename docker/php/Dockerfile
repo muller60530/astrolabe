@@ -1,9 +1,11 @@
 # Image unique pour PHP-FPM (site) et le worker (collecte, alertes).
 FROM php:8.4-fpm-alpine
 
-RUN apk add --no-cache postgresql-libs libpq icu-libs \
- && apk add --no-cache --virtual .build $PHPIZE_DEPS postgresql-dev linux-headers \
- && docker-php-ext-install -j"$(nproc)" pdo_pgsql pcntl opcache \
+# GD (avec FreeType et JPEG) : images du résumé quotidien publié par le bot Discord
+RUN apk add --no-cache postgresql-libs libpq icu-libs freetype libpng libjpeg-turbo \
+ && apk add --no-cache --virtual .build $PHPIZE_DEPS postgresql-dev linux-headers freetype-dev libpng-dev libjpeg-turbo-dev \
+ && docker-php-ext-configure gd --with-freetype --with-jpeg \
+ && docker-php-ext-install -j"$(nproc)" pdo_pgsql pcntl opcache gd \
  && pecl install redis \
  && docker-php-ext-enable redis \
  && apk del .build \

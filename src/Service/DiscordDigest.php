@@ -9,15 +9,15 @@ use Radar\Core\Log;
 use Radar\Repo\Stats;
 
 /**
- * Publication publique dans les salons Discord : le résumé quotidien d'un univers (meilleures progressions,
- * plus fortes baisses, militaire, plus gros combat, événements). Chaque salon abonné choisit l'univers, l'heure
- * et les rubriques. Abonnements rangés dans app_setting (clé « dbot_pub:<salon> »).
+ * Publication publique dans les salons Discord : le résumé quotidien d'un univers, en image.
+ * Un abonnement = un univers sur un serveur Discord ; chaque rubrique choisit son salon (ou n'est pas publiée).
+ * Les rubriques d'un même salon partent ensemble, dans une seule image.
+ * Rangé dans app_setting, clé « dbot_pub:<serveur>:<univers> ».
  */
 final class DiscordDigest
 {
     public const PREFIX = 'dbot_pub:';
 
-    /** Rubriques proposées, dans l'ordre d'affichage. */
     public const ITEMS = [
         'top' => 'Meilleures progressions',
         'flop' => 'Plus fortes baisses',
@@ -29,12 +29,27 @@ final class DiscordDigest
         'events' => 'Événements (lunes, inactifs, nouveaux joueurs)',
     ];
     public const DEFAULT_ITEMS = ['top', 'flop', 'military', 'battle', 'events'];
+    private const COLORS = ['top' => [70, 212, 131], 'flop' => [255, 122, 122], 'military' => [255, 157, 74], 'economy' => [245, 196, 70],
+        'research' => [92, 200, 255], 'alliances' => [167, 139, 250], 'battle' => [199, 139, 255], 'events' => [92, 200, 255]];
 
-    /** @return array<string,mixed> abonnement par défaut */
-    public static function defaults(int $universeId, int $userId, string $guild, string $channel, string $channelName): array
+    /** Nouvel abonnement : toutes les rubriques par défaut dans le salon choisi. */
+    public static function defaults(int $universeId, int $userId, string $guild, string $guildName, string $channel, string $channelName): array
     {
-        return ['universe_id' => $universeId, 'user_id' => $userId, 'guild' => $guild, 'channel' => $channel, 'channel_name' => $channelName,
-            'hour' => 8, 'n' => 5, 'items' => self::DEFAULT_ITEMS, 'last' => null, 'created' => gmdate('c')];
+        return ['universe_id' => $universeId, 'user_id' => $userId, 'guild' => $guild, 'guild_name' => $guildName,
+            'hour' => 8, 'n' => 5, 'routes' => array_fill_keys(self::DEFAULT_ITEMS, $channel), 'names' => [$channel => $channelName],
+            'last' => null, 'created' => gmdate('c')];
+    }
+
+    /** Anciens abonnements (un salon, une liste de rubriques) ramenés au format « une rubrique → un salon ». */
+    private static function normalize(array $v): array
+    {
+        if (!isset($v['routes']) && isset($v['channel'])) {
+            $v['routes'] = array_fill_keys((array) ($v['items'] ?? self::DEFAULT_ITEMS), (string) $v['channel']);
+            $v['names'] = [(string) $v['channel'] => (string) ($v['channel_name'] ?? '')];
+        }
+        $v['routes'] = array_filter((array) ($v['routes'] ?? []), fn ($c, $k) => isset(self::ITEMS[$k]) && preg_match('/^\d{5,25}$/', (string) $c), ARRAY_FILTER_USE_BOTH);
+        $v['names'] = (array) ($v['names'] ?? []);
+        return $v;
     }
 
     /** @return list<array<string,mixed>> */
@@ -42,7 +57,7 @@ final class DiscordDigest
     {
         $out = [];
         foreach (Db::all('SELECT key, value FROM app_setting WHERE key LIKE ?', [self::PREFIX . '%']) as $r) {
-            $v = json_decode((string) $r['value'], true) ?: [];
+            $v = self::normalize(json_decode((string) $r['value'], true) ?: []);
             if ($userId === null || (int) ($v['user_id'] ?? 0) === $userId) {
                 $out[] = $v + ['key' => $r['key']];
             }
@@ -50,70 +65,151 @@ final class DiscordDigest
         return $out;
     }
 
+    public static function keyOf(array $sub): string
+    {
+        return self::PREFIX . $sub['guild'] . ':' . (int) $sub['universe_id'];
+    }
+
+    public static function find(string $key, int $userId): ?array
+    {
+        foreach (self::subscriptions($userId) as $s) {
+            if ($s['key'] === $key) {
+                return $s;
+            }
+        }
+        return null;
+    }
+
     public static function save(array $sub): void
     {
-        unset($sub['key']);
+        $old = $sub['key'] ?? null;
+        unset($sub['key'], $sub['channel'], $sub['channel_name'], $sub['items']);
+        $key = self::keyOf($sub);
+        $prev = json_decode((string) Db::value('SELECT value FROM app_setting WHERE key = ?', [$key]), true);
+        if ($old !== $key) {
+            if ($old) {
+                Db::run('DELETE FROM app_setting WHERE key = ?', [$old]);   // ancienne clé par salon
+            }
+            if ($prev) {
+                // Même univers déjà relié sur ce serveur : on complète ses rubriques sans écraser celles déjà placées
+                $prev = self::normalize($prev);
+                $sub['routes'] = $prev['routes'] + $sub['routes'];
+                $sub['names'] = $prev['names'] + ($sub['names'] ?? []);
+                $sub['hour'] = $prev['hour'] ?? $sub['hour'];
+                $sub['n'] = $prev['n'] ?? $sub['n'];
+            }
+        }
         Db::run('INSERT INTO app_setting (key, value) VALUES (?, CAST(? AS jsonb)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value',
-            [self::PREFIX . $sub['channel'], json_encode($sub, JSON_UNESCAPED_UNICODE)]);
+            [$key, json_encode($sub, JSON_UNESCAPED_UNICODE)]);
     }
 
-    public static function remove(string $channel, int $userId): void
+    public static function remove(string $key, int $userId): void
     {
-        Db::run("DELETE FROM app_setting WHERE key = ? AND (value->>'user_id')::bigint = ?", [self::PREFIX . $channel, $userId]);
+        Db::run("DELETE FROM app_setting WHERE key = ? AND (value->>'user_id')::bigint = ?", [$key, $userId]);
     }
 
-    /** Message du résumé pour un univers. @return array{title:string,text:string,url:string,fields:list<array>,color:int} */
-    public static function message(int $universeId, array $items, int $n): array
+    /** Rubriques groupées par salon. @return array<string, list<string>> */
+    public static function byChannel(array $sub): array
+    {
+        $out = [];
+        foreach (array_keys(self::ITEMS) as $k) {
+            if (!empty($sub['routes'][$k])) {
+                $out[(string) $sub['routes'][$k]][] = $k;
+            }
+        }
+        return $out;
+    }
+
+    /** Publie l'abonnement : un message (image + résumé) par salon. @return list<string> erreurs */
+    public static function publish(array $sub, ?string $onlyChannel = null): array
+    {
+        $errors = [];
+        foreach (self::byChannel($sub) as $channel => $items) {
+            if ($onlyChannel !== null && $onlyChannel !== (string) $channel) {
+                continue;
+            }
+            try {
+                $m = self::build((int) $sub['universe_id'], $items, (int) ($sub['n'] ?? 5));
+                if (DigestImage::available()) {
+                    Discord::botPostImage((string) $channel, $m['msg'], (new DigestImage())->render($m['image']), 'resume-' . date('Ymd') . '.png');
+                } else {
+                    Discord::botPost((string) $channel, $m['msg'] + ['fields' => $m['fields']]);
+                }
+            } catch (\Throwable $e) {
+                $errors[] = '#' . ($sub['names'][$channel] ?? $channel) . ' : ' . $e->getMessage();
+            }
+        }
+        return $errors;
+    }
+
+    /** Données du résumé : message court, image et champs de repli. */
+    public static function build(int $universeId, array $items, int $n): array
     {
         $u = Db::one('SELECT * FROM universe WHERE id = ?', [$universeId]) ?? throw new \RuntimeException('Univers inconnu');
         $n = max(3, min(10, $n));
-        $name = strtoupper((string) $u['community']) . ' · ' . $u['name'];
+        $uname = strtoupper((string) $u['community']) . ' · ' . $u['name'];
         $sign = fn ($v) => ($v >= 0 ? '+' : '−') . \short(abs((float) $v));
-        $line = fn (int $i, array $r) => ($i + 1) . '. **' . ($r['tag'] ?? null ? '[' . $r['tag'] . '] ' : '') . $r['name'] . '** ' . $sign($r['delta'])
-            . (isset($r['rank_delta']) && (int) $r['rank_delta'] !== 0 ? ' (' . ((int) $r['rank_delta'] > 0 ? '▲' : '▼') . abs((int) $r['rank_delta']) . ')' : '');
-        $list = fn (array $rows) => implode("\n", array_map($line, array_keys($rows), $rows)) ?: '—';
-        $fields = [];
+        $chg = fn (array $r) => isset($r['rank_delta']) && (int) $r['rank_delta'] !== 0 ? ((int) $r['rank_delta'] > 0 ? '▲' : '▼') . abs((int) $r['rank_delta']) : '';
+        $rows = fn (array $list, int $k) => array_map(fn ($r) => ['name' => (string) $r['name'], 'tag' => (string) ($r['tag'] ?? ''), 'value' => $sign($r['delta']), 'change' => $chg($r)], array_slice($list, 0, $k));
         $mv = fn (string $kind, string $cat) => Stats::movers($universeId, $kind, $cat, '24h', max(5, $n));
-        if (in_array('top', $items, true) || in_array('flop', $items, true)) {
-            $t = $mv('player', 'total');
-            if (in_array('top', $items, true)) {
-                $fields[] = ['name' => '📈 Top points (24 h)', 'value' => $list(array_slice($t['top'] ?? [], 0, $n)), 'inline' => true];
+        $sections = [];
+        $summary = [];
+        $total = null;
+        foreach ($items as $it) {
+            $col = self::COLORS[$it];
+            switch ($it) {
+                case 'top':
+                case 'flop':
+                    $total ??= $mv('player', 'total');
+                    $list = $total[$it] ?? [];
+                    $sections[] = ['kind' => 'rank', 'title' => ($it === 'top' ? 'Top' : 'Flop') . ' points · 24 h', 'color' => $col, 'rows' => $rows($list, $n)];
+                    if ($r = $list[0] ?? null) {
+                        $summary[] = ($it === 'top' ? '📈 ' : '📉 ') . '**' . $r['name'] . '** ' . $sign($r['delta']);
+                    }
+                    break;
+                case 'military':
+                case 'economy':
+                case 'research':
+                    $list = $mv('player', $it)['top'] ?? [];
+                    $sections[] = ['kind' => 'rank', 'title' => ['military' => 'Militaire', 'economy' => 'Économie', 'research' => 'Recherche'][$it] . ' · 24 h', 'color' => $col, 'rows' => $rows($list, min($n, 5))];
+                    if ($r = $list[0] ?? null) {
+                        $summary[] = ['military' => '⚔️ ', 'economy' => '🏭 ', 'research' => '🔬 '][$it] . '**' . $r['name'] . '** ' . $sign($r['delta']);
+                    }
+                    break;
+                case 'alliances':
+                    $list = $mv('alliance', 'total')['top'] ?? [];
+                    $sections[] = ['kind' => 'rank', 'title' => 'Alliances · 24 h', 'color' => $col,
+                        'rows' => array_map(fn ($r) => ['name' => (string) $r['name'], 'tag' => (string) $r['tag'], 'value' => $sign($r['delta']), 'change' => $chg($r)], array_slice($list, 0, min($n, 5)))];
+                    break;
+                case 'battle':
+                    $b = Stats::battles($universeId, 24);
+                    usort($b, fn ($x, $y) => $y['value'] <=> $x['value']);
+                    $who = fn (?array $p) => $p ? ($p['tag'] ? '[' . $p['tag'] . '] ' : '') . $p['name'] : '';
+                    $sections[] = ['kind' => 'battle', 'title' => 'Plus gros combats · 24 h', 'color' => $col,
+                        'rows' => array_map(fn ($x) => ['a' => $who($x['attacker']), 'd' => $who($x['defender']), 'value' => \short($x['value'] * 1000)], array_slice($b, 0, 3))];
+                    if ($x = $b[0] ?? null) {
+                        $summary[] = '💥 **' . ($x['attacker'] ? $x['attacker']['name'] . '** contre **' : '') . $x['defender']['name'] . '** ≈ ' . \short($x['value'] * 1000);
+                    }
+                    break;
+                case 'events':
+                    $c = Stats::eventCounts($universeId, 24);
+                    $chips = [];
+                    foreach (['moon_new' => 'lunes', 'moon_destroyed' => 'lunes détruites', 'became_inactive' => 'inactifs', 'player_new' => 'nouveaux', 'vacation_on' => 'vacances', 'name_change' => 'pseudos'] as $k => $l) {
+                        if (!empty($c[$k])) {
+                            $chips[] = ['n' => number_format((float) $c[$k], 0, ',', ' '), 'label' => $l];
+                        }
+                    }
+                    $sections[] = ['kind' => 'chips', 'title' => 'Événements · 24 h', 'color' => $col, 'rows' => $chips ?: [['n' => '0', 'label' => 'calme plat']]];
+                    break;
             }
-            if (in_array('flop', $items, true)) {
-                $fields[] = ['name' => '📉 Flop points (24 h)', 'value' => $list(array_slice($t['flop'] ?? [], 0, $n)), 'inline' => true];
-            }
         }
-        foreach (['military' => '⚔️ Militaire', 'economy' => '🏭 Économie', 'research' => '🔬 Recherche'] as $cat => $label) {
-            if (in_array($cat, $items, true)) {
-                $fields[] = ['name' => $label . ' (24 h)', 'value' => $list(array_slice($mv('player', $cat)['top'] ?? [], 0, $n)), 'inline' => false];
-            }
-        }
-        if (in_array('alliances', $items, true)) {
-            $fields[] = ['name' => '🛡️ Alliances (24 h)', 'value' => $list(array_slice($mv('alliance', 'total')['top'] ?? [], 0, $n)), 'inline' => false];
-        }
-        if (in_array('battle', $items, true)) {
-            $b = Stats::battles($universeId, 24);
-            usort($b, fn ($x, $y) => $y['value'] <=> $x['value']);
-            $who = fn (?array $p) => $p ? ($p['tag'] ? '[' . $p['tag'] . '] ' : '') . $p['name'] : '?';
-            $fields[] = ['name' => '💥 Plus gros combats (24 h)', 'value' => $b ? implode("\n", array_map(fn ($x) => ($x['attacker'] ? '**' . $who($x['attacker']) . '** contre ' : '') . '**' . $who($x['defender']) . '** ≈ '
-                . \short($x['value'] * 1000) . ' détruits', array_slice($b, 0, min(3, $n)))) : 'Aucun gros combat repéré.', 'inline' => false];
-        }
-        if (in_array('events', $items, true)) {
-            $c = Stats::eventCounts($universeId, 24);
-            $bits = [];
-            foreach (['moon_new' => 'nouvelle(s) lune(s)', 'moon_destroyed' => 'lune(s) détruite(s)', 'became_inactive' => 'passé(s) inactif(s)', 'player_new' => 'nouveau(x) joueur(s)', 'vacation_on' => 'en vacances', 'name_change' => 'changement(s) de pseudo'] as $k => $lbl) {
-                if (!empty($c[$k])) {
-                    $bits[] = number_format((float) $c[$k], 0, ',', ' ') . ' ' . $lbl;
-                }
-            }
-            $fields[] = ['name' => '🛰️ Événements (24 h)', 'value' => $bits ? implode(' · ', $bits) : 'Calme plat.', 'inline' => false];
-        }
+        $tz = new \DateTimeZone('Europe/Paris');
         return [
-            'title' => '📡 ' . $name . ' · le résumé des dernières 24 h',
-            'text' => 'Classements et événements de l\'univers, relevés par Radar Galactique.',
-            'url' => Config::appUrl() . ub($u),
-            'fields' => array_map(fn ($f) => ['name' => $f['name'], 'value' => mb_substr($f['value'], 0, 1020), 'inline' => $f['inline']], $fields),
-            'color' => 0x5CC8FF,
+            'msg' => ['title' => '📡 ' . $uname . ' · le résumé des dernières 24 h', 'text' => implode("\n", $summary) ?: 'Classements et événements de l\'univers.',
+                'url' => Config::appUrl() . ub($u), 'color' => 0x5CC8FF],
+            'image' => ['universe' => $uname, 'title' => 'Le résumé des dernières 24 h', 'date' => (new \DateTimeImmutable('now', $tz))->format('d/m/Y · H:i'), 'sections' => $sections],
+            'fields' => array_map(fn ($s) => ['name' => $s['title'], 'value' => mb_substr(implode("\n", array_map(fn ($r) => $s['kind'] === 'chips' ? $r['n'] . ' ' . $r['label']
+                : ($s['kind'] === 'battle' ? trim(($r['a'] ? $r['a'] . ' contre ' : '') . $r['d']) . ' ≈ ' . $r['value'] : ($r['tag'] ? '[' . $r['tag'] . '] ' : '') . $r['name'] . ' ' . $r['value']), $s['rows'])) ?: '—', 0, 1020), 'inline' => false], $sections),
         ];
     }
 
@@ -123,22 +219,19 @@ final class DiscordDigest
         if (!Discord::botEnabled()) {
             return 0;
         }
-        $tz = new \DateTimeZone('Europe/Paris');
-        $now = new \DateTimeImmutable('now', $tz);
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'));
         $sent = 0;
         foreach (self::subscriptions() as $s) {
             if ((int) ($s['hour'] ?? 8) !== (int) $now->format('G') || ($s['last'] ?? null) === $now->format('Y-m-d')) {
                 continue;
             }
-            try {
-                Discord::botPost((string) $s['channel'], self::message((int) $s['universe_id'], (array) ($s['items'] ?? self::DEFAULT_ITEMS), (int) ($s['n'] ?? 5)));
-                $s['last'] = $now->format('Y-m-d');
-                $s['error'] = null;
+            $s['last'] = $now->format('Y-m-d');   // une seule tentative par jour
+            $err = self::publish($s);
+            $s['error'] = $err ? mb_substr(implode(' · ', $err), 0, 300) : null;
+            if ($err) {
+                Log::warn('résumé discord', ['sub' => $s['key'], 'err' => $s['error']]);
+            } else {
                 $sent++;
-            } catch (\Throwable $e) {
-                $s['last'] = $now->format('Y-m-d');   // pas de nouvel essai le même jour
-                $s['error'] = mb_substr($e->getMessage(), 0, 200);
-                Log::warn('résumé discord', ['channel' => $s['channel'], 'err' => $e->getMessage()]);
             }
             self::save($s);
         }

@@ -124,15 +124,13 @@ final class DiscordBotController extends Base
             if (!Db::value('SELECT 1 FROM universe WHERE id = ?', [$unid])) {
                 return Response::redirect('/');
             }
-            $sub = DiscordDigest::defaults($unid, $uid, $gid, $cid, $ch['name']);
-            try {
-                Discord::botPost($cid, DiscordDigest::message($unid, $sub['items'], $sub['n']));
-            } catch (\Throwable $e) {
-                Session::flash('error', 'Le bot ne peut pas écrire dans #' . $ch['name'] . ' : ' . $e->getMessage() . '.');
+            $sub = DiscordDigest::defaults($unid, $uid, $gid, (string) $guilds[$gid], $cid, $ch['name']);
+            if ($err = DiscordDigest::publish($sub)) {
+                Session::flash('error', 'Le bot ne peut pas publier : ' . implode(' · ', $err) . '.');
                 return Response::redirect('/discord/bot/salon?serveur=' . $gid);
             }
             DiscordDigest::save($sub);
-            Session::flash('ok', 'Salon #' . $ch['name'] . ' abonné au résumé quotidien : un premier résumé vient d\'y être publié. Règle l\'heure et les rubriques ci-dessous.');
+            Session::flash('ok', 'Salon #' . $ch['name'] . ' abonné au résumé quotidien : un premier résumé vient d\'y être publié. Choisis ci-dessous le salon de chaque rubrique.');
             return Response::redirect('/discord/bot/publications');
         }
         try {
@@ -206,11 +204,19 @@ final class DiscordBotController extends Base
             return $this->loginRedirect($req);
         }
         $subs = DiscordDigest::subscriptions((int) $user['id']);
+        $chans = [];
+        foreach ($subs as $sb) {
+            try {
+                $chans[$sb['guild']] ??= Discord::botChannels((string) $sb['guild']);
+            } catch (\Throwable $e) {
+                $chans[$sb['guild']] = ['error' => $e->getMessage()];
+            }
+        }
         $names = [];
         foreach (Db::all('SELECT id, name, community FROM universe') as $u) {
             $names[(int) $u['id']] = strtoupper((string) $u['community']) . ' · ' . $u['name'];
         }
-        return $this->page('account/discord_pubs', ['subs' => $subs, 'names' => $names, 'title' => 'Publications Discord', 'noindex' => true]);
+        return $this->page('account/discord_pubs', ['subs' => $subs, 'names' => $names, 'chans' => $chans, 'title' => 'Publications Discord', 'noindex' => true]);
     }
 
     public function publicationsSave(Request $req): Response
@@ -220,36 +226,43 @@ final class DiscordBotController extends Base
             return $r;
         }
         $uid = (int) $user['id'];
-        $cid = $req->str('salon');
-        $sub = null;
-        foreach (DiscordDigest::subscriptions($uid) as $s) {
-            if ((string) $s['channel'] === $cid) {
-                $sub = $s;
-            }
-        }
+        $sub = DiscordDigest::find($req->str('abonnement'), $uid);
         if (!$sub) {
             return Response::redirect('/discord/bot/publications');
         }
+        $uname = (string) Db::value("SELECT upper(community) || ' · ' || name FROM universe WHERE id = ?", [(int) $sub['universe_id']]);
         $act = $req->str('action');
         if ($act === 'supprimer') {
-            DiscordDigest::remove($cid, $uid);
-            Session::flash('ok', 'Résumé arrêté pour #' . $sub['channel_name'] . '.');
+            DiscordDigest::remove($sub['key'], $uid);
+            Session::flash('ok', 'Résumé de ' . $uname . ' arrêté sur ' . ($sub['guild_name'] ?? 'ce serveur') . '.');
             return Response::redirect('/discord/bot/publications');
         }
         $sub['hour'] = max(0, min(23, $req->int('heure', 8)));
         $sub['n'] = in_array($req->int('nombre', 5), [3, 5, 10], true) ? $req->int('nombre', 5) : 5;
-        $items = array_values(array_intersect(array_keys(DiscordDigest::ITEMS), (array) ($req->post['rubriques'] ?? [])));
-        $sub['items'] = $items ?: DiscordDigest::DEFAULT_ITEMS;
+        // Un salon par rubrique, choisi parmi les salons du serveur que le bot voit
+        try {
+            $list = [];
+            foreach (Discord::botChannels((string) $sub['guild']) as $c) {
+                $list[$c['id']] = $c['name'];
+            }
+        } catch (\Throwable $e) {
+            Session::flash('error', $e->getMessage());
+            return Response::redirect('/discord/bot/publications');
+        }
+        $routes = [];
+        foreach ((array) ($req->post['salons'] ?? []) as $k => $cid) {
+            if (isset(DiscordDigest::ITEMS[$k]) && isset($list[(string) $cid])) {
+                $routes[$k] = (string) $cid;
+                $sub['names'][(string) $cid] = $list[(string) $cid];
+            }
+        }
+        $sub['routes'] = $routes;
         DiscordDigest::save($sub);
         if ($act === 'tester') {
-            try {
-                Discord::botPost($cid, DiscordDigest::message((int) $sub['universe_id'], $sub['items'], (int) $sub['n']));
-                Session::flash('ok', 'Résumé publié dans #' . $sub['channel_name'] . '.');
-            } catch (\Throwable $e) {
-                Session::flash('error', 'Discord a refusé : ' . $e->getMessage() . '.');
-            }
+            $err = $routes ? DiscordDigest::publish($sub) : ['aucune rubrique n\'a de salon'];
+            Session::flash($err ? 'error' : 'ok', $err ? 'Discord a refusé : ' . implode(' · ', $err) . '.' : 'Résumé publié dans ' . count(DiscordDigest::byChannel($sub)) . ' salon(s).');
         } else {
-            Session::flash('ok', 'Réglages enregistrés pour #' . $sub['channel_name'] . '.');
+            Session::flash('ok', 'Réglages enregistrés : ' . count($routes) . ' rubrique(s) dans ' . count(DiscordDigest::byChannel($sub)) . ' salon(s).');
         }
         return Response::redirect('/discord/bot/publications');
     }

@@ -1,27 +1,41 @@
 <?php
 use Radar\Service\DiscordDigest;
-/** @var list<array> $subs @var array<int,string> $names */
+/** @var list<array> $subs @var array<int,string> $names @var array<string,array> $chans */
+$ico = ['top' => '📈', 'flop' => '📉', 'military' => '⚔️', 'economy' => '🏭', 'research' => '🔬', 'alliances' => '🛡️', 'battle' => '💥', 'events' => '🛰️'];
 ?>
 <div class="crumbs"><a href="/compte#alertes">Mon compte</a> › Publications Discord</div>
-<div class="head"><div><h1>Publications Discord</h1><div class="meta"><span>Résumé quotidien d'un univers publié par le bot dans tes salons</span></div></div></div>
+<div class="head"><div><h1>Publications Discord</h1><div class="meta"><span>Le résumé quotidien d'un univers, en image, publié par le bot. Chaque rubrique va dans le salon de ton choix.</span></div></div></div>
 <?php if (!$subs): ?>
-  <section class="card dbot-empty"><p>Aucun salon abonné. Ouvre la page d'un univers et clique sur <strong>Ajouter le bot</strong> sous le briefing.</p></section>
+  <section class="card dbot-empty"><p>Aucun univers relié. Ouvre la page d'un univers et clique sur <strong>Ajouter le bot</strong> sous le briefing.</p></section>
 <?php endif; ?>
 <div class="dpubs">
-<?php foreach ($subs as $s): $sel = (array) ($s['items'] ?? DiscordDigest::DEFAULT_ITEMS); ?>
+<?php foreach ($subs as $s): $ch = $chans[$s['guild']] ?? []; $err = $ch['error'] ?? null; ?>
   <form method="post" action="/discord/bot/publications" class="card dpub">
-    <?= csrf_field() ?><input type="hidden" name="salon" value="<?= e($s['channel']) ?>">
-    <div class="dpub-head"><div><h2>#<?= e($s['channel_name']) ?></h2><p class="muted small"><?= e($names[(int) $s['universe_id']] ?? 'Univers') ?><?= !empty($s['last']) ? ' · dernier envoi le ' . e(date('d/m', strtotime($s['last']))) : '' ?></p></div>
+    <?= csrf_field() ?><input type="hidden" name="abonnement" value="<?= e($s['key']) ?>">
+    <div class="dpub-head"><div><h2><?= e($names[(int) $s['universe_id']] ?? 'Univers') ?></h2><p class="muted small">Serveur Discord : <?= e($s['guild_name'] ?? $s['guild']) ?><?= !empty($s['last']) ? ' · dernier envoi le ' . e(date('d/m', strtotime($s['last']))) : '' ?></p></div>
       <?php if (!empty($s['error'])): ?><span class="chip bad" title="<?= e($s['error']) ?>">Échec du dernier envoi</span><?php else: ?><span class="chip good">Actif</span><?php endif; ?></div>
+    <?php if ($err): ?><p class="flash error"><?= e($err) ?></p><?php endif; ?>
     <div class="dpub-set">
       <label class="field">Heure d'envoi<select name="heure"><?php for ($h = 0; $h < 24; $h++): ?><option value="<?= $h ?>" <?= (int) ($s['hour'] ?? 8) === $h ? 'selected' : '' ?>><?= $h ?> h 00</option><?php endfor; ?></select></label>
       <label class="field">Taille des classements<select name="nombre"><?php foreach ([3, 5, 10] as $n): ?><option value="<?= $n ?>" <?= (int) ($s['n'] ?? 5) === $n ? 'selected' : '' ?>>Top <?= $n ?></option><?php endforeach; ?></select></label>
     </div>
-    <fieldset class="dpub-items"><legend>Rubriques</legend>
-      <?php foreach (DiscordDigest::ITEMS as $k => $lbl): ?><label class="cv3-tg"><input type="checkbox" name="rubriques[]" value="<?= e($k) ?>" <?= in_array($k, $sel, true) ? 'checked' : '' ?>><span><?= e($lbl) ?></span></label><?php endforeach; ?>
-    </fieldset>
+    <div class="dpub-routes" role="table" aria-label="Salon de chaque rubrique">
+      <div class="dpub-rh" role="row"><span role="columnheader">Rubrique</span><span role="columnheader">Salon</span></div>
+      <?php foreach (DiscordDigest::ITEMS as $k => $lbl): $cur = (string) ($s['routes'][$k] ?? ''); ?>
+        <label class="dpub-r<?= $cur ? ' on' : '' ?>" role="row"><span role="cell"><i aria-hidden="true"><?= $ico[$k] ?></i><?= e($lbl) ?></span>
+          <select name="salons[<?= e($k) ?>]" role="cell" onchange="this.closest('.dpub-r').classList.toggle('on', !!this.value)">
+            <option value="">— pas publié</option>
+            <?php if ($err && $cur): ?><option value="<?= e($cur) ?>" selected>#<?= e($s['names'][$cur] ?? $cur) ?></option><?php endif; ?>
+            <?php $cat = null; foreach (array_filter($ch, 'is_int', ARRAY_FILTER_USE_KEY) as $c): if ($c['category'] !== $cat): if ($cat !== null) echo '</optgroup>'; $cat = $c['category']; ?><optgroup label="<?= e($cat ?: 'Sans catégorie') ?>"><?php endif; ?>
+              <option value="<?= e($c['id']) ?>" <?= $c['id'] === $cur ? 'selected' : '' ?>>#<?= e($c['name']) ?></option>
+            <?php endforeach; if ($cat !== null) echo '</optgroup>'; ?>
+          </select></label>
+      <?php endforeach; ?>
+    </div>
+    <p class="muted small">Les rubriques d'un même salon partent ensemble dans une seule image.</p>
     <div class="row"><button class="primary" name="action" value="enregistrer">Enregistrer</button><button name="action" value="tester">Publier maintenant</button>
-      <button class="ghost" name="action" value="supprimer" onclick="return confirm('Arrêter le résumé dans ce salon ?')">Arrêter</button></div>
+      <button class="ghost" name="action" value="supprimer" onclick="return confirm('Arrêter le résumé de cet univers sur ce serveur ?')">Arrêter</button></div>
   </form>
 <?php endforeach; ?>
 </div>
+<?php if ($subs): ?><p class="small muted" style="margin-top:14px">Relier un autre univers ou un autre serveur : bouton <strong>Ajouter le bot</strong> sur la page de l'univers.</p><?php endif; ?>
