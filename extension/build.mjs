@@ -73,7 +73,7 @@ for (const [flavor, flags] of Object.entries(FLAVORS)) for (const target of ['ch
       .replace(/\s*<section data-panel="alerts" hidden>[\s\S]*?<\/section>/, ''));
   }
   if (target === 'firefox') {
-    m.background = { scripts: ['background.js'] };
+    m.background = { scripts: ['lib/ogame-request-guard.js', 'background.js'] };
     delete m.side_panel;
     m.permissions = m.permissions.filter((p) => p !== 'sidePanel');
     m.sidebar_action = { default_panel: 'sidepanel/panel.html', default_title: 'Radar Galactique', default_icon: 'icons/icon.png' };

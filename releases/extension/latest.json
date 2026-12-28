@@ -1,5 +1,5 @@
 {
-  "version": "1.66.8",
-  "at": "2026-12-28T09:26:29.588Z",
-  "notes": "Correctif : la bannière de mise à jour n'annonce plus une version déjà installée."
+  "version": "1.66.9",
+  "at": "2026-12-28T10:34:29.092Z",
+  "notes": "Toutes les requêtes de l'extension passent désormais par l'OGame Request Guard 1.0.0 de l'équipe ToolDev (fichier livré tel quel). Seules requêtes : le site radargalactique.com, depuis le service worker ; aucune requête vers les serveurs d'OGame."
 }

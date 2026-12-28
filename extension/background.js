@@ -13,12 +13,30 @@ async function settings() {
   return Object.assign({}, DEFAULTS, s);
 }
 
+// Toutes les requêtes passent par l'OGame Request Guard (fichier de l'équipe ToolDev, livré tel quel, lib/ogame-request-guard.js).
+// Ici, seulement le site Radar Galactique (fetchExternal) ; aucune requête vers les serveurs d'OGame depuis le service worker.
+if (typeof importScripts === 'function' && !globalThis.OGameRequestGuard) {
+  try { importScripts('lib/ogame-request-guard.js'); } catch (e) { console.error('[Radar] guard', e); }
+}
+const SITE = 'https://radargalactique.com';
+const guardReady = new Promise((resolve) => {
+  (globalThis.OGameRequestGuardReady ??= []).push((G) => resolve(G.create({
+    tool: 'Radar Galactique Companion (background)',
+    game: [],
+    external: [{ origin: SITE, reason: 'API Radar Galactique : lecture des fiches et cibles, et envois que le joueur a activés (accord et jeton requis)' }],
+  })));
+});
+async function siteFetch(url, init) {
+  const guard = await guardReady;
+  return guard.fetchExternal(url, init);
+}
+
 async function call(path, opts) {
   const s = await settings();
   const headers = { Accept: 'application/json' };
   if (s.token) headers.Authorization = 'Bearer ' + s.token;
   if (opts && opts.body) headers['Content-Type'] = 'application/json';
-  const r = await fetch(s.server.replace(/\/$/, '') + path, { method: (opts && opts.method) || 'GET', headers, body: opts && opts.body ? JSON.stringify(opts.body) : undefined });
+  const r = await siteFetch(SITE + path, { method: (opts && opts.method) || 'GET', headers, body: opts && opts.body ? JSON.stringify(opts.body) : undefined });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status));
   return data;
@@ -77,12 +95,12 @@ async function checkUpdate(force) {
   // Résultat gardé 20 h, mais jamais celui d'une autre version : après une mise à jour, la bannière « 1.66.6 disponible » restait
   if (!force && updateAvail && updateAvail.current === installed && Date.now() - (updateAvail.checked || 0) < 20 * 3600e3) return updateAvail;
   const s = await settings();
-  const r = await fetch(s.server.replace(/\/$/, '') + '/extension/version', { headers: { Accept: 'application/json' } });
+  const r = await siteFetch(SITE + '/extension/version', { headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const d = await r.json();
   const mine = api.runtime.getManifest().version;
   const flavor = (globalThis.RadarFlavor && globalThis.RadarFlavor.name) || 'full';
-  const info = { checked: Date.now(), current: mine, latest: d.version, newer: newer(d.version, mine), notes: d.notes || '', page: s.server.replace(/\/$/, '') + (d.page || '/extension'), flavor };
+  const info = { checked: Date.now(), current: mine, latest: d.version, newer: newer(d.version, mine), notes: d.notes || '', page: SITE + (d.page || '/extension'), flavor };
   await api.storage.local.set({ updateAvail: info });
   return info;
 }
