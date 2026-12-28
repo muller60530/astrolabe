@@ -18,6 +18,7 @@ final class DigestImage
     private const W = 1200, H = 675;
     private \GdImage $im;
     private string $fonts;
+    private int $h = self::H;
 
     public static function available(): bool
     {
@@ -27,15 +28,21 @@ final class DigestImage
     public function render(array $d): string
     {
         $this->fonts = dirname(__DIR__, 2) . '/resources/fonts/';
+        // Hauteur selon le contenu : une rubrique seule donne une image plus basse
+        $this->h = self::H;
+        if (count($d['sections']) === 1) {
+            $this->h = min(self::H, 124 + $this->sectionHeight($d['sections'][0]) + 56);
+        }
         $W = self::W * self::S;
-        $H = self::H * self::S;
+        $H = $this->h * self::S;
         $im = imagecreatetruecolor($W, $H);
         $this->im = $im;
         imagealphablending($im, true);
         $bgFile = dirname(__DIR__, 2) . '/resources/img/digest-bg.jpg';
         $bg = is_file($bgFile) ? @imagecreatefromjpeg($bgFile) : false;
         if ($bg) {
-            imagecopyresampled($im, $bg, 0, 0, 0, 0, $W, $H, imagesx($bg), imagesy($bg));
+            $sh = (int) round(imagesy($bg) * $H / (self::H * self::S));
+            imagecopyresampled($im, $bg, 0, 0, 0, (int) ((imagesy($bg) - $sh) / 2), $W, $H, imagesx($bg), $sh);
         } else {
             imagefilledrectangle($im, 0, 0, $W, $H, $this->c([10, 16, 32]));
         }
@@ -67,7 +74,7 @@ final class DigestImage
             $col = $y[0] <= $y[1] ? 0 : 1;
             $w = $full ? self::W - 2 * $p : $colW;
             $x = $p + ($full ? 0 : $col * ($colW + 18));
-            if ($y[$col] + $h > self::H - 44) {
+            if ($y[$col] + $h > $this->h - 44) {
                 continue;   // plus de place : la rubrique reste dans le texte du message
             }
             $this->section($s, $x, $y[$col], $w, $h);
@@ -76,11 +83,11 @@ final class DigestImage
                 $y = [$y[$col], $y[$col]];
             }
         }
-        $this->text(11.5, 'Medium', [140, 152, 172], $p, self::H - 20, 'Radar Galactique · radargalactique.com');
-        $this->textRight(11.5, 'Medium', [140, 152, 172], self::W - $p, self::H - 20, 'Données publiques du jeu · relevé horaire');
+        $this->text(11.5, 'Medium', [140, 152, 172], $p, $this->h - 20, 'Radar Galactique · radargalactique.com');
+        $this->textRight(11.5, 'Medium', [140, 152, 172], self::W - $p, $this->h - 20, 'Données publiques du jeu · relevé horaire');
 
-        $out = imagecreatetruecolor(self::W, self::H);
-        imagecopyresampled($out, $im, 0, 0, 0, 0, self::W, self::H, $W, $H);
+        $out = imagecreatetruecolor(self::W, $this->h);
+        imagecopyresampled($out, $im, 0, 0, 0, 0, self::W, $this->h, $W, $H);
         ob_start();
         imagepng($out, null, 6);
         return (string) ob_get_clean();

@@ -29,6 +29,7 @@ final class DiscordDigest
         'events' => 'Événements (lunes, inactifs, nouveaux joueurs)',
     ];
     public const DEFAULT_ITEMS = ['top', 'flop', 'military', 'battle', 'events'];
+    private const ICONS = ['top' => '📈', 'flop' => '📉', 'military' => '⚔️', 'economy' => '🏭', 'research' => '🔬', 'alliances' => '🛡️', 'battle' => '💥', 'events' => '🛰️'];
     private const COLORS = ['top' => [70, 212, 131], 'flop' => [255, 122, 122], 'military' => [255, 157, 74], 'economy' => [245, 196, 70],
         'research' => [92, 200, 255], 'alliances' => [167, 139, 250], 'battle' => [199, 139, 255], 'events' => [92, 200, 255]];
 
@@ -120,23 +121,33 @@ final class DiscordDigest
         return $out;
     }
 
-    /** Publie l'abonnement : un message (image + résumé) par salon. @return list<string> erreurs */
+    /** Publie l'abonnement : un message par rubrique (son image et sa liste), chacun dans son salon. @return list<string> erreurs */
     public static function publish(array $sub, ?string $onlyChannel = null): array
     {
         $errors = [];
-        foreach (self::byChannel($sub) as $channel => $items) {
-            if ($onlyChannel !== null && $onlyChannel !== (string) $channel) {
+        $img = DigestImage::available();
+        foreach (array_keys(self::ITEMS) as $it) {
+            $channel = (string) ($sub['routes'][$it] ?? '');
+            if ($channel === '' || ($onlyChannel !== null && $onlyChannel !== $channel)) {
                 continue;
             }
             try {
-                $m = self::build((int) $sub['universe_id'], $items, (int) ($sub['n'] ?? 5));
-                if (DigestImage::available()) {
-                    Discord::botPostImage((string) $channel, $m['msg'], (new DigestImage())->render($m['image']), 'resume-' . date('Ymd') . '.png');
-                } else {
-                    Discord::botPost((string) $channel, $m['msg'] + ['fields' => $m['fields']]);
+                $m = self::build((int) $sub['universe_id'], [$it], (int) ($sub['n'] ?? 5));
+                $sec = $m['image']['sections'][0] ?? null;
+                if (!$sec) {
+                    continue;
                 }
+                // Titre et liste en texte (lisibles même sans l'image), image du panneau en dessous
+                $msg = ['title' => self::ICONS[$it] . ' ' . $sec['title'] . ' · ' . $m['image']['universe'], 'text' => $m['fields'][0]['value'] ?? '',
+                    'url' => $m['msg']['url'], 'color' => ($sec['color'][0] << 16) | ($sec['color'][1] << 8) | $sec['color'][2]];
+                if ($img) {
+                    Discord::botPostImage($channel, $msg, (new DigestImage())->render($m['image'] + ['title' => $sec['title']]), $it . '-' . date('Ymd') . '.png');
+                } else {
+                    Discord::botPost($channel, $msg);
+                }
+                usleep(400000);   // un petit écart entre deux messages (limite de débit de Discord)
             } catch (\Throwable $e) {
-                $errors[] = '#' . ($sub['names'][$channel] ?? $channel) . ' : ' . $e->getMessage();
+                $errors[] = self::ITEMS[$it] . ' (#' . ($sub['names'][$channel] ?? $channel) . ') : ' . $e->getMessage();
             }
         }
         return $errors;
@@ -208,8 +219,9 @@ final class DiscordDigest
             'msg' => ['title' => '📡 ' . $uname . ' · le résumé des dernières 24 h', 'text' => implode("\n", $summary) ?: 'Classements et événements de l\'univers.',
                 'url' => Config::appUrl() . ub($u), 'color' => 0x5CC8FF],
             'image' => ['universe' => $uname, 'title' => 'Le résumé des dernières 24 h', 'date' => (new \DateTimeImmutable('now', $tz))->format('d/m/Y · H:i'), 'sections' => $sections],
-            'fields' => array_map(fn ($s) => ['name' => $s['title'], 'value' => mb_substr(implode("\n", array_map(fn ($r) => $s['kind'] === 'chips' ? $r['n'] . ' ' . $r['label']
-                : ($s['kind'] === 'battle' ? trim(($r['a'] ? $r['a'] . ' contre ' : '') . $r['d']) . ' ≈ ' . $r['value'] : ($r['tag'] ? '[' . $r['tag'] . '] ' : '') . $r['name'] . ' ' . $r['value']), $s['rows'])) ?: '—', 0, 1020), 'inline' => false], $sections),
+            'fields' => array_map(fn ($s) => ['name' => $s['title'], 'value' => mb_substr(implode($s['kind'] === 'chips' ? ' · ' : "\n", array_map(fn ($r, $i) => $s['kind'] === 'chips' ? '**' . $r['n'] . '** ' . $r['label']
+                : ($s['kind'] === 'battle' ? '**' . trim(($r['a'] ? $r['a'] . '** contre **' : '') . $r['d']) . '** ≈ ' . $r['value'] . ' détruits'
+                : '`' . str_pad((string) ($i + 1), 2, ' ', STR_PAD_LEFT) . '` ' . ($r['tag'] ? '[' . $r['tag'] . '] ' : '') . '**' . $r['name'] . '** ' . $r['value'] . ($r['change'] ? ' ' . $r['change'] : '')), $s['rows'], array_keys($s['rows']))) ?: '—', 0, 1020), 'inline' => false], $sections),
         ];
     }
 
