@@ -44,7 +44,9 @@ abstract class Base
     protected function loginRedirect(Request $req): Response
     {
         Session::flash('info', 'Connecte-toi pour utiliser cette fonction.');
-        return Response::redirect('/connexion?retour=' . rawurlencode($req->path));
+        // Le retour garde les paramètres (ex. ?pour=univers-12 pour l'ajout du bot), sinon l'ajout retombait sur « mon compte »
+        $back = $req->path . ($req->query ? '?' . http_build_query($req->query) : '');
+        return Response::redirect('/connexion?retour=' . rawurlencode($back));
     }
 
     protected function checkCsrf(Request $req): ?Response
