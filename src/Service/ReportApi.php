@@ -21,9 +21,12 @@ final class ReportApi
     public const KEY_RX = '/\b(cr|sr|rr|mr)-([a-z]{2,3})-(\d{1,4})-([a-f0-9]{40})\b/i';
     private const PATHS = ['cr' => 'combat/report', 'sr' => 'spy/report', 'rr' => 'recycle/report', 'mr' => 'missile/report'];
 
+    /** Relais public de l'API des rapports (ogame-api, même réponse que Gameforge), utilisé sans clé d'accès à nous. */
+    private const RELAY = 'https://ogapi.faw-kes.de/v1/report/';
+
     public static function enabled(): bool
     {
-        return (string) Config::get('OGAME_REPORT_API_KEY', '') !== '';
+        return (string) Config::get('OGAME_REPORT_API_KEY', '') !== '' || Config::get('OGAME_REPORT_RELAY', '1') !== '0';
     }
 
     /** Toutes les clés trouvées dans un texte, dans l'ordre, sans doublon. */
@@ -64,11 +67,14 @@ final class ReportApi
     private static function fetch(string $key, string $type, string $cc, int $num): array
     {
         $access = (string) Config::get('OGAME_REPORT_API_KEY', '');
-        if ($access === '') {
+        if ($access === '' && Config::get('OGAME_REPORT_RELAY', '1') === '0') {
             throw new ReportApiError('no_access');
         }
         $id = substr($key, strrpos($key, '-') + 1);
-        $url = sprintf('https://s%d-%s.ogame.gameforge.com/api/v1/%s?%s', $num, $cc, self::PATHS[$type], http_build_query(['api_key' => $access, $type . '_id' => $id]));
+        // Clé d'accès Gameforge si on en a une, sinon le relais public ogame-api (réponse identique)
+        $url = $access !== ''
+            ? sprintf('https://s%d-%s.ogame.gameforge.com/api/v1/%s?%s', $num, $cc, self::PATHS[$type], http_build_query(['api_key' => $access, $type . '_id' => $id]))
+            : self::RELAY . rawurlencode($key) . '/1';
         $ch = curl_init($url);
         curl_setopt_array($ch, [
             CURLOPT_RETURNTRANSFER => true, CURLOPT_TIMEOUT => 12, CURLOPT_CONNECTTIMEOUT => 5,
@@ -194,7 +200,8 @@ final class ReportApi
             'lootPercentage' => (int) ($g['loot_percentage'] ?? 50), 'activity' => $g['activity'] ?? null,
             'date' => (string) ($g['event_time'] ?? ''), 'tag' => (string) ($g['defender_alliance_tag'] ?? ''),
             'moon' => (int) ($g['defender_planet_type'] ?? 1) === 3, 'planet' => (string) ($g['defender_planet_name'] ?? ''),
-            'class' => (string) ($g['defender_character_class'] ?? ''),
+            'class' => (string) ($g['defender_character_class_id'] ?? $g['defender_character_class'] ?? ''),
+            'population' => (int) ($res['population'] ?? 0),
         ]];
     }
 }
