@@ -734,3 +734,12 @@ PATTERNS += [
  (r'^Gain net (.+) MSU$', ('Net gain $1 MSU', 'Nettogewinn $1 MSU', 'Ganancia neta $1 MSU')),
  (r'^(\S+) · lien existant$', ('$1 · existing link', '$1 · vorhandener Link', '$1 · enlace existente')),
 ]
+
+EXACT.update({
+"Échec du dernier envoi": ("Last send failed", "Letzter Versand fehlgeschlagen", "Falló el último envío"),
+})
+PATTERNS += [
+ (r'^Discord a répondu : (.+)$', ('Discord replied: $1', 'Discord antwortete: $1', 'Discord respondió: $1')),
+ (r'^Échec du dernier envoi · essai (\d)/4$', ('Last send failed · attempt $1/4', 'Letzter Versand fehlgeschlagen · Versuch $1/4', 'Falló el último envío · intento $1/4')),
+ (r'^ · dernier envoi le (.+)$', (' · last sent on $1', ' · zuletzt gesendet am $1', ' · último envío el $1')),
+]

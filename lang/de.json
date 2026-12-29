@@ -1675,7 +1675,8 @@
 "Retirer le lien": "Link entfernen",
 "Colle le lien dans Discord : l'image s'affiche en grand. Valeurs en MSU, vaisseaux au coût de construction.": "Füge den Link in Discord ein: das Bild wird groß angezeigt. Werte in MSU, Schiffe zu Baukosten.",
 "Choisis un jour avec une activité Orion.": "Wähle einen Tag mit Orion-Aktivität.",
-"Lien retiré : il ne fonctionne plus.": "Link entfernt: er funktioniert nicht mehr."
+"Lien retiré : il ne fonctionne plus.": "Link entfernt: er funktioniert nicht mehr.",
+"Échec du dernier envoi": "Letzter Versand fehlgeschlagen"
 },
 "patterns": [
 [
@@ -1901,6 +1902,18 @@
 [
 "^(\\S+) · lien existant$",
 "$1 · vorhandener Link"
+],
+[
+"^Discord a répondu : (.+)$",
+"Discord antwortete: $1"
+],
+[
+"^Échec du dernier envoi · essai (\\d)/4$",
+"Letzter Versand fehlgeschlagen · Versuch $1/4"
+],
+[
+"^ · dernier envoi le (.+)$",
+" · zuletzt gesendet am $1"
 ],
 [
 "^(\\d[\\d  .,]*) vues$",

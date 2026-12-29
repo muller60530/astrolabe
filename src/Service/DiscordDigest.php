@@ -246,17 +246,32 @@ final class DiscordDigest
             return 0;
         }
         $now = new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris'));
+        $today = $now->format('Y-m-d');
         $sent = 0;
         foreach (self::subscriptions() as $s) {
-            if ((int) ($s['hour'] ?? 8) !== (int) $now->format('G') || ($s['last'] ?? null) === $now->format('Y-m-d')) {
+            // À partir de l'heure choisie et jusqu'au soir : un passage manqué (collecte longue, redémarrage) est rattrapé.
+            if ((int) $now->format('G') < (int) ($s['hour'] ?? 8) || (int) $now->format('G') >= 23 || ($s['last'] ?? null) === $today) {
                 continue;
             }
-            $s['last'] = $now->format('Y-m-d');   // une seule tentative par jour
-            $err = self::publish($s);
+            // En cas d'échec : nouvel essai toutes les 15 minutes, 4 essais au plus dans la journée.
+            $tries = ($s['try_day'] ?? null) === $today ? (int) ($s['tries'] ?? 0) : 0;
+            if ($tries >= 4 || ($tries > 0 && time() - (int) ($s['try_at'] ?? 0) < 900)) {
+                continue;
+            }
+            $s['try_day'] = $today;
+            $s['tries'] = $tries + 1;
+            $s['try_at'] = time();
+            try {
+                $err = self::publish($s);
+            } catch (\Throwable $e) {
+                $err = [$e->getMessage()];
+            }
             $s['error'] = $err ? mb_substr(implode(' · ', $err), 0, 300) : null;
             if ($err) {
-                Log::warn('résumé discord', ['sub' => $s['key'], 'err' => $s['error']]);
+                Log::warn('résumé discord', ['sub' => $s['key'], 'essai' => $s['tries'], 'err' => $s['error']]);
             } else {
+                $s['last'] = $today;
+                $s['sent_at'] = $now->format('c');
                 $sent++;
             }
             self::save($s);

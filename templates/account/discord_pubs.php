@@ -12,8 +12,9 @@ $ico = ['top' => '📈', 'flop' => '📉', 'military' => '⚔️', 'economy' => 
 <?php foreach ($subs as $s): $ch = $chans[$s['guild']] ?? []; $err = $ch['error'] ?? null; ?>
   <form method="post" action="/discord/bot/publications" class="card dpub">
     <?= csrf_field() ?><input type="hidden" name="abonnement" value="<?= e($s['key']) ?>">
-    <div class="dpub-head"><div><h2><?= e($names[(int) $s['universe_id']] ?? 'Univers') ?></h2><p class="muted small">Serveur Discord : <?= e($s['guild_name'] ?? $s['guild']) ?><?= !empty($s['last']) ? ' · dernier envoi le ' . e(date('d/m', strtotime($s['last']))) : '' ?></p></div>
-      <?php if (!empty($s['error'])): ?><span class="chip bad" title="<?= e($s['error']) ?>">Échec du dernier envoi</span><?php else: ?><span class="chip good">Actif</span><?php endif; ?></div>
+    <div class="dpub-head"><div><h2><?= e($names[(int) $s['universe_id']] ?? 'Univers') ?></h2><p class="muted small">Serveur Discord : <?= e($s['guild_name'] ?? $s['guild']) ?><?= !empty($s['sent_at']) ? ' · dernier envoi le ' . e(dt($s['sent_at'], 'd/m à H:i')) : (!empty($s['last']) ? ' · dernier envoi le ' . e(date('d/m', strtotime($s['last']))) : '') ?></p></div>
+      <?php if (!empty($s['error'])): ?><span class="chip bad" title="<?= e($s['error']) ?>">Échec du dernier envoi<?= !empty($s['tries']) ? ' · essai ' . (int) $s['tries'] . '/4' : '' ?></span><?php else: ?><span class="chip good">Actif</span><?php endif; ?></div>
+    <?php if (!empty($s['error'])): ?><p class="bad small">Discord a répondu : <?= e($s['error']) ?></p><?php endif; ?>
     <?php if ($err): ?><p class="flash error"><?= e($err) ?></p><?php endif; ?>
     <div class="dpub-set">
       <label class="field">Heure d'envoi<select name="heure"><?php for ($h = 0; $h < 24; $h++): ?><option value="<?= $h ?>" <?= (int) ($s['hour'] ?? 8) === $h ? 'selected' : '' ?>><?= $h ?> h 00</option><?php endfor; ?></select></label>

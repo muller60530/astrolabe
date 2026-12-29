@@ -202,7 +202,17 @@ final class Collector
     public function runAll(): array
     {
         $stats = [];
+        $digestAt = time();
         foreach (Db::all('SELECT * FROM universe WHERE active ORDER BY id') as $u) {
+            // Collecte longue (beaucoup d'univers) : les résumés Discord de l'heure partent quand même à temps
+            if (time() - $digestAt >= 60) {
+                $digestAt = time();
+                try {
+                    \Radar\Service\DiscordDigest::runDue();
+                } catch (\Throwable $e) {
+                    Log::error('résumés discord', ['err' => $e->getMessage()]);
+                }
+            }
             try {
                 $stats[$u['host']] = $this->collectUniverse($u);
             } catch (\Throwable $e) {

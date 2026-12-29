@@ -161,12 +161,25 @@ try {
                         $lastSync = time();
                     }
                     if (time() - $lastCollect >= Config::int('COLLECT_EVERY_SECONDS', 300)) {
+                        try {
+                            \Radar\Service\DiscordDigest::runDue();
+                        } catch (Throwable $e) {
+                            Log::error('résumés discord', ['err' => $e->getMessage()]);
+                        }
                         $collector->runAll();
                         $lastCollect = time();
                     }
-                    (new Notifier())->sendPending();
-                    // Résumés quotidiens publiés par le bot Discord (chaque salon à son heure)
-                    \Radar\Service\DiscordDigest::runDue();
+                    try {
+                        (new Notifier())->sendPending();
+                    } catch (Throwable $e) {
+                        Log::error('notifications', ['err' => $e->getMessage()]);
+                    }
+                    // Résumés quotidiens publiés par le bot Discord (chaque salon à son heure), à part : rien d'autre ne doit les bloquer
+                    try {
+                        \Radar\Service\DiscordDigest::runDue();
+                    } catch (Throwable $e) {
+                        Log::error('résumés discord', ['err' => $e->getMessage()]);
+                    }
                     if (time() - $lastMaint >= 3600) {
                         (new Maintenance())->run();
                         // Pics de valeurs aberrantes des 3 derniers jours (fichier mal servi par le jeu).
