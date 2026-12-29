@@ -342,7 +342,7 @@ final class Discord
             }
         }
         if (!ReportApi::enabled()) {
-            return ['error' => $t('La lecture des clés API n\'est pas encore ouverte sur ce site.')];
+            return ['error' => $t('Lecture des clés pas encore possible : Radar Galactique attend son accès à l\'API des rapports de Gameforge.')];
         }
         try {
             $r = ReportApi::get(strtolower($m[0]));
@@ -416,13 +416,21 @@ final class Discord
     {
         self::$guild = $guild;
         $m = self::reportMessage($key, $lang, '', self::guildUniverses());
+        $h = ['Authorization' => 'Bot ' . Config::get('DISCORD_BOT_TOKEN'), 'User-Agent' => 'DiscordBot (' . Config::appUrl() . ', 1.0)'];
         if (isset($m['error'])) {
-            return;   // clé illisible ou expirée : on ne pollue pas le salon
+            if (!empty($m['other'])) {
+                return;   // rapport d'un autre univers : rien à dire dans ce salon
+            }
+            // Sinon on explique en une ligne, en réponse au message (plutôt qu'un « en train d'écrire » sans suite)
+            Http::request('POST', self::API . '/channels/' . $channel . '/messages', $h + ['Content-Type' => 'application/json'], json_encode([
+                'embeds' => [['description' => '⚠️ ' . $m['error'], 'color' => 0xE07070]], 'allowed_mentions' => ['parse' => []],
+                'message_reference' => ['message_id' => $messageId, 'fail_if_not_exists' => false],
+            ], JSON_UNESCAPED_UNICODE), 15);
+            return;
         }
         $m['payload']['message_reference'] = ['message_id' => $messageId, 'fail_if_not_exists' => false];
         [$body, $ct] = self::multipart($m['payload'], $m['png'], $m['file']);
-        $h = ['Authorization' => 'Bot ' . Config::get('DISCORD_BOT_TOKEN'), 'User-Agent' => 'DiscordBot (' . Config::appUrl() . ', 1.0)', 'Content-Type' => $ct];
-        $res = Http::request('POST', self::API . '/channels/' . $channel . '/messages', $h, $body, 30);
+        $res = Http::request('POST', self::API . '/channels/' . $channel . '/messages', $h + ['Content-Type' => $ct], $body, 30);
         if ($res['status'] >= 300) {
             \Radar\Core\Log::warn('clé collée : réponse refusée', ['status' => $res['status'], 'body' => mb_substr((string) $res['body'], 0, 300)]);
         }

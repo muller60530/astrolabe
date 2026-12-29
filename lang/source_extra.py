@@ -819,3 +819,6 @@ EXACT.update({
 "Le bot n'est relié à aucun univers sur ce serveur : ajoute-le depuis la page de l'univers sur radargalactique.com.": ("The bot is not linked to any universe on this server: add it from the universe page on radargalactique.com.", "Der Bot ist auf diesem Server mit keinem Universum verknüpft: füge ihn über die Universumsseite auf radargalactique.com hinzu.", "El bot no está vinculado a ningún universo en este servidor: añádelo desde la página del universo en radargalactique.com."),
 "Ce rapport vient d'un autre univers que celui relié à ce serveur Discord.": ("This report comes from another universe than the one linked to this Discord server.", "Dieser Bericht stammt aus einem anderen Universum als dem, das mit diesem Discord-Server verknüpft ist.", "Este informe viene de otro universo distinto al vinculado a este servidor de Discord."),
 })
+EXACT.update({
+"Lecture des clés pas encore possible : Radar Galactique attend son accès à l'API des rapports de Gameforge.": ("Keys can't be read yet: Radar Galactique is waiting for its access to Gameforge's report API.", "Schlüssel können noch nicht gelesen werden: Radar Galactique wartet auf den Zugang zur Berichts-API von Gameforge.", "Aún no se pueden leer las claves: Radar Galactique espera su acceso a la API de informes de Gameforge."),
+})
