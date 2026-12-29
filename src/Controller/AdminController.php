@@ -201,6 +201,80 @@ final class AdminController extends Base
             'from' => $from, 'to' => $to, 'rows' => $rows, 'total' => $total, 'tri' => (string) $req->get('tri')]);
     }
 
+    /**
+     * Bots Discord : serveurs où le bot est présent, univers reliés, propriétaire (compte du site et joueur),
+     * résumé quotidien (heure, rubriques, dernier envoi, erreur), salons des rapports collés, connexion du bot.
+     */
+    public function bots(Request $req): Response
+    {
+        $this->admin();
+        $live = null;
+        $liveErr = null;
+        if (\Radar\Service\Discord::botEnabled()) {
+            try {
+                $live = \Radar\Service\Discord::botGuilds();
+            } catch (\Throwable $e) {
+                $liveErr = $e->getMessage();
+            }
+        }
+        $unis = [];
+        foreach (Db::all('SELECT id, community, name FROM universe') as $u) {
+            $unis[(int) $u['id']] = strtoupper((string) $u['community']) . ' · ' . $u['name'];
+        }
+        $users = [];
+        $who = function (int $uid, int $uni = 0) use (&$users): array {
+            $k = $uid . ':' . $uni;
+            if (!isset($users[$k])) {
+                $u = Db::one('SELECT id, email, display_name, discord_id, last_login FROM app_user WHERE id = ?', [$uid]) ?? ['id' => $uid, 'email' => null, 'display_name' => '', 'discord_id' => null, 'last_login' => null];
+                // Joueur : celui des rapports envoyés par l'extension dans cet univers
+                $gid = $uni ? (Db::value('SELECT game_player_id FROM account_link WHERE user_id = ? AND universe_id = ?', [$uid, $uni])
+                    ?: Db::value('SELECT game_player_id FROM journal_entry WHERE user_id = ? AND universe_id = ? AND game_player_id IS NOT NULL ORDER BY happened_at DESC LIMIT 1', [$uid, $uni])) : null;
+                $u['player'] = $gid ? (string) Db::value('SELECT name FROM player WHERE universe_id = ? AND game_id = ?', [$uni, $gid]) : '';
+                $users[$k] = $u;
+            }
+            return $users[$k];
+        };
+        $rows = [];   // par serveur Discord
+        $add = function (string $guild, string $gname, array $link) use (&$rows) {
+            $rows[$guild] ??= ['id' => $guild, 'name' => $gname, 'links' => []];
+            if ($gname !== '' && $rows[$guild]['name'] === '') {
+                $rows[$guild]['name'] = $gname;
+            }
+            $rows[$guild]['links'][] = $link;
+        };
+        foreach (\Radar\Service\DiscordDigest::subscriptions() as $sub) {
+            $uni = (int) ($sub['universe_id'] ?? 0);
+            $add((string) $sub['guild'], (string) ($sub['guild_name'] ?? ''), ['type' => 'Résumé de l\'univers', 'universe' => $unis[$uni] ?? ('#' . $uni), 'owner' => $who((int) ($sub['user_id'] ?? 0), $uni),
+                'detail' => ['hour' => (int) ($sub['hour'] ?? 8), 'routes' => count((array) ($sub['routes'] ?? [])), 'channels' => count(array_unique(array_values((array) ($sub['routes'] ?? [])))),
+                    'sent_at' => $sub['sent_at'] ?? ($sub['last'] ?? null), 'error' => $sub['error'] ?? null, 'keys' => (array) ($sub['keys'] ?? [])]]);
+        }
+        foreach (Db::all("SELECT id, universe_id, name, owner_id, discord_webhook FROM space WHERE discord_webhook LIKE 'bot:%'") as $sp) {
+            $parts = explode(':', (string) $sp['discord_webhook'], 4);
+            $add($parts[1] ?? '', (string) ($parts[3] ?? ''), ['type' => 'Espace d\'alliance « ' . $sp['name'] . ' »', 'universe' => $unis[(int) $sp['universe_id']] ?? '', 'owner' => $who((int) $sp['owner_id'], (int) $sp['universe_id']), 'detail' => []]);
+        }
+        foreach (Db::all("SELECT id, user_id, label, config FROM alert_channel WHERE type = 'discord' AND config->>'guild' IS NOT NULL") as $c) {
+            $cfg = json_decode((string) $c['config'], true) ?: [];
+            $add((string) $cfg['guild'], (string) ($cfg['guild_name'] ?? ''), ['type' => 'Compte (alertes, rapports de combat)', 'universe' => '', 'owner' => $who((int) $c['user_id']),
+                'detail' => ['channel' => (string) ($cfg['channel_name'] ?? $c['label'] ?? '')]]);
+        }
+        // Serveurs où le bot est présent sans rien de relié (ajout direct, ou installation retirée du site)
+        $liveById = [];
+        foreach ((array) $live as $g) {
+            $liveById[$g['id']] = $g;
+            $rows[$g['id']] ??= ['id' => $g['id'], 'name' => $g['name'], 'links' => []];
+            $rows[$g['id']]['name'] = $g['name'] ?: $rows[$g['id']]['name'];
+        }
+        foreach ($rows as $id => &$r) {
+            $r['live'] = $liveById[$id] ?? null;
+            $r['present'] = $live === null ? null : isset($liveById[$id]);
+        }
+        unset($r);
+        uasort($rows, fn ($a, $b) => [count($b['links']) > 0, $b['live']['members'] ?? 0] <=> [count($a['links']) > 0, $a['live']['members'] ?? 0]);
+        $gw = json_decode((string) Db::value("SELECT value FROM app_setting WHERE key = 'discord_gateway'"), true);
+        return $this->page('admin/bots', ['title' => 'Bots Discord', 'rows' => array_values($rows), 'live' => $live, 'liveErr' => $liveErr, 'gw' => $gw,
+            'counts' => ['digest' => count(\Radar\Service\DiscordDigest::subscriptions()), 'universes' => count(array_unique(array_map(fn ($s) => (int) $s['universe_id'], \Radar\Service\DiscordDigest::subscriptions())))]]);
+    }
+
     public function audience(Request $req): Response
     {
         $this->admin();

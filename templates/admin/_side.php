@@ -21,13 +21,14 @@ $I = [
     'stockage' => '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>',
     'menus' => '<path d="M4 6h16M4 12h16M4 18h10"/>',
     'extension' => '<path d="M9 3h6v4h-6zM5 7h14v4a7 7 0 0 1-14 0zM12 18v3"/>',
+    'bots' => '<rect x="4" y="7" width="16" height="12" rx="3"/><path d="M12 3v4M9 12h.01M15 12h.01M9 16h6"/>',
     'discord' => '<path d="M8 8.5c2.6-1 5.4-1 8 0M7 16c3 1.3 7 1.3 10 0M6.5 7.5C5 10 4.5 13 5 16l2.5 2 1-2M17.5 7.5C19 10 19.5 13 19 16l-2.5 2-1-2"/><circle cx="9.5" cy="12.5" r="1"/><circle cx="14.5" cy="12.5" r="1"/>',
 ];
 $groups = [
     'Pilotage' => [['tableau', 'Tableau de bord', '/admin#tableau', null], $hasAudience ? ['audience', 'Audience du site', '/admin/audience', null] : null],
     'Joueurs' => [['comptes', 'Comptes', '/admin/comptes', $nAcc], ['beta', 'Bêta-testeurs', '/admin#beta', $pending], ['bugs', 'Bugs et idées', '/beta', $bugs], ['export', 'Export avant-première', '/admin/toolkit.csv', null]],
     'Collecte' => [['univers', 'Univers', '/admin#univers', $errs ?: null], ['pays', 'Pays suivis', '/admin#pays', null], ['stockage', 'Stockage', '/admin#stockage', null], ['positions', 'Positions libres', '/admin/positions-libres', null]],
-    'Site' => [['menus', 'Menus du site', '/admin#menus', null], ['discord', 'Bot Discord', '/admin#discord', \Radar\Service\Discord::botEnabled() ? null : '!'], ['extension', 'Extension', '/extension', null]],
+    'Site' => [['menus', 'Menus du site', '/admin#menus', null], ['discord', 'Bot Discord', '/admin#discord', \Radar\Service\Discord::botEnabled() ? null : '!'], ['bots', 'Bots branchés', '/admin/bots', null], ['extension', 'Extension', '/extension', null]],
 ];
 ?>
 <aside class="admin-side" data-tabs-menu="admin-panels" aria-label="Administration">

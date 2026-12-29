@@ -180,6 +180,29 @@ final class Discord
         return $st === 200 && is_array($j) ? count($j) : null;
     }
 
+    /** Serveurs où le bot est présent (nom, icône, nombre approximatif de membres). @return list<array{id:string,name:string,icon:?string,members:?int,online:?int}> */
+    public static function botGuilds(): array
+    {
+        $out = [];
+        $after = '0';
+        for ($page = 0; $page < 5; $page++) {
+            [$st, $j] = self::bot('GET', '/users/@me/guilds?limit=200&with_counts=true&after=' . $after);
+            if ($st !== 200 || !is_array($j) || !$j) {
+                break;
+            }
+            foreach ($j as $g) {
+                $out[] = ['id' => (string) $g['id'], 'name' => (string) ($g['name'] ?? ''), 'icon' => $g['icon'] ?? null,
+                    'members' => isset($g['approximate_member_count']) ? (int) $g['approximate_member_count'] : null,
+                    'online' => isset($g['approximate_presence_count']) ? (int) $g['approximate_presence_count'] : null];
+                $after = (string) $g['id'];
+            }
+            if (count($j) < 200) {
+                break;
+            }
+        }
+        return $out;
+    }
+
     /** Le bot est-il (encore) sur ce serveur ? */
     public static function botInGuild(string $guildId): bool
     {

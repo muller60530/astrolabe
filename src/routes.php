@@ -101,6 +101,7 @@ $r->post("/espaces/$id/quitter", [Space::class, 'leave']);
 $r->get('/admin', [Admin::class, 'index']);
 $r->get('/admin/audience', [Admin::class, 'audience']);
 $r->get('/admin/positions-libres', [Admin::class, 'freeSlots']);
+$r->get('/admin/bots', [Admin::class, 'bots']);
 $r->get('/admin/comptes', [Admin::class, 'accounts']);
 $r->get('/admin/comptes.csv', [Admin::class, 'accountsCsv']);
 $r->post('/admin/comptes/beta', [Admin::class, 'accountBeta']);
