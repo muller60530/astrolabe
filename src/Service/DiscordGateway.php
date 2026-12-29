@@ -240,7 +240,8 @@ final class DiscordGateway
             return;
         }
         $channel = (string) ($d['channel_id'] ?? '');
-        $loc = $this->guildLang[(string) ($d['guild_id'] ?? '')] ?? 'fr';
+        // Langue de l'univers relié au serveur (FR → français), sinon celle du serveur Discord
+        $loc = Discord::guildLang((string) $d['guild_id']) ?? $this->guildLang[(string) ($d['guild_id'] ?? '')] ?? 'fr';
         $lang = isset(\Radar\Core\I18n::LANGS[$loc]) ? $loc : 'en';
         Discord::typing($channel);
         foreach (array_slice($keys, 0, 3) as $k) {

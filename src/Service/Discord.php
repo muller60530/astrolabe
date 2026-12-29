@@ -279,11 +279,11 @@ final class Discord
         if (($i['type'] ?? 0) === 1) {
             return ['type' => 1];  // PING
         }
-        // Langue de l'utilisateur Discord (fr, en-US, de…), sinon celle du serveur Discord.
-        $loc = strtolower(substr((string) ($i['locale'] ?? $i['guild_locale'] ?? 'fr'), 0, 2));
-        \Radar\Core\I18n::setLocale(isset(\Radar\Core\I18n::LANGS[$loc]) ? $loc : 'en');
         $name = $i['data']['name'] ?? '';
         self::$guild = (string) ($i['guild_id'] ?? '');
+        // Langue : celle de l'univers relié au serveur (FR · Dawn → français), sinon celle de l'utilisateur Discord
+        $loc = self::guildLang(self::$guild) ?? strtolower(substr((string) ($i['locale'] ?? $i['guild_locale'] ?? 'fr'), 0, 2));
+        \Radar\Core\I18n::setLocale(isset(\Radar\Core\I18n::LANGS[$loc]) ? $loc : 'en');
         $opts = [];
         foreach ($i['data']['options'] ?? [] as $o) {
             $opts[$o['name']] = $o['value'];
@@ -477,6 +477,17 @@ final class Discord
         $ids = array_map('intval', array_column(Db::all("SELECT DISTINCT (value->>'universe_id')::int AS u FROM app_setting WHERE key LIKE ?", ['dbot_pub:' . $g . ':%']), 'u'));
         $ids = array_merge($ids, array_map('intval', array_column(Db::all("SELECT DISTINCT universe_id AS u FROM space WHERE discord_webhook LIKE ?", ['bot:' . $g . ':%']), 'u')));
         return array_values(array_unique(array_filter($ids)));
+    }
+
+    /** Langue de l'univers relié au serveur Discord (communauté fr, de, es ; anglais pour les autres), ou null s'il n'y en a pas. */
+    public static function guildLang(string $guild): ?string
+    {
+        $ids = self::linkedUniverses($guild);
+        if (!$ids) {
+            return null;
+        }
+        $c = (string) Db::value('SELECT community FROM universe WHERE id = ?', [$ids[0]]);
+        return isset(\Radar\Core\I18n::LANGS[$c]) ? $c : 'en';
     }
 
     /** Identifiants des univers reliés à un serveur Discord. @return int[] */
