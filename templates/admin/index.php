@@ -135,7 +135,7 @@
       <?php $gw = json_decode((string) \Radar\Core\Db::value("SELECT value FROM app_setting WHERE key = 'discord_gateway'"), true); ?>
       <p class="small <?= ($gw['state'] ?? '') === 'connecté' && strtotime((string) $gw['at']) > time() - 180 ? 'good' : 'muted' ?>">Clés collées dans les salons :
         <?php if (!$gw): ?>connexion du bot pas encore démarrée (service « discord »).
-        <?php elseif (($gw['state'] ?? '') === 'connecté' && strtotime((string) $gw['at']) > time() - 180): ?>bot connecté<?= isset($gw['guilds']) ? ' · ' . nf((int) $gw['guilds']) . ' serveur(s)' : '' ?>, il lit les clés collées.
+        <?php elseif (($gw['state'] ?? '') === 'connecté' && strtotime((string) $gw['at']) > time() - 180): ?>bot connecté<?= isset($gw['guilds']) ? ' · ' . nf((int) $gw['guilds']) . ' serveur(s)' : '' ?><?= !empty($gw['partial']) ? ' · ' . e((string) $gw['reason']) : ', il lit les clés collées.' ?>
         <?php else: ?><?= e((string) ($gw['state'] ?? '')) ?><?= !empty($gw['reason']) ? ' : ' . e((string) $gw['reason']) : '' ?> · <?= e(dt((string) $gw['at'], 'd/m H:i')) ?>
         <?php endif; ?></p>
     <p class="muted small">Le secret et le jeton sont chiffrés en base. Une valeur présente dans le fichier .env du serveur reste prioritaire (champ grisé).</p>

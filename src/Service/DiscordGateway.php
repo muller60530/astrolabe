@@ -31,6 +31,8 @@ final class DiscordGateway
     /** Langue de chaque serveur Discord (préférence du serveur), pour l'image */
     private array $guildLang = [];
     private ?string $botId = null;
+    /** Option « Message Content » refusée : connexion sans elle (le bot lit alors les messages qui le mentionnent) */
+    private bool $noContent = false;
 
     public function run(): void
     {
@@ -76,7 +78,11 @@ final class DiscordGateway
             \Radar\Core\Db::reset();
             return false;
         }
-        return $at !== '' && strtotime($at) > $this->startedAt;
+        if ($at !== '' && strtotime($at) > $this->startedAt) {
+            $this->noContent = false;
+            return true;
+        }
+        return false;
     }
 
     /** État visible dans l'admin : connecté, ou dernière raison d'échec. */
@@ -125,7 +131,7 @@ final class DiscordGateway
                     return 1;
                 }
                 if ($this->botId) {
-                    $this->status('connecté', null, ['guilds' => count($this->guildLang)]);
+                    $this->status('connecté', $this->noContent ? 'option « Message Content » refusée par Discord : le bot ne lit que les messages qui le mentionnent (@Radar Galactique + clé)' : null, ['guilds' => count($this->guildLang), 'partial' => $this->noContent]);
                 }
             }
             // Battement de cœur : sans accusé du précédent, la connexion est morte
@@ -181,7 +187,7 @@ final class DiscordGateway
             case 10:   // Hello
                 $this->beatEvery = ((int) ($p['d']['heartbeat_interval'] ?? 41250)) / 1000;
                 $this->nextBeat = microtime(true) + $this->beatEvery * (mt_rand(10, 90) / 100);
-                $this->send(['op' => 2, 'd' => ['token' => Config::get('DISCORD_BOT_TOKEN'), 'intents' => self::INTENTS,
+                $this->send(['op' => 2, 'd' => ['token' => Config::get('DISCORD_BOT_TOKEN'), 'intents' => $this->noContent ? self::INTENTS & ~32768 : self::INTENTS,
                     'properties' => ['os' => 'linux', 'browser' => 'radar-galactique', 'device' => 'radar-galactique']]]);
                 return null;
             case 11:
@@ -207,7 +213,7 @@ final class DiscordGateway
         if ($t === 'READY') {
             $this->botId = (string) ($d['user']['id'] ?? '');
             Log::info('passerelle discord prête', ['serveurs' => count($d['guilds'] ?? [])]);
-            $this->status('connecté', null, ['guilds' => count($d['guilds'] ?? [])]);
+            $this->status('connecté', $this->noContent ? 'option « Message Content » refusée par Discord : le bot ne lit que les messages qui le mentionnent (@Radar Galactique + clé)' : null, ['guilds' => count($d['guilds'] ?? []), 'partial' => $this->noContent]);
             return;
         }
         if ($t === 'GUILD_CREATE') {
@@ -253,6 +259,10 @@ final class DiscordGateway
         Log::warn('passerelle discord fermée', ['code' => $code, 'raison' => $why]);
         $this->botId = null;
         $this->status('erreur', $why ?? ('fermeture ' . $code));
+        if ($code === 4014 && !$this->noContent) {
+            $this->noContent = true;   // nouvel essai tout de suite sans l'option ; « Relancer la connexion » réessaie avec
+            return 2;
+        }
         return in_array($code, [4004, 4013, 4014], true) ? 60 : ($code === 4008 ? 30 : 3);
     }
 
