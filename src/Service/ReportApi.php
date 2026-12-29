@@ -180,7 +180,7 @@ final class ReportApi
             $units[(int) ($s['defense_type'] ?? $s['ship_type'] ?? 0)] = (int) $s['count'];
         }
         $tech = [];
-        $map = [109 => 'weapons', 110 => 'shield', 111 => 'armor', 115 => 'combustion', 117 => 'impulse', 118 => 'hyperspace'];
+        $map = [109 => 'weapons', 110 => 'shield', 111 => 'armor', 115 => 'combustion', 117 => 'impulse', 118 => 'hyperspace', 106 => 'espionage', 108 => 'computer', 124 => 'astro'];
         foreach ((array) ($det['research'] ?? []) as $r) {
             if (isset($map[(int) $r['research_type']])) {
                 $tech[$map[(int) $r['research_type']]] = (int) $r['level'];
@@ -192,6 +192,9 @@ final class ReportApi
             'resources' => ['metal' => (int) ($res['metal'] ?? 0), 'crystal' => (int) ($res['crystal'] ?? 0), 'deuterium' => (int) ($res['deuterium'] ?? 0)],
             'units' => $units, 'tech' => $tech, 'found' => count($units) + count($tech) + 1,
             'lootPercentage' => (int) ($g['loot_percentage'] ?? 50), 'activity' => $g['activity'] ?? null,
+            'date' => (string) ($g['event_time'] ?? ''), 'tag' => (string) ($g['defender_alliance_tag'] ?? ''),
+            'moon' => (int) ($g['defender_planet_type'] ?? 1) === 3, 'planet' => (string) ($g['defender_planet_name'] ?? ''),
+            'class' => (string) ($g['defender_character_class'] ?? ''),
         ]];
     }
 }

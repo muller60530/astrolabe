@@ -287,6 +287,26 @@ final class Discord
         foreach ($i['data']['options'] ?? [] as $o) {
             $opts[$o['name']] = $o['value'];
         }
+        if ($name === 'espionnage' || $name === 'combat') {
+            // Lecture du rapport et dessin de l'image : trop long pour les 3 s de Discord. Réponse « réfléchit… », puis l'image remplace ce message.
+            $lang = isset(\Radar\Core\I18n::LANGS[$loc]) ? $loc : 'en';
+            $key = trim((string) ($opts['cle'] ?? ''));
+            $app = (string) ($i['application_id'] ?? '');
+            $token = (string) ($i['token'] ?? '');
+            register_shutdown_function(static function () use ($name, $key, $app, $token, $lang): void {
+                if (function_exists('fastcgi_finish_request')) {
+                    fastcgi_finish_request();
+                }
+                ignore_user_abort(true);
+                set_time_limit(60);
+                try {
+                    self::reportReply($name, $key, $app, $token, $lang);
+                } catch (\Throwable $e) {
+                    \Radar\Core\Log::error('réponse discord', ['err' => $e->getMessage()]);
+                }
+            });
+            return ['type' => 5];
+        }
         try {
             $embed = match ($name) {
                 'joueur' => self::playerEmbed((string) ($opts['nom'] ?? ''), $opts['univers'] ?? null),
@@ -300,6 +320,70 @@ final class Discord
         $embed = self::translateEmbed($embed);
         $embed['color'] = 0xF5B544;
         return ['type' => 4, 'data' => ['embeds' => [$embed], 'allowed_mentions' => ['parse' => []]]];
+    }
+
+    /** Image du rapport (espionnage ou combat) envoyée à la place du message d'attente de la commande. */
+    public static function reportReply(string $cmd, string $key, string $app, string $token, string $lang): void
+    {
+        $t = fn (string $x) => \Radar\Core\I18n::t($x, $lang);
+        $url = self::API . '/webhooks/' . rawurlencode($app) . '/' . rawurlencode($token) . '/messages/@original';
+        $h = ['User-Agent' => 'DiscordBot (' . Config::appUrl() . ', 1.0)'];
+        $fail = function (string $msg) use ($url, $h, $t): void {
+            Http::request('PATCH', $url, $h + ['Content-Type' => 'application/json'], json_encode(['embeds' => [['description' => '⚠️ ' . $t($msg), 'color' => 0xE07070]], 'allowed_mentions' => ['parse' => []]], JSON_UNESCAPED_UNICODE), 15);
+        };
+        $want = $cmd === 'combat' ? 'cr' : 'sr';
+        if (!preg_match(ReportApi::KEY_RX, $key, $m) || strtolower($m[1]) !== $want) {
+            $fail($cmd === 'combat' ? 'Colle la clé API d\'un rapport de combat (cr-fr-…), bouton « API » du rapport dans le jeu.' : 'Colle la clé API d\'un rapport d\'espionnage (sr-fr-…), bouton « API » du rapport dans le jeu.');
+            return;
+        }
+        if (!ReportApi::enabled()) {
+            $fail('La lecture des clés API n\'est pas encore ouverte sur ce site.');
+            return;
+        }
+        try {
+            $r = ReportApi::get(strtolower($m[0]));
+        } catch (ReportApiError $e) {
+            $fail(match ($e->getMessage()) { 'not_found' => 'Rapport introuvable ou expiré.', 'bad_key' => 'Clé mal recopiée.', 'unreachable' => 'Le jeu ne répond pas : réessaie dans un instant.', default => 'Lecture du rapport impossible.' });
+            return;
+        } catch (\Throwable $e) {
+            $fail('Lecture du rapport impossible.');
+            return;
+        }
+        $u = $r['universe_id'] ? \Radar\Core\Db::one('SELECT community, name, debris_factor, debris_factor_def FROM universe WHERE id = ?', [$r['universe_id']]) : null;
+        $label = $u ? strtoupper((string) $u['community']) . ' · ' . $u['name'] : (string) $r['host'];
+        try {
+            $png = (new ReportCard())->render($r + ['lang' => $lang, 'universe' => $label, 'debris' => (float) ($u['debris_factor'] ?? 0.3), 'debris_def' => (float) ($u['debris_factor_def'] ?? 0)]);
+        } catch (\Throwable $e) {
+            \Radar\Core\Log::error('image rapport discord', ['err' => $e->getMessage()]);
+            $fail('L\'image n\'a pas pu être dessinée.');
+            return;
+        }
+        // Lien : simulateur prérempli (espionnage) ou convertisseur (combat)
+        if ($r['kind'] === 'spy') {
+            $s = $r['spy'];
+            $units = implode(',', array_map(fn ($id, $n) => $id . ':' . $n, array_keys($s['units']), $s['units']));
+            $link = Config::appUrl() . '/outils/simulateur#' . http_build_query(['d' => $units, 'r' => implode(',', $s['resources']), 'dn' => $s['name'], 'to' => $s['coords'],
+                'td' => ($s['tech']['weapons'] ?? 0) . ',' . ($s['tech']['shield'] ?? 0) . ',' . ($s['tech']['armor'] ?? 0)]);
+            $title = $t('Espionnage') . ' · ' . $s['name'] . ' [' . $s['coords'] . ']';
+            $btn = $t('Simuler l\'attaque');
+        } else {
+            $b = $r['battle'];
+            $link = Config::appUrl() . '/outils/convertisseur';
+            $title = $t('Combat') . ($b['coords'] ? ' · [' . $b['coords'] . ']' : '');
+            $btn = $t('Ouvrir le convertisseur');
+        }
+        $file = ($r['kind'] === 'spy' ? 'espionnage' : 'combat') . '.png';
+        $payload = ['allowed_mentions' => ['parse' => []], 'embeds' => [['title' => mb_substr($title, 0, 250), 'url' => $link, 'color' => $r['kind'] === 'spy' ? 0xF5B544 : 0x5CC8FF,
+            'image' => ['url' => 'attachment://' . $file], 'footer' => ['text' => 'Radar Galactique · radargalactique.com']]],
+            'components' => [['type' => 1, 'components' => [['type' => 2, 'style' => 5, 'label' => $btn, 'url' => mb_substr($link, 0, 512)]]]],
+            'attachments' => [['id' => 0, 'filename' => $file]]];
+        $bd = 'rg' . bin2hex(random_bytes(12));
+        $body = "--$bd\r\nContent-Disposition: form-data; name=\"payload_json\"\r\nContent-Type: application/json\r\n\r\n" . json_encode($payload, JSON_UNESCAPED_UNICODE) . "\r\n"
+            . "--$bd\r\nContent-Disposition: form-data; name=\"files[0]\"; filename=\"$file\"\r\nContent-Type: image/png\r\n\r\n" . $png . "\r\n--$bd--\r\n";
+        $res = Http::request('PATCH', $url, $h + ['Content-Type' => 'multipart/form-data; boundary=' . $bd], $body, 30);
+        if ($res['status'] >= 300) {
+            \Radar\Core\Log::warn('réponse discord', ['status' => $res['status'], 'body' => mb_substr((string) $res['body'], 0, 300)]);
+        }
     }
 
     private static function translateEmbed(array $e): array
@@ -414,11 +498,17 @@ final class Discord
                 ['type' => 4, 'name' => 'pourcentage', 'description' => '10 à 100', 'required' => false],
                 $uni,
             ]],
+            ['name' => 'espionnage', 'description' => 'Rapport d\'espionnage mis en page (clé API sr-…)', 'name_localizations' => ['en-US' => 'spy', 'en-GB' => 'spy', 'de' => 'spionage', 'es-ES' => 'espionaje'],
+                'description_localizations' => ['en-US' => 'Formatted spy report (sr-… API key)', 'en-GB' => 'Formatted spy report (sr-… API key)', 'de' => 'Spionagebericht als Bild (API-Schlüssel sr-…)', 'es-ES' => 'Informe de espionaje en imagen (clave API sr-…)'],
+                'options' => [['type' => 3, 'name' => 'cle', 'description' => 'Clé API du rapport (sr-fr-…)', 'name_localizations' => ['en-US' => 'key', 'en-GB' => 'key', 'de' => 'schluessel', 'es-ES' => 'clave'], 'required' => true]]],
+            ['name' => 'combat', 'description' => 'Rapport de combat mis en page (clé API cr-…)', 'name_localizations' => ['en-US' => 'battle', 'en-GB' => 'battle', 'de' => 'kampf', 'es-ES' => 'combate'],
+                'description_localizations' => ['en-US' => 'Formatted battle report (cr-… API key)', 'en-GB' => 'Formatted battle report (cr-… API key)', 'de' => 'Kampfbericht als Bild (API-Schlüssel cr-…)', 'es-ES' => 'Informe de combate en imagen (clave API cr-…)'],
+                'options' => [['type' => 3, 'name' => 'cle', 'description' => 'Clé API du rapport (cr-fr-…)', 'name_localizations' => ['en-US' => 'key', 'en-GB' => 'key', 'de' => 'schluessel', 'es-ES' => 'clave'], 'required' => true]]],
         ];
         $r = Http::request('PUT', self::API . '/applications/' . $app . '/commands', ['Authorization' => 'Bot ' . $bot, 'Content-Type' => 'application/json', 'User-Agent' => 'DiscordBot (' . Config::appUrl() . ', 1.0)'], json_encode($commands));
         if ($r['status'] >= 300) {
             throw new \RuntimeException('Discord HTTP ' . $r['status'] . ' : ' . $r['body']);
         }
-        return 'Commandes Discord enregistrées : /joueur, /alliance, /vol';
+        return 'Commandes Discord enregistrées : /joueur, /alliance, /vol, /espionnage, /combat';
     }
 }

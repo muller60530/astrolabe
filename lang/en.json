@@ -1676,7 +1676,40 @@
 "Colle le lien dans Discord : l'image s'affiche en grand. Valeurs en MSU, vaisseaux au coût de construction.": "Paste the link in Discord: the image shows in full size. Values in MSU, ships at build cost.",
 "Choisis un jour avec une activité Orion.": "Choose a day with Orion activity.",
 "Lien retiré : il ne fonctionne plus.": "Link removed: it no longer works.",
-"Échec du dernier envoi": "Last send failed"
+"Échec du dernier envoi": "Last send failed",
+"Flotte à quai": "Fleet docked",
+"Défendue": "Defended",
+"À nu": "Bare",
+"Pas d'activité récente": "No recent activity",
+"Activité : moins de 15 min": "Activity: under 15 min",
+"Activité :": "Activity:",
+"sur la planète": "on the planet",
+"vaisseaux": "ships",
+"aucun vaisseau": "no ship",
+"aucune défense": "no defence",
+"Aucun vaisseau": "No ship",
+"Aucune défense": "No defence",
+"Coque": "Armour",
+"Astro": "Astro",
+"Débris possibles": "Possible debris",
+"Rec.": "Rec.",
+"Butin calculé au pourcentage du rapport · transporteurs sans bonus de fret": "Loot at the report's percentage · cargo ships without cargo bonus",
+"tours": "rounds",
+"Issue inconnue": "Unknown outcome",
+"Bilan de l'attaquant s'il recycle tout": "Attacker balance if everything is recycled",
+"Aucune unité": "No unit",
+"Pertes au coût de construction · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": "Losses at build cost · 1 crystal = 1.5 metal, 1 deuterium = 3 metal",
+"Simuler l'attaque": "Simulate the attack",
+"Ouvrir le convertisseur": "Open the converter",
+"Colle la clé API d'un rapport de combat (cr-fr-…), bouton « API » du rapport dans le jeu.": "Paste the API key of a battle report (cr-…), from the report's “API” button in the game.",
+"Colle la clé API d'un rapport d'espionnage (sr-fr-…), bouton « API » du rapport dans le jeu.": "Paste the API key of a spy report (sr-…), from the report's “API” button in the game.",
+"La lecture des clés API n'est pas encore ouverte sur ce site.": "Reading API keys is not open on this site yet.",
+"Rapport introuvable ou expiré.": "Report not found or expired.",
+"Le jeu ne répond pas : réessaie dans un instant.": "The game is not responding: try again in a moment.",
+"Lecture du rapport impossible.": "Could not read the report.",
+"L'image n'a pas pu être dessinée.": "The image could not be drawn.",
+"Armes · bouclier · coque": "Weapons · shields · armour",
+"Propulsion": "Drives"
 },
 "patterns": [
 [
@@ -1914,6 +1947,10 @@
 [
 "^ · dernier envoi le (.+)$",
 " · last sent on $1"
+],
+[
+"^Butin · (\\d+) %$",
+"Loot · $1%"
 ],
 [
 "^(\\d[\\d  .,]*) vues$",

@@ -1676,7 +1676,40 @@
 "Colle le lien dans Discord : l'image s'affiche en grand. Valeurs en MSU, vaisseaux au coût de construction.": "Füge den Link in Discord ein: das Bild wird groß angezeigt. Werte in MSU, Schiffe zu Baukosten.",
 "Choisis un jour avec une activité Orion.": "Wähle einen Tag mit Orion-Aktivität.",
 "Lien retiré : il ne fonctionne plus.": "Link entfernt: er funktioniert nicht mehr.",
-"Échec du dernier envoi": "Letzter Versand fehlgeschlagen"
+"Échec du dernier envoi": "Letzter Versand fehlgeschlagen",
+"Flotte à quai": "Flotte im Hafen",
+"Défendue": "Verteidigt",
+"À nu": "Ungeschützt",
+"Pas d'activité récente": "Keine aktuelle Aktivität",
+"Activité : moins de 15 min": "Aktivität: unter 15 Min.",
+"Activité :": "Aktivität:",
+"sur la planète": "auf dem Planeten",
+"vaisseaux": "Schiffe",
+"aucun vaisseau": "kein Schiff",
+"aucune défense": "keine Verteidigung",
+"Aucun vaisseau": "Kein Schiff",
+"Aucune défense": "Keine Verteidigung",
+"Coque": "Panzerung",
+"Astro": "Astro",
+"Débris possibles": "Mögliche Trümmer",
+"Rec.": "Rec.",
+"Butin calculé au pourcentage du rapport · transporteurs sans bonus de fret": "Beute zum Prozentsatz des Berichts · Transporter ohne Ladebonus",
+"tours": "Runden",
+"Issue inconnue": "Ausgang unbekannt",
+"Bilan de l'attaquant s'il recycle tout": "Bilanz des Angreifers bei vollem Abbau",
+"Aucune unité": "Keine Einheit",
+"Pertes au coût de construction · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": "Verluste zu Baukosten · 1 Kristall = 1,5 Metall, 1 Deuterium = 3 Metall",
+"Simuler l'attaque": "Angriff simulieren",
+"Ouvrir le convertisseur": "Konverter öffnen",
+"Colle la clé API d'un rapport de combat (cr-fr-…), bouton « API » du rapport dans le jeu.": "Füge den API-Schlüssel eines Kampfberichts ein (cr-…), Button „API“ des Berichts im Spiel.",
+"Colle la clé API d'un rapport d'espionnage (sr-fr-…), bouton « API » du rapport dans le jeu.": "Füge den API-Schlüssel eines Spionageberichts ein (sr-…), Button „API“ des Berichts im Spiel.",
+"La lecture des clés API n'est pas encore ouverte sur ce site.": "Das Lesen von API-Schlüsseln ist auf dieser Seite noch nicht freigeschaltet.",
+"Rapport introuvable ou expiré.": "Bericht nicht gefunden oder abgelaufen.",
+"Le jeu ne répond pas : réessaie dans un instant.": "Das Spiel antwortet nicht: versuche es gleich noch einmal.",
+"Lecture du rapport impossible.": "Bericht konnte nicht gelesen werden.",
+"L'image n'a pas pu être dessinée.": "Das Bild konnte nicht erstellt werden.",
+"Armes · bouclier · coque": "Waffen · Schild · Panzerung",
+"Propulsion": "Antriebe"
 },
 "patterns": [
 [
@@ -1914,6 +1947,10 @@
 [
 "^ · dernier envoi le (.+)$",
 " · zuletzt gesendet am $1"
+],
+[
+"^Butin · (\\d+) %$",
+"Beute · $1 %"
 ],
 [
 "^(\\d[\\d  .,]*) vues$",

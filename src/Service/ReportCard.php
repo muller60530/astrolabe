@@ -1,0 +1,404 @@
+<?php
+declare(strict_types=1);
+
+namespace Radar\Service;
+
+use Radar\Controller\TrackingController;
+use Radar\Ogame\Calc;
+
+/**
+ * Rapports d'espionnage et de combat en image, pour Discord (/espionnage, /combat) :
+ * même fond et même typographie que le résumé de l'univers et le bilan Orion.
+ * Entrée : le rapport normalisé de ReportApi::get() + ['lang' => 'fr', 'universe' => 'FR · Dawn', 'debris' => 0.3].
+ */
+final class ReportCard extends DigestImage
+{
+    private const GOLD = [245, 181, 68], GOOD = [110, 214, 150], BAD = [240, 130, 130], INK = [242, 245, 250], MUTED = [150, 162, 182], BLUE = [92, 200, 255], PANEL = [16, 24, 40];
+    private const RES = ['metal' => ['Métal', [152, 135, 239], 1.0], 'crystal' => ['Cristal', [226, 77, 139], 1.5], 'deuterium' => ['Deutérium', [210, 142, 5], 3.0]];
+
+    public function render(array $r): string
+    {
+        $this->lang = (string) ($r['lang'] ?? 'fr');
+        $this->fonts = dirname(__DIR__, 2) . '/resources/fonts/';
+        \Radar\Core\I18n::setLocale($this->lang);
+        try {
+            return ($r['kind'] ?? '') === 'combat' ? $this->combat($r) : $this->spy($r);
+        } finally {
+            \Radar\Core\I18n::setLocale(null);
+        }
+    }
+
+    /** Valeur en MSU d'unités [id => nombre], au coût de construction. */
+    private static function msu(array $units): float
+    {
+        $v = 0.0;
+        foreach ($units as $id => $n) {
+            $c = TrackingController::UNITS[(int) $id] ?? null;
+            if ($c) {
+                $v += $n * ($c[2] + 1.5 * $c[3] + 3 * $c[4]);
+            }
+        }
+        return $v;
+    }
+
+    /** Débris d'unités détruites (part des coûts métal et cristal). */
+    private static function debrisOf(array $units, float $ships, float $def): float
+    {
+        $d = 0.0;
+        foreach ($units as $id => $n) {
+            $c = TrackingController::UNITS[(int) $id] ?? null;
+            if ($c) {
+                $d += $n * ($c[2] + $c[3]) * ((int) $id >= 400 ? $def : $ships);
+            }
+        }
+        return $d;
+    }
+
+    /** Points du jeu : (métal + cristal + deutérium) / 1 000. */
+    private static function points(array $units): int
+    {
+        $v = 0;
+        foreach ($units as $id => $n) {
+            $c = TrackingController::UNITS[(int) $id] ?? null;
+            if ($c) {
+                $v += $n * ($c[2] + $c[3] + $c[4]);
+            }
+        }
+        return (int) floor($v / 1000);
+    }
+
+    private function name(int $id): string
+    {
+        return $this->t(TrackingController::UNITS[$id][0] ?? ('Unité ' . $id));
+    }
+
+    // ------------------------------------------------------------------ Espionnage
+
+    private function spy(array $r): string
+    {
+        $s = $r['spy'] ?? [];
+        $units = array_filter((array) ($s['units'] ?? []), fn ($n) => $n > 0);
+        $fleet = array_filter($units, fn ($n, $id) => $id < 400 && $id !== 212 && $id !== 217, ARRAY_FILTER_USE_BOTH);
+        $def = array_filter($units, fn ($n, $id) => $id >= 400 && $id < 500, ARRAY_FILTER_USE_BOTH);
+        $civil = array_filter($units, fn ($n, $id) => $id === 212 || $id === 217, ARRAY_FILTER_USE_BOTH);
+        arsort($fleet);
+        arsort($def);
+        $fleetList = $fleet + $civil;
+        $res = $s['resources'] ?? [];
+        $pct = max(1, (int) ($s['lootPercentage'] ?? 50));
+        $loot = (int) floor(array_sum(array_map('intval', $res)) * $pct / 100);
+        $fleetV = self::msu($fleet);
+        $defV = self::msu($def);
+        $deb = self::debrisOf($fleet + $civil, (float) ($r['debris'] ?? 0.3), (float) ($r['debris_def'] ?? 0)) + self::debrisOf($def, 0, (float) ($r['debris_def'] ?? 0));
+        $state = $fleet ? ['Flotte à quai', self::BAD] : ($def ? ['Défendue', self::GOLD] : ['À nu', self::GOOD]);
+
+        // Hauteur : listes flotte et défense
+        $rows = max(count($fleet) + count($civil), count($def), 1);
+        $rows = min($rows, 18);
+        $listTop = 392;
+        $this->h = (int) max(640, $listTop + 58 + $rows * 30 + 18 + 18 + 56 + 48);
+        [$im, $W, $H] = $this->canvas();
+        $p = 44;
+
+        // En-tête
+        $this->text(13, 'ExtraBold', self::GOLD, $p, 52, mb_strtoupper($this->t('Espionnage') . ' · ' . ($r['universe'] ?? '')), 2.2);
+        $this->text(31, 'ExtraBold', self::INK, $p, 92, $this->fit(($s['tag'] ?? '') !== '' ? $s['name'] . ' [' . $s['tag'] . ']' : (string) ($s['name'] ?? '?'), 31, 'ExtraBold', 700));
+        $coords = '[' . ($s['coords'] ?? '?') . ']' . (!empty($s['moon']) ? ' · ' . $this->t('Lune') : '');
+        $this->textRight(18, 'Bold', self::INK, self::W - $p, 70, $coords);
+        $this->textRight(13.5, 'SemiBold', self::MUTED, self::W - $p, 94, trim(($s['planet'] ?? '') . ($s['date'] ? ' · ' . $this->when((string) $s['date']) : ''), ' ·'));
+        // État et activité
+        $chip = $this->t($state[0]);
+        $cw = $this->width(13, 'Bold', $chip) + 26;
+        $this->chip($p, 108, $cw, $state[1]);
+        $this->text(13, 'Bold', $state[1], $p + 13, 127, $chip);
+        $cls = ['1' => 'Collecteur', '2' => 'Général', '3' => 'Explorateur', 'miner' => 'Collecteur', 'warrior' => 'Général', 'explorer' => 'Explorateur'][strtolower((string) ($s['class'] ?? ''))] ?? '';
+        if ($cls !== '') {
+            $ct = $this->t($cls);
+            $cc = $this->width(13, 'Bold', $ct) + 26;
+            $this->chip($p + $cw + 10, 108, $cc, self::BLUE);
+            $this->text(13, 'Bold', self::BLUE, $p + $cw + 23, 127, $ct);
+            $cw += $cc + 10;
+        }
+        $act = $s['activity'] ?? null;
+        $actTxt = $act === null || $act === '' || (int) $act < 0 ? $this->t('Pas d\'activité récente') : ((int) $act <= 15 ? $this->t('Activité : moins de 15 min') : $this->t('Activité :') . ' ' . (int) $act . ' min');
+        $this->text(13, 'SemiBold', $act !== null && $act !== '' && (int) $act >= 0 && (int) $act <= 15 ? self::BAD : self::MUTED, $p + $cw + 14, 127, $actTxt);
+
+        // Indicateurs : butin, ressources, flotte, défense
+        $kw = (self::W - 2 * $p - 3 * 14) / 4;
+        $gt = Calc::cargoNeeded($loot, 203);
+        $pt = Calc::cargoNeeded($loot, 202);
+        $kpis = [
+            [$this->t('Butin') . ' · ' . $pct . ' %', \short($loot), self::GOLD, 'GT ×' . \nf($gt) . ' · PT ×' . \nf($pt)],
+            [$this->t('Ressources'), \short(array_sum(array_map('intval', $res))), self::INK, $this->t('sur la planète')],
+            [$this->t('Flotte'), $fleet ? \short($fleetV) : '0', $fleet ? self::BAD : self::GOOD, $fleet ? \nf(array_sum($fleet)) . ' ' . $this->t('vaisseaux') . ' · ' . \nf(self::points($fleet)) . ' pts' : $this->t('aucun vaisseau')],
+            [$this->t('Défense'), $def ? \short($defV) : '0', $def ? self::GOLD : self::GOOD, $def ? \nf(array_sum($def)) . ' ' . $this->t('unités') . ' · ' . \nf(self::points($def)) . ' pts' : $this->t('aucune défense')],
+        ];
+        $this->kpis($kpis, $p, 152, $kw);
+
+        // Ressources en détail
+        $rw = (self::W - 2 * $p - 2 * 14) / 3;
+        $i = 0;
+        foreach (self::RES as $k => [$label, $col]) {
+            $x = $p + $i * ($rw + 14);
+            $q = (int) ($res[$k] ?? 0);
+            $this->rrect($x, 252, $rw, 120, 14, self::PANEL, 38);
+            $this->rrect($x, 252, $rw, 4, 2, $col, 0);
+            $this->circle($x + 24, 284, 7, $col);
+            $this->text(14, 'Bold', self::INK, $x + 40, 289, $this->t($label));
+            $this->textRight(24, 'ExtraBold', self::INK, $x + $rw - 20, 292, \short($q));
+            $this->text(12, 'Medium', self::MUTED, $x + 20, 322, $this->t('Butin') . ' ' . \short((int) floor($q * $pct / 100)));
+            $this->textRight(12, 'Medium', self::MUTED, $x + $rw - 20, 322, \nf($q));
+            $tot = max(1, array_sum(array_map('intval', $res)));
+            $this->rrect($x + 20, 340, $rw - 40, 10, 5, [255, 255, 255], 112);
+            $this->rrect($x + 20, 340, max(5, ($rw - 40) * $q / $tot), 10, 5, $col, 0);
+            $i++;
+        }
+
+        // Flotte et défense, côte à côte
+        $colW = (self::W - 2 * $p - 18) / 2;
+        $listH = 58 + $rows * 30 + 18;
+        foreach ([[$fleetList, 'Flotte', self::BAD, 'Aucun vaisseau', $fleetV], [$def, 'Défense', self::GOLD, 'Aucune défense', $defV]] as $j => [$list, $title, $col, $none, $val]) {
+            $x = $p + $j * ($colW + 18);
+            $this->rrect($x, $listTop, $colW, $listH, 16, self::PANEL, 38);
+            $this->rrect($x, $listTop, $colW, 4, 2, $col, 0);
+            $this->text(17, 'Bold', self::INK, $x + 20, $listTop + 36, $this->t($title));
+            $this->textRight(13, 'SemiBold', self::MUTED, $x + $colW - 20, $listTop + 36, $list ? \short($val) . ' MSU' : '');
+            if (!$list) {
+                $this->text(14, 'SemiBold', self::GOOD, $x + 20, $listTop + 78, $this->t($none));
+                continue;
+            }
+            $max = max(array_map(fn ($id, $n) => self::msu([$id => $n]), array_keys($list), $list));
+            $k = 0;
+            foreach ($list as $id => $n) {
+                if ($k >= 18) {
+                    break;
+                }
+                $y = $listTop + 58 + $k * 30;
+                $this->text(13.5, 'SemiBold', self::INK, $x + 20, $y + 14, $this->fit($this->name((int) $id), 13.5, 'SemiBold', 200));
+                $this->textRight(13.5, 'Bold', self::INK, $x + 300, $y + 14, '×' . \nf((int) $n));
+                $bw = $colW - 320 - 20;
+                $this->rrect($x + 312, $y + 5, $bw, 10, 5, [255, 255, 255], 112);
+                $this->rrect($x + 312, $y + 5, max(5, $bw * self::msu([$id => $n]) / max(1, $max)), 10, 5, $col, 10);
+                $k++;
+            }
+        }
+
+        // Technologies et débris possibles
+        $y = $listTop + $listH + 18;
+        $this->rrect($p, $y, self::W - 2 * $p, 56, 14, self::PANEL, 38);
+        $tech = $s['tech'] ?? [];
+        $tx = $p + 20;
+        $lv = fn (string $k) => isset($tech[$k]) ? (string) $tech[$k] : '?';
+        foreach ([
+            ['Armes · bouclier · coque', $lv('weapons') . ' · ' . $lv('shield') . ' · ' . $lv('armor'), isset($tech['weapons'])],
+            ['Propulsion', $lv('combustion') . ' · ' . $lv('impulse') . ' · ' . $lv('hyperspace'), isset($tech['combustion'])],
+            ['Astro', $lv('astro'), isset($tech['astro'])],
+            ['Espionnage', $lv('espionage'), isset($tech['espionage'])],
+        ] as [$l, $v, $known]) {
+            $lt = $this->t($l);
+            $this->text(12, 'Medium', self::MUTED, $tx, $y + 34, $lt);
+            $tx += $this->width(12, 'Medium', $lt) + 6;
+            $this->text(13, 'Bold', $known ? self::INK : self::MUTED, $tx, $y + 34, $v);
+            $tx += $this->width(13, 'Bold', $v) + 24;
+        }
+        if ($deb > 0) {
+            $this->textRight(13, 'Bold', self::BLUE, self::W - $p - 20, $y + 34, $this->t('Débris possibles') . ' ' . \short($deb) . ' · ' . $this->t('Rec.') . ' ×' . \nf((int) ceil($deb / 20000)));
+        }
+        return $this->finish($im, $W, $H, $this->t('Butin calculé au pourcentage du rapport · transporteurs sans bonus de fret'));
+    }
+
+    // ------------------------------------------------------------------ Combat
+
+    private function combat(array $r): string
+    {
+        $b = $r['battle'] ?? [];
+        $sides = ['attacker' => [], 'defender' => []];
+        foreach ((array) ($b['participants'] ?? []) as $pp) {
+            $sides[$pp['role'] === 'defender' ? 'defender' : 'attacker'][] = $pp;
+        }
+        $sum = function (array $people, string $k): array {
+            $o = [];
+            foreach ($people as $pp) {
+                foreach ((array) ($pp[$k] ?? []) as $id => $n) {
+                    $o[(int) $id] = ($o[(int) $id] ?? 0) + (int) $n;
+                }
+            }
+            return $o;
+        };
+        $data = [];
+        foreach ($sides as $role => $people) {
+            $start = $sum($people, 'start');
+            $end = $sum($people, 'end');
+            $lost = [];
+            foreach ($start as $id => $n) {
+                $lost[$id] = max(0, $n - ($end[$id] ?? 0));
+            }
+            uksort($start, fn ($a, $c) => self::msu([$c => $start[$c]]) <=> self::msu([$a => $start[$a]]));
+            $data[$role] = ['people' => $people, 'start' => $start, 'end' => $end, 'lost' => $lost, 'lostV' => self::msu($lost), 'startV' => self::msu($start)];
+        }
+        $loot = $b['loot'] ?? [];
+        $debris = $b['debris'] ?? [];
+        $lootV = (int) ($loot['metal'] ?? 0) + 1.5 * (int) ($loot['crystal'] ?? 0) + 3 * (int) ($loot['deuterium'] ?? 0);
+        $debT = (int) ($debris['metal'] ?? 0) + (int) ($debris['crystal'] ?? 0) + (int) ($debris['deuterium'] ?? 0);
+        $debV = (int) ($debris['metal'] ?? 0) + 1.5 * (int) ($debris['crystal'] ?? 0) + 3 * (int) ($debris['deuterium'] ?? 0);
+        $winner = $b['winner'] ?? null;
+
+        $rows = min(12, max(1, count($data['attacker']['start']), count($data['defender']['start'])));
+        $top = 296;
+        $listH = 92 + $rows * 30 + 20;
+        $this->h = (int) max(620, $top + $listH + 92);
+        [$im, $W, $H] = $this->canvas();
+        $p = 44;
+
+        $this->text(13, 'ExtraBold', self::GOLD, $p, 52, mb_strtoupper($this->t('Combat') . ' · ' . ($r['universe'] ?? '')), 2.2);
+        $names = fn (array $people) => implode(', ', array_map(fn ($pp) => $pp['name'] . ($pp['tag'] !== '' ? ' [' . $pp['tag'] . ']' : ''), $people)) ?: '?';
+        $vs = $this->fit($names($sides['attacker']), 28, 'ExtraBold', 470) . '  ' . $this->t('contre') . '  ' . $this->fit($names($sides['defender']), 28, 'ExtraBold', 470);
+        $this->text(28, 'ExtraBold', self::INK, $p, 92, $this->fit($vs, 28, 'ExtraBold', 860));
+        $this->textRight(18, 'Bold', self::INK, self::W - $p, 70, $b['coords'] ? '[' . $b['coords'] . ']' : '');
+        $this->textRight(13.5, 'SemiBold', self::MUTED, self::W - $p, 94, trim(($b['date'] ? $this->when((string) $b['date']) : '') . ' · ' . \nf((int) ($b['rounds'] ?? 0)) . ' ' . $this->t('tours'), ' ·'));
+        [$wt, $wc] = match ($winner) {
+            'attacker' => ['Victoire de l\'attaquant', self::GOOD],
+            'defender' => ['Victoire du défenseur', self::BAD],
+            'draw' => ['Match nul', self::GOLD],
+            default => ['Issue inconnue', self::MUTED],
+        };
+        $chip = $this->t($wt);
+        $cw = $this->width(13, 'Bold', $chip) + 26;
+        $this->chip($p, 108, $cw, $wc);
+        $this->text(13, 'Bold', $wc, $p + 13, 127, $chip);
+        if (!empty($b['moonCreated'])) {
+            $m = '🌑 ' . $this->t('Une lune s\'est formée');
+            $this->text(13, 'Bold', self::GOLD, $p + $cw + 14, 127, $this->t('Une lune s\'est formée'));
+        } elseif ((int) ($b['moonChance'] ?? 0) > 0) {
+            $this->text(13, 'SemiBold', self::MUTED, $p + $cw + 14, 127, $this->t('Chance de lune') . ' ' . \pct((int) $b['moonChance']));
+        }
+
+        // Indicateurs : butin, débris, pertes de chaque camp
+        $kw = (self::W - 2 * $p - 3 * 14) / 4;
+        $resLine = fn (array $x) => \short((int) ($x['metal'] ?? 0)) . ' · ' . \short((int) ($x['crystal'] ?? 0)) . ' · ' . \short((int) ($x['deuterium'] ?? 0));
+        $this->kpis([
+            [$this->t('Butin'), \short($lootV), self::GOLD, $resLine($loot)],
+            [$this->t('Débris'), \short($debT), self::BLUE, $this->t('Rec.') . ' ×' . \nf((int) ceil($debT / 20000)) . ' · ' . $resLine($debris)],
+            [$this->t('Pertes attaquant'), $data['attacker']['lostV'] > 0 ? '−' . \short($data['attacker']['lostV']) : '0', $data['attacker']['lostV'] > 0 ? self::BAD : self::GOOD, 'MSU · ' . \nf(array_sum($data['attacker']['lost'])) . ' ' . $this->t('unités')],
+            [$this->t('Pertes défenseur'), $data['defender']['lostV'] > 0 ? '−' . \short($data['defender']['lostV']) : '0', $data['defender']['lostV'] > 0 ? self::BAD : self::GOOD, 'MSU · ' . \nf(array_sum($data['defender']['lost'])) . ' ' . $this->t('unités')],
+        ], $p, 152, $kw);
+
+        // Bilan de l'attaquant : butin + débris (s'il recycle) − pertes
+        $gain = $lootV + $debV - $data['attacker']['lostV'];
+        $this->rrect($p, 248, self::W - 2 * $p, 34, 12, self::PANEL, 38);
+        $this->text(13.5, 'SemiBold', self::MUTED, $p + 20, 270, $this->t('Bilan de l\'attaquant s\'il recycle tout'));
+        $this->textRight(15, 'ExtraBold', $gain >= 0 ? self::GOOD : self::BAD, self::W - $p - 20, 271, ($gain >= 0 ? '+' : '−') . \short(abs($gain)) . ' MSU');
+
+        // Les deux camps : vaisseaux avant → après
+        $colW = (self::W - 2 * $p - 18) / 2;
+        foreach (['attacker' => [self::BLUE, 'Attaquant'], 'defender' => [self::BAD, 'Défenseur']] as $role => [$col, $title]) {
+            $x = $p + ($role === 'defender' ? $colW + 18 : 0);
+            $d = $data[$role];
+            $this->rrect($x, $top, $colW, $listH, 16, self::PANEL, 38);
+            $this->rrect($x, $top, $colW, 4, 2, $col, 0);
+            $this->text(17, 'Bold', self::INK, $x + 20, $top + 36, $this->t($title) . (count($d['people']) > 1 ? 's' : ''));
+            $this->textRight(13, 'SemiBold', self::MUTED, $x + $colW - 20, $top + 36, \short($d['startV']) . ' MSU');
+            $tech = $d['people'][0]['tech'] ?? null;
+            $who = $this->fit($names($d['people']), 12.5, 'SemiBold', $colW - 200);
+            $this->text(12.5, 'SemiBold', self::MUTED, $x + 20, $top + 60, $who);
+            if ($tech) {
+                $this->textRight(12, 'Medium', self::MUTED, $x + $colW - 20, $top + 60, $this->t('A') . ' ' . $tech['weapons'] . ' % · ' . $this->t('B') . ' ' . $tech['shields'] . ' % · ' . $this->t('C') . ' ' . $tech['armour'] . ' %');
+            }
+            if (!$d['start']) {
+                $this->text(14, 'SemiBold', self::MUTED, $x + 20, $top + 100, $this->t('Aucune unité'));
+                continue;
+            }
+            $k = 0;
+            foreach ($d['start'] as $id => $n) {
+                if ($k >= 12) {
+                    break;
+                }
+                $y = $top + 82 + $k * 30;
+                $end = (int) ($d['end'][$id] ?? 0);
+                $lost = $n - $end;
+                $this->text(13.5, 'SemiBold', self::INK, $x + 20, $y + 14, $this->fit($this->name((int) $id), 13.5, 'SemiBold', 190));
+                $this->textRight(13.5, 'Bold', self::INK, $x + 290, $y + 14, \nf((int) $n));
+                $this->text(13, 'Medium', self::MUTED, $x + 300, $y + 14, '→');
+                $this->text(13.5, 'Bold', $end === 0 ? self::BAD : self::INK, $x + 322, $y + 14, \nf($end));
+                // barre : part survivante
+                $bx = $x + 400;
+                $bw = $colW - 400 - 90;
+                $this->rrect($bx, $y + 5, $bw, 10, 5, [92, 48, 58], 0);
+                if ($end > 0) {
+                    $this->rrect($bx, $y + 5, max(5, $bw * $end / max(1, $n)), 10, 5, $col, 10);
+                }
+                $this->textRight(12.5, 'SemiBold', $lost > 0 ? self::BAD : self::MUTED, $x + $colW - 20, $y + 14, $lost > 0 ? '−' . \nf($lost) : '0');
+                $k++;
+            }
+        }
+        return $this->finish($im, $W, $H, $this->t('Pertes au coût de construction · 1 cristal = 1,5 métal, 1 deutérium = 3 métal'));
+    }
+
+    // ------------------------------------------------------------------ Outils de mise en page
+
+    private function kpis(array $kpis, float $x0, float $y, float $kw): void
+    {
+        foreach ($kpis as $i => [$label, $value, $col, $sub]) {
+            $x = $x0 + $i * ($kw + 14);
+            $this->rrect($x, $y, $kw, 80, 14, self::PANEL, 38);
+            $this->rrect($x, $y, 4, 80, 2, $col, 0);
+            $this->text(11.5, 'SemiBold', self::MUTED, $x + 18, $y + 24, $this->fit(mb_strtoupper($label), 11.5, 'SemiBold', $kw - 30), 1.2);
+            $this->text(25, 'ExtraBold', $col, $x + 18, $y + 58, $value);
+            $this->text(11.5, 'Medium', self::MUTED, $x + 18, $y + 74, $this->fit($sub, 11.5, 'Medium', $kw - 30));
+        }
+    }
+
+    /** Étiquette : fond plein, teinte de la couleur mêlée au fond sombre, liseré de la couleur. */
+    private function chip(float $x, float $y, float $w, array $col): void
+    {
+        $mix = fn (float $k) => array_map(fn ($c, $b) => (int) round($b + ($c - $b) * $k), $col, [14, 20, 34]);
+        $this->rrect($x, $y, $w, 28, 14, $mix(0.55), 0);
+        $this->rrect($x + 1.5, $y + 1.5, $w - 3, 25, 12.5, $mix(0.22), 0);
+    }
+
+    private function when(string $iso): string
+    {
+        $t = strtotime($iso);
+        return $t ? (new \DateTimeImmutable('@' . $t))->setTimezone(new \DateTimeZone('Europe/Paris'))->format('d/m/Y H:i') : '';
+    }
+
+    /** Fond commun (image, voiles, liseré dégradé) à la taille demandée. */
+    private function canvas(): array
+    {
+        $W = self::W * self::S;
+        $H = $this->h * self::S;
+        $this->im = imagecreatetruecolor($W, $H);
+        $im = $this->im;
+        imagealphablending($im, true);
+        $bgFile = dirname(__DIR__, 2) . '/resources/img/digest-bg.jpg';
+        $bg = is_file($bgFile) ? @imagecreatefromjpeg($bgFile) : false;
+        if ($bg) {
+            $ratio = max($W / imagesx($bg), $H / imagesy($bg));
+            $sw = (int) ($W / $ratio);
+            $sh = (int) ($H / $ratio);
+            imagecopyresampled($im, $bg, 0, 0, (int) ((imagesx($bg) - $sw) / 2), (int) ((imagesy($bg) - $sh) / 2), $W, $H, $sw, $sh);
+        } else {
+            imagefilledrectangle($im, 0, 0, $W, $H, $this->c([10, 16, 32]));
+        }
+        for ($x = 0; $x < $W; $x += 4) {
+            imagefilledrectangle($im, $x, 0, $x + 3, $H, imagecolorallocatealpha($im, 4, 8, 18, min(127, (int) round(20 + 70 * ($x / $W)))));
+        }
+        imagefilledrectangle($im, 0, 0, $W, $H, imagecolorallocatealpha($im, 6, 10, 22, 70));
+        for ($x = 0; $x < $W; $x++) {
+            $t = $x / $W;
+            imageline($im, $x, 0, $x, 5 * self::S, $this->c([(int) (245 - 153 * $t), (int) (181 + 19 * $t), (int) (68 + 187 * $t)]));
+        }
+        return [$im, $W, $H];
+    }
+
+    private function finish(\GdImage $im, int $W, int $H, string $note): string
+    {
+        $this->text(11.5, 'Medium', [140, 152, 172], 44, $this->h - 20, 'Radar Galactique · radargalactique.com');
+        $this->textRight(11.5, 'Medium', [140, 152, 172], self::W - 44, $this->h - 20, $note);
+        $out = imagecreatetruecolor(self::W, $this->h);
+        imagecopyresampled($out, $im, 0, 0, 0, 0, self::W, $this->h, $W, $H);
+        ob_start();
+        imagepng($out, null, 6);
+        return (string) ob_get_clean();
+    }
+}
