@@ -293,7 +293,7 @@ final class Discord
             $kkey = trim((string) ($opts['cle'] ?? ''));
             if (preg_match(ReportApi::KEY_RX, $kkey, $km) && self::$guild !== '') {
                 $kuid = (int) Db::value('SELECT id FROM universe WHERE host = ?', ['s' . (int) $km[3] . '-' . strtolower($km[2]) . '.ogame.gameforge.com']);
-                if ($kuid && !DiscordDigest::keysAllowed(self::$guild, $kuid, $name === 'combat' ? 'combat' : 'spy', (string) ($i['channel_id'] ?? ''))) {
+                if ($kuid && !DiscordDigest::keysAllowed(self::$guild, $kuid, $name === 'combat' ? 'combat' : 'spy', (string) ($i['channel_id'] ?? ''), (string) ($i['channel']['parent_id'] ?? ''))) {
                     return ['type' => 4, 'data' => ['flags' => 64, 'allowed_mentions' => ['parse' => []], 'embeds' => [['color' => 0xE07070,
                         'description' => '⚠️ ' . \Radar\Core\I18n::t($name === 'combat' ? 'Les rapports de combat ne sont pas acceptés dans ce salon.' : 'Les rapports d\'espionnage ne sont pas acceptés dans ce salon.')]]]];
                 }
@@ -443,6 +443,17 @@ final class Discord
         if ($res['status'] >= 300) {
             \Radar\Core\Log::warn('clé collée : réponse refusée', ['status' => $res['status'], 'body' => mb_substr((string) $res['body'], 0, 300)]);
         }
+    }
+
+    /** Salon parent d'un fil de discussion ('' pour un salon normal). */
+    public static function threadParent(string $channel): string
+    {
+        try {
+            [$st, $j] = self::bot('GET', '/channels/' . $channel);
+        } catch (\Throwable $e) {
+            return '';
+        }
+        return $st === 200 && in_array((int) ($j['type'] ?? 0), [10, 11, 12], true) ? (string) ($j['parent_id'] ?? '') : '';
     }
 
     /** « … est en train d'écrire » pendant que l'image se prépare. */

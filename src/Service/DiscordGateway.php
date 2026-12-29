@@ -30,6 +30,8 @@ final class DiscordGateway
     private bool $acked = true;
     /** Langue de chaque serveur Discord (préférence du serveur), pour l'image */
     private array $guildLang = [];
+    /** Fil de discussion → salon qui le contient */
+    private array $parents = [];
     private ?string $botId = null;
     /** Option « Message Content » refusée : connexion sans elle (le bot lit alors les messages qui le mentionnent) */
     private bool $noContent = false;
@@ -218,6 +220,19 @@ final class DiscordGateway
         }
         if ($t === 'GUILD_CREATE') {
             $this->guildLang[(string) $d['id']] = strtolower(substr((string) ($d['preferred_locale'] ?? 'fr'), 0, 2));
+            foreach ((array) ($d['threads'] ?? []) as $th) {
+                $this->parents[(string) $th['id']] = (string) ($th['parent_id'] ?? '');
+            }
+            return;
+        }
+        if ($t === 'THREAD_CREATE' || $t === 'THREAD_UPDATE') {
+            $this->parents[(string) $d['id']] = (string) ($d['parent_id'] ?? '');
+            return;
+        }
+        if ($t === 'THREAD_LIST_SYNC') {
+            foreach ((array) ($d['threads'] ?? []) as $th) {
+                $this->parents[(string) $th['id']] = (string) ($th['parent_id'] ?? '');
+            }
             return;
         }
         if ($t !== 'MESSAGE_CREATE' || !empty($d['author']['bot']) || (string) ($d['author']['id'] ?? '') === $this->botId) {
@@ -229,13 +244,18 @@ final class DiscordGateway
         $keys = array_values(array_filter(ReportApi::keys((string) ($d['content'] ?? '')), fn ($k) => str_starts_with($k, 'sr-') || str_starts_with($k, 'cr-')));
         // Seulement les rapports de l'univers relié à ce serveur Discord
         $allowed = Discord::linkedUniverses((string) $d['guild_id']);
-        $keys = array_values(array_filter($keys, function ($k) use ($allowed) {
+        $ch = (string) ($d['channel_id'] ?? '');
+        if (!array_key_exists($ch, $this->parents)) {
+            $this->parents[$ch] = Discord::threadParent($ch);   // salon normal : '' (une seule requête, gardée en mémoire)
+        }
+        $parent = $this->parents[$ch];
+        $keys = array_values(array_filter($keys, function ($k) use ($allowed, $parent, $d) {
             if (!preg_match(ReportApi::KEY_RX, $k, $m)) {
                 return false;
             }
             $id = (int) \Radar\Core\Db::value('SELECT id FROM universe WHERE host = ?', ['s' . (int) $m[3] . '-' . strtolower($m[2]) . '.ogame.gameforge.com']);
             // et seulement dans les salons choisis pour ce type de rapport (Publications Discord)
-            return in_array($id, $allowed, true) && DiscordDigest::keysAllowed((string) $d['guild_id'], $id, strtolower($m[1]) === 'sr' ? 'spy' : 'combat', (string) ($d['channel_id'] ?? ''));
+            return in_array($id, $allowed, true) && DiscordDigest::keysAllowed((string) $d['guild_id'], $id, strtolower($m[1]) === 'sr' ? 'spy' : 'combat', (string) ($d['channel_id'] ?? ''), $parent);
         }));
         if (!$keys) {
             return;
