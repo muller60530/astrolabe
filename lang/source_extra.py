@@ -810,3 +810,6 @@ EXACT.update({
 "Armes · bouclier · coque": ("Weapons · shields · armour", "Waffen · Schild · Panzerung", "Armas · escudo · blindaje"),
 "Propulsion": ("Drives", "Antriebe", "Propulsión"),
 })
+EXACT.update({
+"Autre univers ? Ajoute l'option « univers », par exemple univers:Dawn.": ("Another universe? Add the \u201cuniverse\u201d option, for example univers:Dawn.", "Anderes Universum? Füge die Option \u201euniverse\u201c hinzu, zum Beispiel univers:Dawn.", "¿Otro universo? Añade la opción «universo», por ejemplo univers:Dawn."),
+})

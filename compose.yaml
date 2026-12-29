@@ -48,6 +48,12 @@ services:
     command: ["sh", "-c", "php bin/radar migrate && exec php bin/radar worker"]
     deploy: { resources: { limits: { cpus: "0.75", memory: 768M } } }
 
+  # Bot Discord connecté en permanence (passerelle) : répond en image aux clés de rapport sr-…/cr-… collées
+  discord:
+    <<: *app
+    command: ["php", "bin/radar", "discord-gateway"]
+    deploy: { resources: { limits: { cpus: "0.25", memory: 192M } } }
+
   db:
     image: timescale/timescaledb:2.17.2-pg16
     environment:

@@ -1709,7 +1709,8 @@
 "Lecture du rapport impossible.": "Could not read the report.",
 "L'image n'a pas pu être dessinée.": "The image could not be drawn.",
 "Armes · bouclier · coque": "Weapons · shields · armour",
-"Propulsion": "Drives"
+"Propulsion": "Drives",
+"Autre univers ? Ajoute l'option « univers », par exemple univers:Dawn.": "Another universe? Add the “universe” option, for example univers:Dawn."
 },
 "patterns": [
 [

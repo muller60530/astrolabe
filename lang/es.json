@@ -1709,7 +1709,8 @@
 "Lecture du rapport impossible.": "No se pudo leer el informe.",
 "L'image n'a pas pu être dessinée.": "No se pudo dibujar la imagen.",
 "Armes · bouclier · coque": "Armas · escudo · blindaje",
-"Propulsion": "Propulsión"
+"Propulsion": "Propulsión",
+"Autre univers ? Ajoute l'option « univers », par exemple univers:Dawn.": "¿Otro universo? Añade la opción «universo», por ejemplo univers:Dawn."
 },
 "patterns": [
 [

@@ -247,6 +247,11 @@ try {
             out(Discord::registerCommands());
             break;
 
+        case 'discord-gateway':
+            // Bot connecté en permanence : répond en image aux clés de rapport collées dans les salons
+            (new \Radar\Service\DiscordGateway())->run();
+            break;
+
         case 'vapid':
             $k = WebPush::generateKeys();
             out("VAPID_PUBLIC_KEY={$k['public']}\nVAPID_PRIVATE_KEY_PEM_B64={$k['private']}");
