@@ -146,6 +146,9 @@ final class AdminController extends Base
             ]);
             $c = \Radar\Service\Discord::botCheck();
             Session::flash($c['ok'] ? 'ok' : 'error', $c['ok'] ? 'Identifiants enregistrés : le bot « ' . $c['name'] . ' » répond.' : 'Enregistré, mais ' . $c['error'] . '.');
+        } elseif ($act === 'passerelle') {
+            Db::run("INSERT INTO app_setting (key, value) VALUES ('discord_gateway_restart', CAST(? AS jsonb)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [json_encode(['at' => gmdate('c')])]);
+            Session::flash('ok', 'Relance demandée : le bot se reconnecte à Discord dans quelques secondes.');
         } elseif ($act === 'commandes') {
             try {
                 Session::flash('ok', 'Commandes slash : ' . mb_substr(\Radar\Service\Discord::registerCommands(), 0, 300));

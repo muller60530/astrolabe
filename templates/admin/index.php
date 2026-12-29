@@ -130,7 +130,14 @@
     <label class="field">Client Secret <span class="muted small"><?= e($srcLbl[$src['DISCORD_CLIENT_SECRET']]) ?></span><input type="password" name="client_secret" autocomplete="off" placeholder="<?= $src['DISCORD_CLIENT_SECRET'] !== 'none' ? '•••••••• (vide = inchangé)' : '' ?>" <?= $src['DISCORD_CLIENT_SECRET'] === 'env' ? 'disabled' : '' ?>></label>
     <label class="field">Jeton du bot <span class="muted small"><?= e($srcLbl[$src['DISCORD_BOT_TOKEN']]) ?></span><input type="password" name="bot_token" autocomplete="off" placeholder="<?= $src['DISCORD_BOT_TOKEN'] !== 'none' ? '•••••••• (vide = inchangé)' : '' ?>" <?= $src['DISCORD_BOT_TOKEN'] === 'env' ? 'disabled' : '' ?>></label>
     <div class="row"><button class="primary" name="action" value="enregistrer">Enregistrer et vérifier</button>
-      <button name="action" value="commandes" <?= $dc['check'] && $dc['check']['ok'] ? '' : 'disabled' ?>>Enregistrer les commandes slash</button></div>
+      <button name="action" value="commandes" <?= $dc['check'] && $dc['check']['ok'] ? '' : 'disabled' ?>>Enregistrer les commandes slash</button>
+      <button name="action" value="passerelle" title="Le bot se reconnecte à Discord (après avoir activé une option dans le portail, par exemple)">Relancer la connexion du bot</button></div>
+      <?php $gw = json_decode((string) \Radar\Core\Db::value("SELECT value FROM app_setting WHERE key = 'discord_gateway'"), true); ?>
+      <p class="small <?= ($gw['state'] ?? '') === 'connecté' && strtotime((string) $gw['at']) > time() - 180 ? 'good' : 'muted' ?>">Clés collées dans les salons :
+        <?php if (!$gw): ?>connexion du bot pas encore démarrée (service « discord »).
+        <?php elseif (($gw['state'] ?? '') === 'connecté' && strtotime((string) $gw['at']) > time() - 180): ?>bot connecté<?= isset($gw['guilds']) ? ' · ' . nf((int) $gw['guilds']) . ' serveur(s)' : '' ?>, il lit les clés collées.
+        <?php else: ?><?= e((string) ($gw['state'] ?? '')) ?><?= !empty($gw['reason']) ? ' : ' . e((string) $gw['reason']) : '' ?> · <?= e(dt((string) $gw['at'], 'd/m H:i')) ?>
+        <?php endif; ?></p>
     <p class="muted small">Le secret et le jeton sont chiffrés en base. Une valeur présente dans le fichier .env du serveur reste prioritaire (champ grisé).</p>
   </form>
 </section>

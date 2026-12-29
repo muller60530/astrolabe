@@ -36,18 +36,59 @@ final class DiscordGateway
     {
         while (true) {
             if (!Discord::botEnabled()) {
-                sleep(60);
+                $this->status('arrêt', 'bot pas encore configuré');
+                $this->pause(60);
                 continue;
             }
+            $this->startedAt = time();
             try {
                 $wait = $this->session();
             } catch (\Throwable $e) {
                 Log::warn('passerelle discord', ['err' => $e->getMessage()]);
+                $this->status('erreur', $e->getMessage());
                 $wait = 10;
             }
             $this->close();
-            sleep($wait);
+            $this->pause($wait);
         }
+    }
+
+    /** Attente avant reconnexion, interrompue par « Relancer la connexion » (Admin › Bot Discord). */
+    private function pause(int $seconds): void
+    {
+        $until = time() + $seconds;
+        while (time() < $until) {
+            if ($this->restartAsked()) {
+                return;
+            }
+            sleep(min(5, max(1, $until - time())));
+        }
+    }
+
+    private float $startedAt = 0;
+    private int $lastStatus = 0;
+
+    private function restartAsked(): bool
+    {
+        try {
+            $at = (string) \Radar\Core\Db::value("SELECT value->>'at' FROM app_setting WHERE key = 'discord_gateway_restart'");
+        } catch (\Throwable $e) {
+            \Radar\Core\Db::reset();
+            return false;
+        }
+        return $at !== '' && strtotime($at) > $this->startedAt;
+    }
+
+    /** État visible dans l'admin : connecté, ou dernière raison d'échec. */
+    private function status(string $state, ?string $reason = null, array $extra = []): void
+    {
+        try {
+            \Radar\Core\Db::run("INSERT INTO app_setting (key, value) VALUES ('discord_gateway', CAST(? AS jsonb)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+                [json_encode(['state' => $state, 'reason' => $reason, 'at' => gmdate('c')] + $extra, JSON_UNESCAPED_UNICODE)]);
+        } catch (\Throwable $e) {
+            \Radar\Core\Db::reset();
+        }
+        $this->lastStatus = time();
     }
 
     /** Une connexion : renvoie le nombre de secondes à attendre avant la suivante. */
@@ -79,6 +120,14 @@ final class DiscordGateway
         stream_set_blocking($this->sock, false);
 
         while (true) {
+            if (time() - $this->lastStatus >= 60) {
+                if ($this->restartAsked()) {
+                    return 1;
+                }
+                if ($this->botId) {
+                    $this->status('connecté', null, ['guilds' => count($this->guildLang)]);
+                }
+            }
             // Battement de cœur : sans accusé du précédent, la connexion est morte
             if ($this->nextBeat > 0 && microtime(true) >= $this->nextBeat) {
                 if (!$this->acked) {
@@ -158,6 +207,7 @@ final class DiscordGateway
         if ($t === 'READY') {
             $this->botId = (string) ($d['user']['id'] ?? '');
             Log::info('passerelle discord prête', ['serveurs' => count($d['guilds'] ?? [])]);
+            $this->status('connecté', null, ['guilds' => count($d['guilds'] ?? [])]);
             return;
         }
         if ($t === 'GUILD_CREATE') {
@@ -201,7 +251,9 @@ final class DiscordGateway
     {
         $why = [4004 => 'jeton du bot refusé', 4013 => 'intentions invalides', 4014 => 'intention « Message Content » non activée dans le portail Discord'][$code] ?? null;
         Log::warn('passerelle discord fermée', ['code' => $code, 'raison' => $why]);
-        return in_array($code, [4004, 4013, 4014], true) ? 600 : ($code === 4008 ? 30 : 3);
+        $this->botId = null;
+        $this->status('erreur', $why ?? ('fermeture ' . $code));
+        return in_array($code, [4004, 4013, 4014], true) ? 60 : ($code === 4008 ? 30 : 3);
     }
 
     /** Trame WebSocket complète du tampon : [opcode, données] ou null s'il en manque. */
