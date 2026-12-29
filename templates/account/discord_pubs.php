@@ -1,22 +1,30 @@
 <?php
 use Radar\Service\DiscordDigest;
 /** @var list<array> $subs @var array<int,string> $names @var array<string,array> $chans */
+$action ??= '/discord/bot/publications';
+$admin ??= null;   // depuis l'admin : choix de l'univers et du propriétaire en plus
 $ico = ['top' => '📈', 'flop' => '📉', 'military' => '⚔️', 'economy' => '🏭', 'research' => '🔬', 'alliances' => '🛡️', 'battle' => '💥', 'events' => '🛰️'];
 ?>
+<?php if (!$admin): ?>
 <div class="crumbs"><a href="/compte#alertes">Mon compte</a> › Publications Discord</div>
 <div class="head"><div><h1>Publications Discord</h1><div class="meta"><span>Le résumé quotidien d'un univers, en image, publié par le bot. Chaque rubrique va dans le salon de ton choix.</span></div></div></div>
-<?php if (!$subs): ?>
+<?php endif; ?>
+<?php if (!$subs && !$admin): ?>
   <section class="card dbot-empty"><p>Aucun univers relié. Ouvre la page d'un univers et clique sur <strong>Ajouter le bot</strong> sous le briefing.</p></section>
 <?php endif; ?>
 <div class="dpubs">
 <?php foreach ($subs as $s): $ch = $chans[$s['guild']] ?? []; $err = $ch['error'] ?? null; ?>
-  <form method="post" action="/discord/bot/publications" class="card dpub">
+  <form method="post" action="<?= e($action) ?>" class="card dpub">
     <?= csrf_field() ?><input type="hidden" name="abonnement" value="<?= e($s['key']) ?>">
     <div class="dpub-head"><div><h2><?= e($names[(int) $s['universe_id']] ?? 'Univers') ?></h2><p class="muted small">Serveur Discord : <?= e($s['guild_name'] ?? $s['guild']) ?><?= !empty($s['sent_at']) ? ' · dernier envoi le ' . e(dt($s['sent_at'], 'd/m à H:i')) : (!empty($s['last']) ? ' · dernier envoi le ' . e(date('d/m', strtotime($s['last']))) : '') ?></p></div>
       <?php if (!empty($s['error'])): ?><span class="chip bad" title="<?= e($s['error']) ?>">Échec du dernier envoi<?= !empty($s['tries']) ? ' · essai ' . (int) $s['tries'] . '/4' : '' ?></span><?php else: ?><span class="chip good">Actif</span><?php endif; ?></div>
     <?php if (!empty($s['error'])): ?><p class="bad small">Discord a répondu : <?= e($s['error']) ?></p><?php endif; ?>
     <?php if ($err): ?><p class="flash error"><?= e($err) ?></p><?php endif; ?>
     <div class="dpub-set">
+      <?php if ($admin): ?>
+      <label class="field">Univers<select name="univers"><?php foreach ($names as $id => $nm): ?><option value="<?= (int) $id ?>" <?= (int) $s['universe_id'] === (int) $id ? 'selected' : '' ?>><?= e($nm) ?></option><?php endforeach; ?></select></label>
+      <label class="field">Propriétaire (e-mail ou n° de compte)<input name="proprietaire" value="<?= e($admin['owner'] ?? '') ?>" placeholder="laisser tel quel"></label>
+      <?php endif; ?>
       <label class="field">Heure d'envoi<select name="heure"><?php for ($h = 0; $h < 24; $h++): ?><option value="<?= $h ?>" <?= (int) ($s['hour'] ?? 8) === $h ? 'selected' : '' ?>><?= $h ?> h 00</option><?php endfor; ?></select></label>
       <label class="field">Taille des classements<select name="nombre"><?php foreach ([3, 5, 10] as $n): ?><option value="<?= $n ?>" <?= (int) ($s['n'] ?? 5) === $n ? 'selected' : '' ?>>Top <?= $n ?></option><?php endforeach; ?></select></label>
     </div>
@@ -59,4 +67,4 @@ $ico = ['top' => '📈', 'flop' => '📉', 'military' => '⚔️', 'economy' => 
   </form>
 <?php endforeach; ?>
 </div>
-<?php if ($subs): ?><p class="small muted" style="margin-top:14px">Relier un autre univers ou un autre serveur : bouton <strong>Ajouter le bot</strong> sur la page de l'univers.</p><?php endif; ?>
+<?php if ($subs && !$admin): ?><p class="small muted" style="margin-top:14px">Relier un autre univers ou un autre serveur : bouton <strong>Ajouter le bot</strong> sur la page de l'univers.</p><?php endif; ?>

@@ -1,5 +1,5 @@
 <?php
-/** @var array $rows @var ?array $live @var ?string $liveErr @var ?array $gw @var array $counts */
+/** @var array<int,string> $unis @var array $rows @var ?array $live @var ?string $liveErr @var ?array $gw @var array $counts */
 $present = $live === null ? null : count($live);
 $linked = count(array_filter($rows, fn ($r) => $r['links']));
 $orphan = count(array_filter($rows, fn ($r) => !$r['links']));
@@ -22,6 +22,14 @@ $keysTxt = function (array $keys): string {
         return 'partout';
     };
     return 'espionnage ' . $one($keys['spy'] ?? 'all') . ' · combat ' . $one($keys['combat'] ?? 'all');
+};
+asort($unis);
+$uniOpts = function (int $sel = 0) use ($unis): string {
+    $h = '<option value="">Choisir l\'univers…</option>';
+    foreach ($unis as $id => $nm) {
+        $h .= '<option value="' . (int) $id . '"' . ($id === $sel ? ' selected' : '') . '>' . e($nm) . '</option>';
+    }
+    return $h;
 };
 $icon = fn (array $r) => !empty($r['live']['icon']) ? 'https://cdn.discordapp.com/icons/' . rawurlencode($r['id']) . '/' . rawurlencode($r['live']['icon']) . '.png?size=64' : '';
 ?>
@@ -54,6 +62,17 @@ $icon = fn (array $r) => !empty($r['live']['icon']) ? 'https://cdn.discordapp.co
 .bt-err { color: #ef6b6b; }
 .bt-filter { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
 .bt-filter input { flex: 1; min-width: 200px; }
+.bt-act { position: relative; }
+.bt-act summary { cursor: pointer; list-style: none; font-size: 12.5px; padding: 4px 10px; border-radius: 8px; background: rgba(255,255,255,.06); display: inline-block; white-space: nowrap; }
+.bt-act summary::-webkit-details-marker { display: none; }
+.bt-act[open] summary { background: rgba(245,181,68,.16); color: #f5b544; }
+.bt-pop { margin-top: 8px; display: grid; gap: 8px; min-width: 240px; }
+.bt-pop form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; padding: 8px; border-radius: 8px; background: rgba(0,0,0,.18); }
+.bt-pop form > span { width: 100%; font-size: 11.5px; color: var(--muted, #8ea3b8); }
+.bt-pop select, .bt-pop input[type=text] { flex: 1; min-width: 150px; }
+.bt-pop button { font-size: 12.5px; }
+.bt-pop .danger { color: #ef6b6b; }
+.bt-gtools { padding: 0 14px 12px; }
 @media (max-width: 760px) { .bt-t thead { display: none; } .bt-t tr { display: block; border-top: 1px solid rgba(255,255,255,.06); } .bt-t td { display: block; border: 0; padding: 4px 14px; } .bt-t td:first-child { padding-top: 8px; } }
 </style>
 <div class="admin-layout">
@@ -98,7 +117,7 @@ $icon = fn (array $r) => !empty($r['live']['icon']) ? 'https://cdn.discordapp.co
       </div>
       <?php if ($r['links']): ?>
       <table class="bt-t">
-        <thead><tr><th>Usage</th><th>Univers</th><th>Propriétaire</th><th>Détail</th></tr></thead>
+        <thead><tr><th>Usage</th><th>Univers</th><th>Propriétaire</th><th>Détail</th><th></th></tr></thead>
         <tbody>
         <?php foreach ($r['links'] as $l): $o = $l['owner']; $d = $l['detail']; ?>
           <tr>
@@ -113,11 +132,45 @@ $icon = fn (array $r) => !empty($r['live']['icon']) ? 'https://cdn.discordapp.co
                 <small><?= e($keysTxt($d['keys'])) ?></small>
                 <?php if (!empty($d['error'])): ?><small class="bt-err"><?= e(is_array($d['error']) ? json_encode($d['error'], JSON_UNESCAPED_UNICODE) : (string) $d['error']) ?></small><?php endif; ?>
               <?php elseif (!empty($d['channel'])): ?>salon #<?= e($d['channel']) ?><?php else: ?>—<?php endif; ?></td>
+            <td><details class="bt-act"><summary>Corriger</summary><div class="bt-pop">
+              <?php if (($l['kind'] ?? '') === 'resume'): ?>
+                <a class="btn small primary" href="/admin/bots/regler?cle=<?= e(rawurlencode($l['id'])) ?>">Régler salons, heure, univers, propriétaire</a>
+                <form method="post" action="/admin/bots"><?= csrf_field() ?><input type="hidden" name="cle" value="<?= e($l['id']) ?>">
+                  <button class="danger" name="action" value="resume-supprimer" onclick="return confirm('Arrêter ce résumé ?')">Arrêter ce résumé</button></form>
+              <?php elseif (($l['kind'] ?? '') === 'canal'): ?>
+                <form method="post" action="/admin/bots"><?= csrf_field() ?><input type="hidden" name="canal" value="<?= (int) $l['id'] ?>">
+                  <span>Installé pour son compte par erreur ? Le transformer en résumé d'univers (même salon)</span>
+                  <select name="univers" required><?= $uniOpts() ?></select>
+                  <label class="small"><input type="checkbox" name="garder" value="1"> garder aussi le canal du compte</label>
+                  <button class="primary" name="action" value="canal-vers-resume">Transformer</button></form>
+                <form method="post" action="/admin/bots"><?= csrf_field() ?><input type="hidden" name="canal" value="<?= (int) $l['id'] ?>">
+                  <span>Donner ce canal à un autre compte</span>
+                  <input type="text" name="proprietaire" placeholder="e-mail ou n° de compte" required>
+                  <button name="action" value="canal-proprio">Changer</button></form>
+                <form method="post" action="/admin/bots"><?= csrf_field() ?><input type="hidden" name="canal" value="<?= (int) $l['id'] ?>">
+                  <button class="danger" name="action" value="canal-supprimer" onclick="return confirm('Supprimer ce canal du compte ?')">Supprimer ce canal</button></form>
+              <?php elseif (($l['kind'] ?? '') === 'espace'): ?>
+                <form method="post" action="/admin/bots"><?= csrf_field() ?><input type="hidden" name="espace" value="<?= (int) $l['id'] ?>">
+                  <button class="danger" name="action" value="espace-detacher" onclick="return confirm('Détacher cet espace de Discord ?')">Détacher l'espace</button></form>
+              <?php endif; ?>
+            </div></details></td>
           </tr>
         <?php endforeach; ?>
         </tbody>
       </table>
       <?php endif; ?>
+      <div class="bt-gtools"><details class="bt-act"><summary>Ce serveur…</summary><div class="bt-pop">
+        <form method="post" action="/admin/bots"><?= csrf_field() ?><input type="hidden" name="serveur" value="<?= e($r['id']) ?>"><input type="hidden" name="nom" value="<?= e($r['name']) ?>">
+          <span>Ajouter le résumé quotidien d'un univers sur ce serveur</span>
+          <select name="univers" required><?= $uniOpts() ?></select>
+          <input type="text" name="proprietaire" placeholder="propriétaire : e-mail ou n° (sinon toi)">
+          <button class="primary" name="action" value="serveur-resume">Créer puis régler</button></form>
+        <?php if ($r['present'] !== false): ?>
+        <form method="post" action="/admin/bots"><?= csrf_field() ?><input type="hidden" name="serveur" value="<?= e($r['id']) ?>">
+          <label class="small"><input type="checkbox" name="nettoyer" value="1" checked> supprimer aussi ses réglages sur le site</label>
+          <button class="danger" name="action" value="serveur-quitter" onclick="return confirm('Retirer le bot de ce serveur Discord ?')">Retirer le bot du serveur</button></form>
+        <?php endif; ?>
+      </div></details></div>
     </article>
   <?php endforeach; ?>
   </div>

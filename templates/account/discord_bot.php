@@ -1,5 +1,6 @@
 <?php
-/** @var array<string,string> $guilds @var string $gid @var list<array{id:string,name:string,category:string}> $channels @var ?string $error @var string $for */
+/** @var array<string,string> $guilds @var string $gid @var list<array{id:string,name:string,category:string}> $channels @var ?string $error @var string $for @var array<int,string> $unis */
+$unis ??= [];
 $forLabel = $for === 'compte' ? 'ton compte (alertes, suivi, combats)' : (str_starts_with($for, 'univers-') ? 'le résumé quotidien de l\'univers (top, flop, combats, événements)' : 'l\'espace d\'alliance');
 ?>
 <div class="crumbs"><a href="<?= $for === 'compte' ? '/compte#alertes' : (str_starts_with($for, 'univers-') ? '/discord/bot/publications' : '/espaces/' . e(substr($for, 7))) ?>"><?= $for === 'compte' ? 'Mon compte' : (str_starts_with($for, 'univers-') ? 'Publications Discord' : 'Espace d\'alliance') ?></a> › Bot Discord</div>
@@ -28,6 +29,15 @@ $forLabel = $for === 'compte' ? 'ton compte (alertes, suivi, combats)' : (str_st
           <label class="dbot-ch"><input type="radio" name="salon" value="<?= e($c['id']) ?>" <?= $i === 0 ? 'checked' : '' ?>><span><b>#</b><?= e($c['name']) ?></span></label>
         <?php endforeach; ?>
       </div>
+      <?php if (!str_starts_with($for, 'espace-') && $unis): ?>
+      <label class="field dbot-usage"><span>Ce salon servira à</span>
+        <select name="usage">
+          <option value="compte" <?= $for === 'compte' ? 'selected' : '' ?>>Mon compte : alertes, suivi, rapports de combat</option>
+          <optgroup label="Résumé quotidien d'un univers (top, flop, combats…)">
+            <?php foreach ($unis as $id => $nm): ?><option value="univers-<?= (int) $id ?>" <?= $for === 'univers-' . $id ? 'selected' : '' ?>><?= e($nm) ?></option><?php endforeach; ?>
+          </optgroup>
+        </select></label>
+      <?php endif; ?>
       <div class="row"><button class="primary" type="submit">Relier ce salon</button><span class="muted small"><?= str_starts_with($for, 'univers-') ? 'Un premier résumé y sera publié tout de suite.' : 'Un message de test y sera publié pour vérifier les droits du bot.' ?></span></div>
     </form>
   <?php endif; ?>

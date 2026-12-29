@@ -244,17 +244,17 @@ final class AdminController extends Base
         };
         foreach (\Radar\Service\DiscordDigest::subscriptions() as $sub) {
             $uni = (int) ($sub['universe_id'] ?? 0);
-            $add((string) $sub['guild'], (string) ($sub['guild_name'] ?? ''), ['type' => 'Résumé de l\'univers', 'universe' => $unis[$uni] ?? ('#' . $uni), 'owner' => $who((int) ($sub['user_id'] ?? 0), $uni),
+            $add((string) $sub['guild'], (string) ($sub['guild_name'] ?? ''), ['type' => 'Résumé de l\'univers', 'kind' => 'resume', 'id' => (string) $sub['key'], 'universe' => $unis[$uni] ?? ('#' . $uni), 'owner' => $who((int) ($sub['user_id'] ?? 0), $uni),
                 'detail' => ['hour' => (int) ($sub['hour'] ?? 8), 'routes' => count((array) ($sub['routes'] ?? [])), 'channels' => count(array_unique(array_values((array) ($sub['routes'] ?? [])))),
                     'sent_at' => $sub['sent_at'] ?? ($sub['last'] ?? null), 'error' => $sub['error'] ?? null, 'keys' => (array) ($sub['keys'] ?? [])]]);
         }
         foreach (Db::all("SELECT id, universe_id, name, owner_id, discord_webhook FROM space WHERE discord_webhook LIKE 'bot:%'") as $sp) {
             $parts = explode(':', (string) $sp['discord_webhook'], 4);
-            $add($parts[1] ?? '', (string) ($parts[3] ?? ''), ['type' => 'Espace d\'alliance « ' . $sp['name'] . ' »', 'universe' => $unis[(int) $sp['universe_id']] ?? '', 'owner' => $who((int) $sp['owner_id'], (int) $sp['universe_id']), 'detail' => []]);
+            $add($parts[1] ?? '', (string) ($parts[3] ?? ''), ['type' => 'Espace d\'alliance « ' . $sp['name'] . ' »', 'kind' => 'espace', 'id' => (int) $sp['id'], 'universe' => $unis[(int) $sp['universe_id']] ?? '', 'owner' => $who((int) $sp['owner_id'], (int) $sp['universe_id']), 'detail' => []]);
         }
         foreach (Db::all("SELECT id, user_id, label, config FROM alert_channel WHERE type = 'discord' AND config->>'guild' IS NOT NULL") as $c) {
             $cfg = json_decode((string) $c['config'], true) ?: [];
-            $add((string) $cfg['guild'], (string) ($cfg['guild_name'] ?? ''), ['type' => 'Compte (alertes, rapports de combat)', 'universe' => '', 'owner' => $who((int) $c['user_id']),
+            $add((string) $cfg['guild'], (string) ($cfg['guild_name'] ?? ''), ['type' => 'Compte (alertes, rapports de combat)', 'kind' => 'canal', 'id' => (int) $c['id'], 'universe' => '', 'owner' => $who((int) $c['user_id']),
                 'detail' => ['channel' => (string) ($cfg['channel_name'] ?? $c['label'] ?? '')]]);
         }
         // Serveurs où le bot est présent sans rien de relié (ajout direct, ou installation retirée du site)
@@ -271,8 +271,180 @@ final class AdminController extends Base
         unset($r);
         uasort($rows, fn ($a, $b) => [count($b['links']) > 0, $b['live']['members'] ?? 0] <=> [count($a['links']) > 0, $a['live']['members'] ?? 0]);
         $gw = json_decode((string) Db::value("SELECT value FROM app_setting WHERE key = 'discord_gateway'"), true);
-        return $this->page('admin/bots', ['title' => 'Bots Discord', 'rows' => array_values($rows), 'live' => $live, 'liveErr' => $liveErr, 'gw' => $gw,
+        return $this->page('admin/bots', ['title' => 'Bots Discord', 'unis' => $unis, 'rows' => array_values($rows), 'live' => $live, 'liveErr' => $liveErr, 'gw' => $gw,
             'counts' => ['digest' => count(\Radar\Service\DiscordDigest::subscriptions()), 'universes' => count(array_unique(array_map(fn ($s) => (int) $s['universe_id'], \Radar\Service\DiscordDigest::subscriptions())))]]);
+    }
+
+    /** Compte désigné par un e-mail ou un numéro ; null si introuvable. */
+    private function userFrom(string $v): ?int
+    {
+        $v = trim($v);
+        if ($v === '') {
+            return null;
+        }
+        $id = ctype_digit($v) ? Db::value('SELECT id FROM app_user WHERE id = ?', [(int) $v]) : Db::value('SELECT id FROM app_user WHERE lower(email) = lower(?)', [$v]);
+        return $id ? (int) $id : null;
+    }
+
+    private function digestByKey(string $key): ?array
+    {
+        foreach (\Radar\Service\DiscordDigest::subscriptions() as $s) {
+            if ($s['key'] === $key) {
+                return $s;
+            }
+        }
+        return null;
+    }
+
+    /**
+     * Corrections des bots depuis l'admin : supprimer un réglage, transformer le canal d'un compte en résumé d'univers,
+     * changer le propriétaire, détacher un espace, créer un résumé sur un serveur sans réglage, retirer le bot d'un serveur.
+     */
+    public function botsSave(Request $req): Response
+    {
+        $this->admin();
+        if ($r = $this->checkCsrf($req)) {
+            return $r;
+        }
+        $act = $req->str('action');
+        $back = '/admin/bots';
+        try {
+            switch ($act) {
+                case 'canal-supprimer':
+                    Db::run("DELETE FROM alert_channel WHERE id = ? AND type = 'discord'", [$req->int('canal')]);
+                    Session::flash('ok', 'Canal du compte supprimé.');
+                    break;
+                case 'canal-proprio':
+                case 'resume-proprio':
+                    $uid = $this->userFrom($req->str('proprietaire'));
+                    if (!$uid) {
+                        Session::flash('error', 'Compte introuvable : donne son e-mail ou son numéro.');
+                        break;
+                    }
+                    if ($act === 'canal-proprio') {
+                        Db::run("UPDATE alert_channel SET user_id = ? WHERE id = ? AND type = 'discord'", [$uid, $req->int('canal')]);
+                    } elseif ($sub = $this->digestByKey($req->str('cle'))) {
+                        $sub['user_id'] = $uid;
+                        \Radar\Service\DiscordDigest::save($sub);
+                    }
+                    Session::flash('ok', 'Propriétaire changé (compte #' . $uid . ').');
+                    break;
+                case 'canal-vers-resume':
+                    $c = Db::one("SELECT id, user_id, config FROM alert_channel WHERE id = ? AND type = 'discord'", [$req->int('canal')]);
+                    $uni = $req->int('univers');
+                    if (!$c || !Db::value('SELECT 1 FROM universe WHERE id = ?', [$uni])) {
+                        Session::flash('error', 'Choisis un univers.');
+                        break;
+                    }
+                    $cfg = json_decode((string) $c['config'], true) ?: [];
+                    $sub = \Radar\Service\DiscordDigest::defaults($uni, (int) $c['user_id'], (string) $cfg['guild'], (string) ($cfg['guild_name'] ?? ''), (string) $cfg['channel'], (string) ($cfg['channel_name'] ?? ''));
+                    $exist = $this->digestByKey(\Radar\Service\DiscordDigest::keyOf($sub));
+                    \Radar\Service\DiscordDigest::save($exist ?: $sub);
+                    if (!$req->str('garder')) {
+                        Db::run('DELETE FROM alert_channel WHERE id = ?', [(int) $c['id']]);
+                    }
+                    Session::flash('ok', 'Résumé de l\'univers créé sur ' . ($cfg['guild_name'] ?? 'ce serveur') . ($req->str('garder') ? ' (canal du compte conservé)' : '') . '. Vérifie les salons des rubriques.');
+                    $back = '/admin/bots/regler?cle=' . rawurlencode(\Radar\Service\DiscordDigest::keyOf($sub));
+                    break;
+                case 'resume-supprimer':
+                    Db::run("DELETE FROM app_setting WHERE key = ? AND key LIKE 'dbot_pub:%'", [$req->str('cle')]);
+                    Session::flash('ok', 'Résumé arrêté.');
+                    break;
+                case 'espace-detacher':
+                    Db::run("UPDATE space SET discord_webhook = NULL WHERE id = ? AND discord_webhook LIKE 'bot:%'", [$req->int('espace')]);
+                    Session::flash('ok', 'Espace détaché de Discord.');
+                    break;
+                case 'serveur-resume':
+                    $gid = $req->str('serveur');
+                    $uni = $req->int('univers');
+                    $uid = $this->userFrom($req->str('proprietaire')) ?? (int) (Session::user()['id'] ?? 0);
+                    if (!preg_match('/^\d{5,25}$/', $gid) || !Db::value('SELECT 1 FROM universe WHERE id = ?', [$uni])) {
+                        Session::flash('error', 'Choisis un univers.');
+                        break;
+                    }
+                    $sub = \Radar\Service\DiscordDigest::defaults($uni, $uid, $gid, $req->str('nom'), '', '');
+                    $sub['routes'] = [];
+                    $sub['names'] = [];
+                    \Radar\Service\DiscordDigest::save($this->digestByKey(\Radar\Service\DiscordDigest::keyOf($sub)) ?? $sub);
+                    Session::flash('ok', 'Résumé créé : choisis le salon de chaque rubrique.');
+                    $back = '/admin/bots/regler?cle=' . rawurlencode(\Radar\Service\DiscordDigest::keyOf($sub));
+                    break;
+                case 'serveur-quitter':
+                    $gid = $req->str('serveur');
+                    $ok = preg_match('/^\d{5,25}$/', $gid) && \Radar\Service\Discord::leaveGuild($gid);
+                    if ($ok && $req->str('nettoyer')) {
+                        Db::run("DELETE FROM app_setting WHERE key LIKE ?", ['dbot_pub:' . $gid . ':%']);
+                        Db::run("DELETE FROM alert_channel WHERE type = 'discord' AND config->>'guild' = ?", [$gid]);
+                        Db::run("UPDATE space SET discord_webhook = NULL WHERE discord_webhook LIKE ?", ['bot:' . $gid . ':%']);
+                    }
+                    Session::flash($ok ? 'ok' : 'error', $ok ? 'Le bot a quitté le serveur' . ($req->str('nettoyer') ? ' et ses réglages sont supprimés.' : '.') : 'Discord a refusé de retirer le bot.');
+                    break;
+            }
+        } catch (\Throwable $e) {
+            Session::flash('error', $e->getMessage());
+        }
+        return Response::redirect($back);
+    }
+
+    /** Réglages complets d'un résumé (salons, heure, rapports collés, univers, propriétaire), comme le propriétaire les voit. */
+    public function botsSettings(Request $req): Response
+    {
+        $this->admin();
+        $key = $req->method === 'POST' ? $req->str('abonnement') : (string) $req->get('cle', '');
+        $sub = $this->digestByKey($key);
+        if (!$sub) {
+            Session::flash('error', 'Résumé introuvable.');
+            return Response::redirect('/admin/bots');
+        }
+        if ($req->method === 'POST') {
+            if ($r = $this->checkCsrf($req)) {
+                return $r;
+            }
+            $act = $req->str('action');
+            if ($act === 'supprimer') {
+                Db::run('DELETE FROM app_setting WHERE key = ?', [$sub['key']]);
+                Session::flash('ok', 'Résumé arrêté.');
+                return Response::redirect('/admin/bots');
+            }
+            $new = \Radar\Controller\DiscordBotController::applyForm($req, $sub);
+            if (is_string($new)) {
+                Session::flash('error', $new);
+                return Response::redirect('/admin/bots/regler?cle=' . rawurlencode($sub['key']));
+            }
+            $uni = $req->int('univers');
+            if ($uni && Db::value('SELECT 1 FROM universe WHERE id = ?', [$uni])) {
+                $new['universe_id'] = $uni;
+            }
+            if ($req->str('proprietaire') !== '') {
+                $uid = $this->userFrom($req->str('proprietaire'));
+                if (!$uid) {
+                    Session::flash('error', 'Compte introuvable : donne son e-mail ou son numéro.');
+                    return Response::redirect('/admin/bots/regler?cle=' . rawurlencode($sub['key']));
+                }
+                $new['user_id'] = $uid;
+            }
+            \Radar\Service\DiscordDigest::save($new);
+            $newKey = \Radar\Service\DiscordDigest::keyOf($new);
+            if ($act === 'tester') {
+                $err = $new['routes'] ? \Radar\Service\DiscordDigest::publish($new) : ['aucune rubrique n\'a de salon'];
+                Session::flash($err ? 'error' : 'ok', $err ? 'Discord a refusé : ' . implode(' · ', $err) . '.' : 'Résumé publié.');
+            } else {
+                Session::flash('ok', 'Réglages enregistrés : ' . count($new['routes']) . ' rubrique(s).');
+            }
+            return Response::redirect('/admin/bots/regler?cle=' . rawurlencode($newKey));
+        }
+        try {
+            $chans = [$sub['guild'] => \Radar\Service\Discord::botChannels((string) $sub['guild'])];
+        } catch (\Throwable $e) {
+            $chans = [$sub['guild'] => ['error' => $e->getMessage()]];
+        }
+        $names = [];
+        foreach (Db::all('SELECT id, name, community FROM universe ORDER BY community, name') as $u) {
+            $names[(int) $u['id']] = strtoupper((string) $u['community']) . ' · ' . $u['name'];
+        }
+        $o = Db::one('SELECT id, email FROM app_user WHERE id = ?', [(int) ($sub['user_id'] ?? 0)]);
+        return $this->page('admin/bot_settings', ['title' => 'Réglages du bot', 'subs' => [$sub], 'names' => $names, 'chans' => $chans,
+            'action' => '/admin/bots/regler', 'admin' => ['owner' => $o ? ($o['email'] ?: (string) $o['id']) : '']]);
     }
 
     public function audience(Request $req): Response

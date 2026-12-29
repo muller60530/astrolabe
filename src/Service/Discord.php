@@ -203,6 +203,13 @@ final class Discord
         return $out;
     }
 
+    /** Retire le bot d'un serveur (admin). */
+    public static function leaveGuild(string $guild): bool
+    {
+        [$st] = self::bot('DELETE', '/users/@me/guilds/' . rawurlencode($guild));
+        return $st === 204 || $st === 200;
+    }
+
     /** Le bot est-il (encore) sur ce serveur ? */
     public static function botInGuild(string $guildId): bool
     {

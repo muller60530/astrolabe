@@ -85,7 +85,11 @@ final class DiscordBotController extends Base
         } catch (\Throwable $e) {
             return $this->page('account/discord_bot', ['guilds' => $guilds, 'gid' => $gid, 'channels' => [], 'error' => $e->getMessage(), 'for' => $this->target()]);
         }
-        return $this->page('account/discord_bot', ['guilds' => $guilds, 'gid' => $gid, 'channels' => $list, 'error' => null, 'for' => $this->target(), 'noindex' => true]);
+        $unis = [];
+        foreach (Db::all('SELECT id, name, community FROM universe WHERE active ORDER BY community, name') as $u) {
+            $unis[(int) $u['id']] = strtoupper((string) $u['community']) . ' · ' . $u['name'];
+        }
+        return $this->page('account/discord_bot', ['guilds' => $guilds, 'gid' => $gid, 'channels' => $list, 'error' => null, 'for' => $this->target(), 'unis' => $unis, 'noindex' => true]);
     }
 
     /** Étape 4 : enregistre le salon et envoie un message de bienvenue (qui vérifie les droits du bot). */
@@ -118,6 +122,12 @@ final class DiscordBotController extends Base
             return Response::redirect('/discord/bot/salon?serveur=' . $gid);
         }
         $for = $this->target();
+        // Usage choisi sur la page du salon (compte ou résumé d'un univers) : corrige un ajout lancé depuis le mauvais bouton
+        $usage = $req->str('usage');
+        if (!str_starts_with($for, 'espace-') && preg_match('/^(compte|univers-\d+)$/', $usage)) {
+            $for = $usage;
+            $_SESSION['dbot_for'] = $usage;
+        }
         if (preg_match('/^univers-(\d+)$/', $for, $m)) {
             // Publication publique : le résumé quotidien de l'univers dans ce salon ; un premier envoi tout de suite vérifie les droits
             $unid = (int) $m[1];
@@ -237,6 +247,28 @@ final class DiscordBotController extends Base
             Session::flash('ok', 'Résumé de ' . $uname . ' arrêté sur ' . ($sub['guild_name'] ?? 'ce serveur') . '.');
             return Response::redirect('/discord/bot/publications');
         }
+        $sub = self::applyForm($req, $sub);
+        if (is_string($sub)) {
+            Session::flash('error', $sub);
+            return Response::redirect('/discord/bot/publications');
+        }
+        $routes = $sub['routes'];
+        DiscordDigest::save($sub);
+        if ($act === 'tester') {
+            $err = $routes ? DiscordDigest::publish($sub) : ['aucune rubrique n\'a de salon'];
+            Session::flash($err ? 'error' : 'ok', $err ? 'Discord a refusé : ' . implode(' · ', $err) . '.' : 'Résumé publié dans ' . count(DiscordDigest::byChannel($sub)) . ' salon(s).');
+        } else {
+            Session::flash('ok', 'Réglages enregistrés : ' . count($routes) . ' rubrique(s) dans ' . count(DiscordDigest::byChannel($sub)) . ' salon(s).');
+        }
+        return Response::redirect('/discord/bot/publications');
+    }
+
+    /**
+     * Applique le formulaire des réglages d'un résumé (heure, taille, salon de chaque rubrique, rapports collés).
+     * Partagé avec l'admin. Renvoie le message d'erreur si les salons du serveur sont illisibles.
+     */
+    public static function applyForm(Request $req, array $sub): array|string
+    {
         $sub['hour'] = max(0, min(23, $req->int('heure', 8)));
         $sub['n'] = in_array($req->int('nombre', 5), [3, 5, 10], true) ? $req->int('nombre', 5) : 5;
         // Un salon par rubrique, choisi parmi les salons du serveur que le bot voit
@@ -246,8 +278,7 @@ final class DiscordBotController extends Base
                 $list[$c['id']] = $c['name'];
             }
         } catch (\Throwable $e) {
-            Session::flash('error', $e->getMessage());
-            return Response::redirect('/discord/bot/publications');
+            return $e->getMessage();
         }
         $routes = [];
         foreach ((array) ($req->post['salons'] ?? []) as $k => $cid) {
@@ -270,14 +301,7 @@ final class DiscordBotController extends Base
                 $sub['keys'][$kind] = $mode === 'off' ? 'off' : 'all';
             }
         }
-        DiscordDigest::save($sub);
-        if ($act === 'tester') {
-            $err = $routes ? DiscordDigest::publish($sub) : ['aucune rubrique n\'a de salon'];
-            Session::flash($err ? 'error' : 'ok', $err ? 'Discord a refusé : ' . implode(' · ', $err) . '.' : 'Résumé publié dans ' . count(DiscordDigest::byChannel($sub)) . ' salon(s).');
-        } else {
-            Session::flash('ok', 'Réglages enregistrés : ' . count($routes) . ' rubrique(s) dans ' . count(DiscordDigest::byChannel($sub)) . ' salon(s).');
-        }
-        return Response::redirect('/discord/bot/publications');
+        return $sub;
     }
 
     /** Serveurs que l'utilisateur a reliés : ceux installés pendant la session et ceux de ses canaux. @return array<string,string> */
