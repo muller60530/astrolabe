@@ -822,3 +822,7 @@ EXACT.update({
 EXACT.update({
 "Lecture des clés pas encore possible : Radar Galactique attend son accès à l'API des rapports de Gameforge.": ("Keys can't be read yet: Radar Galactique is waiting for its access to Gameforge's report API.", "Schlüssel können noch nicht gelesen werden: Radar Galactique wartet auf den Zugang zur Berichts-API von Gameforge.", "Aún no se pueden leer las claves: Radar Galactique espera su acceso a la API de informes de Gameforge."),
 })
+EXACT.update({
+"Bilan du joueur s'il recycle tout": ("Player balance if everything is recycled", "Bilanz des Spielers bei vollem Abbau", "Balance del jugador si lo recicla todo"),
+"Rencontre Orion": ("Orion encounter", "Orion-Begegnung", "Encuentro de Orión"),
+})

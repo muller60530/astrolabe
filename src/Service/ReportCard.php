@@ -266,6 +266,14 @@ final class ReportCard extends DigestImage
         $cw = $this->width(13, 'Bold', $chip) + 26;
         $this->chip($p, 108, $cw, $wc);
         $this->text(13, 'Bold', $wc, $p + 13, 127, $chip);
+        $isOrion = (bool) array_filter($sides['attacker'], fn ($pp) => (int) ($pp['id'] ?? 0) === 99999);
+        if ($isOrion) {
+            $ot = $this->t('Rencontre Orion');
+            $ow = $this->width(13, 'Bold', $ot) + 26;
+            $this->chip($p + $cw + 10, 108, $ow, self::BLUE);
+            $this->text(13, 'Bold', self::BLUE, $p + $cw + 23, 127, $ot);
+            $cw += $ow + 10;
+        }
         if (!empty($b['moonCreated'])) {
             $m = '🌑 ' . $this->t('Une lune s\'est formée');
             $this->text(13, 'Bold', self::GOLD, $p + $cw + 14, 127, $this->t('Une lune s\'est formée'));
@@ -283,10 +291,11 @@ final class ReportCard extends DigestImage
             [$this->t('Pertes défenseur'), $data['defender']['lostV'] > 0 ? '−' . \short($data['defender']['lostV']) : '0', $data['defender']['lostV'] > 0 ? self::BAD : self::GOOD, 'MSU · ' . \nf(array_sum($data['defender']['lost'])) . ' ' . $this->t('unités')],
         ], $p, 152, $kw);
 
-        // Bilan de l'attaquant : butin + débris (s'il recycle) − pertes
-        $gain = $lootV + $debV - $data['attacker']['lostV'];
+        // Bilan du joueur : attaquant (butin + débris s'il recycle − pertes) ; en rencontre Orion, le joueur défend (débris − pertes)
+        $orion = (bool) array_filter($sides['attacker'], fn ($pp) => (int) ($pp['id'] ?? 0) === 99999);
+        $gain = $orion ? $debV - $data['defender']['lostV'] : $lootV + $debV - $data['attacker']['lostV'];
         $this->rrect($p, 248, self::W - 2 * $p, 34, 12, self::PANEL, 38);
-        $this->text(13.5, 'SemiBold', self::MUTED, $p + 20, 270, $this->t('Bilan de l\'attaquant s\'il recycle tout'));
+        $this->text(13.5, 'SemiBold', self::MUTED, $p + 20, 270, $this->t($orion ? 'Bilan du joueur s\'il recycle tout' : 'Bilan de l\'attaquant s\'il recycle tout'));
         $this->textRight(15, 'ExtraBold', $gain >= 0 ? self::GOOD : self::BAD, self::W - $p - 20, 271, ($gain >= 0 ? '+' : '−') . \short(abs($gain)) . ' MSU');
 
         // Les deux camps : vaisseaux avant → après

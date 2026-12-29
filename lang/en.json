@@ -1715,7 +1715,9 @@
 "Les commandes marchent sur un serveur Discord où le bot est relié à un univers.": "Commands work on a Discord server where the bot is linked to a universe.",
 "Le bot n'est relié à aucun univers sur ce serveur : ajoute-le depuis la page de l'univers sur radargalactique.com.": "The bot is not linked to any universe on this server: add it from the universe page on radargalactique.com.",
 "Ce rapport vient d'un autre univers que celui relié à ce serveur Discord.": "This report comes from another universe than the one linked to this Discord server.",
-"Lecture des clés pas encore possible : Radar Galactique attend son accès à l'API des rapports de Gameforge.": "Keys can't be read yet: Radar Galactique is waiting for its access to Gameforge's report API."
+"Lecture des clés pas encore possible : Radar Galactique attend son accès à l'API des rapports de Gameforge.": "Keys can't be read yet: Radar Galactique is waiting for its access to Gameforge's report API.",
+"Bilan du joueur s'il recycle tout": "Player balance if everything is recycled",
+"Rencontre Orion": "Orion encounter"
 },
 "patterns": [
 [

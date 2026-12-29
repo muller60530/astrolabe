@@ -111,7 +111,7 @@ final class ReportApi
                 $owner = (string) ($f['fleet_owner'] ?? '?');
                 $k = $role . '|' . $owner;
                 $people[$k] ??= [
-                    'role' => $role, 'name' => $owner, 'tag' => (string) ($f['fleet_owner_alliance_tag'] ?? ''),
+                    'role' => $role, 'name' => $owner, 'tag' => (string) ($f['fleet_owner_alliance_tag'] ?? ''), 'id' => (int) ($f['fleet_owner_id'] ?? 0),
                     'coords' => (string) ($f['fleet_owner_coordinates'] ?? ''),
                     'tech' => ['weapons' => (int) ($f['fleet_weapon_percentage'] ?? 0), 'shields' => (int) ($f['fleet_shield_percentage'] ?? 0), 'armour' => (int) ($f['fleet_armor_percentage'] ?? 0)],
                     'start' => [], 'end' => [], 'destroyed' => false,
