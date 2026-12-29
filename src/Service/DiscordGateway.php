@@ -167,7 +167,19 @@ final class DiscordGateway
         if ($t !== 'MESSAGE_CREATE' || !empty($d['author']['bot']) || (string) ($d['author']['id'] ?? '') === $this->botId) {
             return;
         }
+        if (empty($d['guild_id'])) {
+            return;
+        }
         $keys = array_values(array_filter(ReportApi::keys((string) ($d['content'] ?? '')), fn ($k) => str_starts_with($k, 'sr-') || str_starts_with($k, 'cr-')));
+        // Seulement les rapports de l'univers relié à ce serveur Discord
+        $allowed = Discord::linkedUniverses((string) $d['guild_id']);
+        $keys = array_values(array_filter($keys, function ($k) use ($allowed) {
+            if (!preg_match(ReportApi::KEY_RX, $k, $m)) {
+                return false;
+            }
+            $id = (int) \Radar\Core\Db::value('SELECT id FROM universe WHERE host = ?', ['s' . (int) $m[3] . '-' . strtolower($m[2]) . '.ogame.gameforge.com']);
+            return in_array($id, $allowed, true);
+        }));
         if (!$keys) {
             return;
         }
@@ -177,7 +189,7 @@ final class DiscordGateway
         Discord::typing($channel);
         foreach (array_slice($keys, 0, 3) as $k) {
             try {
-                Discord::replyToMessage($channel, (string) $d['id'], $k, $lang);
+                Discord::replyToMessage($channel, (string) $d['id'], $k, $lang, (string) ($d['guild_id'] ?? ''));
             } catch (\Throwable $e) {
                 Log::warn('clé collée', ['err' => $e->getMessage()]);
                 \Radar\Core\Db::reset();   // connexion à la base peut-être perdue après une longue attente

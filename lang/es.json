@@ -1710,7 +1710,11 @@
 "L'image n'a pas pu être dessinée.": "No se pudo dibujar la imagen.",
 "Armes · bouclier · coque": "Armas · escudo · blindaje",
 "Propulsion": "Propulsión",
-"Autre univers ? Ajoute l'option « univers », par exemple univers:Dawn.": "¿Otro universo? Añade la opción «universo», por ejemplo univers:Dawn."
+"Autre univers ? Ajoute l'option « univers », par exemple univers:Dawn.": "¿Otro universo? Añade la opción «universo», por ejemplo univers:Dawn.",
+"Ce serveur Discord est relié à :": "Este servidor de Discord está vinculado a:",
+"Les commandes marchent sur un serveur Discord où le bot est relié à un univers.": "Los comandos funcionan en un servidor de Discord donde el bot está vinculado a un universo.",
+"Le bot n'est relié à aucun univers sur ce serveur : ajoute-le depuis la page de l'univers sur radargalactique.com.": "El bot no está vinculado a ningún universo en este servidor: añádelo desde la página del universo en radargalactique.com.",
+"Ce rapport vient d'un autre univers que celui relié à ce serveur Discord.": "Este informe viene de otro universo distinto al vinculado a este servidor de Discord."
 },
 "patterns": [
 [

@@ -813,3 +813,9 @@ EXACT.update({
 EXACT.update({
 "Autre univers ? Ajoute l'option « univers », par exemple univers:Dawn.": ("Another universe? Add the \u201cuniverse\u201d option, for example univers:Dawn.", "Anderes Universum? Füge die Option \u201euniverse\u201c hinzu, zum Beispiel univers:Dawn.", "¿Otro universo? Añade la opción «universo», por ejemplo univers:Dawn."),
 })
+EXACT.update({
+"Ce serveur Discord est relié à :": ("This Discord server is linked to:", "Dieser Discord-Server ist verknüpft mit:", "Este servidor de Discord está vinculado a:"),
+"Les commandes marchent sur un serveur Discord où le bot est relié à un univers.": ("Commands work on a Discord server where the bot is linked to a universe.", "Die Befehle funktionieren auf einem Discord-Server, auf dem der Bot mit einem Universum verknüpft ist.", "Los comandos funcionan en un servidor de Discord donde el bot está vinculado a un universo."),
+"Le bot n'est relié à aucun univers sur ce serveur : ajoute-le depuis la page de l'univers sur radargalactique.com.": ("The bot is not linked to any universe on this server: add it from the universe page on radargalactique.com.", "Der Bot ist auf diesem Server mit keinem Universum verknüpft: füge ihn über die Universumsseite auf radargalactique.com hinzu.", "El bot no está vinculado a ningún universo en este servidor: añádelo desde la página del universo en radargalactique.com."),
+"Ce rapport vient d'un autre univers que celui relié à ce serveur Discord.": ("This report comes from another universe than the one linked to this Discord server.", "Dieser Bericht stammt aus einem anderen Universum als dem, das mit diesem Discord-Server verknüpft ist.", "Este informe viene de otro universo distinto al vinculado a este servidor de Discord."),
+})

@@ -294,14 +294,15 @@ final class Discord
             $key = trim((string) ($opts['cle'] ?? ''));
             $app = (string) ($i['application_id'] ?? '');
             $token = (string) ($i['token'] ?? '');
-            register_shutdown_function(static function () use ($name, $key, $app, $token, $lang): void {
+            $guild = self::$guild;
+            register_shutdown_function(static function () use ($name, $key, $app, $token, $lang, $guild): void {
                 if (function_exists('fastcgi_finish_request')) {
                     fastcgi_finish_request();
                 }
                 ignore_user_abort(true);
                 set_time_limit(60);
                 try {
-                    self::reportReply($name, $key, $app, $token, $lang);
+                    self::reportReply($name, $key, $app, $token, $lang, $guild);
                 } catch (\Throwable $e) {
                     \Radar\Core\Log::error('réponse discord', ['err' => $e->getMessage()]);
                 }
@@ -328,11 +329,17 @@ final class Discord
      * @param string $want 'sr', 'cr' ou '' (n'importe lequel des deux)
      * @return array{error?:string, payload?:array, png?:string, file?:string}
      */
-    public static function reportMessage(string $key, string $lang, string $want = ''): array
+    public static function reportMessage(string $key, string $lang, string $want = '', ?array $allowed = null): array
     {
         $t = fn (string $x) => \Radar\Core\I18n::t($x, $lang);
         if (!preg_match(ReportApi::KEY_RX, $key, $m) || ($want !== '' && strtolower($m[1]) !== $want) || !in_array(strtolower($m[1]), ['sr', 'cr'], true)) {
             return ['error' => $t($want === 'cr' ? 'Colle la clé API d\'un rapport de combat (cr-fr-…), bouton « API » du rapport dans le jeu.' : 'Colle la clé API d\'un rapport d\'espionnage (sr-fr-…), bouton « API » du rapport dans le jeu.')];
+        }
+        if ($allowed !== null) {
+            $uid = (int) Db::value('SELECT id FROM universe WHERE host = ?', ['s' . (int) $m[3] . '-' . strtolower($m[2]) . '.ogame.gameforge.com']);
+            if (!$allowed || !in_array($uid, $allowed, true)) {
+                return ['error' => $t($allowed ? 'Ce rapport vient d\'un autre univers que celui relié à ce serveur Discord.' : 'Le bot n\'est relié à aucun univers sur ce serveur : ajoute-le depuis la page de l\'univers sur radargalactique.com.'), 'other' => true];
+            }
         }
         if (!ReportApi::enabled()) {
             return ['error' => $t('La lecture des clés API n\'est pas encore ouverte sur ce site.')];
@@ -343,6 +350,9 @@ final class Discord
             return ['error' => $t(match ($e->getMessage()) { 'not_found' => 'Rapport introuvable ou expiré.', 'bad_key' => 'Clé mal recopiée.', 'unreachable' => 'Le jeu ne répond pas : réessaie dans un instant.', default => 'Lecture du rapport impossible.' })];
         } catch (\Throwable $e) {
             return ['error' => $t('Lecture du rapport impossible.')];
+        }
+        if ($allowed !== null && !in_array((int) $r['universe_id'], $allowed, true)) {
+            return ['error' => $t('Ce rapport vient d\'un autre univers que celui relié à ce serveur Discord.'), 'other' => true];
         }
         $u = $r['universe_id'] ? Db::one('SELECT community, name, debris_factor, debris_factor_def FROM universe WHERE id = ?', [$r['universe_id']]) : null;
         $label = $u ? strtoupper((string) $u['community']) . ' · ' . $u['name'] : (string) $r['host'];
@@ -384,11 +394,12 @@ final class Discord
     }
 
     /** Image du rapport (espionnage ou combat) envoyée à la place du message d'attente de la commande. */
-    public static function reportReply(string $cmd, string $key, string $app, string $token, string $lang): void
+    public static function reportReply(string $cmd, string $key, string $app, string $token, string $lang, string $guild = ''): void
     {
+        self::$guild = $guild;
         $url = self::API . '/webhooks/' . rawurlencode($app) . '/' . rawurlencode($token) . '/messages/@original';
         $h = ['User-Agent' => 'DiscordBot (' . Config::appUrl() . ', 1.0)'];
-        $m = self::reportMessage($key, $lang, $cmd === 'combat' ? 'cr' : 'sr');
+        $m = self::reportMessage($key, $lang, $cmd === 'combat' ? 'cr' : 'sr', self::guildUniverses());
         if (isset($m['error'])) {
             Http::request('PATCH', $url, $h + ['Content-Type' => 'application/json'], json_encode(['embeds' => [['description' => '⚠️ ' . $m['error'], 'color' => 0xE07070]], 'allowed_mentions' => ['parse' => []]], JSON_UNESCAPED_UNICODE), 15);
             return;
@@ -401,9 +412,10 @@ final class Discord
     }
 
     /** Réponse à un message où une clé a été collée (passerelle Discord). */
-    public static function replyToMessage(string $channel, string $messageId, string $key, string $lang): void
+    public static function replyToMessage(string $channel, string $messageId, string $key, string $lang, string $guild = ''): void
     {
-        $m = self::reportMessage($key, $lang);
+        self::$guild = $guild;
+        $m = self::reportMessage($key, $lang, '', self::guildUniverses());
         if (isset($m['error'])) {
             return;   // clé illisible ou expirée : on ne pollue pas le salon
         }
@@ -444,8 +456,8 @@ final class Discord
     private static string $guild = '';
 
     /**
-     * Univers liés au serveur Discord : résumé quotidien installé pour un univers, espace d'alliance relié au bot,
-     * puis univers où jouent les membres du site qui ont ajouté le bot à ce serveur (rapports envoyés par l'extension).
+     * Univers reliés au serveur Discord : bot ajouté pour un univers (résumé quotidien) ou pour un espace d'alliance.
+     * Les commandes et les clés collées ne répondent que pour ces univers.
      * @return int[]
      */
     private static function guildUniverses(): array
@@ -456,37 +468,51 @@ final class Discord
         $g = self::$guild;
         $ids = array_map('intval', array_column(Db::all("SELECT DISTINCT (value->>'universe_id')::int AS u FROM app_setting WHERE key LIKE ?", ['dbot_pub:' . $g . ':%']), 'u'));
         $ids = array_merge($ids, array_map('intval', array_column(Db::all("SELECT DISTINCT universe_id AS u FROM space WHERE discord_webhook LIKE ?", ['bot:' . $g . ':%']), 'u')));
-        if (!$ids) {
-            $ids = array_map('intval', array_column(Db::all("SELECT j.universe_id AS u, count(*) AS n FROM journal_entry j
-                WHERE j.user_id IN (SELECT user_id FROM alert_channel WHERE type = 'discord' AND config->>'guild' = ?) AND j.happened_at > now() - interval '60 days'
-                GROUP BY 1 ORDER BY n DESC LIMIT 5", [$g]), 'u'));
-        }
         return array_values(array_unique(array_filter($ids)));
+    }
+
+    /** Identifiants des univers reliés à un serveur Discord. @return int[] */
+    public static function linkedUniverses(string $guild): array
+    {
+        self::$guild = $guild;
+        return self::guildUniverses();
     }
 
     private static function universe(?string $name): array
     {
+        $linked = self::linkedOrFail();
         if ($name) {
-            $u = Db::one('SELECT * FROM universe WHERE lower(name) = lower(?) OR host = ? OR CAST(number AS text) = ? ORDER BY active DESC LIMIT 1', [$name, $name, $name]);
-            if (!$u) {
-                throw new \RuntimeException('Univers inconnu : ' . $name);
+            foreach ($linked as $u) {
+                if (mb_strtolower((string) $u['name']) === mb_strtolower($name) || $u['host'] === $name || (string) $u['number'] === $name) {
+                    return $u;
+                }
             }
-            return $u;
+            throw new \RuntimeException(\Radar\Core\I18n::t('Ce serveur Discord est relié à :') . ' ' . implode(', ', array_column($linked, 'name')) . '.');
         }
-        // Sans univers précisé : celui relié à ce serveur Discord (le premier s'il y en a plusieurs)
+        return $linked[0];
+    }
+
+    /** Univers reliés au serveur, ou refus clair (message privé, bot ajouté sans univers). */
+    private static function linkedOrFail(): array
+    {
+        $rows = [];
         foreach (self::guildUniverses() as $id) {
             if ($u = Db::one('SELECT * FROM universe WHERE id = ?', [$id])) {
-                return $u;
+                $rows[] = $u;
             }
         }
-        $default = Config::get('DISCORD_DEFAULT_UNIVERSE');
-        $u = $default ? Db::one('SELECT * FROM universe WHERE host = ?', [$default]) : null;
-        return $u ?? Db::one('SELECT * FROM universe ORDER BY active DESC, id LIMIT 1') ?? throw new \RuntimeException('Aucun univers suivi.');
+        if (!$rows) {
+            throw new \RuntimeException(self::$guild === ''
+                ? \Radar\Core\I18n::t('Les commandes marchent sur un serveur Discord où le bot est relié à un univers.')
+                : \Radar\Core\I18n::t('Le bot n\'est relié à aucun univers sur ce serveur : ajoute-le depuis la page de l\'univers sur radargalactique.com.'));
+        }
+        return $rows;
     }
 
     /** Sans univers précisé et plusieurs univers reliés au serveur : le premier où le nom existe. */
     private static function universeWith(?string $uni, string $sql, array $args): array
     {
+        self::linkedOrFail();
         if (!$uni) {
             foreach (self::guildUniverses() as $id) {
                 if (Db::value($sql, array_merge([$id], $args))) {
@@ -499,7 +525,7 @@ final class Discord
 
     private static function hint(?string $uni): string
     {
-        return $uni ? '' : "\n" . \Radar\Core\I18n::t('Autre univers ? Ajoute l\'option « univers », par exemple univers:Dawn.');
+        return '';
     }
 
     private static function playerEmbed(string $name, ?string $uni): array
