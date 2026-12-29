@@ -144,7 +144,7 @@
     cards.forEach((card, i) => {
       if (card.dataset.radarIdx == null) card.dataset.radarIdx = i;
       const link = card.querySelector('.scannerResultRow:not(.header) a[href*="component=galaxy"]');
-      const m = link && /\[(\d+):(\d+):(\d+)\]/.exec(link.textContent);
+      const m = link && /\[?(\d+):(\d+):(\d+)\]?/.exec(link.textContent);
       const gs = m ? m[1] + ':' + m[2] : '';
       const costCell = [...card.querySelectorAll('.scannerResultRow:not(.header) .cell')].find((c) => c.querySelector('lithium-icon'));
       const rw = rewards(card.querySelector('.scannerResultRewardsList') || card);
@@ -237,7 +237,12 @@
       let sub = m.querySelector('.missionDetailsSubtitle');
       if (!sub) return;
       const coords = m.querySelector('.feDest .feCoords');
-      const mm = coords && /\[(\d+):(\d+):(\d+)\]/.exec(coords.textContent);
+      let mm = coords && /\[?(\d+):(\d+):(\d+)\]?/.exec(coords.textContent);
+      if (!mm) {
+        // Secours : coordonnées lues dans le trajet (départ, puis anomalie)
+        const all = [...((m.querySelector('.missionRoute') || m).textContent.matchAll(/\b(\d{1,2}):(\d{1,3}):(\d{1,2})\b/g))];
+        mm = all.length >= 2 ? all[1] : all[0] || null;
+      }
       const gs = mm ? mm[1] + ':' + mm[2] : '';
       const rw = rewards(m.querySelector('.possibleRewardsList') || document.createElement('div'));
       const won = rewards(m.querySelector('.rewardsCell') || document.createElement('div'));
@@ -253,6 +258,7 @@
         const left = m.querySelector('.missionActionBar .actionLeft');
         if (left) left.appendChild(line); else if (m.querySelector('.missionRoute')) m.querySelector('.missionRoute').before(line); else sub.after(line);
       }
+      fitPanel(m, line);
       if (line.dataset.radarKey !== key && on('orion.value')) {
         line.querySelectorAll('.radar-orion-big, .radar-orion-sub').forEach((n) => n.remove());
         const base = won.msu > 0 ? won : rw;
@@ -276,6 +282,18 @@
     });
     loadDanger([...new Set(want)]);
     return true;
+  }
+
+  /** Mission avec beaucoup de boutons (rappels, renfort) : l'encadré quitte la barre et passe en bandeau au-dessus, sans rien pousser hors du cadre. */
+  function fitPanel(m, line) {
+    requestAnimationFrame(() => {
+      const bar = m.querySelector('.missionActionBar');
+      if (!bar || !line.isConnected) return;
+      if (line.classList.contains('radar-orion-wide')) return;
+      const right = bar.getBoundingClientRect().right;
+      const over = bar.scrollWidth > bar.clientWidth + 2 || [...bar.querySelectorAll('a, button, .btn_blue, .btnSub')].some((x) => x.getBoundingClientRect().right > right + 1);
+      if (over) { line.classList.add('radar-orion-wide'); bar.before(line); }
+    });
   }
 
   // ---------- Production de lithium ----------
@@ -322,7 +340,9 @@
     .radar-orion-big{font-weight:700;font-size:13px;cursor:help}.radar-orion-big.radar-orion-unknown{color:#8aa0b5}
     .radar-orion-sub{color:#8aa0b5;font-size:10px;cursor:help;white-space:nowrap}
     .radar-orion-panel .radar-orion-danger{margin:2px 0 0;font-size:10px;line-height:15px}
-    .missionActionBar .actionLeft:has(.radar-orion-panel){display:flex;align-items:center;justify-content:center}`;
+    .missionActionBar .actionLeft:has(.radar-orion-panel){display:flex;align-items:center;justify-content:center;min-width:0}
+    .radar-orion-panel.radar-orion-wide{display:flex;flex-direction:row;flex-wrap:wrap;justify-content:center;align-items:center;gap:4px 12px;width:fit-content;max-width:calc(100% - 20px);margin:4px auto 6px;min-width:0}
+    .radar-orion-panel.radar-orion-wide .radar-orion-danger{margin:0}`;
   (document.head || document.documentElement).appendChild(css);
 
   api.storage.local.get(['inPageUI', 'orionCfg', 'orionLiProd', 'myAccount', 'empire']).then((o) => {
