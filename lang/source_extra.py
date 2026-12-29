@@ -826,3 +826,12 @@ EXACT.update({
 "Bilan du joueur s'il recycle tout": ("Player balance if everything is recycled", "Bilanz des Spielers bei vollem Abbau", "Balance del jugador si lo recicla todo"),
 "Rencontre Orion": ("Orion encounter", "Orion-Begegnung", "Encuentro de Orión"),
 })
+EXACT.update({
+"Rapports collés": ("Pasted reports", "Eingefügte Berichte", "Informes pegados"),
+"· clés sr-… et cr-… collées dans un salon, ou commandes /espionnage et /combat": ("· sr-… and cr-… keys pasted in a channel, or /spy and /battle commands", "· in einen Kanal eingefügte sr-…- und cr-…-Schlüssel oder Befehle /spionage und /kampf", "· claves sr-… y cr-… pegadas en un canal, o comandos /espionaje y /combate"),
+"Dans tous les salons": ("In every channel", "In allen Kanälen", "En todos los canales"),
+"Seulement dans les salons choisis": ("Only in chosen channels", "Nur in ausgewählten Kanälen", "Solo en los canales elegidos"),
+"Désactivé": ("Off", "Deaktiviert", "Desactivado"),
+"Les rapports de combat ne sont pas acceptés dans ce salon.": ("Battle reports are not accepted in this channel.", "Kampfberichte sind in diesem Kanal nicht erlaubt.", "Los informes de combate no se aceptan en este canal."),
+"Les rapports d'espionnage ne sont pas acceptés dans ce salon.": ("Spy reports are not accepted in this channel.", "Spionageberichte sind in diesem Kanal nicht erlaubt.", "Los informes de espionaje no se aceptan en este canal."),
+})

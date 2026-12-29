@@ -1717,7 +1717,14 @@
 "Ce rapport vient d'un autre univers que celui relié à ce serveur Discord.": "This report comes from another universe than the one linked to this Discord server.",
 "Lecture des clés pas encore possible : Radar Galactique attend son accès à l'API des rapports de Gameforge.": "Keys can't be read yet: Radar Galactique is waiting for its access to Gameforge's report API.",
 "Bilan du joueur s'il recycle tout": "Player balance if everything is recycled",
-"Rencontre Orion": "Orion encounter"
+"Rencontre Orion": "Orion encounter",
+"Rapports collés": "Pasted reports",
+"· clés sr-… et cr-… collées dans un salon, ou commandes /espionnage et /combat": "· sr-… and cr-… keys pasted in a channel, or /spy and /battle commands",
+"Dans tous les salons": "In every channel",
+"Seulement dans les salons choisis": "Only in chosen channels",
+"Désactivé": "Off",
+"Les rapports de combat ne sont pas acceptés dans ce salon.": "Battle reports are not accepted in this channel.",
+"Les rapports d'espionnage ne sont pas acceptés dans ce salon.": "Spy reports are not accepted in this channel."
 },
 "patterns": [
 [

@@ -71,6 +71,20 @@ final class DiscordDigest
         return self::PREFIX . $sub['guild'] . ':' . (int) $sub['universe_id'];
     }
 
+    /**
+     * Rapports collés (espionnage « spy », combat « combat ») : le bot répond-il dans ce salon ?
+     * Réglage du serveur pour cet univers : 'all' (partout, par défaut), 'off', ou liste d'identifiants de salons.
+     */
+    public static function keysAllowed(string $guild, int $universeId, string $kind, string $channel): bool
+    {
+        $v = json_decode((string) Db::value('SELECT value FROM app_setting WHERE key = ?', ['dbot_pub:' . $guild . ':' . $universeId]), true);
+        $mode = is_array($v) ? ($v['keys'][$kind] ?? 'all') : 'all';
+        if ($mode === 'all') {
+            return true;
+        }
+        return is_array($mode) && in_array($channel, array_map('strval', $mode), true);
+    }
+
     public static function find(string $key, int $userId): ?array
     {
         foreach (self::subscriptions($userId) as $s) {

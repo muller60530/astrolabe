@@ -1301,3 +1301,13 @@ body.sim-busy { overflow: hidden; }
 .orion-share { padding: 0; overflow: hidden; margin: 14px 0; }
 .orion-share img { display: block; width: 100%; height: auto; }
 .orion-share-actions { gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+
+/* Publications Discord : salons des rapports collés */
+.dpub-keys { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 12px; }
+.dpub-keys h3 { font-size: 15px; margin: 0 0 10px; }
+.dpub-k { display: grid; gap: 8px; margin-bottom: 10px; }
+.dpub-k .field select { max-width: 320px; }
+.dpub-kc { display: flex; flex-wrap: wrap; gap: 6px; }
+.dpub-kc[hidden] { display: none; }
+.dpub-kch { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; cursor: pointer; }
+.dpub-kch:has(input:checked) { border-color: var(--accent, #f5b544); background: rgba(245,181,68,.08); }

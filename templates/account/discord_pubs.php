@@ -34,6 +34,26 @@ $ico = ['top' => '📈', 'flop' => '📉', 'military' => '⚔️', 'economy' => 
       <?php endforeach; ?>
     </div>
     <p class="muted small">Les rubriques d'un même salon partent ensemble dans une seule image.</p>
+    <div class="dpub-keys">
+      <h3>Rapports collés <span class="muted small">· clés sr-… et cr-… collées dans un salon, ou commandes /espionnage et /combat</span></h3>
+      <?php foreach (['spy' => ['🔭', 'Espionnage'], 'combat' => ['💥', 'Combat']] as $kind => [$i, $lbl]):
+        $mode = $s['keys'][$kind] ?? 'all'; $sel = is_array($mode) ? array_map('strval', $mode) : []; $m = is_array($mode) ? 'some' : $mode; ?>
+      <div class="dpub-k" data-k>
+        <label class="field"><span><i aria-hidden="true"><?= $i ?></i> <?= e($lbl) ?></span>
+          <select name="cles_<?= $kind ?>" onchange="this.closest('[data-k]').querySelector('.dpub-kc').hidden = this.value !== 'some'">
+            <option value="all" <?= $m === 'all' ? 'selected' : '' ?>>Dans tous les salons</option>
+            <option value="some" <?= $m === 'some' ? 'selected' : '' ?>>Seulement dans les salons choisis</option>
+            <option value="off" <?= $m === 'off' ? 'selected' : '' ?>>Désactivé</option>
+          </select></label>
+        <div class="dpub-kc" <?= $m === 'some' ? '' : 'hidden' ?>>
+          <?php foreach (array_filter($ch, 'is_int', ARRAY_FILTER_USE_KEY) as $c): ?>
+            <label class="dpub-kch"><input type="checkbox" name="cles_salons_<?= $kind ?>[]" value="<?= e($c['id']) ?>" <?= in_array($c['id'], $sel, true) ? 'checked' : '' ?>> #<?= e($c['name']) ?></label>
+          <?php endforeach; ?>
+          <?php if ($err): foreach ($sel as $cid): ?><label class="dpub-kch"><input type="checkbox" name="cles_salons_<?= $kind ?>[]" value="<?= e($cid) ?>" checked> #<?= e($s['names'][$cid] ?? $cid) ?></label><?php endforeach; endif; ?>
+        </div>
+      </div>
+      <?php endforeach; ?>
+    </div>
     <div class="row"><button class="primary" name="action" value="enregistrer">Enregistrer</button><button name="action" value="tester">Publier maintenant</button>
       <button class="ghost" name="action" value="supprimer" onclick="return confirm('Arrêter le résumé de cet univers sur ce serveur ?')">Arrêter</button></div>
   </form>

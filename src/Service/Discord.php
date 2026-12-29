@@ -289,6 +289,15 @@ final class Discord
             $opts[$o['name']] = $o['value'];
         }
         if ($name === 'espionnage' || $name === 'combat') {
+            // Salon autorisé pour ce type de rapport ? (réglage du serveur, page Publications Discord)
+            $kkey = trim((string) ($opts['cle'] ?? ''));
+            if (preg_match(ReportApi::KEY_RX, $kkey, $km) && self::$guild !== '') {
+                $kuid = (int) Db::value('SELECT id FROM universe WHERE host = ?', ['s' . (int) $km[3] . '-' . strtolower($km[2]) . '.ogame.gameforge.com']);
+                if ($kuid && !DiscordDigest::keysAllowed(self::$guild, $kuid, $name === 'combat' ? 'combat' : 'spy', (string) ($i['channel_id'] ?? ''))) {
+                    return ['type' => 4, 'data' => ['flags' => 64, 'allowed_mentions' => ['parse' => []], 'embeds' => [['color' => 0xE07070,
+                        'description' => '⚠️ ' . \Radar\Core\I18n::t($name === 'combat' ? 'Les rapports de combat ne sont pas acceptés dans ce salon.' : 'Les rapports d\'espionnage ne sont pas acceptés dans ce salon.')]]]];
+                }
+            }
             // Lecture du rapport et dessin de l'image : trop long pour les 3 s de Discord. Réponse « réfléchit… », puis l'image remplace ce message.
             $lang = isset(\Radar\Core\I18n::LANGS[$loc]) ? $loc : 'en';
             $key = trim((string) ($opts['cle'] ?? ''));

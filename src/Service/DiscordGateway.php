@@ -234,7 +234,8 @@ final class DiscordGateway
                 return false;
             }
             $id = (int) \Radar\Core\Db::value('SELECT id FROM universe WHERE host = ?', ['s' . (int) $m[3] . '-' . strtolower($m[2]) . '.ogame.gameforge.com']);
-            return in_array($id, $allowed, true);
+            // et seulement dans les salons choisis pour ce type de rapport (Publications Discord)
+            return in_array($id, $allowed, true) && DiscordDigest::keysAllowed((string) $d['guild_id'], $id, strtolower($m[1]) === 'sr' ? 'spy' : 'combat', (string) ($d['channel_id'] ?? ''));
         }));
         if (!$keys) {
             return;

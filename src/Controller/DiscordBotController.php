@@ -257,6 +257,19 @@ final class DiscordBotController extends Base
             }
         }
         $sub['routes'] = $routes;
+        // Rapports collés : où le bot répond (tous les salons, aucun, ou salons choisis)
+        foreach (['spy', 'combat'] as $kind) {
+            $mode = $req->str('cles_' . $kind, 'all');
+            if ($mode === 'some') {
+                $ids = array_values(array_filter(array_map('strval', (array) ($req->post['cles_salons_' . $kind] ?? [])), fn ($c) => isset($list[$c])));
+                foreach ($ids as $c) {
+                    $sub['names'][$c] = $list[$c];
+                }
+                $sub['keys'][$kind] = $ids ?: 'off';
+            } else {
+                $sub['keys'][$kind] = $mode === 'off' ? 'off' : 'all';
+            }
+        }
         DiscordDigest::save($sub);
         if ($act === 'tester') {
             $err = $routes ? DiscordDigest::publish($sub) : ['aucune rubrique n\'a de salon'];
