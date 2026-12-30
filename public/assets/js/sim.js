@@ -198,7 +198,7 @@
   async function run() {
     const units = (list) => list.reduce((n, p) => n + C.unitCount(p.units), 0);
     if (!units(S.attackers)) { out.hidden = false; out.replaceChildren(h('p', { class: 'bad' }, T('Ajoute au moins une unité à un attaquant.'))); return; }
-    const U = uni();
+    const UNI = uni();
     const total = units(S.attackers) + units(S.defenders);
     // Environ 0,27 µs par unité et par simulation : on garde le calcul sous ~15 s.
     const asked = Math.max(1, Math.min(1000, +S.set.runs || 100));
@@ -228,7 +228,7 @@
       attackers: S.attackers.map((p) => ({ units: p.units, tech: p.tech, bonus: p.bonus, cls: p.cls })),
       defenders: S.defenders.map((p) => ({ units: p.units, tech: p.tech, bonus: p.bonus, cls: p.cls })),
       generalLevels: S.set.generalBonus === false ? 0 : 2,
-      runs, seed: (Date.now() & 0x7fffffff) || 1, debrisFactor: pct(S.set.df, U.df), debrisFactorDef: pct(S.set.dfd, U.dfd),
+      runs, seed: (Date.now() & 0x7fffffff) || 1, debrisFactor: pct(S.set.df, UNI.df), debrisFactorDef: pct(S.set.dfd, UNI.dfd),
       debrisDeut: !!S.set.debrisDeut, defRebuild: (+S.set.rebuild || 0) / 100, rapidfire: S.set.rapidfire !== false
     }, (p) => { const v = Math.round(p * 100); fill.style.width = v + '%'; pctEl.textContent = v + U('pct'); done.textContent = fmt(Math.round(p * runs)); ov.querySelector('[role="progressbar"]').setAttribute('aria-valuenow', v); })
       .catch((e) => { close(); if (e && e.message !== 'annulé') { out.hidden = false; out.replaceChildren(h('p', { class: 'bad' }, T('La simulation a échoué :') + ' ' + e.message)); } return null; });
@@ -236,10 +236,10 @@
     close();
     r.ms = Math.round(performance.now() - t0);
     last = r;
-    render(r, U);
+    render(r, UNI);
   }
 
-  function render(r, U) {
+  function render(r, UNI) {
     const pWin = r.winPct.attacker / 100;
     // Pillage : fret des survivants de chaque attaquant
     const survUnits = (i) => { const o = {}; for (const id in r.attackers[i].surv) o[id] = Math.floor(r.attackers[i].surv[id]); return o; };
@@ -259,8 +259,8 @@
       if (!from || !target || !C.unitCount(p.units)) return null;
       const drives = { combustion: p.tech.combustion, impulse: p.tech.impulse, hyperspace: p.tech.hyperspace };
       const d = C.distance(from, target, U), sp = C.slowest(p.units, drives);
-      const dur = C.duration(d, sp, p.speed || 100, U.fleet);
-      return { dur, fuel: 2 * C.fuel(p.units, drives, d, dur, U.fleet, U.deut) };
+      const dur = C.duration(d, sp, p.speed || 100, UNI.fleet);
+      return { dur, fuel: 2 * C.fuel(p.units, drives, d, dur, UNI.fleet, UNI.deut) };
     });
     // Bilan de chaque attaquant : sa part du butin (selon son fret), sa part des débris (selon ses pertes évitées : à parts égales), moins pertes et trajet
     const nA = S.attackers.filter((p) => C.unitCount(p.units)).length || 1;
@@ -332,7 +332,7 @@
         h('div', {}, S.defenders.map((p, i) => pTable('D' + (i + 1), p, r.defenders[i], p.units)))),
       h('h3', {}, T('Durée des combats')), hist,
       h('p', { class: 'muted small' }, T('Le jeu tire ses cibles au hasard : chaque combat réel peut s\'écarter de la moyenne. Le bilan d\'un attaquant compte sa part du butin (selon son fret) pondérée par la chance de victoire, sa part des débris si les attaquants recyclent, ses pertes et son trajet.')),
-      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '/outils/convertisseur?depuis=simulateur' + (U.id ? '&u=' + U.id : '') }, T('Mettre en forme pour Discord ou un forum')))].filter(Boolean));
+      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '/outils/convertisseur?depuis=simulateur' + (UNI.id ? '&u=' + UNI.id : '') }, T('Mettre en forme pour Discord ou un forum')))].filter(Boolean));
     out.scrollIntoView({ behavior: 'smooth', block: 'start' });
     root.querySelector('[data-act="wave"]').hidden = false;
     // Pour le convertisseur : même format qu'avant (A1 + D1 regroupés)
