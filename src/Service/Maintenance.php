@@ -15,6 +15,11 @@ final class Maintenance
     {
         $days = Config::int('RETENTION_HOURLY_DAYS', 90);
         $out = [];
+        // Faux déplacements A → B puis B → A (système mal lu en galaxie) : les deux événements sont retirés
+        $out['relocations'] = Db::run("DELETE FROM event e1 USING event e2
+            WHERE e1.type = 'planet_relocated' AND e2.type = 'planet_relocated' AND e1.planet_id = e2.planet_id AND e1.id <> e2.id
+              AND e1.data->>'from' = e2.data->>'to' AND e1.data->>'to' = e2.data->>'from'
+              AND abs(extract(epoch FROM e1.created_at - e2.created_at)) < 6 * 3600 AND e1.created_at > now() - interval '7 days'")->rowCount();
         $timescale = (bool) Db::value("SELECT count(*) FROM pg_extension WHERE extname = 'timescaledb'");
         if ($timescale) {
             Db::run("SELECT drop_chunks('score_hourly', older_than => now() - make_interval(days => ?))", [$days]);

@@ -429,7 +429,7 @@ final class ApiController extends Base
                 }
             } else {
                 $oc = $old['galaxy'] . ':' . $old['system'] . ':' . $old['position'];
-                if ($oc !== $coords) {
+                if ($oc !== $coords && !self::undoRelocation($id, $oc, $coords)) {
                     $events[] = ['type' => 'planet_relocated', 'refs' => $refs, 'data' => ['from' => $oc, 'to' => $coords, 'source' => 'extension']];
                 }
                 if ($old['moon_game_id'] === null && $moonId) {
@@ -470,6 +470,18 @@ final class ApiController extends Base
         }
         $uid = (int) $uni['id'];
         $rows = array_slice((array) ($j['positions'] ?? []), 0, 15);
+        // Système mal étiqueté : le jeu change les champs galaxie/système avant de remplacer les lignes, l'extension peut
+        // alors envoyer les planètes d'un autre système sous ces coordonnées. Signe : les planètes déjà connues de la carte
+        // sont toutes (ou presque) ailleurs. On refuse tout l'envoi (ni déplacement, ni disparition, ni nouvelle planète).
+        $ids = array_values(array_filter(array_map(fn ($p) => is_numeric($p['planetId'] ?? null) ? (int) $p['planetId'] : 0, $rows)));
+        if ($ids) {
+            $in = implode(',', $ids);
+            $known = Db::all("SELECT galaxy, system FROM planet WHERE universe_id = ? AND deleted_at IS NULL AND game_id IN ($in)", [$uid]);
+            $away = count(array_filter($known, fn ($k) => (int) $k['galaxy'] !== $g || (int) $k['system'] !== $s));
+            if ($known && $away > 0 && $away * 2 >= count($known)) {
+                return Response::json(['stored' => 0, 'ignored' => 'stale', 'note' => 'Système encore en cours de chargement : envoi ignoré.']);
+            }
+        }
         $seenPos = [];
         $events = [];
         $n = 0;
@@ -514,7 +526,7 @@ final class ApiController extends Base
                 $events[] = ['type' => 'planet_new', 'refs' => $refs, 'data' => ['coords' => $coords, 'name' => $name, 'source' => 'galaxie']];
             } else {
                 $oc = $old['galaxy'] . ':' . $old['system'] . ':' . $old['position'];
-                if ($oc !== $coords) {
+                if ($oc !== $coords && !self::undoRelocation($id, $oc, $coords)) {
                     $events[] = ['type' => 'planet_relocated', 'refs' => $refs, 'data' => ['from' => $oc, 'to' => $coords, 'source' => 'galaxie']];
                 }
                 if ($old['moon_game_id'] === null && $moonId) {
@@ -546,6 +558,13 @@ final class ApiController extends Base
         Db::run('INSERT INTO galaxy_obs (universe_id, galaxy, system, user_id, planets) VALUES (?, ?, ?, ?, ?) ON CONFLICT (universe_id, galaxy, system) DO UPDATE SET user_id = EXCLUDED.user_id, seen_at = now(), planets = EXCLUDED.planets', [$uid, $g, $s, (int) $u['id'], $n]);
         (new \Radar\Collector\EventWriter())->write($uid, $events);
         return Response::json(['stored' => $n, 'removed' => $removed, 'events' => count($events)]);
+    }
+
+    /** Retour à la position d'avant un déplacement récent (moins de 6 h) : c'était une erreur de lecture, l'événement est retiré. */
+    private static function undoRelocation(int $planetId, string $from, string $to): bool
+    {
+        return Db::run("DELETE FROM event WHERE type = 'planet_relocated' AND planet_id = ? AND data->>'from' = ? AND data->>'to' = ? AND created_at > now() - interval '6 hours'",
+            [$planetId, $to, $from])->rowCount() > 0;
     }
 
     public function journalList(Request $req): Response
