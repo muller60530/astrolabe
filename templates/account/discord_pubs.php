@@ -42,6 +42,24 @@ $ico = ['top' => '📈', 'flop' => '📉', 'military' => '⚔️', 'economy' => 
       <?php endforeach; ?>
     </div>
     <p class="muted small">Les rubriques d'un même salon partent ensemble dans une seule image.</p>
+    <?php $lv = \Radar\Service\DiscordLive::settings($s); $lvLbl = ['planet_new' => '🟢 Nouvelles planètes', 'planet_destroyed' => '🔴 Planètes disparues', 'moon_new' => '🌙 Nouvelles lunes', 'moon_destroyed' => '💥 Lunes détruites', 'planet_relocated' => '↪️ Planètes déplacées']; ?>
+    <div class="dpub-keys dpub-live">
+      <h3>Galaxie en direct <span class="muted small">· publié dès que l'extension repère un changement en galaxie</span></h3>
+      <?php if (!empty($lv['error'])): ?><p class="bad small">Dernier envoi refusé par Discord : <?= e($lv['error']) ?></p><?php elseif (!empty($lv['sent_at'])): ?><p class="muted small">Dernier envoi le <?= e(dt($lv['sent_at'], 'd/m à H:i')) ?></p><?php endif; ?>
+      <label class="field"><span>Salon</span>
+        <select name="live_salon">
+          <option value="">— désactivé</option>
+          <?php if ($err && $lv['channel']): ?><option value="<?= e($lv['channel']) ?>" selected>#<?= e($s['names'][$lv['channel']] ?? $lv['channel']) ?></option><?php endif; ?>
+          <?php foreach (array_filter($ch, 'is_int', ARRAY_FILTER_USE_KEY) as $c): ?><option value="<?= e($c['id']) ?>" <?= $c['id'] === $lv['channel'] ? 'selected' : '' ?>>#<?= e($c['name']) ?></option><?php endforeach; ?>
+        </select></label>
+      <div class="dpub-kc">
+        <?php foreach ($lvLbl as $k => $lbl): ?><label class="dpub-kch"><input type="checkbox" name="live_types[]" value="<?= e($k) ?>" <?= in_array($k, $lv['types'], true) ? 'checked' : '' ?>> <?= e($lbl) ?></label><?php endforeach; ?>
+      </div>
+      <div class="dpub-set">
+        <label class="field"><span>Seulement ces alliances (tags, facultatif)</span><input name="live_tags" value="<?= e(implode(' ', $lv['tags'])) ?>" placeholder="ex. NOVA HELL — vide = tout l'univers"></label>
+        <label class="dpub-kch"><input type="checkbox" name="live_api" value="1" <?= $lv['api'] ? 'checked' : '' ?>> Ajouter les changements vus par l'API du jeu (mise à jour hebdomadaire : beaucoup de lignes d'un coup)</label>
+      </div>
+    </div>
     <div class="dpub-keys">
       <h3>Rapports collés <span class="muted small">· clés sr-… et cr-… collées dans un salon, ou commandes /espionnage et /combat</span></h3>
       <?php foreach (['spy' => ['🔭', 'Espionnage'], 'combat' => ['💥', 'Combat']] as $kind => [$i, $lbl]):

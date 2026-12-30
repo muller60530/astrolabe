@@ -209,6 +209,7 @@ final class Collector
                 $digestAt = time();
                 try {
                     \Radar\Service\DiscordDigest::runDue();
+                    \Radar\Service\DiscordLive::flush();
                 } catch (\Throwable $e) {
                     Log::error('résumés discord', ['err' => $e->getMessage()]);
                 }

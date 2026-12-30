@@ -835,3 +835,19 @@ EXACT.update({
 "Les rapports de combat ne sont pas acceptés dans ce salon.": ("Battle reports are not accepted in this channel.", "Kampfberichte sind in diesem Kanal nicht erlaubt.", "Los informes de combate no se aceptan en este canal."),
 "Les rapports d'espionnage ne sont pas acceptés dans ce salon.": ("Spy reports are not accepted in this channel.", "Spionageberichte sind in diesem Kanal nicht erlaubt.", "Los informes de espionaje no se aceptan en este canal."),
 })
+EXACT.update({
+"Galaxie en direct": ("Live galaxy", "Galaxie live", "Galaxia en directo"),
+"· publié dès que l'extension repère un changement en galaxie": ("· posted as soon as the extension spots a change in the galaxy", "· veröffentlicht, sobald die Erweiterung eine Änderung in der Galaxie erkennt", "· se publica en cuanto la extensión detecta un cambio en la galaxia"),
+"— désactivé": ("— off", "— deaktiviert", "— desactivado"),
+"🟢 Nouvelles planètes": ("🟢 New planets", "🟢 Neue Planeten", "🟢 Planetas nuevos"),
+"🔴 Planètes disparues": ("🔴 Planets gone", "🔴 Verschwundene Planeten", "🔴 Planetas desaparecidos"),
+"🌙 Nouvelles lunes": ("🌙 New moons", "🌙 Neue Monde", "🌙 Lunas nuevas"),
+"💥 Lunes détruites": ("💥 Moons destroyed", "💥 Zerstörte Monde", "💥 Lunas destruidas"),
+"↪️ Planètes déplacées": ("↪️ Planets relocated", "↪️ Umgesiedelte Planeten", "↪️ Planetas trasladados"),
+"Seulement ces alliances (tags, facultatif)": ("Only these alliances (tags, optional)", "Nur diese Allianzen (Tags, optional)", "Solo estas alianzas (tags, opcional)"),
+"ex. NOVA HELL — vide = tout l'univers": ("e.g. NOVA HELL — empty = whole universe", "z. B. NOVA HELL — leer = ganzes Universum", "p. ej. NOVA HELL — vacío = todo el universo"),
+"Ajouter les changements vus par l'API du jeu (mise à jour hebdomadaire : beaucoup de lignes d'un coup)": ("Include changes seen by the game API (weekly update: many lines at once)", "Auch Änderungen aus der Spiel-API (wöchentliches Update: viele Zeilen auf einmal)", "Incluir los cambios vistos por la API del juego (actualización semanal: muchas líneas de golpe)"),
+})
+PATTERNS = [
+    (r"^Dernier envoi refusé par Discord : (.+)$", ("Last post refused by Discord: $1", "Letzte Veröffentlichung von Discord abgelehnt: $1", "Último envío rechazado por Discord: $1")),
+] + PATTERNS

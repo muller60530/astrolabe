@@ -246,7 +246,8 @@ final class AdminController extends Base
             $uni = (int) ($sub['universe_id'] ?? 0);
             $add((string) $sub['guild'], (string) ($sub['guild_name'] ?? ''), ['type' => 'Résumé de l\'univers', 'kind' => 'resume', 'id' => (string) $sub['key'], 'universe' => $unis[$uni] ?? ('#' . $uni), 'owner' => $who((int) ($sub['user_id'] ?? 0), $uni),
                 'detail' => ['hour' => (int) ($sub['hour'] ?? 8), 'routes' => count((array) ($sub['routes'] ?? [])), 'channels' => count(array_unique(array_values((array) ($sub['routes'] ?? [])))),
-                    'sent_at' => $sub['sent_at'] ?? ($sub['last'] ?? null), 'error' => $sub['error'] ?? null, 'keys' => (array) ($sub['keys'] ?? [])]]);
+                    'sent_at' => $sub['sent_at'] ?? ($sub['last'] ?? null), 'error' => $sub['error'] ?? null, 'keys' => (array) ($sub['keys'] ?? []),
+                    'live' => \Radar\Service\DiscordLive::settings($sub)]]);
         }
         foreach (Db::all("SELECT id, universe_id, name, owner_id, discord_webhook FROM space WHERE discord_webhook LIKE 'bot:%'") as $sp) {
             $parts = explode(':', (string) $sp['discord_webhook'], 4);

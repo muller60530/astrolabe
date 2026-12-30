@@ -1724,9 +1724,24 @@
 "Seulement dans les salons choisis": "Only in chosen channels",
 "Désactivé": "Off",
 "Les rapports de combat ne sont pas acceptés dans ce salon.": "Battle reports are not accepted in this channel.",
-"Les rapports d'espionnage ne sont pas acceptés dans ce salon.": "Spy reports are not accepted in this channel."
+"Les rapports d'espionnage ne sont pas acceptés dans ce salon.": "Spy reports are not accepted in this channel.",
+"Galaxie en direct": "Live galaxy",
+"· publié dès que l'extension repère un changement en galaxie": "· posted as soon as the extension spots a change in the galaxy",
+"— désactivé": "— off",
+"🟢 Nouvelles planètes": "🟢 New planets",
+"🔴 Planètes disparues": "🔴 Planets gone",
+"🌙 Nouvelles lunes": "🌙 New moons",
+"💥 Lunes détruites": "💥 Moons destroyed",
+"↪️ Planètes déplacées": "↪️ Planets relocated",
+"Seulement ces alliances (tags, facultatif)": "Only these alliances (tags, optional)",
+"ex. NOVA HELL — vide = tout l'univers": "e.g. NOVA HELL — empty = whole universe",
+"Ajouter les changements vus par l'API du jeu (mise à jour hebdomadaire : beaucoup de lignes d'un coup)": "Include changes seen by the game API (weekly update: many lines at once)"
 },
 "patterns": [
+[
+"^Dernier envoi refusé par Discord : (.+)$",
+"Last post refused by Discord: $1"
+],
 [
 "^Ajouter le bot (.+)$",
 "Add the $1 bot"

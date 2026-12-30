@@ -180,6 +180,12 @@ try {
                     } catch (Throwable $e) {
                         Log::error('résumés discord', ['err' => $e->getMessage()]);
                     }
+                    // Galaxie en direct : nouvelles planètes, disparitions, lunes repérées par l'extension
+                    try {
+                        \Radar\Service\DiscordLive::flush();
+                    } catch (Throwable $e) {
+                        Log::error('galaxie en direct discord', ['err' => $e->getMessage()]);
+                    }
                     if (time() - $lastMaint >= 3600) {
                         (new Maintenance())->run();
                         // Pics de valeurs aberrantes des 3 derniers jours (fichier mal servi par le jeu).

@@ -130,6 +130,8 @@ $icon = fn (array $r) => !empty($r['live']['icon']) ? 'https://cdn.discordapp.co
                 <?= (int) $d['hour'] ?> h · <?= (int) $d['routes'] ?> rubrique<?= $d['routes'] > 1 ? 's' : '' ?> dans <?= (int) $d['channels'] ?> salon<?= $d['channels'] > 1 ? 's' : '' ?>
                 <small>dernier envoi <?= $when($d['sent_at']) ?></small>
                 <small><?= e($keysTxt($d['keys'])) ?></small>
+                <?php $lv = $d['live'] ?? null; ?><small>galaxie en direct : <?= $lv && $lv['channel'] !== '' ? count($lv['types']) . ' type(s)' . ($lv['tags'] ? ' · ' . e(implode(' ', $lv['tags'])) : '') . ' · dernier envoi ' . $when($lv['sent_at']) : 'coupée' ?></small>
+                <?php if (!empty($lv['error'])): ?><small class="bt-err">direct : <?= e((string) $lv['error']) ?></small><?php endif; ?>
                 <?php if (!empty($d['error'])): ?><small class="bt-err"><?= e(is_array($d['error']) ? json_encode($d['error'], JSON_UNESCAPED_UNICODE) : (string) $d['error']) ?></small><?php endif; ?>
               <?php elseif (!empty($d['channel'])): ?>salon #<?= e($d['channel']) ?><?php else: ?>—<?php endif; ?></td>
             <td><details class="bt-act"><summary>Corriger</summary><div class="bt-pop">

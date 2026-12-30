@@ -301,6 +301,21 @@ final class DiscordBotController extends Base
                 $sub['keys'][$kind] = $mode === 'off' ? 'off' : 'all';
             }
         }
+        // Galaxie en direct : salon, types de changements, alliances suivies, changements vus par l'API du jeu
+        $prev = \Radar\Service\DiscordLive::settings($sub);
+        $lc = $req->str('live_salon');
+        $live = (array) ($sub['live'] ?? []);
+        $live['channel'] = isset($list[$lc]) ? $lc : '';
+        if ($live['channel'] !== '') {
+            $sub['names'][$lc] = $list[$lc];
+        }
+        $live['types'] = array_values(array_intersect(\Radar\Service\DiscordLive::TYPES, array_map('strval', (array) ($req->post['live_types'] ?? []))));
+        $live['api'] = $req->str('live_api') === '1';
+        $live['tags'] = array_slice(array_values(array_filter(array_map(fn ($x) => mb_substr(trim($x), 0, 12), preg_split('/[\s,;]+/', $req->str('live_tags')) ?: []))), 0, 20);
+        if ($live['channel'] !== '' && ($prev['channel'] === '' || $prev['last'] === null)) {
+            $live['last'] = \Radar\Service\DiscordLive::currentMax();   // activé maintenant : rien d'ancien n'est republié
+        }
+        $sub['live'] = $live;
         return $sub;
     }
 
