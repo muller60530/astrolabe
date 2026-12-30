@@ -131,8 +131,12 @@
   api.storage.local.get('inPageUI', (s) => { UI = (s && s.inPageUI) || {}; decorate(); });
   api.storage.onChanged.addListener((ch) => { if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; document.querySelectorAll('.radar-ev-sub').forEach((x) => x.remove()); decorate(); } });
   let t = null;
+  // Seulement quand des lignes d'événements arrivent ou partent : les comptes à rebours changent chaque seconde
+  // (sinon tout était redessiné à chaque tic, et la page sautait)
+  const isEv = (n) => n.nodeType === 1 && !(n.classList.contains('radar-ev-sub') || n.id === 'radar-ev-summary' || n.id === 'radar-ev-recall')
+    && (n.matches('tr.eventFleet, tr[id^="eventRow"], #eventContent, #eventListWrap, #eventboxContent, table#eventContent') || (n.querySelector && n.querySelector('tr.eventFleet, tr[id^="eventRow"]')));
   new MutationObserver((muts) => {
-    if (muts.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n.nodeType === 1 && (n.classList.contains('radar-ev-sub') || n.id === 'radar-ev-summary' || n.id === 'radar-ev-recall')))) return;
+    if (!muts.some((m) => [...m.addedNodes].some(isEv) || [...m.removedNodes].some(isEv))) return;
     clearTimeout(t); t = setTimeout(decorate, 300);
   }).observe(document.body, { childList: true, subtree: true });
 })();

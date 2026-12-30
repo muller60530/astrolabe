@@ -1,5 +1,5 @@
 {
-  "version": "1.66.33",
-  "at": "2026-12-30T17:59:18.031Z",
-  "notes": "Panneau Radar : ne saute plus pendant les relectures en arrière-plan ; relecture des anomalies : requêtes galaxie vues affichées pour le diagnostic."
+  "version": "1.66.34",
+  "at": "2026-12-30T18:00:19.647Z",
+  "notes": "Plus de sauts de page : la liste des événements et la page Orion ne sont plus redessinées à chaque seconde des comptes à rebours."
 }

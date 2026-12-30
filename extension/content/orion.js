@@ -386,7 +386,8 @@
     run();
     // Les onglets d'Orion changent sans rechargement ; les comptes à rebours bougent chaque seconde (filtrés)
     new MutationObserver((list) => {
-      if (list.every((r) => r.target.nodeType === 1 && (r.target.closest('.missionCountdown, .orionLithiumAmount, .radar-orion-bar, .radar-orion-box') || [...r.addedNodes].every((n) => n.nodeType === 1 && /radar-orion/.test(n.className || ''))))) return;
+      // Comptes à rebours (missions, liste des événements, horloge) : ignorés
+      if (list.every((r) => r.target.nodeType === 1 && (r.target.closest('.missionCountdown, .orionLithiumAmount, .radar-orion-bar, .radar-orion-box, #eventboxContent, #eventContent, .countDown, .countdown, #bar, .OGameClock') || [...r.addedNodes].every((n) => n.nodeType === 3 || (n.nodeType === 1 && /radar-orion/.test(n.className || '')))))) return;
       schedule();
     }).observe(document.body, { childList: true, subtree: true });
   });
