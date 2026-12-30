@@ -122,12 +122,17 @@ async function anomWatch() {
     if (host.includes('|')) continue;
     const dir = anomalyDir[host] || {};
     const watch = Object.keys(dir).filter((k) => dir[k].free && dir[k].freeAt && !dir[k].alertedAt && (!dir[k].exp || dir[k].exp > now));
+    // Pas encore établies (scanner, missions, anciennes) : la carte en ligne donne un premier état
+    const unknown = Object.keys(dir).filter((k) => dir[k].free === undefined && (!dir[k].exp || dir[k].exp > now));
     nWatch += watch.length;
-    if (!watch.length) continue;
+    if (!watch.length && !unknown.length) continue;
     let r;
-    try { r = await call('/api/v1/me/occupied', { method: 'POST', body: { host, coords: watch.slice(0, 300) } }); } catch (e) { continue; }
-    for (const [k, o] of Object.entries((r && r.occupied) || {})) {
+    try { r = await call('/api/v1/me/occupied', { method: 'POST', body: { host, coords: watch.concat(unknown).slice(0, 300) } }); } catch (e) { continue; }
+    const occ = (r && r.occupied) || {};
+    unknown.forEach((k) => { dir[k].free = !occ[k]; dir[k].freeAt = occ[k] ? null : now; if (!occ[k]) nWatch++; changed = true; });
+    for (const [k, o] of Object.entries(occ)) {
       const a = dir[k];
+      if (unknown.includes(k)) continue;
       if (!a || !a.free || !(o.since > a.freeAt - 60e3)) continue;   // planète déjà là avant qu'on voie l'anomalie libre : carte en retard
       a.free = false; a.alertedAt = now; a.who = o.player || ''; changed = true; nFound++;
       const info = { kind: 'anomPlanet', at: now + Math.random(), host, dest: k, lvl: a.lvl || 0, destName: (o.player ? o.player + (o.tag ? ' [' + o.tag + ']' : '') : 'un joueur') + (o.name ? ' · ' + o.name : '') };

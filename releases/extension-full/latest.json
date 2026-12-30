@@ -1,5 +1,5 @@
 {
-  "version": "1.66.28",
-  "at": "2026-12-30T17:48:29.938Z",
-  "notes": "Alerte anomalie : les anomalies de tes missions en cours (Visiter anomalie) sont aussi surveillées."
+  "version": "1.66.29",
+  "at": "2026-12-30T17:50:22.896Z",
+  "notes": "Alerte anomalie : les anomalies « à vérifier » reçoivent un premier état grâce à la carte en ligne (Vérifier maintenant), sans attendre la galaxie."
 }
