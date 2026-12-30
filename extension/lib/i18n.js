@@ -1,4 +1,19 @@
 /*
+ * Séparateur des milliers : un point partout (2.200.305), comme dans le jeu ; décimales avec une virgule (2,5).
+ * Les nombres écrits avec toLocaleString() dans l'extension passent par ici (monde isolé de l'extension seulement :
+ * les pages du jeu ne sont pas touchées). Les dates ne changent pas.
+ */
+(function () {
+  'use strict';
+  if (Number.prototype.__radarDots) return;
+  const orig = Number.prototype.toLocaleString;
+  Number.prototype.toLocaleString = function (loc, opts) {
+    return orig.call(this, 'de-DE', opts);
+  };
+  Object.defineProperty(Number.prototype, '__radarDots', { value: true });
+})();
+
+/*
  * Radar Galactique Companion — langue de l'interface (français ou anglais).
  *
  * Les textes de l'extension sont écrits en français. Dans une autre langue, ce module traduit à l'affichage ce que

@@ -62,6 +62,11 @@
 
   const KIND = { res: ['À nu', 'Ni flotte ni défense : pillage sans pertes'], def: ['Défendue', 'Défense seulement, pas de flotte'], fleet: ['Flotte', 'Flotte à quai'], unknown: ['Non vue', 'Le rapport ne montre pas tout (sondes insuffisantes)'] };
   const ago = (s) => s < 60 ? s + ' s' : s < 3600 ? Math.floor(s / 60) + ' min' : s < 86400 ? Math.floor(s / 3600) + ' h' : Math.floor(s / 86400) + ' j';
+  /** Âge exact, comme un chronomètre : 37s, 1m 37s, 1h 06m, 2j 03h. */
+  const agoX = (s) => { s = Math.max(0, Math.floor(s)); const p2 = (v) => String(v).padStart(2, '0');
+    return s < 60 ? s + 's' : s < 3600 ? Math.floor(s / 60) + 'm ' + p2(s % 60) + 's' : s < 86400 ? Math.floor(s / 3600) + 'h ' + p2(Math.floor(s % 3600 / 60)) + 'm' : Math.floor(s / 86400) + 'j ' + p2(Math.floor(s % 86400 / 3600)) + 'h'; };
+  /** Statut d'honneur de la cible, d'après le pourcentage de butin du rapport : 100 % bandit, 75 % cible honorable, 50 % normal. */
+  const honorOf = (pct) => pct >= 100 ? ['bandit', 'Bandit : butin à 100 %'] : pct >= 75 ? ['honor', 'Cible honorable : butin à 75 %'] : ['', ''];
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   /** Activité : couleur et libellé clairs (rouge = connecté il y a peu, vert = inactif depuis plus d'une heure). */
   function activityOf(x, txt) {
@@ -79,6 +84,7 @@
     msg.dataset.radarLoot = x.loot;
     msg.dataset.radarAge = x.age;
     msg.dataset.radarAttacking = x.attacking ? 1 : 0;
+    if (!msg.dataset.radarAt) msg.dataset.radarAt = String(Date.now() - x.age * 1000);   // heure du rapport, pour le chronomètre
     const bar0 = msg.querySelector('.radar-bar:not(.radar-combat)');
     const key = String(x.loot) + k + x.age + (bar0 ? 'b' + bar0.childElementCount : '') + NOSPY.length;
     if (box.dataset.radarSr === key) return x;
@@ -271,6 +277,7 @@
     const IC = {
       go: ICON.go, sim: ICON.sim,
       gx: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/></svg>',
+      spy: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
       det: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
       del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
     };
@@ -288,21 +295,25 @@
       const tr = document.createElement('tr'); tr.className = 'k-' + d.k + (d.m.classList.contains('radar-sr-show') ? ' open' : '') + (d === best && x.loot > 0 ? ' best' : '');
       const risky = (x.dv || 0) + (x.fv || 0) > x.loot && x.loot > 0;
       // Pseudo avec la couleur d'état du jeu (inactif, vacances, honorable…) : on reprend la classe de son élément
-      const nmEl = (d.m.querySelector('.msgFilteredHeaderContainer') || d.m).querySelector('.msgFilteredHeaderCell_playerName [class*="status_abbr"], .msgFilteredHeaderCell_playerName span[class]');
-      const stCls = nmEl ? [...nmEl.classList].filter((c) => /^status_abbr_/.test(c)).join(' ') : '';
+      const cell = (d.m.querySelector('.msgFilteredHeaderContainer') || d.m).querySelector('.msgFilteredHeaderCell_playerName');
+      const stCls = cell ? [...new Set([cell, ...cell.querySelectorAll('[class]')].flatMap((n) => [...n.classList]).filter((c) => /^status_abbr_/.test(c)))].join(' ') : '';
+      const rankEl = cell && cell.querySelector('.honorRank, [class*="rank_bandit"], [class*="rank_starlord"]');
+      const [hon, honT] = honorOf(x.pct);
+      const honCls = hon || (/rank_bandit/.test(rankEl ? rankEl.className : '') ? 'bandit' : /rank_starlord/.test(rankEl ? rankEl.className : '') ? 'starlord' : '');
       tr.innerHTML = '<td class="co"><i class="kd" title="' + KIND[d.k][0] + ' · ' + KIND[d.k][1] + '"></i>' + (d.href ? '<a href="' + esc(d.href) + '" title="Ouvrir la galaxie">' + esc(d.co) + '</a>' : esc(d.co)) + (d.moon ? MOON : '') + '</td>'
-        + '<td class="ag">' + ago(x.age) + '</td>'
-        + '<td class="pl" title="' + esc(d.nm) + ' · ' + esc(al) + '"><span class="pw"><i class="dot ' + ac + '"></i><span class="nm ' + stCls + '">' + esc(d.nm || '—') + '</span>' + (NOSPY.includes((d.nm || '').toLowerCase()) ? '<span class="ns" title="Dans ta liste « Ne pas sonder »">⛔</span>' : '') + (d === best && x.loot > 0 ? '<span class="star" title="Plus gros butin sans flotte">★</span>' : '') + '</span></td>'
+        + '<td class="ag" data-at="' + (+d.m.dataset.radarAt || (Date.now() - x.age * 1000)) + '" title="Âge du rapport">' + agoX(x.age) + '</td>'
+        + '<td class="pl" title="' + esc(d.nm) + ' · ' + esc(al) + '"><span class="pw"><i class="dot ' + ac + '"></i>' + (rankEl ? '<span class="hr ' + esc(rankEl.className) + '" title="' + esc(rankEl.getAttribute('title') || rankEl.getAttribute('data-tooltip-title') || honT || 'Rang d\'honneur') + '"></span>' : '') + '<span class="nm ' + stCls + (honCls ? ' h-' + honCls : '') + '"' + (honT ? ' title="' + honT + '"' : '') + '>' + esc(d.nm || '—') + '</span>' + (NOSPY.includes((d.nm || '').toLowerCase()) ? '<span class="ns" title="Dans ta liste « Ne pas sonder »">⛔</span>' : '') + (d === best && x.loot > 0 ? '<span class="star" title="Plus gros butin sans flotte">★</span>' : '') + '</span></td>'
         + '<td class="n lo" title="Métal ' + n0(x.metal * x.pct / 100) + ' · Cristal ' + n0(x.crystal * x.pct / 100) + ' · Deutérium ' + n0(x.deuterium * x.pct / 100) + ' (' + x.pct + ' %)">' + (x.loot > 0 ? '<b>' + n0(x.loot) + '</b>' : '<span class="z">0</span>') + '</td>'
         + '<td class="n" title="' + esc(x.fleet ? list(x.fleet) || 'aucune' : 'non vue') + '">' + num(x.fv, x.fleet !== null, 'fl') + '</td>'
         + '<td class="n' + (risky ? ' risk' : '') + '" title="' + esc(x.def ? list(x.def) || 'aucune' : 'non vue') + (risky ? ' · plus de défense et de flotte que de butin' : '') + '">' + num(x.dv, x.def !== null, 'df') + '</td>'
-        + '<td class="a">' + icon('go', 'Attaquer : page d\'envoi préremplie, tu cliques toi-même sur « Envoyer »') + icon('sim', 'Simuler') + (d.href ? icon('gx', 'Galaxie') : '') + icon('det', 'Rapport complet')
+        + '<td class="a">' + icon('spy', 'Espionner cette cible (sondes du réglage Radar, sinon celles du jeu)') + icon('go', 'Attaquer : page d\'envoi préremplie, tu cliques toi-même sur « Envoyer »') + icon('sim', 'Simuler') + icon('det', 'Rapport complet')
           /*@strict-remove*/ + icon('del', 'Supprimer le rapport (commande du jeu)') /*@strict-end*/ + '</td>';
       const bar = d.m.querySelector('.radar-bar:not(.radar-combat)');
       const hit = (el) => { if (!el) return false; el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); el.click(); return true; };
       tr.querySelectorAll('.ti').forEach((b) => b.addEventListener('click', (e) => {
         e.preventDefault(); e.stopPropagation();
-        if (b.classList.contains('go')) hit(bar && bar.querySelector('.radar-attack'));
+        if (b.classList.contains('spy')) spyNow(d, b);
+        else if (b.classList.contains('go')) hit(bar && bar.querySelector('.radar-attack'));
         else if (b.classList.contains('sim')) hit(bar && [...bar.querySelectorAll('.radar-btn')].find((x2) => /Simuler/.test(x2.textContent)));
         else if (b.classList.contains('gx')) { if (d.href) location.href = d.href; }
         else if (b.classList.contains('det')) openDetail();
@@ -335,6 +346,43 @@
     if (!rows.length) { const p0 = document.createElement('p'); p0.className = 'radar-sr-empty'; p0.textContent = 'Aucune cible avec ces filtres.'; wrap.replaceChildren(p0); }
     return wrap;
   }
+
+  /**
+   * Espionner depuis la ligne. Version complète : la fonction d'espionnage du jeu (comme l'œil de la galaxie), un clic = un envoi.
+   * Sinon, ou si le jeu ne la propose pas sur cette page : page d'envoi préremplie (mission espionnage), tu envoies toi-même.
+   */
+  let spySeq = 0;
+  function spyNow(d, b) {
+    const m = /^(\d+):(\d+):(\d+)$/.exec(d.co || '');
+    if (!m) return;
+    const [g, s2, p] = [+m[1], +m[2], +m[3]], type = d.moon ? 3 : 1;
+    api.storage.local.get('raidSettings').then((o) => {
+      const count = Math.max(0, +(((o || {}).raidSettings || {}).probes) || 0);
+      const url = location.origin + '/game/index.php?page=ingame&component=fleetdispatch&galaxy=' + g + '&system=' + s2 + '&position=' + p + '&type=' + type + '&mission=6' + (count ? '&am210=' + count : '');
+      // @strict-remove
+      const id = ++spySeq;
+      const done = (ev) => {
+        let r = {}; try { r = JSON.parse(ev.detail); } catch (x) { /* */ }
+        if (r.id !== id) return;
+        document.removeEventListener('radar:spy:done', done);
+        if (!r.ok) { location.href = url; return; }
+        b.classList.add('sent'); b.title = 'Sondes envoyées (' + (r.count || '?') + ')';
+        setTimeout(() => b.classList.remove('sent'), 2500);
+      };
+      document.addEventListener('radar:spy:done', done);
+      document.dispatchEvent(new CustomEvent('radar:spy', { detail: { g, s: s2, p, type, count: count || undefined, id } }));
+      return;
+      // @strict-end
+      // @strict-add location.href = url;
+    });
+  }
+  // Chronomètre de l'âge des rapports (texte du tableau seulement, chaque seconde tant que le tableau est affiché)
+  setInterval(() => {
+    const cells = document.querySelectorAll('#radar-sr-bar .radar-sr-t td.ag[data-at]');
+    if (!cells.length) return;
+    const now = Date.now();
+    cells.forEach((c) => { const v = agoX((now - +c.dataset.at) / 1000); if (c.textContent !== v) c.textContent = v; });
+  }, 1000);
 
   function run() {
     document.body.classList.toggle('radar-sr', on());
@@ -434,10 +482,10 @@
     body.radar-sr.radar-sr-tbl .msg.msgWithFilter:not(.radar-sr-show){display:none!important}
     .radar-sr-tw{width:calc(100% + 16px);margin:7px -8px 0;border-top:1px solid #1d2a36;overflow-x:auto}
     .radar-sr-t{width:100%;border-collapse:collapse;font:12px/1.2 Inter,"Segoe UI",Arial,sans-serif;color:#d6e0ea;font-variant-numeric:tabular-nums}
-    .radar-sr-t th{padding:6px 8px;text-align:left;font:600 11px Inter,Arial,sans-serif;color:#7e93a8;background:#111a23;border-bottom:1px solid #263544;white-space:nowrap}
+    .radar-sr-t th{padding:6px 6px;text-align:left;font:600 11px Inter,Arial,sans-serif;color:#7e93a8;background:#111a23;border-bottom:1px solid #263544;white-space:nowrap}
     .radar-sr-t th.n,.radar-sr-t td.n{text-align:right}.radar-sr-t th.a,.radar-sr-t td.a{text-align:right;white-space:nowrap;width:1%}
     .radar-sr-t th button{all:unset;cursor:pointer;color:inherit}.radar-sr-t th button:hover{color:#e6edf4}.radar-sr-t th button.on{color:#ffb347}
-    .radar-sr-t td{height:28px;padding:0 8px;border-bottom:1px solid #16212b;white-space:nowrap;vertical-align:middle}
+    .radar-sr-t td{height:28px;padding:0 6px;border-bottom:1px solid #16212b;white-space:nowrap;vertical-align:middle}
     .radar-sr-t tbody tr{cursor:pointer}
     .radar-sr-t tbody tr:hover td{background:#16222e}.radar-sr-t tbody tr.open td{background:#1a2430}
     .radar-sr-t .kd{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:8px;vertical-align:1px;background:var(--rk,#6f849a)}
@@ -446,13 +494,22 @@
     .radar-sr-t .mo{width:11px;height:11px;margin-left:5px;vertical-align:-1px;color:#c6cbd8}
     .radar-sr-t .ag{color:#8a9bab}
     .radar-sr-t .pw{display:flex;align-items:center;gap:6px;max-width:170px}.radar-sr-t .pl .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis}.radar-sr-t .pl .nm:not([class*="status_abbr_"]){color:#eef3f8}
+    .radar-sr-t .pl .nm.status_abbr_active,.radar-sr-t .pl .nm:not([class*="status_abbr_"]){color:#eef3f8}
+    .radar-sr-t .pl .nm.status_abbr_inactive{color:#9a9a9a!important}.radar-sr-t .pl .nm.status_abbr_longinactive{color:#6a6a6a!important}
+    .radar-sr-t .pl .nm.status_abbr_vacation{color:#62a8ff!important}.radar-sr-t .pl .nm.status_abbr_banned{color:#e0524a!important;text-decoration:line-through}
+    .radar-sr-t .pl .nm.status_abbr_noob{color:#46d483!important}.radar-sr-t .pl .nm.status_abbr_strong{color:#ff6f64!important}
+    .radar-sr-t .pl .nm.status_abbr_honorableTarget,.radar-sr-t .pl .nm.h-honor{color:#f3d56b!important}
+    .radar-sr-t .pl .nm.h-bandit{color:#ff7a45!important}.radar-sr-t .pl .nm.h-starlord{color:#8fd0ff!important}
+    .radar-sr-t .hr{flex:none;display:inline-block;transform:scale(.85);vertical-align:middle}
+    .radar-sr-t .ti.spy{color:#8fd0ff}.radar-sr-t .ti.spy:hover{background:#1f3a52;color:#fff;border-color:#4b87b8}.radar-sr-t .ti.sent{background:#1f4a2e!important;color:#7dffae!important;border-color:#3e9b6a!important}
+    .radar-sr-t td.ag{font-variant-numeric:tabular-nums}
     .radar-sr-t .dot{width:6px;height:6px;border-radius:50%;flex:none;background:#3e9b6a}.radar-sr-t .dot.hot{background:#ff5f55;box-shadow:0 0 0 2px rgba(255,95,85,.2)}.radar-sr-t .dot.warm{background:#ffb347}
     #radar-sr-bar .radar-sr-t .lo b{color:#ffb347;font-weight:700}
     .radar-sr-t .fl{color:#ff8f86;font-weight:600}.radar-sr-t .df{color:#ffc77a;font-weight:600}.radar-sr-t .z{color:#4a5c6d}.radar-sr-t .na{color:#9fb2c4}
     .radar-sr-t .risk .df::before{content:"▲ ";font-size:9px;color:#ff6f64}
     .radar-sr-t tr.best .co a{color:#ffd08a!important}.radar-sr-t .star{color:#ffc24a;font-size:12px;flex:none}.radar-sr-t .ns{font-size:11px;flex:none}
-    .radar-sr-t .ti{width:22px;height:22px;margin-left:3px;display:inline-grid;place-items:center;border-radius:4px;border:1px solid #263544;background:#121c26;color:#9fb0c1;cursor:pointer;padding:0;vertical-align:middle;transition:color .12s,border-color .12s,background .12s}
-    .radar-sr-t .ti svg{width:12px;height:12px}.radar-sr-t .ti:hover{color:#fff;border-color:#4a6176;background:#1a2733}
+    .radar-sr-t .ti{width:20px;height:20px;margin-left:2px;display:inline-grid;place-items:center;border-radius:4px;border:1px solid #263544;background:#121c26;color:#9fb0c1;cursor:pointer;padding:0;vertical-align:middle;transition:color .12s,border-color .12s,background .12s}
+    .radar-sr-t .ti svg{width:11px;height:11px}.radar-sr-t .ti:hover{color:#fff;border-color:#4a6176;background:#1a2733}
     .radar-sr-t .ti.go{color:#ff9600;border-color:#5a3a12}.radar-sr-t .ti.go:hover{background:#ff9600;color:#1a0d00;border-color:#ff9600}
     .radar-sr-t .ti.del:hover{color:#ff8f86;border-color:#7a3530}.radar-sr-t .ti:disabled{opacity:.3;cursor:default;pointer-events:none}
     .radar-sr-t tfoot td{height:30px;padding:0 8px;color:#8a9bab;background:#111a23;border-bottom:0;font-weight:600}

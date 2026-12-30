@@ -30,7 +30,7 @@ final class I18n
      * unités courtes (mille, million, milliard) et espace avant « % ».
      */
     public const NUMBERS = [
-        'fr' => ['dec' => ',', 'thou' => "\u{202F}", 'k' => 'k', 'M' => 'M', 'G' => 'Md', 'pct' => "\u{202F}%"],
+        'fr' => ['dec' => ',', 'thou' => '.', 'k' => 'k', 'M' => 'M', 'G' => 'Md', 'pct' => "\u{202F}%"],
         'en' => ['dec' => '.', 'thou' => ',', 'k' => 'k', 'M' => 'M', 'G' => 'bn', 'pct' => '%'],
         'de' => ['dec' => ',', 'thou' => '.', 'k' => 'Tsd.', 'M' => 'Mio.', 'G' => 'Mrd.', 'pct' => "\u{202F}%"],
         'es' => ['dec' => ',', 'thou' => '.', 'k' => 'k', 'M' => 'M', 'G' => 'mil M', 'pct' => "\u{202F}%"],

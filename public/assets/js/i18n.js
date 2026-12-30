@@ -1,4 +1,19 @@
 /*
+ * Séparateur des milliers en français : un point (2.200.305), comme dans le jeu ; décimales avec une virgule.
+ * Tous les nombres écrits par les scripts du site avec toLocaleString() en français passent par ici
+ * (même règle que I18n::NUMBERS côté serveur). Les dates ne changent pas.
+ */
+(function () {
+  if (Number.prototype.__rgDots) return;
+  const orig = Number.prototype.toLocaleString;
+  Number.prototype.toLocaleString = function (loc, opts) {
+    const l = String((Array.isArray(loc) ? loc[0] : loc) || document.documentElement.lang || 'fr');
+    return orig.call(this, /^fr/i.test(l) ? 'de-DE' : loc, opts);
+  };
+  Object.defineProperty(Number.prototype, '__rgDots', { value: true });
+})();
+
+/*
  * Traduction des textes créés en JavaScript, avec le dictionnaire de la page (window.RG_I18N, servi par /i18n.js).
  * Même principe que côté serveur : texte exact, puis motifs. Les éléments marqués translate="no" sont ignorés.
  */

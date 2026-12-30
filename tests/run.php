@@ -84,7 +84,7 @@ check('redirection protocole relatif refusée', Response::redirect('//evil.examp
 
 echo "Échappement\n";
 check('e() échappe le HTML', e('<script>"x"</script>') === '&lt;script&gt;&quot;x&quot;&lt;/script&gt;');
-check('format français', nf(18452310) === "18\u{202F}452\u{202F}310");
+check('format français', nf(18452310) === '18.452.310');
 
 if (in_array('--db', $argv, true)) {
     echo "Intégration (base de test)\n";
