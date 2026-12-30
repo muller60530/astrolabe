@@ -1,5 +1,5 @@
 {
-  "version": "1.66.36",
-  "at": "2026-12-30T18:04:58.174Z",
-  "notes": "Anomalies surveillées = exactement tes missions de la page Orion : les missions terminées ou rappelées ne comptent plus."
+  "version": "1.66.37",
+  "at": "2026-12-30T21:22:51.106Z",
+  "notes": "Surveillance Orion et anomalies : réveillée chaque minute par l'extension, même onglet caché ou Chrome en arrière-plan ; l'onglet du jeu n'est plus déchargé par Chrome."
 }

@@ -149,6 +149,27 @@ async function anomWatch() {
 if (api.alarms) {
   api.alarms.create('anom-watch', { delayInMinutes: 2, periodInMinutes: 10 });
   api.alarms.onAlarm.addListener((a) => { if (a.name === 'anom-watch') anomWatch().catch(() => {}); });
+  // Réveil des relectures en arrière-plan (missions Orion, anomalies libres). Chrome ralentit les minuteries d'un onglet
+  // caché ou d'une fenêtre recouverte (au plus une par minute, parfois bien moins) et peut endormir l'onglet :
+  // une relecture réglée toutes les 3 min pouvait attendre 10 min ou plus. L'alarme de l'extension, elle, passe chaque minute.
+  api.alarms.create('bg-tick', { delayInMinutes: 1, periodInMinutes: 1 });
+  api.alarms.onAlarm.addListener(async (a) => {
+    if (a.name !== 'bg-tick' || !api.tabs) return;
+    const { alertSettings } = await api.storage.local.get('alertSettings');
+    const S = alertSettings || {};
+    if (S.alerts === false || (!S.orionPoll && !S.anomPoll)) return;
+    let tabs = [];
+    try { tabs = await api.tabs.query({ url: 'https://*.ogame.gameforge.com/game/*' }); } catch (e) { return; }
+    const seen = new Set();
+    for (const t of tabs) {
+      let h = ''; try { h = new URL(t.url).host; } catch (e) { continue; }
+      // Onglet du jeu qui surveille : Chrome ne doit pas le décharger pour gagner de la mémoire
+      if (t.autoDiscardable !== false) api.tabs.update(t.id, { autoDiscardable: false }).catch(() => {});
+      if (seen.has(h)) continue;   // un seul onglet par univers (le verrou partagé fait le reste)
+      seen.add(h);
+      api.tabs.sendMessage(t.id, { type: 'bgTick' }).catch(() => {});
+    }
+  });
 }
 // @strict-end
 // @strict-remove

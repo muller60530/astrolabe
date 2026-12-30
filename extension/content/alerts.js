@@ -485,6 +485,8 @@
   // Test depuis le panneau : affiche une alerte fictive dans cet onglet.
   api.runtime.onMessage.addListener((msg, sender, reply) => {
     if (msg && msg.type === 'diagnose') { reply(diagnose()); return; }
+    // Réveil envoyé chaque minute par l'extension (les minuteries d'un onglet caché sont ralenties par Chrome)
+    if (msg && msg.type === 'bgTick') { pollOrion(); pollAnoms(); scan(); return; }
     if (msg && msg.type === 'testAlert') alertOnce('test-' + Date.now(), { kind: 'attack', target: 'anomaly', dest: '2:45:16', destName: 'Anomalie (test)', origin: '3:120:8', arrival: Date.now() + 12 * 60000 });
   });
 })();
