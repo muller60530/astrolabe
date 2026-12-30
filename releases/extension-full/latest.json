@@ -1,5 +1,5 @@
 {
-  "version": "1.66.35",
-  "at": "2026-12-30T18:02:43.999Z",
-  "notes": "Plus aucun saut chaque seconde : tous les modules ignorent les comptes à rebours de la liste des événements."
+  "version": "1.66.36",
+  "at": "2026-12-30T18:04:58.174Z",
+  "notes": "Anomalies surveillées = exactement tes missions de la page Orion : les missions terminées ou rappelées ne comptent plus."
 }

@@ -67,7 +67,8 @@
     // « planète apparue devant une anomalie libre », même sans passage en galaxie ni dans le scanner
     // Fin de chaque mission = arrivée du retour (R) ; tant qu'elle n'est pas passée, l'anomalie est « en cours »
     const dests = {};
-    for (const r of rows) if (!r.hostile && r.dest && String(r.mission) === '14') {
+    // Une flotte sur le retour = mission finie : l'anomalie n'est plus la nôtre
+    for (const r of rows) if (!r.hostile && r.dest && String(r.mission) === '14' && !r.returning) {
       const d = dests[r.dest] || (dests[r.dest] = { r, until: 0 });
       d.until = Math.max(d.until, (r.arrival || now) + (r.returning ? 0 : 3600e3));
     }
@@ -146,6 +147,24 @@
       }
     });
     threats = found;
+    // La page Orion › Missions fait foi : une anomalie notée « en cours » qui n'y figure plus est une mission terminée
+    // ou rappelée → plus surveillée (sinon on en comptait plus que de missions réelles)
+    if (cards.length || doc === document) {
+      const live = new Set();
+      cards.forEach((card) => { const c = [...card.querySelectorAll('.missionRouteLabels .nodeCoords')].map((a) => (a.textContent || '').replace(/[[\]\s]/g, '')); if (c[1]) live.add(c[1]); });
+      api.storage.local.get('anomalyDir', (st) => {
+        const all = (st && st.anomalyDir) || {}, mine = all[host] || {};
+        let ch = false;
+        const now = Date.now();
+        for (const k in mine) {
+          if (mine[k].mission > now && !live.has(k)) { mine[k].mission = 0; ch = true; }
+          // Une mission vue sur la page sans date de fin connue : gardée « en cours » pour 1 h, prolongée à chaque relecture
+          else if (live.has(k) && !(mine[k].mission > now)) { mine[k].mission = now + 3600e3; ch = true; }
+        }
+        live.forEach((k) => { if (!mine[k]) { mine[k] = { t: now, lvl: 0, lc: '', pvp: false, stars: 0, name: '', exp: null, act: '', src: 'mission', mission: now + 3600e3 }; ch = true; } });
+        if (ch) { all[host] = mine; api.storage.local.set({ anomalyDir: all }); }
+      });
+    }
     api.storage.local.get(['orionThreats', 'orionMissions'], (x) => {
       const all = (x && x.orionThreats) || {}; all[host] = found;
       const m = (x && x.orionMissions) || {}; m[host] = cards.length;
