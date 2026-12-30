@@ -177,6 +177,13 @@
   .hint { color: var(--muted); font-size: 10px; }
   /* Fiche joueur */
   .card-back { position: fixed; inset: 0; z-index: 2147483002; background: rgba(0,0,0,.5); display: flex; align-items: center; justify-content: center; padding: 16px; }
+  .st-win { width: min(1320px, 96vw); height: min(900px, 92vh); display: flex; flex-direction: column; background: #0b1220; border: 1px solid var(--line, #243142); border-top: 3px solid var(--accent, #f5b544); border-radius: 10px; overflow: hidden; box-shadow: 0 24px 70px rgba(0,0,0,.65); }
+  .st-hd { display: flex; align-items: center; gap: 10px; padding: 9px 14px; border-bottom: 1px solid var(--line, #243142); }
+  .st-hd strong { flex: 1; }
+  .st-tab { color: var(--muted, #9aa4bd); text-decoration: none; font-size: 12px; border: 1px solid var(--line, #2b3a4a); border-radius: 6px; padding: 3px 9px; }
+  .st-tab:hover { color: var(--accent, #f5b544); border-color: var(--accent, #f5b544); }
+  .st-msg { padding: 40px 20px; text-align: center; color: var(--muted, #9aa4bd); }
+  .st-frame { flex: 1; width: 100%; border: 0; background: #0b1220; }
   .pcard { width: min(640px, 100%); max-height: 86vh; overflow: auto; background: var(--bg); border: 1px solid var(--line); border-top: 2px solid var(--amber); border-radius: 6px; box-shadow: 0 16px 50px rgba(0,0,0,.6); }
   .pc-head { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--bg); z-index: 1; }
   .pc-head h2 { margin: 0; font-size: 14px; } .pc-head .tag { color: var(--amber); font-weight: 700; margin-right: 6px; }
@@ -1217,6 +1224,53 @@
       wrap.appendChild(synthEl);
     });
   }
+  // ------------------------------------------------------------ Stats : le suivi du compte du site, dans une fenêtre par-dessus le jeu
+  // Un clic du joueur (bouton « Stats », Alt + S ou son pseudo en haut du jeu) demande un lien à usage unique et ouvre la page.
+  let statsEl = null;
+  function closeStats() { if (statsEl) { statsEl.remove(); statsEl = null; } }
+  async function openStats() {
+    if (statsEl) { closeStats(); return; }
+    const site = ((state.settings && state.settings.server) || 'https://radargalactique.com').replace(/\/$/, '');
+    const plain = site + '/compte/suivi';
+    const msg = h('div', { class: 'st-msg' }, 'Ouverture de tes statistiques…');
+    const box = h('div', { class: 'st-win' },
+      h('div', { class: 'st-hd' }, h('strong', {}, '📊 Mes statistiques ', h('span', { class: 'muted small' }, '· Radar Galactique')),
+        h('a', { href: plain, target: '_blank', rel: 'noopener', class: 'st-tab', title: 'Ouvrir la page du site dans un onglet' }, 'Ouvrir dans un onglet ↗'),
+        h('button', { class: 'st-x', title: 'Fermer (Échap)', onclick: closeStats }, '✕')),
+      msg);
+    statsEl = h('div', { class: 'card-back st-back', onclick: (ev) => { if (ev.target === statsEl) closeStats(); } }, box);
+    wrap.appendChild(statsEl);
+    const r = await ask({ type: 'embedLink', payload: { host, path: '/compte/suivi' } });
+    if (!statsEl) return;
+    if (!r.ok) {
+      msg.textContent = r.error === 'token'
+        ? 'Pour voir tes statistiques ici, relie l\'extension à ton compte : Radar (Alt + R) › Compte en ligne › jeton.'
+        : 'Ouverture impossible (' + (r.error || 'réseau') + '). Tu peux ouvrir la page dans un onglet.';
+      return;
+    }
+    const fr = h('iframe', { class: 'st-frame', title: 'Mes statistiques', src: r.url, referrerpolicy: 'no-referrer', allow: 'clipboard-write' });
+    let loaded = false;
+    fr.addEventListener('load', () => { loaded = true; msg.remove(); });
+    // Si le jeu interdit ce cadre, la page s'ouvre dans une fenêtre à part (le lien n'a pas encore servi)
+    const blocked = (e) => {
+      if (!/radargalactique/.test(e.blockedURI || '') || loaded) return;
+      document.removeEventListener('securitypolicyviolation', blocked);
+      closeStats();
+      window.open(r.url, 'radar-stats', 'popup,width=1280,height=860');
+    };
+    document.addEventListener('securitypolicyviolation', blocked);
+    box.appendChild(fr);
+  }
+  // Son pseudo en haut du jeu : ouvre ses statistiques (Ctrl/Cmd + clic garde le comportement du jeu)
+  document.addEventListener('click', (ev) => {
+    const a = ev.target.closest && ev.target.closest('#playerName');
+    if (!a || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    ev.preventDefault(); ev.stopPropagation(); openStats();
+  }, true);
+  document.addEventListener('keydown', (ev) => {
+    if (ev.altKey && (ev.key === 's' || ev.key === 'S') && !/^(input|textarea|select)$/i.test(((ev.composedPath ? ev.composedPath()[0] : ev.target) || {}).tagName || '')) { openStats(); ev.preventDefault(); }
+    if (ev.key === 'Escape' && statsEl) closeStats();
+  });
   document.addEventListener('keydown', (ev) => {
     if (ev.altKey && (ev.key === 'c' || ev.key === 'C') && !/^(input|textarea|select)$/i.test(((ev.composedPath ? ev.composedPath()[0] : ev.target) || {}).tagName || '')) { openSynth(); ev.preventDefault(); }
     if (ev.key === 'Escape' && synthEl) closeSynth();
@@ -1362,6 +1416,7 @@
       h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique'), h('span', { class: 'muted small', style: 'color:var(--muted);font-weight:400' }, ' · réglages')),
         h('button', { title: 'Revoir la présentation et les réglages essentiels', onclick: () => { open = false; renderAll(); openWelcome(); }, style: 'margin-left:auto;margin-right:6px;white-space:nowrap' }, 'Guide'),
         h('button', { class: 'sy-open', title: 'Synthèse du compte (Alt + C)', onclick: () => openSynth(), style: 'margin-right:6px;white-space:nowrap' }, 'Compte'),
+        h('button', { class: 'st-open', title: 'Mes statistiques en ligne, par-dessus le jeu (Alt + S, ou clic sur ton pseudo)', onclick: () => { open = false; renderAll(); openStats(); }, style: 'margin-right:6px;white-space:nowrap' }, '📊 Stats'),
         h('a', { href: bugUrl(), target: '_blank', rel: 'noopener', class: 'bug', title: 'Bêta-test : signaler un bug ou proposer une idée (page du site, version et navigateur préremplis)', style: 'margin-right:8px;font-size:11px;color:var(--muted);text-decoration:none;border:1px solid var(--line, #2a3442);border-radius:6px;padding:2px 8px;white-space:nowrap' }, '🐞 Bug'),
         h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
       state.update && state.update.newer ? updateBanner() : '',

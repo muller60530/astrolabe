@@ -1315,3 +1315,7 @@ body.sim-busy { overflow: hidden; }
 .dpub-wrap { position: relative; }
 .dpub-refresh { display: flex; justify-content: flex-end; margin: 0 0 6px; }
 .dpub-refresh button { font-size: 12.5px; }
+
+/* Site ouvert dans la fenêtre de l'extension, par-dessus le jeu : sans en-tête ni pied de page */
+html.rg-embed header.top, html.rg-embed footer.foot, html.rg-embed .crumbs, html.rg-embed .skip { display: none !important; }
+html.rg-embed main#contenu { padding-top: 14px; }

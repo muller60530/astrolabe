@@ -52,6 +52,11 @@ final class Response
             'Permissions-Policy' => 'camera=(), microphone=(), geolocation=()',
             'Content-Security-Policy' => "default-src 'self'; img-src 'self' data:; style-src 'self' 'unsafe-inline'; script-src 'self'; worker-src 'self'; manifest-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://discord.com",
         ];
+        // Fenêtre de l'extension par-dessus le jeu : seul le jeu (et le site) peut afficher ces pages dans un cadre
+        if (Session::embedded()) {
+            unset($defaults['X-Frame-Options']);
+            $defaults['Content-Security-Policy'] = str_replace("frame-ancestors 'none'", "frame-ancestors 'self' https://*.ogame.gameforge.com", $defaults['Content-Security-Policy']);
+        }
         if (str_starts_with(Config::appUrl(), 'https://')) {
             $defaults['Strict-Transport-Security'] = 'max-age=31536000; includeSubDomains';
         }

@@ -4,7 +4,7 @@ $user = Session::user();
 $flashes = Session::takeFlashes();
 $universe = $universe ?? null;
 ?><!doctype html>
-<html lang="<?= e($lang ?? 'fr') ?>">
+<html lang="<?= e($lang ?? 'fr') ?>"<?= Session::embedded() ? ' class="rg-embed"' : '' ?>>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">

@@ -4,6 +4,7 @@ declare(strict_types=1);
 namespace Radar\Controller;
 
 use Radar\Core\Config;
+use Radar\Core\Db;
 use Radar\Core\Request;
 use Radar\Core\Response;
 use Radar\Core\Session;
@@ -125,5 +126,22 @@ final class AuthController extends Base
         }
         Session::logout();
         return Response::redirect('/');
+    }
+
+    /** Ouverture depuis l'extension : code à usage unique → session intégrée (cadre par-dessus le jeu) → page du suivi. */
+    public function embed(Request $req): Response
+    {
+        $key = 'embed_code:' . (string) $req->params['code'];
+        $v = json_decode((string) Db::value('DELETE FROM app_setting WHERE key = ? RETURNING value', [$key]), true);
+        if (!$v || (int) ($v['exp'] ?? 0) < time()) {
+            return $this->page('error', ['code' => 410, 'message' => 'Lien expiré : rouvre les statistiques depuis l\'extension.'], 410);
+        }
+        $user = (new \Radar\Repo\UserRepo())->find((int) $v['user_id']);
+        if (!$user) {
+            return $this->page('error', ['code' => 404, 'message' => 'Compte introuvable.'], 404);
+        }
+        Session::useEmbed();
+        Session::login($user);
+        return Response::redirect((string) ($v['path'] ?? '/compte/suivi'));
     }
 }

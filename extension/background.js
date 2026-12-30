@@ -330,7 +330,14 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         reply(await call('/api/v1/me/galaxy', { method: 'POST', body: msg.payload || {} }).then((d) => ({ ok: true, data: d })).catch((e) => ({ ok: false, error: e.message })));
         return;
       }
-      case 'myPlanets': {
+      case 'embedLink': {
+        // Lien à usage unique vers le suivi du compte, ouvert dans la fenêtre « Stats » par-dessus le jeu (clic du joueur)
+        const st = await settings();
+        if (!/^rg_[a-f0-9]{48}$/.test(st.token || '')) { reply({ ok: false, error: 'token' }); return; }
+        reply(await call('/api/v1/me/embed', { method: 'POST', body: msg.payload || {} }).then((d) => ({ ok: true, url: d.url })).catch((e) => ({ ok: false, error: e.message })));
+        return;
+      }
+            case 'myPlanets': {
         // Position de mes planètes pour la carte : seulement avec l'accord, le réglage et un jeton ; au plus une fois
         // par 6 h, ou tout de suite si la liste a changé (nouvelle colonie, déménagement, lune).
         const st = await settings();

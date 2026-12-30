@@ -134,6 +134,7 @@ $r->post('/api/v1/me/webpush', [Acc::class, 'webpush']);
 $r->get('/api/v1/me/journal', [Api::class, 'journalList']);
 $r->post('/api/v1/me/journal', [Api::class, 'journalPush']);
 $r->post('/api/v1/me/planets', [Api::class, 'planetsPush']);
+$r->post('/api/v1/me/embed', [Api::class, 'embedLink']);
 $r->post('/api/v1/me/infocompte', [Api::class, 'infoComptePush']);
 $r->post('/api/v1/me/galaxy', [Api::class, 'galaxyPush']);
 $r->get("/api/v1/spaces/$id/targets", [Api::class, 'spaceTargets']);
@@ -177,5 +178,7 @@ $r->get('/discord/bot/publications', [DBot::class, 'publications']);
 $r->post('/discord/bot/publications', [DBot::class, 'publicationsSave']);
 $r->post('/api/v1/discord/publier', [DBot::class, 'publishCombat']);
 $r->post('/telegram/webhook', [Hook::class, 'telegram']);
+
+$r->get('/embed/{code:[a-f0-9]+}', [\Radar\Controller\AuthController::class, 'embed']);
 
 return $r;

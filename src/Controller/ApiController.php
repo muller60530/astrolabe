@@ -567,6 +567,33 @@ final class ApiController extends Base
             [$planetId, $to, $from])->rowCount() > 0;
     }
 
+    /**
+     * Lien à usage unique pour ouvrir son suivi dans la fenêtre de l'extension (par-dessus le jeu), sans redemander la connexion.
+     * Valable 2 minutes, une seule fois ; seulement vers les pages du compte.
+     */
+    public function embedLink(Request $req): Response
+    {
+        $u = $this->me($req, true);
+        if ($r = $this->limit($req, 'embed:' . (int) $u['id'], 60, 3600)) {
+            return $r;
+        }
+        $j = $req->json();
+        $path = (string) ($j['path'] ?? '/compte/suivi');
+        if (!preg_match('#^/compte/suivi(\?[A-Za-z0-9=&_%.-]*)?(\#[a-z0-9-]*)?$#', $path)) {
+            $path = '/compte/suivi';
+        }
+        if (!str_contains($path, 'univers=') && ($host = (string) ($j['host'] ?? '')) !== '') {
+            $uni = Db::value('SELECT id FROM universe WHERE host = ?', [$host]);
+            if ($uni) {
+                $path = preg_replace('/^([^#]*)/', '$1' . (str_contains($path, '?') ? '&' : '?') . 'univers=' . (int) $uni, $path, 1);
+            }
+        }
+        $code = bin2hex(random_bytes(20));
+        Db::run('INSERT INTO app_setting (key, value) VALUES (?, CAST(? AS jsonb))', ['embed_code:' . $code, json_encode(['user_id' => (int) $u['id'], 'path' => $path, 'exp' => time() + 120])]);
+        Db::run("DELETE FROM app_setting WHERE key LIKE 'embed_code:%' AND (value->>'exp')::bigint < ?", [time() - 600]);
+        return Response::json(['url' => \Radar\Core\Config::appUrl() . '/embed/' . $code]);
+    }
+
     public function journalList(Request $req): Response
     {
         $u = $this->me($req);
