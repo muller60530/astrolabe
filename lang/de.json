@@ -1737,7 +1737,10 @@
 "ex. NOVA HELL — vide = tout l'univers": "z. B. NOVA HELL — leer = ganzes Universum",
 "Ajouter les changements vus par l'API du jeu (mise à jour hebdomadaire : beaucoup de lignes d'un coup)": "Auch Änderungen aus der Spiel-API (wöchentliches Update: viele Zeilen auf einmal)",
 "Changement": "Änderung",
-"Les changements qui vont dans un même salon partent ensemble dans un seul message.": "Änderungen für denselben Kanal werden zusammen in einer Nachricht gesendet."
+"Les changements qui vont dans un même salon partent ensemble dans un seul message.": "Änderungen für denselben Kanal werden zusammen in einer Nachricht gesendet.",
+"↻ Actualiser la liste des salons": "↻ Kanalliste aktualisieren",
+"Relire les salons du serveur Discord (après en avoir créé un)": "Kanäle des Discord-Servers neu laden (nach dem Erstellen eines Kanals)",
+"Un salon manque ? Le bot doit pouvoir le voir : dans Discord, Modifier le salon › Permissions, donne au rôle du bot « Voir le salon », « Envoyer des messages » et « Intégrer des liens », puis actualise la liste.": "Kanal fehlt? Der Bot muss ihn sehen können: in Discord Kanal bearbeiten › Berechtigungen, der Bot-Rolle „Kanal ansehen“, „Nachrichten senden“ und „Links einbetten“ geben, dann die Liste aktualisieren."
 },
 "patterns": [
 [

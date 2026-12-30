@@ -14,12 +14,18 @@ $ico = ['top' => '📈', 'flop' => '📉', 'military' => '⚔️', 'economy' => 
 <?php endif; ?>
 <div class="dpubs">
 <?php foreach ($subs as $s): $ch = $chans[$s['guild']] ?? []; $err = $ch['error'] ?? null; ?>
+  <div class="dpub-wrap">
+  <form method="get" action="<?= e($admin ? '/admin/bots/regler' : '/discord/bot/publications') ?>" class="dpub-refresh">
+    <?php if ($admin): ?><input type="hidden" name="cle" value="<?= e($s['key']) ?>"><?php endif; ?>
+    <button type="submit" class="ghost small" title="Relire les salons du serveur Discord (après en avoir créé un)">↻ Actualiser la liste des salons</button>
+  </form>
   <form method="post" action="<?= e($action) ?>" class="card dpub">
     <?= csrf_field() ?><input type="hidden" name="abonnement" value="<?= e($s['key']) ?>">
     <div class="dpub-head"><div><h2><?= e($names[(int) $s['universe_id']] ?? 'Univers') ?></h2><p class="muted small">Serveur Discord : <?= e($s['guild_name'] ?? $s['guild']) ?><?= !empty($s['sent_at']) ? ' · dernier envoi le ' . e(dt($s['sent_at'], 'd/m à H:i')) : (!empty($s['last']) ? ' · dernier envoi le ' . e(date('d/m', strtotime($s['last']))) : '') ?></p></div>
       <?php if (!empty($s['error'])): ?><span class="chip bad" title="<?= e($s['error']) ?>">Échec du dernier envoi<?= !empty($s['tries']) ? ' · essai ' . (int) $s['tries'] . '/4' : '' ?></span><?php else: ?><span class="chip good">Actif</span><?php endif; ?></div>
     <?php if (!empty($s['error'])): ?><p class="bad small">Discord a répondu : <?= e($s['error']) ?></p><?php endif; ?>
     <?php if ($err): ?><p class="flash error"><?= e($err) ?></p><?php endif; ?>
+    <p class="muted small">Un salon manque ? Le bot doit pouvoir le voir : dans Discord, Modifier le salon › Permissions, donne au rôle du bot « Voir le salon », « Envoyer des messages » et « Intégrer des liens », puis actualise la liste.</p>
     <div class="dpub-set">
       <?php if ($admin): ?>
       <label class="field">Univers<select name="univers"><?php foreach ($names as $id => $nm): ?><option value="<?= (int) $id ?>" <?= (int) $s['universe_id'] === (int) $id ? 'selected' : '' ?>><?= e($nm) ?></option><?php endforeach; ?></select></label>
@@ -88,6 +94,7 @@ $ico = ['top' => '📈', 'flop' => '📉', 'military' => '⚔️', 'economy' => 
     <div class="row"><button class="primary" name="action" value="enregistrer">Enregistrer</button><button name="action" value="tester">Publier maintenant</button>
       <button class="ghost" name="action" value="supprimer" onclick="return confirm('Arrêter le résumé de cet univers sur ce serveur ?')">Arrêter</button></div>
   </form>
+  </div>
 <?php endforeach; ?>
 </div>
 <?php if ($subs && !$admin): ?><p class="small muted" style="margin-top:14px">Relier un autre univers ou un autre serveur : bouton <strong>Ajouter le bot</strong> sur la page de l'univers.</p><?php endif; ?>

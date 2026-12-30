@@ -1737,7 +1737,10 @@
 "ex. NOVA HELL — vide = tout l'univers": "e.g. NOVA HELL — empty = whole universe",
 "Ajouter les changements vus par l'API du jeu (mise à jour hebdomadaire : beaucoup de lignes d'un coup)": "Include changes seen by the game API (weekly update: many lines at once)",
 "Changement": "Change",
-"Les changements qui vont dans un même salon partent ensemble dans un seul message.": "Changes going to the same channel are sent together in one message."
+"Les changements qui vont dans un même salon partent ensemble dans un seul message.": "Changes going to the same channel are sent together in one message.",
+"↻ Actualiser la liste des salons": "↻ Refresh channel list",
+"Relire les salons du serveur Discord (après en avoir créé un)": "Reload the Discord server's channels (after creating one)",
+"Un salon manque ? Le bot doit pouvoir le voir : dans Discord, Modifier le salon › Permissions, donne au rôle du bot « Voir le salon », « Envoyer des messages » et « Intégrer des liens », puis actualise la liste.": "Channel missing? The bot must be able to see it: in Discord, Edit channel › Permissions, give the bot's role “View channel”, “Send messages” and “Embed links”, then refresh the list."
 },
 "patterns": [
 [

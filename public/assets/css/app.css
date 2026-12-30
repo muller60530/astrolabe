@@ -1311,3 +1311,7 @@ body.sim-busy { overflow: hidden; }
 .dpub-kc[hidden] { display: none; }
 .dpub-kch { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; cursor: pointer; }
 .dpub-kch:has(input:checked) { border-color: var(--accent, #f5b544); background: rgba(245,181,68,.08); }
+
+.dpub-wrap { position: relative; }
+.dpub-refresh { display: flex; justify-content: flex-end; margin: 0 0 6px; }
+.dpub-refresh button { font-size: 12.5px; }

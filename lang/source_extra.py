@@ -855,3 +855,8 @@ EXACT.update({
 "Changement": ("Change", "Änderung", "Cambio"),
 "Les changements qui vont dans un même salon partent ensemble dans un seul message.": ("Changes going to the same channel are sent together in one message.", "Änderungen für denselben Kanal werden zusammen in einer Nachricht gesendet.", "Los cambios que van al mismo canal se envían juntos en un solo mensaje."),
 })
+EXACT.update({
+"↻ Actualiser la liste des salons": ("↻ Refresh channel list", "↻ Kanalliste aktualisieren", "↻ Actualizar la lista de canales"),
+"Relire les salons du serveur Discord (après en avoir créé un)": ("Reload the Discord server's channels (after creating one)", "Kanäle des Discord-Servers neu laden (nach dem Erstellen eines Kanals)", "Volver a leer los canales del servidor de Discord (tras crear uno)"),
+"Un salon manque ? Le bot doit pouvoir le voir : dans Discord, Modifier le salon › Permissions, donne au rôle du bot « Voir le salon », « Envoyer des messages » et « Intégrer des liens », puis actualise la liste.": ("Channel missing? The bot must be able to see it: in Discord, Edit channel › Permissions, give the bot's role \u201cView channel\u201d, \u201cSend messages\u201d and \u201cEmbed links\u201d, then refresh the list.", "Kanal fehlt? Der Bot muss ihn sehen können: in Discord Kanal bearbeiten › Berechtigungen, der Bot-Rolle \u201eKanal ansehen\u201c, \u201eNachrichten senden\u201c und \u201eLinks einbetten\u201c geben, dann die Liste aktualisieren.", "¿Falta un canal? El bot debe poder verlo: en Discord, Editar canal › Permisos, da al rol del bot «Ver canal», «Enviar mensajes» e «Insertar enlaces» y actualiza la lista."),
+})
