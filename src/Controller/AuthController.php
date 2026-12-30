@@ -38,12 +38,16 @@ final class AuthController extends Base
         if ($r = $this->checkCsrf($req)) {
             return $r;
         }
-        if ($r = $this->limit($req, 'login', 5, 900)) {
+        // Par connexion : 20 demandes par quart d'heure ; par adresse : 5 (un joueur qui redemande un lien n'en bloque pas d'autres)
+        if ($r = $this->limit($req, 'login', 20, 900)) {
             return $r;
         }
         $email = mb_strtolower($req->str('email', '', 190));
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             return $this->page('login', ['discord' => Discord::oauthEnabled(), 'sent' => false, 'error' => 'Adresse e-mail invalide.', 'title' => 'Connexion'], 422);
+        }
+        if (!\Radar\Core\RateLimiter::hit('login-mail:' . hash('sha256', $email), 5, 900)) {
+            return $this->page('login', ['discord' => Discord::oauthEnabled(), 'sent' => false, 'error' => 'Plusieurs liens ont déjà été envoyés à cette adresse : utilise le dernier reçu, ou réessaie dans un quart d\'heure.', 'title' => 'Connexion'], 429);
         }
         $repo = new UserRepo();
         $token = $repo->createLoginToken($email);

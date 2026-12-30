@@ -910,3 +910,6 @@ EXACT.update({
 "Me connecter": ("Sign me in", "Anmelden", "Entrar"),
 "Lien valable 30 minutes, une seule fois.": ("Link valid for 30 minutes, once.", "Link 30 Minuten gültig, einmalig.", "Enlace válido 30 minutos, una sola vez."),
 })
+EXACT.update({
+"Plusieurs liens ont déjà été envoyés à cette adresse : utilise le dernier reçu, ou réessaie dans un quart d'heure.": ("Several links have already been sent to this address: use the latest one, or try again in a quarter of an hour.", "An diese Adresse wurden bereits mehrere Links gesendet: Nutze den zuletzt erhaltenen oder versuche es in einer Viertelstunde erneut.", "Ya se han enviado varios enlaces a esta dirección: usa el último recibido o vuelve a intentarlo dentro de un cuarto de hora."),
+})

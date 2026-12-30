@@ -1773,7 +1773,8 @@
 "Valeurs en MSU · butin partagé à parts égales entre attaquants d'un combat": "Values in MSU · loot split equally between a battle's attackers",
 "Clique sur le bouton pour te connecter à Radar Galactique.": "Click the button to sign in to Radar Galactique.",
 "Me connecter": "Sign me in",
-"Lien valable 30 minutes, une seule fois.": "Link valid for 30 minutes, once."
+"Lien valable 30 minutes, une seule fois.": "Link valid for 30 minutes, once.",
+"Plusieurs liens ont déjà été envoyés à cette adresse : utilise le dernier reçu, ou réessaie dans un quart d'heure.": "Several links have already been sent to this address: use the latest one, or try again in a quarter of an hour."
 },
 "patterns": [
 [
