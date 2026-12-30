@@ -1,5 +1,5 @@
 {
-  "version": "1.66.31",
-  "at": "2026-12-30T17:54:07.330Z",
-  "notes": "Alerte anomalie : seulement les anomalies des missions de ton compte."
+  "version": "1.66.32",
+  "at": "2026-12-30T17:56:05.868Z",
+  "notes": "Relecture des anomalies : reprend la requête que le jeu utilise lui-même pour la galaxie (apprise au premier affichage d'un système)."
 }

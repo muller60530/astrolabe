@@ -81,8 +81,22 @@ document.addEventListener('radar:recycle', (e) => {
   }
   const open = XMLHttpRequest.prototype.open, send = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.open = function (m, url) { this.__radarUrl = String(url || ''); return open.apply(this, arguments); };
-  XMLHttpRequest.prototype.send = function () {
+  // @strict-remove
+  // Requête de la galaxie faite par le jeu lui-même : on retient sa forme (adresse, paramètres) pour la relecture des anomalies
+  const learnGx = (url, body) => {
+    try {
+      if (!/component=galaxy/i.test(url) || !/action=/i.test(url)) return;
+      const b = typeof body === 'string' ? body : body instanceof URLSearchParams ? body.toString() : body instanceof FormData ? new URLSearchParams([...body].filter(([, v]) => typeof v === 'string')).toString() : '';
+      if (!/galaxy=\d/.test(b + url) || !/system=\d/.test(b + url)) return;
+      localStorage.setItem('radarGxTpl', JSON.stringify({ url: new URL(url, location.href).href.replace(location.origin, ''), body: b, at: Date.now() }));
+    } catch (x) { /* */ }
+  };
+  // @strict-end
+  XMLHttpRequest.prototype.send = function (body) {
     if (/minifleet/i.test(this.__radarUrl || '')) this.addEventListener('load', () => { try { onMini(this.responseText); } catch (x) { /* */ } });
+    // @strict-remove
+    if (!this.__radarOwn) learnGx(this.__radarUrl || '', body);
+    // @strict-end
     return send.apply(this, arguments);
   };
   // Même chose si la page passe par fetch() (galaxie récente)
@@ -90,6 +104,9 @@ document.addEventListener('radar:recycle', (e) => {
     const f0 = window.fetch;
     window.fetch = function (input, init) {
       const url = String(input && input.url ? input.url : input || '');
+      // @strict-remove
+      if (!(init && init.__radarOwn)) learnGx(url, init && init.body);
+      // @strict-end
       const pr = f0.apply(this, arguments);
       if (/minifleet/i.test(url)) pr.then((res) => res.clone().text()).then(onMini).catch(() => {});
       return pr;
@@ -156,11 +173,16 @@ document.addEventListener('radar:gx:fetch', async (e) => {
       const pg = await (await fetch(location.origin + '/game/index.php?page=ingame&component=galaxy', { credentials: 'include' })).text();
       tok = (/var\s+token\s*=\s*["']([a-f0-9]+)["']/.exec(pg) || [])[1] || '';
     }
+    // Forme de la requête apprise quand le jeu a lui-même chargé un système (sinon, forme par défaut)
+    let tpl = null; try { tpl = JSON.parse(localStorage.getItem('radarGxTpl') || 'null'); } catch (x) { /* */ }
     const ask = async (t) => {
-      const body = new URLSearchParams({ galaxy: String(q.g), system: String(q.s) });
-      if (t) body.set('token', t);
-      const r = await fetch(location.origin + '/game/index.php?page=ingame&component=galaxy&action=fetchGalaxyContent&ajax=1&asJson=1', {
-        method: 'POST', credentials: 'include',
+      let url = tpl && tpl.url ? tpl.url : '/game/index.php?page=ingame&component=galaxy&action=fetchGalaxyContent&ajax=1&asJson=1';
+      const body = new URLSearchParams(tpl && tpl.body ? tpl.body : '');
+      const setP = (k, v) => { if (new RegExp('[?&]' + k + '=').test(url)) url = url.replace(new RegExp('([?&]' + k + '=)[^&]*'), '$1' + v); else body.set(k, v); };
+      setP('galaxy', String(q.g)); setP('system', String(q.s));
+      if (t && (body.has('token') || !tpl)) body.set('token', t);
+      const r = await fetch(location.origin + url, {
+        method: 'POST', credentials: 'include', __radarOwn: true,
         headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' }, body: body.toString()
       });
       const txt = await r.text();
@@ -190,7 +212,8 @@ document.addEventListener('radar:gx:fetch', async (e) => {
     if (!rows) {
       // Pour le diagnostic : forme de la réponse (clés, sans valeurs)
       const shape = (o, d) => !o || typeof o !== 'object' || d > 2 ? typeof o : Array.isArray(o) ? '[' + o.length + ':' + shape(o[0], d + 1) + ']' : '{' + Object.keys(o).slice(0, 8).map((k) => k + ':' + shape(o[k], d + 1)).join(',') + '}';
-      done({ ok: false, error: 'système introuvable dans la réponse · forme ' + shape(j, 0).slice(0, 220) });
+      const st = j && typeof j.status === 'string' ? ' · statut « ' + j.status.slice(0, 40) + ' »' + (j.message || j.errorMsg ? ' ' + String(j.message || j.errorMsg).slice(0, 80) : '') : '';
+      done({ ok: false, error: (tpl ? '' : 'ouvre une fois la galaxie pour que Radar apprenne la requête du jeu · ') + 'système introuvable dans la réponse' + st + ' · forme ' + shape(j, 0).slice(0, 160) });
       return;
     }
     const out = [];
