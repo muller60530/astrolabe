@@ -406,6 +406,10 @@
       const cur = [...parent.children].filter((n) => sorted.includes(n));
       if (sorted.some((n, i) => n !== cur[i])) sorted.forEach((n) => parent.appendChild(n));
     }
+    // Rien n'a changé (mêmes rapports, mêmes filtres) : le tableau n'est pas redessiné, il ne clignote pas
+    const sig = JSON.stringify([CFG, data.map((d) => [d.m.dataset.msgId, d.hidden, d.k, d.x.attacking ? 1 : 0, d.m.classList.contains('radar-sr-show') ? 1 : 0])]);
+    if (sig === run.sig && document.getElementById('radar-sr-bar')) return;
+    run.sig = sig;
     summary(msgs, data);
   }
   function save() { api.storage.local.get('spyRowsCfg').then((o) => { const all = o.spyRowsCfg || {}; all[location.host] = CFG; api.storage.local.set({ spyRowsCfg: all }); }); }
@@ -527,13 +531,15 @@
     CFG = Object.assign(CFG, (o.spyRowsCfg || {})[location.host] || {});
     run();
     new MutationObserver((recs) => {
-      if (recs.every((r) => r.target.nodeType === 1 && r.target.closest && r.target.closest('#radar-sr-bar, .radar-sr-cell'))) return;
+      // Seulement quand des messages arrivent ou partent : les compteurs du jeu (événements, ressources) changent chaque seconde
+      const isMsg = (n) => n.nodeType === 1 && (n.matches('.msg, .msgWithFilter') || (n.querySelector && n.querySelector('.msg')));
+      if (!recs.some((r) => !(r.target.nodeType === 1 && r.target.closest && r.target.closest('#radar-sr-bar, .radar-sr-cell')) && ([...r.addedNodes].some(isMsg) || [...r.removedNodes].some(isMsg)))) return;
       clearTimeout(t); t = setTimeout(run, 250);
     }).observe(document.body, { childList: true, subtree: true });
   });
   api.storage.onChanged.addListener((ch) => {
     if (ch.inPageUI) { UI = ch.inPageUI.newValue || {}; }
-    if (ch.shipSpeed) { SPEED = (ch.shipSpeed.newValue || {})[location.host] || {}; document.querySelectorAll('[data-radar-sr]').forEach((b) => { b.dataset.radarSr = ''; }); run(); }
-    if (ch.inPageUI || ch.noSpy || ch.noSpyShared) api.storage.local.get(['noSpy', 'noSpyShared']).then((o) => { loadNoSpy(o); document.querySelectorAll('[data-radar-sr]').forEach((b) => { b.dataset.radarSr = ''; }); run(); });
+    if (ch.shipSpeed) { SPEED = (ch.shipSpeed.newValue || {})[location.host] || {}; document.querySelectorAll('[data-radar-sr]').forEach((b) => { b.dataset.radarSr = ''; }); run.sig = ''; run(); }
+    if (ch.inPageUI || ch.noSpy || ch.noSpyShared) api.storage.local.get(['noSpy', 'noSpyShared']).then((o) => { loadNoSpy(o); document.querySelectorAll('[data-radar-sr]').forEach((b) => { b.dataset.radarSr = ''; }); run.sig = ''; run(); });
   });
 })();
