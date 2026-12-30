@@ -14,7 +14,7 @@
   const C = window.RadarCalc, R = window.RadarReport;
   const host = location.host;
   const send = (type, payload) => { try { api.runtime.sendMessage({ type, payload }, () => void api.runtime.lastError); } catch (e) {} };
-  const ask = (msg) => new Promise((res) => { try { api.runtime.sendMessage(msg, (r) => { void api.runtime.lastError; res(r || { ok: false }); }); } catch (e) { res({ ok: false }); } });
+  const ask = (msg) => new Promise((res) => { try { api.runtime.sendMessage(msg, (r) => { const le = api.runtime.lastError; res(r || { ok: false, noReply: le ? le.message || 'sans réponse' : 'sans réponse' }); }); } catch (e) { res({ ok: false, noReply: String(e && e.message || e) }); } });
   const planetInfo = {};   // coords → résultat de la vérification des planètes
   const fmt = (n) => Math.round(n || 0).toLocaleString('fr-FR');
   const short = (n) => (R ? R.short(n, 'fr') : fmt(n));
@@ -1536,7 +1536,7 @@
     return h('div', { style: 'display:grid;gap:6px' },
       h('div', { class: 'small' }, 'Version installée : ', h('b', {}, v)),
       h('label', { class: 'row' }, sw0, 'Vérifier chaque jour s\'il existe une nouvelle version'),
-      h('div', { class: 'filters' }, applyUpdateBtn(), h('button', { onclick: async () => { out.textContent = 'Vérification…'; const r = await ask({ type: 'checkUpdate' }); out.textContent = r.ok && r.data ? (r.data.newer ? 'Version ' + r.data.latest + ' disponible.' : 'À jour.') : '✗ ' + (r && r.error ? 'site injoignable (' + r.error + ')' : 'l\'extension ne répond pas : clique sur « Appliquer la mise à jour » ou recharge-la, puis F5'); } }, 'Vérifier maintenant'), out),
+      h('div', { class: 'filters' }, applyUpdateBtn(), h('button', { onclick: async () => { out.textContent = 'Vérification…'; const r = await ask({ type: 'checkUpdate' }); out.textContent = r.ok && r.data ? (r.data.newer ? 'Version ' + r.data.latest + ' disponible.' : 'À jour.') : '✗ ' + (r && r.error ? 'site injoignable (' + r.error + ')' : 'l\'extension ne répond pas (' + ((r && r.noReply) || '?') + ') : clique sur « Appliquer la mise à jour » ou recharge-la, puis F5'); } }, 'Vérifier maintenant'), out),
       h('span', { class: 'hint' }, 'Simple lecture du numéro de version sur radargalactique.com : rien n\'est envoyé. L\'extension ne se met jamais à jour toute seule : décompresse la nouvelle version dans son dossier, puis « Appliquer la mise à jour ».'));
   }
 

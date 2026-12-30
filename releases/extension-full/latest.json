@@ -1,5 +1,5 @@
 {
-  "version": "1.66.26",
-  "at": "2026-12-30T17:44:35.628Z",
-  "notes": "Vérification de version : message clair quand l'extension elle-même ne répond pas (à recharger) plutôt que « site injoignable »."
+  "version": "1.66.27",
+  "at": "2026-12-30T17:48:03.931Z",
+  "notes": "Relecture des anomalies : lecture plus souple de la réponse du jeu, et forme de la réponse affichée en cas d'échec ; vérification de version : raison exacte quand l'extension ne répond pas."
 }

@@ -160,12 +160,25 @@ document.addEventListener('radar:gx:fetch', async (e) => {
     let j = null; try { j = JSON.parse(txt); } catch (x) { done({ ok: false, error: 'réponse illisible (HTTP ' + r.status + ')' }); return; }
     if (j && typeof j.newAjaxToken === 'string' && j.newAjaxToken) window.token = j.newAjaxToken;
     // Lignes du système : un tableau d'objets avec une position (galaxyContent), où qu'il soit dans la réponse
-    const find = (o, d) => { if (!o || typeof o !== 'object' || d > 5) return null; if (Array.isArray(o) && o.some((x) => x && typeof x === 'object' && 'position' in x)) return o; for (const k of Object.keys(o)) { const f = find(o[k], d + 1); if (f) return f; } return null; };
+    // Lignes du système : tableau OU objet indexé dont les éléments ont une position (ou des planètes), où qu'il soit
+    const isRow = (x) => x && typeof x === 'object' && ('position' in x || 'planets' in x || 'planet' in x);
+    const find = (o, d) => {
+      if (!o || typeof o !== 'object' || d > 6) return null;
+      const vals = Array.isArray(o) ? o : Object.values(o);
+      if (vals.length >= 3 && vals.filter(isRow).length >= Math.min(3, vals.length)) return vals.filter(isRow);
+      for (const v of vals) { const f = find(v, d + 1); if (f) return f; }
+      return null;
+    };
     const rows = find(j, 0);
-    if (!rows) { done({ ok: false, error: 'système introuvable dans la réponse' }); return; }
+    if (!rows) {
+      // Pour le diagnostic : forme de la réponse (clés, sans valeurs)
+      const shape = (o, d) => !o || typeof o !== 'object' || d > 2 ? typeof o : Array.isArray(o) ? '[' + o.length + ':' + shape(o[0], d + 1) + ']' : '{' + Object.keys(o).slice(0, 8).map((k) => k + ':' + shape(o[k], d + 1)).join(',') + '}';
+      done({ ok: false, error: 'système introuvable dans la réponse · forme ' + shape(j, 0).slice(0, 220) });
+      return;
+    }
     const out = [];
     rows.forEach((row) => {
-      const p = +row.position; if (!(p >= 1 && p <= 15)) return;
+      const p = +(row.position ?? (row.planet && row.planet.position) ?? (Array.isArray(row.planets) && row.planets[0] && row.planets[0].position)); if (!(p >= 1 && p <= 15)) return;
       const list = Array.isArray(row.planets) ? row.planets : row.planets && typeof row.planets === 'object' ? Object.values(row.planets) : [];
       const pl = list.find((x) => x && +x.planetType === 1);
       const mo = list.find((x) => x && +x.planetType === 3);
