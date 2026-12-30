@@ -233,7 +233,10 @@ final class ReportCard extends DigestImage
             foreach ($start as $id => $n) {
                 $lost[$id] = max(0, $n - ($end[$id] ?? 0));
             }
-            uksort($start, fn ($a, $c) => self::msu([$c => $start[$c]]) <=> self::msu([$a => $start[$a]]));
+            // Vaisseaux d'abord (du plus cher au moins cher), puis la défense
+            uksort($start, fn ($a, $c) => (int) $a >= 400 || (int) $c >= 400
+                ? [(int) $a >= 400, (int) $a] <=> [(int) $c >= 400, (int) $c]   // défense dans l'ordre du jeu
+                : self::msu([$c => $start[$c]]) <=> self::msu([$a => $start[$a]]));
             $data[$role] = ['people' => $people, 'start' => $start, 'end' => $end, 'lost' => $lost, 'lostV' => self::msu($lost), 'startV' => self::msu($start)];
         }
         $loot = $b['loot'] ?? [];
@@ -243,9 +246,15 @@ final class ReportCard extends DigestImage
         $debV = (int) ($debris['metal'] ?? 0) + 1.5 * (int) ($debris['crystal'] ?? 0) + 3 * (int) ($debris['deuterium'] ?? 0);
         $winner = $b['winner'] ?? null;
 
-        $rows = min(12, max(1, count($data['attacker']['start']), count($data['defender']['start'])));
+        // Lignes d'un camp : ses unités, plus un intertitre « Défense » quand il a vaisseaux et défense
+        $lines = function (array $start): int {
+            $def = count(array_filter(array_keys($start), fn ($id) => (int) $id >= 400));
+            return count($start) + ($def && $def < count($start) ? 1 : 0);
+        };
+        $rows = min(26, max(1, $lines($data['attacker']['start']), $lines($data['defender']['start'])));
+        $rh = $rows > 16 ? 25 : 30;
         $top = 296;
-        $listH = 92 + $rows * 30 + 20;
+        $listH = 92 + $rows * $rh + 20;
         $this->h = (int) max(620, $top + $listH + 92);
         [$im, $W, $H] = $this->canvas();
         $p = 44;
@@ -318,11 +327,25 @@ final class ReportCard extends DigestImage
                 continue;
             }
             $k = 0;
+            $hasShips = (bool) array_filter(array_keys($d['start']), fn ($id) => (int) $id < 400);
+            $defDone = false;
             foreach ($d['start'] as $id => $n) {
-                if ($k >= 12) {
+                if ($k >= $rows) {
                     break;
                 }
-                $y = $top + 82 + $k * 30;
+                if ((int) $id >= 400 && !$defDone) {
+                    $defDone = true;
+                    if ($hasShips) {
+                        $y = $top + 82 + $k * $rh;
+                        $this->text(11.5, 'Bold', self::MUTED, $x + 20, $y + 16, mb_strtoupper($this->t('Défense')));
+                        $this->rrect($x + 20 + $this->width(11.5, 'Bold', mb_strtoupper($this->t('Défense'))) + 10, $y + 11, $colW - 60 - $this->width(11.5, 'Bold', mb_strtoupper($this->t('Défense'))), 1, 0, [60, 72, 92], 0);
+                        $k++;
+                        if ($k >= $rows) {
+                            break;
+                        }
+                    }
+                }
+                $y = $top + 82 + $k * $rh;
                 $end = (int) ($d['end'][$id] ?? 0);
                 $lost = $n - $end;
                 $this->text(13.5, 'SemiBold', self::INK, $x + 20, $y + 14, $this->fit($this->name((int) $id), 13.5, 'SemiBold', 190));
