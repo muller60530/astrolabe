@@ -1,5 +1,5 @@
 {
-  "version": "1.66.19",
-  "at": "2026-12-30T10:51:40.581Z",
-  "notes": "Fenêtre Stats dans le jeu, tableau d'espionnage refait (chiffres exacts, âge en direct, bouton Espionner, couleurs honorable/bandit), bilan cumulé Discord, bouton « Appliquer la mise à jour »."
+  "version": "1.66.20",
+  "at": "2026-12-30T14:36:17.757Z",
+  "notes": "Fiche des planètes d'un joueur : planète détruite ou abandonnée barrée « disparue » dès qu'on voit son système ; les planètes détruites sont retirées de la carte en ligne."
 }

@@ -289,7 +289,10 @@
     rows.forEach((row) => {
       const pos = num(row.id); if (!pos || pos > 15) return;
       const mp = row.querySelector('.cellPlanet .microplanet[data-planet-id]');
-      if (!mp) { if (!row.querySelector('.cellPlanet *')) empty.push(pos); return; }
+      // « Planète détruite » : image et lune parfois encore là, mais plus de joueur → position libre pour la carte (planète supprimée)
+      const nmTxt = ((row.querySelector('.cellPlanetName') || {}).textContent || '').trim();
+      const destroyed = /détruite|destroyed|zerstört|destruid|distrutt|zniszcz/i.test(nmTxt) && !row.querySelector('.cellPlayerName span.playerName, .cellPlayerName .ownPlayerRow');
+      if (!mp || destroyed) { if (destroyed || !row.querySelector('.cellPlanet *')) empty.push(pos); return; }
       const pl = row.querySelector('.cellPlayerName span.playerName[rel^="player"]');
       const playerId = pl ? num(pl.getAttribute('rel')) : (row.querySelector('.cellPlayerName .ownPlayerRow') ? +me : 0);
       const nm = row.querySelector('.cellPlanetName span') || row.querySelector('.cellPlanetName');

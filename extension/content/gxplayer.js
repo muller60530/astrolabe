@@ -53,6 +53,8 @@
     button.ref:disabled { opacity: .6; cursor: default; }
     .r.home .c { color: #f4c542; font-weight: 700; } .r.home.here .c { color: #ffb347; }
     .pm { display: inline-block; margin-right: 3px; padding: 0 3px; border-radius: 3px; background: #f4c542; color: #1b1f2a; font-size: 8.5px; font-weight: 700; line-height: 12px; vertical-align: 1px; }
+    .r.gone .c, .r.gone .n { text-decoration: line-through; text-decoration-color: rgba(255,111,100,.8); color: #7d8a97; }
+    .gn { display: inline-block; margin-left: 3px; padding: 0 3px; border-radius: 3px; background: #7a2f2a; color: #ffd6d2; font-size: 8.5px; font-weight: 700; line-height: 12px; vertical-align: 1px; text-decoration: none; }
     .nw { display: inline-block; margin-left: 3px; padding: 0 3px; border-radius: 3px; background: #2f8f5b; color: #fff; font-size: 8.5px; font-weight: 700; line-height: 12px; vertical-align: 1px; }
     a.sp.m.fresh { box-shadow: 0 0 0 1px #2f8f5b, 0 0 6px #2f8f5b; }
     .upd { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-top: 1px solid #1f2b38; font-size: 10px; color: #8fd3a8; }
@@ -128,6 +130,18 @@
       if (!k) { base.push(Object.assign(lp, { fresh: 'planet' })); fresh++; }
       else if (lp.moon && !k.moon) { k.moon = true; k.freshMoon = true; fresh++; }
     });
+    // Planète de la carte publique dans le système affiché, mais plus à lui en galaxie (détruite, abandonnée, déménagée) : marquée disparue
+    let gone = 0;
+    if (live.snap) {
+      const atPos = new Map(live.snap.positions.map((x) => [live.snap.g + ':' + live.snap.s + ':' + x.p, x]));
+      base.forEach((p) => {
+        const [g0, s0] = p.coords.split(':').map(Number);
+        if (g0 !== live.snap.g || s0 !== live.snap.s || live.rows.some((lp) => lp.coords === p.coords)) return;
+        p.gone = true; gone++;
+        const still = atPos.get(p.coords);
+        p.moon = !!(still && still.moonId) || (!still && p.moon);   // la lune peut rester après la destruction de la planète
+      });
+    }
     const planets = base.slice().sort((a, b) => {
       const A = a.coords.split(':').map(Number), B = b.coords.split(':').map(Number);
       return A[0] - B[0] || A[1] - B[1] || A[2] - B[2];
@@ -143,12 +157,12 @@
       const lg = logs[p.coords], last = lg && lg.length ? lg[lg.length - 1] : null;
       const at = last ? last.t - (last.m ? last.m * 60000 : 0) : 0;
       const t = el('span', { class: 't', 'data-at': at || '', 'data-seen': last ? last.t : '' });
-      return el('div', { class: 'r' + (here ? ' here' : '') + (p.home ? ' home' : '') },
-        el('a', { class: 'go', href: sysUrl(g, s), 'data-g': g, 'data-s': s, onclick: goSystem, title: (p.home ? 'Planète mère · ' : '') + (p.name || '') + ' [' + p.coords + ']' + (p.fresh ? ' · vue maintenant en galaxie, pas encore sur la carte publique' : '') + (here ? ' · système affiché' : ' · ouvrir ce système') },
+      return el('div', { class: 'r' + (here ? ' here' : '') + (p.home ? ' home' : '') + (p.gone ? ' gone' : '') },
+        el('a', { class: 'go', href: sysUrl(g, s), 'data-g': g, 'data-s': s, onclick: goSystem, title: (p.home ? 'Planète mère · ' : '') + (p.name || '') + ' [' + p.coords + ']' + (p.fresh ? ' · vue maintenant en galaxie, pas encore sur la carte publique' : '') + (p.gone ? ' · plus en galaxie : planète détruite, abandonnée ou déménagée' : '') + (here ? ' · système affiché' : ' · ouvrir ce système') },
           el('span', { class: 'c' }, p.coords),
-          el('span', { class: 'n' }, p.home ? el('span', { class: 'pm' }, 'PM') : null, p.name || '', p.fresh ? el('span', { class: 'nw' }, 'new') : null)),
+          el('span', { class: 'n' }, p.home ? el('span', { class: 'pm' }, 'PM') : null, p.name || '', p.fresh ? el('span', { class: 'nw' }, 'new') : null, p.gone ? el('span', { class: 'gn' }, 'disparue') : null)),
         t,
-        spyBtn('sp p', p.coords, false, probes, 'Espionner la planète (' + probeLabel(probes) + ')', '👁', spyUrl),
+        p.gone ? el('span', { class: 'nm' }) : spyBtn('sp p', p.coords, false, probes, 'Espionner la planète (' + probeLabel(probes) + ')', '👁', spyUrl),
         p.moon ? spyBtn('sp m' + (p.freshMoon ? ' fresh' : ''), p.coords, true, probes, (p.freshMoon ? 'Nouvelle lune vue en galaxie · ' : '') + 'Espionner la lune' + (p.moon_size ? ' (' + p.moon_size.toLocaleString('fr-FR') + ' km)' : '') + ' (' + probeLabel(probes) + ')', '', spyUrl) : el('span', { class: 'nm' }));
     }));
     timers(list);
@@ -157,23 +171,25 @@
       list.append(window.RadarMarks.palette('p', P.game_id, 'Joueur'));
       if (P.alliance && P.alliance.tag) list.append(window.RadarMarks.palette('a', P.alliance.tag, '[' + P.alliance.tag + ']'));
     }
+    fresh += gone;
     if (fresh) {
       const box = el('div', { class: 'upd' });
       list.append(box);
       if (await autoRef()) {
         // Référencement activé : la galaxie affichée part vers la carte en ligne sans redemander
-        box.textContent = fresh > 1 ? fresh + ' nouveautés vues en galaxie · carte en ligne mise à jour…' : 'Nouveauté vue en galaxie · carte en ligne mise à jour…';
+        box.textContent = fresh > 1 ? fresh + ' changements vus en galaxie · carte en ligne mise à jour…' : 'Changement vu en galaxie · carte en ligne mise à jour…';
         reference(live.snap).then((res) => { box.textContent = res.ok ? 'Carte en ligne mise à jour.' : 'Carte en ligne : ' + (res.error || 'envoi refusé.'); });
       } else {
-        const msg = el('span', {}, (fresh > 1 ? fresh + ' nouveautés' : 'Nouveauté') + ' vue en galaxie');
+        const msg = el('span', {}, (fresh > 1 ? fresh + ' changements' : 'Changement') + ' vu en galaxie');
         const b = el('button', { class: 'ref', type: 'button', title: 'Envoie le système affiché à Radar Galactique (planètes, joueurs, lunes)' }, 'Mettre à jour la carte');
         b.addEventListener('click', async () => { b.disabled = true; const res = await reference(live.snap); msg.textContent = res.ok ? 'Carte en ligne mise à jour.' : (res.error || 'Envoi refusé.'); b.remove(); });
         box.append(msg, b);
       }
     }
-    const moons = planets.filter((p) => p.moon).length, home = planets.find((p) => p.home);
+    const alive = planets.filter((p) => !p.gone);
+    const moons = alive.filter((p) => p.moon).length, home = alive.find((p) => p.home);
     const foot = el('span', {}, home ? el('span', { class: 'home', title: 'Planète mère' + (home.name ? ' · ' + home.name : '') }, 'PM ' + home.coords + ' · ') : null,
-      planets.length + ' planète' + (planets.length > 1 ? 's' : '') + (moons ? ' · ' + moons + ' lune' + (moons > 1 ? 's' : '') : '') + (r.data.map_at ? ' · carte du ' + new Date(r.data.map_at).toLocaleDateString('fr-FR') : ''));
+      alive.length + ' planète' + (alive.length > 1 ? 's' : '') + (gone ? ' (' + gone + ' disparue' + (gone > 1 ? 's' : '') + ')' : '') + (moons ? ' · ' + moons + ' lune' + (moons > 1 ? 's' : '') : '') + (r.data.map_at ? ' · carte du ' + new Date(r.data.map_at).toLocaleDateString('fr-FR') : ''));
     draw(P.name || shownName, list, foot, coords);
   }
 
