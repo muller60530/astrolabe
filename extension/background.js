@@ -115,20 +115,21 @@ async function anomWatch() {
   const { alertSettings = {}, anomalyDir = {} } = await api.storage.local.get(['alertSettings', 'anomalyDir']);
   if (alertSettings.alerts === false || alertSettings.anomPlanet === false) return;
   const s = await settings();
-  if (!/^rg_[a-f0-9]{48}$/.test(s.token || '')) return;
+  if (!/^rg_[a-f0-9]{48}$/.test(s.token || '')) { await api.storage.local.set({ anomWatchState: { at: Date.now(), error: 'jeton non réglé (Compte en ligne)' } }); return; }
   const now = Date.now();
-  let changed = false;
+  let changed = false, nWatch = 0, nFound = 0;
   for (const host of Object.keys(anomalyDir)) {
     if (host.includes('|')) continue;
     const dir = anomalyDir[host] || {};
     const watch = Object.keys(dir).filter((k) => dir[k].free && dir[k].freeAt && !dir[k].alertedAt && (!dir[k].exp || dir[k].exp > now));
+    nWatch += watch.length;
     if (!watch.length) continue;
     let r;
     try { r = await call('/api/v1/me/occupied', { method: 'POST', body: { host, coords: watch.slice(0, 300) } }); } catch (e) { continue; }
     for (const [k, o] of Object.entries((r && r.occupied) || {})) {
       const a = dir[k];
       if (!a || !a.free || !(o.since > a.freeAt - 60e3)) continue;   // planète déjà là avant qu'on voie l'anomalie libre : carte en retard
-      a.free = false; a.alertedAt = now; a.who = o.player || ''; changed = true;
+      a.free = false; a.alertedAt = now; a.who = o.player || ''; changed = true; nFound++;
       const info = { kind: 'anomPlanet', at: now + Math.random(), host, dest: k, lvl: a.lvl || 0, destName: (o.player ? o.player + (o.tag ? ' [' + o.tag + ']' : '') : 'un joueur') + (o.name ? ' · ' + o.name : '') };
       const { alertLog = [] } = await api.storage.local.get('alertLog');
       await api.storage.local.set({ alertLog: alertLog.concat([info]).slice(-50) });
@@ -137,6 +138,7 @@ async function anomWatch() {
     }
   }
   if (changed) await api.storage.local.set({ anomalyDir });
+  await api.storage.local.set({ anomWatchState: { at: now, watched: nWatch, found: nFound } });
 }
 if (api.alarms) {
   api.alarms.create('anom-watch', { delayInMinutes: 2, periodInMinutes: 10 });
@@ -311,7 +313,13 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         } catch (e) { reply({ ok: false, error: String(e.message || e) }); }
         return;
       }
-      case 'reloadSelf': {
+      // @strict-remove
+      case 'anomWatchNow': {
+        try { await anomWatch(); const { anomWatchState } = await api.storage.local.get('anomWatchState'); reply({ ok: true, state: anomWatchState || null }); } catch (e) { reply({ ok: false, error: String(e.message || e) }); }
+        return;
+      }
+      // @strict-end
+            case 'reloadSelf': {
         // « Appliquer la mise à jour » : relit les fichiers du dossier de l'extension (version installée non empaquetée),
         // après que le joueur y a décompressé la nouvelle version. Clic du joueur seulement.
         reply({ ok: true });

@@ -350,6 +350,21 @@
       (() => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = S.anomPlanet !== false;
         i.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { anomPlanet: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); });
         return h('label', { class: 'row', title: 'Anomalies vues dans ta galaxie sans planète devant elles : alerte quand une planète y apparaît (vue par toi en galaxie, ou par la carte en ligne toutes les 10 min si ton jeton est réglé)' }, i, 'Planète apparue devant une anomalie libre'); })(),
+      (() => {
+        // Anomalies libres surveillées (répertoire des anomalies vues en galaxie) et dernière vérification par la carte en ligne
+        const d = h('div', { class: 'small sub', style: 'color:#9fc7e6' });
+        const show = () => api.storage.local.get(['anomalyDir', 'anomWatchState'], (r) => {
+          const dir = (((r || {}).anomalyDir || {})[host]) || {}, now = Date.now();
+          const free = Object.keys(dir).filter((k) => dir[k].free && (!dir[k].exp || dir[k].exp > now));
+          const w = (r || {}).anomWatchState;
+          d.textContent = free.length + ' anomalie' + (free.length > 1 ? 's' : '') + ' libre' + (free.length > 1 ? 's' : '') + ' surveillée' + (free.length > 1 ? 's' : '') + (free.length ? ' (' + free.slice(0, 6).join(', ') + (free.length > 6 ? '…' : '') + ')' : ' : parcours la galaxie pour en noter')
+            + ' · carte en ligne : ' + (w && w.error ? 'impossible, ' + w.error : w ? 'vérifiée à ' + new Date(w.at).toLocaleTimeString('fr-FR').slice(0, 5) + (w.found ? ', ' + w.found + ' planète(s) apparue(s)' : ', rien de nouveau') : 'pas encore vérifiée');
+        });
+        show(); api.storage.onChanged.addListener((ch) => { if (ch.anomalyDir || ch.anomWatchState) show(); });
+        const now = h('button', { class: 'small', onclick: async () => { now.disabled = true; const r = await ask({ type: 'anomWatchNow' }); now.disabled = false; if (!r.ok) d.textContent = '✗ ' + (r.error || 'vérification impossible'); } }, 'Vérifier maintenant');
+        const test = h('button', { class: 'small', onclick: () => window.postMessage({ radar: 'testAnomAlert' }, location.origin) }, 'Tester cette alerte');
+        return h('div', { class: 'sub', style: 'display:grid;gap:4px' }, d, h('div', { style: 'display:flex;gap:6px' }, now, test));
+      })(),
       chk('Surveiller mes missions d\'anomalie en arrière-plan (relit la page Orion › Missions)', 'orionPoll'),
       (() => { const sel = h('select', {}, [1, 2, 3, 5, 10].map((m) => { const o = h('option', { value: m }, 'toutes les ' + m + ' min'); if ((+S.orionPollMin || 3) === m) o.selected = true; return o; }));
         sel.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { orionPollMin: +sel.value }); api.storage.local.set({ alertSettings: state.alertSettings }); });

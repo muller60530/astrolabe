@@ -312,6 +312,7 @@
     alertOnce('anomp-' + d.coords + '-' + (d.who || ''), { kind: 'anomPlanet', dest: d.coords, destName: (d.who ? d.who : 'un joueur') + (d.pname ? ' · ' + d.pname : ''), lvl: d.lvl || 0 });
   });
   window.addEventListener('message', (e) => {
+    if (e.source === window && e.data && e.data.radar === 'testAnomAlert') alertOnce('anomp-test-' + Date.now(), { kind: 'anomPlanet', dest: '5:120:9', destName: 'Joueur test · Colonie', lvl: 7 });
     if (e.source === window && e.data && e.data.radar === 'testAlert') alertOnce('test-' + Date.now(), { kind: 'attack', target: 'anomaly', dest: '2:45:16', destName: 'Anomalie (test)', origin: '3:120:8', arrival: Date.now() + 12 * 60000 });
   });
   // Réglages et missions d'anomalie déjà connues, puis première lecture de la page.
