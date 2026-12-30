@@ -39,7 +39,7 @@ final class AuthController extends Base
             return $r;
         }
         // Par connexion : 20 demandes par quart d'heure ; par adresse : 5 (un joueur qui redemande un lien n'en bloque pas d'autres)
-        if ($r = $this->limit($req, 'login', 20, 900)) {
+        if ($r = $this->limit($req, 'login-ip', 20, 900)) {
             return $r;
         }
         $email = mb_strtolower($req->str('email', '', 190));
