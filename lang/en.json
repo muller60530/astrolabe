@@ -460,7 +460,7 @@
 "Envoi impossible pour le moment. Réessaie plus tard.": "Cannot send right now. Try again later.",
 "Ton lien de connexion": "Your sign-in link",
 "Bonjour,": "Hello,",
-"Pour te connecter, ouvre ce lien (valable 20 minutes, une seule fois) :": "To sign in, open this link (valid 20 minutes, once):",
+"Pour te connecter, ouvre ce lien (valable 30 minutes, une seule fois) :": "To sign in, open this link (valid 30 minutes, once):",
 "Si tu n'as rien demandé, ignore ce message.": "If you did not ask for it, ignore this message.",
 "Gérez vos alertes :": "Manage your alerts:",
 "Canaux d'alerte": "Alert channels",
@@ -1770,7 +1770,10 @@
 "attaquant": "attacker",
 "défenseur": "defender",
 "autres combats comptés dans le bilan": "more battles counted in the totals",
-"Valeurs en MSU · butin partagé à parts égales entre attaquants d'un combat": "Values in MSU · loot split equally between a battle's attackers"
+"Valeurs en MSU · butin partagé à parts égales entre attaquants d'un combat": "Values in MSU · loot split equally between a battle's attackers",
+"Clique sur le bouton pour te connecter à Radar Galactique.": "Click the button to sign in to Radar Galactique.",
+"Me connecter": "Sign me in",
+"Lien valable 30 minutes, une seule fois.": "Link valid for 30 minutes, once."
 },
 "patterns": [
 [

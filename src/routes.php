@@ -65,6 +65,7 @@ $r->get('/outils/{tool:[a-z-]+}', [Tools::class, 'tool']);
 $r->get('/connexion', [Auth::class, 'form']);
 $r->post('/connexion', [Auth::class, 'send']);
 $r->get('/connexion/lien', [Auth::class, 'link']);
+$r->post('/connexion/lien', [Auth::class, 'linkConfirm']);
 $r->get('/connexion/discord', [Auth::class, 'discord']);
 $r->get('/connexion/discord/retour', [Auth::class, 'discordCallback']);
 $r->post('/deconnexion', [Auth::class, 'logout']);

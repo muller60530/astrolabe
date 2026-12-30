@@ -51,7 +51,7 @@ final class AuthController extends Base
         try {
             $t = fn(string $x) => \Radar\Core\I18n::t($x);
             Mailer::send($email, $t('Ton lien de connexion') . ' ' . Config::get('APP_NAME', 'Radar Galactique'),
-                $t('Bonjour,') . "\n\n" . $t('Pour te connecter, ouvre ce lien (valable 20 minutes, une seule fois) :') . "\n\n$link\n\n" . $t("Si tu n'as rien demandé, ignore ce message."));
+                $t('Bonjour,') . "\n\n" . $t('Pour te connecter, ouvre ce lien (valable 30 minutes, une seule fois) :') . "\n\n$link\n\n" . $t("Si tu n'as rien demandé, ignore ce message."));
         } catch (\Throwable $e) {
             \Radar\Core\Log::error('envoi du lien de connexion', ['err' => $e->getMessage()]);
             return $this->page('login', ['discord' => Discord::oauthEnabled(), 'sent' => false, 'error' => 'Envoi impossible pour le moment. Réessaie plus tard.', 'title' => 'Connexion'], 503);
@@ -60,9 +60,26 @@ final class AuthController extends Base
         return $this->page('login', ['discord' => Discord::oauthEnabled(), 'sent' => true, 'email' => $email, 'title' => 'Connexion']);
     }
 
+    /**
+     * Ouverture du lien reçu par e-mail : une page avec un bouton, sans rien consommer.
+     * Les messageries (Outlook/Hotmail, Gmail…) ouvrent les liens d'un e-mail pour les vérifier avant le destinataire :
+     * si l'ouverture suffisait, le lien était déjà « servi » quand le joueur cliquait. C'est le clic sur le bouton qui connecte.
+     */
     public function link(Request $req): Response
     {
         $token = (string) $req->get('t', '');
+        if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
+            return $this->page('error', ['code' => 400, 'message' => 'Lien invalide.'], 400);
+        }
+        if (!(new UserRepo())->peekLoginToken($token)) {
+            return $this->page('error', ['code' => 410, 'message' => 'Ce lien a expiré ou a déjà servi. Demande un nouveau lien.'], 410);
+        }
+        return $this->page('login_confirm', ['title' => 'Connexion', 't' => $token, 'noindex' => true]);
+    }
+
+    public function linkConfirm(Request $req): Response
+    {
+        $token = $req->str('t');
         if (!preg_match('/^[a-f0-9]{64}$/', $token)) {
             return $this->page('error', ['code' => 400, 'message' => 'Lien invalide.'], 400);
         }

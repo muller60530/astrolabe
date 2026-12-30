@@ -517,7 +517,7 @@ EXACT = {
 'Envoi impossible pour le moment. Réessaie plus tard.': ('Cannot send right now. Try again later.', 'Versand derzeit nicht möglich. Versuche es später erneut.', 'No se puede enviar ahora. Inténtalo más tarde.'),
 'Ton lien de connexion': ('Your sign-in link', 'Dein Anmeldelink', 'Tu enlace de acceso'),
 'Bonjour,': ('Hello,', 'Hallo,', 'Hola:'),
-'Pour te connecter, ouvre ce lien (valable 20 minutes, une seule fois) :': ('To sign in, open this link (valid 20 minutes, once):', 'Öffne zum Anmelden diesen Link (20 Minuten gültig, einmalig):', 'Para entrar, abre este enlace (válido 20 minutos, una sola vez):'),
+'Pour te connecter, ouvre ce lien (valable 30 minutes, une seule fois) :': ('To sign in, open this link (valid 30 minutes, once):', 'Öffne zum Anmelden diesen Link (30 Minuten gültig, einmalig):', 'Para entrar, abre este enlace (válido 30 minutos, una sola vez):'),
 'Si tu n\'as rien demandé, ignore ce message.': ('If you did not ask for it, ignore this message.', 'Wenn du nichts angefordert hast, ignoriere diese Nachricht.', 'Si no has pedido nada, ignora este mensaje.'),
 'Gérez vos alertes :': ('Manage your alerts:', 'Benachrichtigungen verwalten:', 'Gestiona tus alertas:'),
 'Canaux d\'alerte': ('Alert channels', 'Benachrichtigungskanäle', 'Canales de alerta'),

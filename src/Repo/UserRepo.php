@@ -46,10 +46,16 @@ final class UserRepo
     {
         $token = bin2hex(random_bytes(32));
         Db::run(
-            "INSERT INTO login_token (email, token_hash, expires_at) VALUES (lower(?), ?, now() + interval '20 minutes')",
+            "INSERT INTO login_token (email, token_hash, expires_at) VALUES (lower(?), ?, now() + interval '30 minutes')",
             [$email, hash('sha256', $token)]
         );
         return $token;
+    }
+
+    /** Lien encore valable ? (sans le consommer : lecture seule) */
+    public function peekLoginToken(string $token): bool
+    {
+        return (bool) Db::value('SELECT 1 FROM login_token WHERE token_hash = ? AND used_at IS NULL AND expires_at > now()', [hash('sha256', $token)]);
     }
 
     public function consumeLoginToken(string $token): ?string

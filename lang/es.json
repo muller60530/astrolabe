@@ -460,7 +460,7 @@
 "Envoi impossible pour le moment. Réessaie plus tard.": "No se puede enviar ahora. Inténtalo más tarde.",
 "Ton lien de connexion": "Tu enlace de acceso",
 "Bonjour,": "Hola:",
-"Pour te connecter, ouvre ce lien (valable 20 minutes, une seule fois) :": "Para entrar, abre este enlace (válido 20 minutos, una sola vez):",
+"Pour te connecter, ouvre ce lien (valable 30 minutes, une seule fois) :": "Para entrar, abre este enlace (válido 30 minutos, una sola vez):",
 "Si tu n'as rien demandé, ignore ce message.": "Si no has pedido nada, ignora este mensaje.",
 "Gérez vos alertes :": "Gestiona tus alertas:",
 "Canaux d'alerte": "Canales de alerta",
@@ -1770,7 +1770,10 @@
 "attaquant": "atacante",
 "défenseur": "defensor",
 "autres combats comptés dans le bilan": "combates más contados en el balance",
-"Valeurs en MSU · butin partagé à parts égales entre attaquants d'un combat": "Valores en MSU · botín repartido a partes iguales entre los atacantes de un combate"
+"Valeurs en MSU · butin partagé à parts égales entre attaquants d'un combat": "Valores en MSU · botín repartido a partes iguales entre los atacantes de un combate",
+"Clique sur le bouton pour te connecter à Radar Galactique.": "Haz clic en el botón para entrar en Radar Galactique.",
+"Me connecter": "Entrar",
+"Lien valable 30 minutes, une seule fois.": "Enlace válido 30 minutos, una sola vez."
 },
 "patterns": [
 [

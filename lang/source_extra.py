@@ -905,3 +905,8 @@ EXACT.update({
 "autres combats comptés dans le bilan": ("more battles counted in the totals", "weitere Kämpfe in der Bilanz gezählt", "combates más contados en el balance"),
 "Valeurs en MSU · butin partagé à parts égales entre attaquants d'un combat": ("Values in MSU · loot split equally between a battle's attackers", "Werte in MSU · Beute zu gleichen Teilen unter den Angreifern eines Kampfes", "Valores en MSU · botín repartido a partes iguales entre los atacantes de un combate"),
 })
+EXACT.update({
+"Clique sur le bouton pour te connecter à Radar Galactique.": ("Click the button to sign in to Radar Galactique.", "Klicke auf die Schaltfläche, um dich bei Radar Galactique anzumelden.", "Haz clic en el botón para entrar en Radar Galactique."),
+"Me connecter": ("Sign me in", "Anmelden", "Entrar"),
+"Lien valable 30 minutes, une seule fois.": ("Link valid for 30 minutes, once.", "Link 30 Minuten gültig, einmalig.", "Enlace válido 30 minutos, una sola vez."),
+})
