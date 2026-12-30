@@ -393,7 +393,7 @@
       for (const k in found) {
         const was = mine[k];
         // Anomalie vue sans planète devant elle, une planète y est apparue : alerte (version complète)
-        if (was && was.free && !found[k].free) {
+        if (was && was.free && !found[k].free && (was.mission || 0) > now) {
           // @strict-remove
           document.dispatchEvent(new CustomEvent('radar:anomPlanet', { detail: JSON.stringify({ coords: k, who: found[k].who, pname: found[k].pname, lvl: found[k].lvl }) }));
           // @strict-end
@@ -401,6 +401,7 @@
         // On garde depuis quand elle est libre : l'alerte venue de la carte en ligne ne compte qu'une planète arrivée après
         found[k].freeAt = found[k].free ? ((was && was.free && was.freeAt) || now) : null;
         if (was && was.alertedAt && !found[k].free) found[k].alertedAt = was.alertedAt;
+        if (was && was.mission) found[k].mission = was.mission;   // garder le lien avec la mission en cours
         mine[k] = found[k];
       }
       // Systèmes vides : on retient qu'ils ont été vus, pour la couverture du balayage

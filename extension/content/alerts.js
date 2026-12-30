@@ -215,7 +215,7 @@
     const now = Date.now();
     const dir = ((st.anomalyDir || {})[host]) || {};
     // Par défaut : seulement les anomalies de nos missions en cours ; avec « anomAll », aussi celles du scanner et de la galaxie
-    const alive = (k) => (!dir[k].exp || dir[k].exp > now) && (S.anomAll || (dir[k].mission || 0) > now);
+    const alive = (k) => (!dir[k].exp || dir[k].exp > now) && (dir[k].mission || 0) > now;   // seulement les missions de ton compte
     // Libres (à surveiller) et pas encore établies (vues par le scanner, ou notées avant la 1.66.22) : à vérifier
     const free = Object.keys(dir).filter((k) => alive(k) && dir[k].free === true);
     const unknown = Object.keys(dir).filter((k) => alive(k) && dir[k].free === undefined);

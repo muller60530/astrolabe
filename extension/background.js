@@ -121,7 +121,7 @@ async function anomWatch() {
   for (const host of Object.keys(anomalyDir)) {
     if (host.includes('|')) continue;
     const dir = anomalyDir[host] || {};
-    const inScope = (k) => (!dir[k].exp || dir[k].exp > now) && (alertSettings.anomAll || (dir[k].mission || 0) > now);
+    const inScope = (k) => (!dir[k].exp || dir[k].exp > now) && (dir[k].mission || 0) > now;   // seulement les missions de ton compte
     const watch = Object.keys(dir).filter((k) => inScope(k) && dir[k].free && dir[k].freeAt && !dir[k].alertedAt);
     // Pas encore établies (scanner, missions, anciennes) : la carte en ligne donne un premier état
     const unknown = Object.keys(dir).filter((k) => inScope(k) && dir[k].free === undefined);

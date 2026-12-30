@@ -349,7 +349,7 @@
       chk('Me prévenir d\'une attaque', 'alerts'), chk('Avec un son', 'sound'), chk('Aussi pour les espionnages', 'spy'),
       (() => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = S.anomPlanet !== false;
         i.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { anomPlanet: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); });
-        return h('label', { class: 'row', title: 'Anomalies vues dans ta galaxie sans planète devant elles : alerte quand une planète y apparaît (vue par toi en galaxie, ou par la carte en ligne toutes les 10 min si ton jeton est réglé)' }, i, 'Planète apparue devant une anomalie libre'); })(),
+        return h('label', { class: 'row', title: 'Anomalies de tes missions en cours (Visiter anomalie) sans planète devant elles : alerte quand une planète y apparaît' }, i, 'Planète apparue devant une anomalie libre'); })(),
       (() => {
         // Anomalies libres surveillées (répertoire des anomalies vues en galaxie) et dernière vérification par la carte en ligne
         const d = h('div', { class: 'small sub', style: 'color:#9fc7e6' });
@@ -357,24 +357,19 @@
           const dir = (((r || {}).anomalyDir || {})[host]) || {}, now = Date.now();
           const known = Object.keys(dir).filter((k) => !dir[k].exp || dir[k].exp > now);
           const mine = known.filter((k) => (dir[k].mission || 0) > now);
-          const alive = S.anomAll ? known : mine;
+          const alive = mine;   // seulement les anomalies des missions de ton compte
           const free = alive.filter((k) => dir[k].free === true), taken = alive.filter((k) => dir[k].free === false), unk = alive.filter((k) => dir[k].free === undefined);
           const w = (r || {}).anomWatchState;
-          d.textContent = (S.anomAll ? alive.length + ' anomalie' + (alive.length > 1 ? 's' : '') + ' (missions, scanner, galaxie)' : mine.length + ' anomalie' + (mine.length > 1 ? 's' : '') + ' de tes missions en cours') + ' : '
+          d.textContent = mine.length + ' anomalie' + (mine.length > 1 ? 's' : '') + ' de tes missions en cours : '
             + free.length + ' libre' + (free.length > 1 ? 's' : '') + ' surveillée' + (free.length > 1 ? 's' : '') + (free.length ? ' (' + free.slice(0, 6).join(', ') + (free.length > 6 ? '…' : '') + ')' : '')
             + ', ' + taken.length + ' avec une planète devant' + (unk.length ? ', ' + unk.length + ' à vérifier' : '')
-            + (!S.anomAll && known.length > mine.length ? ' · ' + (known.length - mine.length) + ' autre(s) connue(s) (scanner, galaxie) non surveillée(s)' : '')
-            + (alive.length ? '' : (S.anomAll ? ' : parcours la galaxie ou ouvre le scanner Orion' : ' : aucune mission d\'anomalie vue dans la liste des événements'))
+            + (alive.length ? '' : ' (aucune mission « Visiter anomalie » vue dans la liste des événements : ouvre-la une fois)')
             + ' · carte en ligne : ' + (w && w.error ? 'impossible, ' + w.error : w ? 'vérifiée à ' + new Date(w.at).toLocaleTimeString('fr-FR').slice(0, 5) + (w.found ? ', ' + w.found + ' planète(s) apparue(s)' : ', rien de nouveau') : 'pas encore vérifiée');
         });
         show(); api.storage.onChanged.addListener((ch) => { if (ch.anomalyDir || ch.anomWatchState) show(); });
         const now = h('button', { class: 'small', onclick: async () => { now.disabled = true; const r = await ask({ type: 'anomWatchNow' }); now.disabled = false; if (!r.ok) d.textContent = '✗ ' + (r.error || 'vérification impossible'); } }, 'Vérifier maintenant');
         const test = h('button', { class: 'small', onclick: () => window.postMessage({ radar: 'testAnomAlert' }, location.origin) }, 'Tester cette alerte');
-        const all = h('input', { type: 'checkbox', class: 'sw' }); all.checked = !!S.anomAll;
-        all.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { anomAll: all.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); setTimeout(show, 100); });
-        return h('div', { class: 'sub', style: 'display:grid;gap:4px' }, d,
-          h('label', { class: 'row', title: 'Par défaut, seules les anomalies de tes missions en cours sont surveillées' }, all, 'Surveiller aussi les anomalies du scanner et de la galaxie'),
-          h('div', { style: 'display:flex;gap:6px' }, now, test));
+        return h('div', { class: 'sub', style: 'display:grid;gap:4px' }, d, h('div', { style: 'display:flex;gap:6px' }, now, test));
       })(),
       (() => {
         // Relecture des systèmes des anomalies libres auprès du jeu (coupée par défaut)

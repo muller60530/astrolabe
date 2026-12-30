@@ -1,5 +1,5 @@
 {
-  "version": "1.66.30",
-  "at": "2026-12-30T17:53:45.863Z",
-  "notes": "Alerte anomalie : seulement tes missions en cours par défaut (option pour le scanner et la galaxie), bouton « Relire maintenant », jeton du jeu récupéré pour la relecture."
+  "version": "1.66.31",
+  "at": "2026-12-30T17:54:07.330Z",
+  "notes": "Alerte anomalie : seulement les anomalies des missions de ton compte."
 }
