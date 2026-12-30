@@ -355,9 +355,12 @@
         const d = h('div', { class: 'small sub', style: 'color:#9fc7e6' });
         const show = () => api.storage.local.get(['anomalyDir', 'anomWatchState'], (r) => {
           const dir = (((r || {}).anomalyDir || {})[host]) || {}, now = Date.now();
-          const free = Object.keys(dir).filter((k) => dir[k].free && (!dir[k].exp || dir[k].exp > now));
+          const alive = Object.keys(dir).filter((k) => !dir[k].exp || dir[k].exp > now);
+          const free = alive.filter((k) => dir[k].free === true), taken = alive.filter((k) => dir[k].free === false), unk = alive.filter((k) => dir[k].free === undefined);
           const w = (r || {}).anomWatchState;
-          d.textContent = free.length + ' anomalie' + (free.length > 1 ? 's' : '') + ' libre' + (free.length > 1 ? 's' : '') + ' surveillée' + (free.length > 1 ? 's' : '') + (free.length ? ' (' + free.slice(0, 6).join(', ') + (free.length > 6 ? '…' : '') + ')' : ' : parcours la galaxie pour en noter')
+          d.textContent = alive.length + ' anomalie' + (alive.length > 1 ? 's' : '') + ' connue' + (alive.length > 1 ? 's' : '') + ' : ' + free.length + ' libre' + (free.length > 1 ? 's' : '') + ' surveillée' + (free.length > 1 ? 's' : '')
+            + (free.length ? ' (' + free.slice(0, 6).join(', ') + (free.length > 6 ? '…' : '') + ')' : '') + ', ' + taken.length + ' avec une planète devant'
+            + (unk.length ? ', ' + unk.length + ' à vérifier (repasse en galaxie, ou relecture en arrière-plan)' : '') + (alive.length ? '' : ' : parcours la galaxie ou ouvre le scanner Orion')
             + ' · carte en ligne : ' + (w && w.error ? 'impossible, ' + w.error : w ? 'vérifiée à ' + new Date(w.at).toLocaleTimeString('fr-FR').slice(0, 5) + (w.found ? ', ' + w.found + ' planète(s) apparue(s)' : ', rien de nouveau') : 'pas encore vérifiée');
         });
         show(); api.storage.onChanged.addListener((ch) => { if (ch.anomalyDir || ch.anomWatchState) show(); });
@@ -372,7 +375,7 @@
         const sel = h('select', {}, [2, 5, 10, 15, 30].map((m) => { const o = h('option', { value: m }, 'toutes les ' + m + ' min'); if ((+S.anomPollMin || 5) === m) o.selected = true; return o; }));
         sel.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { anomPollMin: +sel.value }); api.storage.local.set({ alertSettings: state.alertSettings }); });
         const d = h('div', { class: 'small', style: 'color:#9fc7e6' });
-        const show = (x) => { d.textContent = !x ? 'Pas encore de relecture.' : 'Relu à ' + new Date(x.at).toLocaleTimeString('fr-FR').slice(0, 5) + ' : ' + x.systems + ' système' + (x.systems > 1 ? 's' : '') + (x.error ? ' · erreur : ' + x.error : x.found ? ' · ' + x.found + ' planète(s) apparue(s)' : ' · rien de nouveau'); };
+        const show = (x) => { d.textContent = !x ? 'Pas encore de relecture.' : 'Relu à ' + new Date(x.at).toLocaleTimeString('fr-FR').slice(0, 5) + ' : ' + x.systems + ' système' + (x.systems > 1 ? 's' : '') + (x.total > x.systems ? ' sur ' + x.total + ' (les autres aux tours suivants)' : '') + (x.error ? ' · erreur : ' + x.error : x.found ? ' · ' + x.found + ' planète(s) apparue(s)' : ' · rien de nouveau'); };
         api.storage.local.get('anomPollState', (r) => show(r && r.anomPollState)); api.storage.onChanged.addListener((ch) => { if (ch.anomPollState) show(ch.anomPollState.newValue); });
         return h('div', { class: 'sub', style: 'display:grid;gap:4px' },
           h('label', { class: 'row', title: 'Tant qu\'un onglet du jeu est ouvert, l\'extension demande au jeu le contenu des systèmes de tes anomalies libres, comme si tu les affichais (10 systèmes au plus par tour). Requêtes faites sans clic de ta part : à tes risques.' }, i, 'Relire moi-même ces systèmes en arrière-plan'),

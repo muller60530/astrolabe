@@ -183,7 +183,38 @@
     });
     if (on('orion.value')) { sortBar(cards[0].parentElement); sortCards(cards[0].parentElement); }
     loadDanger([...new Set(want)]);
+    rememberScanned(cards);
     return true;
+  }
+  /**
+   * Anomalies trouvées par le scanner : ajoutées au répertoire des anomalies (même s'il n'y a pas eu de passage en galaxie),
+   * pour la surveillance « planète apparue devant une anomalie libre ». Leur état (libre ou non) sera établi au premier
+   * passage en galaxie ou à la première relecture en arrière-plan.
+   */
+  let scannedKey = '';
+  function rememberScanned(cards) {
+    const found = {};
+    cards.forEach((card) => {
+      const link = card.querySelector('.scannerResultRow:not(.header) a[href*="component=galaxy"]');
+      const m = link && /\[?(\d+):(\d+):(\d+)\]?/.exec(link.textContent);
+      if (!m) return;
+      const title = card.querySelector('.scannerResultTitle');
+      const lv = /(\d+)/.exec((card.querySelector('.anomalyLevel, [class*="anomalyLevel"]') || {}).textContent || '');
+      found[m[1] + ':' + m[2] + ':' + m[3]] = { name: title ? title.textContent.trim().slice(0, 40) : '', lvl: lv ? +lv[1] : 0 };
+    });
+    const key = Object.keys(found).sort().join('|');
+    if (!key || key === scannedKey) return;
+    scannedKey = key;
+    api.storage.local.get('anomalyDir').then((st) => {
+      const all = st.anomalyDir || {}, mine = Object.assign({}, all[host]);
+      let changed = false;
+      for (const k in found) {
+        if (mine[k]) continue;   // déjà connue (vue en galaxie) : on garde ce qu'on sait
+        mine[k] = { t: Date.now(), lvl: found[k].lvl, lc: '', pvp: false, stars: 0, name: found[k].name, exp: null, act: '', src: 'scanner' };
+        changed = true;
+      }
+      if (changed) { all[host] = mine; api.storage.local.set({ anomalyDir: all }); }
+    });
   }
   function sortBar(parent) {
     if (!parent || parent.previousElementSibling && parent.previousElementSibling.classList.contains('radar-orion-bar')) return;

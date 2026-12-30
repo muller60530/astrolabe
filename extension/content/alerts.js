@@ -187,15 +187,22 @@
   async function pollAnoms() {
     if (anomBusy || !S.alerts || S.anomPlanet === false || !S.anomPoll) return;
     const every = Math.max(2, Math.min(60, +S.anomPollMin || 5)) * 60000;
-    const st = await api.storage.local.get(['anomPollAt', 'anomalyDir']);
+    const st = await api.storage.local.get(['anomPollAt', 'anomalyDir', 'anomPollSys']);
     const locks = st.anomPollAt || {};
     if (Date.now() - (locks[host] || 0) < every) return;
     locks[host] = Date.now(); await api.storage.local.set({ anomPollAt: locks });
     const now = Date.now();
     const dir = ((st.anomalyDir || {})[host]) || {};
-    const free = Object.keys(dir).filter((k) => dir[k].free && (!dir[k].exp || dir[k].exp > now));
-    const systems = [...new Set(free.map((k) => k.split(':').slice(0, 2).join(':')))].slice(0, 10);
-    const state = { at: now, systems: systems.length, watched: free.length, found: 0, error: '' };
+    const alive = (k) => !dir[k].exp || dir[k].exp > now;
+    // Libres (à surveiller) et pas encore établies (vues par le scanner, ou notées avant la 1.66.22) : à vérifier
+    const free = Object.keys(dir).filter((k) => alive(k) && dir[k].free === true);
+    const unknown = Object.keys(dir).filter((k) => alive(k) && dir[k].free === undefined);
+    // 10 systèmes par tour, en commençant par ceux relus il y a le plus longtemps (chacun finit par passer)
+    const last = (st.anomPollSys || {})[host] || {};
+    const systems = [...new Set([...free, ...unknown].map((k) => k.split(':').slice(0, 2).join(':')))]
+      .sort((a, b) => (last[a] || 0) - (last[b] || 0)).slice(0, 10);
+    const state = { at: now, systems: systems.length, total: new Set([...free, ...unknown].map((k) => k.split(':').slice(0, 2).join(':'))).size, watched: free.length, unknown: unknown.length, found: 0, error: '' };
+    const settled = {};
     if (!systems.length) { api.storage.local.set({ anomPollState: state }); return; }
     anomBusy = true;
     const found = [];
@@ -205,9 +212,15 @@
         const r = await gxFetch(g, s2);
         if (!r.ok) { state.error = r.error; break; }
         const byPos = new Map(r.positions.map((x) => [x.p, x]));
+        last[sys] = Date.now();
         free.filter((k) => k.startsWith(sys + ':')).forEach((k) => {
           const x = byPos.get(+k.split(':')[2]);
           if (x && x.planet) found.push({ k, who: x.playerName, pname: x.name });
+        });
+        // Première vérification : libre ou non, maintenant on sait
+        unknown.filter((k) => k.startsWith(sys + ':')).forEach((k) => {
+          const x = byPos.get(+k.split(':')[2]);
+          settled[k] = !(x && x.planet);
         });
         // Carte en ligne : le système relu, comme s'il avait été affiché (le service worker vérifie l'accord et l'option)
         const positions = r.positions.filter((x) => x.planet).map((x) => ({ p: x.p, planetId: x.planetId, playerId: x.playerId, playerName: x.playerName, name: x.name, moonId: x.moonId, moonChecked: true }));
@@ -216,6 +229,13 @@
         await new Promise((res) => setTimeout(res, 2500 + Math.random() * 2500));
       }
     } finally { anomBusy = false; }
+    { const ps = (await api.storage.local.get('anomPollSys')).anomPollSys || {}; ps[host] = last; await api.storage.local.set({ anomPollSys: ps }); }
+    if (Object.keys(settled).length) {
+      const fresh = await api.storage.local.get('anomalyDir');
+      const all = fresh.anomalyDir || {}, mine = all[host] || {};
+      for (const k in settled) if (mine[k] && mine[k].free === undefined) { mine[k].free = settled[k]; mine[k].freeAt = settled[k] ? Date.now() : null; }
+      all[host] = mine; await api.storage.local.set({ anomalyDir: all });
+    }
     if (found.length) {
       const fresh = await api.storage.local.get('anomalyDir');
       const all = fresh.anomalyDir || {}, mine = all[host] || {};

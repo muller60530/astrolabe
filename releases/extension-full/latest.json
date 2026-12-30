@@ -1,5 +1,5 @@
 {
-  "version": "1.66.24",
-  "at": "2026-12-30T14:50:05.713Z",
-  "notes": "Alerte anomalie : option pour relire soi-même en arrière-plan les systèmes des anomalies libres (coupée par défaut, fréquence réglable)."
+  "version": "1.66.25",
+  "at": "2026-12-30T16:47:50.205Z",
+  "notes": "Alerte anomalie : les anomalies du scanner Orion sont surveillées aussi, celles notées avant sont vérifiées, et la relecture en arrière-plan passe sur tous les systèmes à tour de rôle."
 }
