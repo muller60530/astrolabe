@@ -241,7 +241,7 @@ final class DiscordGateway
         if (empty($d['guild_id'])) {
             return;
         }
-        $keys = array_values(array_filter(ReportApi::keys((string) ($d['content'] ?? '')), fn ($k) => str_starts_with($k, 'sr-') || str_starts_with($k, 'cr-')));
+        $keys = array_values(array_filter(ReportApi::keys((string) ($d['content'] ?? '')), fn ($k) => str_starts_with($k, 'sr-') || str_starts_with($k, 'cr-') || str_starts_with($k, 'rr-')));
         // Seulement les rapports de l'univers relié à ce serveur Discord
         $allowed = Discord::linkedUniverses((string) $d['guild_id']);
         $ch = (string) ($d['channel_id'] ?? '');
@@ -265,6 +265,18 @@ final class DiscordGateway
         $loc = Discord::guildLang((string) $d['guild_id']) ?? $this->guildLang[(string) ($d['guild_id'] ?? '')] ?? 'fr';
         $lang = isset(\Radar\Core\I18n::LANGS[$loc]) ? $loc : 'en';
         Discord::typing($channel);
+        // Plusieurs combats, ou un recyclage : un seul bilan cumulé (butin + recyclé − pertes) ; les espionnages restent à part
+        $cr = array_values(array_filter($keys, fn ($k) => !str_starts_with($k, 'sr-')));
+        $rr = array_filter($cr, fn ($k) => str_starts_with($k, 'rr-'));
+        if (count($cr) >= 2 || $rr) {
+            try {
+                Discord::replyBundle($channel, (string) $d['id'], $cr, $lang, (string) ($d['guild_id'] ?? ''));
+            } catch (\Throwable $e) {
+                Log::warn('bilan cumulé', ['err' => $e->getMessage()]);
+                \Radar\Core\Db::reset();
+            }
+            $keys = array_values(array_filter($keys, fn ($k) => str_starts_with($k, 'sr-')));
+        }
         foreach (array_slice($keys, 0, 3) as $k) {
             try {
                 Discord::replyToMessage($channel, (string) $d['id'], $k, $lang, (string) ($d['guild_id'] ?? ''));

@@ -1742,7 +1742,26 @@
 "Relire les salons du serveur Discord (après en avoir créé un)": "Reload the Discord server's channels (after creating one)",
 "Un salon manque ? Le bot doit pouvoir le voir : dans Discord, Modifier le salon › Permissions, donne au rôle du bot « Voir le salon », « Envoyer des messages » et « Intégrer des liens », puis actualise la liste.": "Channel missing? The bot must be able to see it: in Discord, Edit channel › Permissions, give the bot's role “View channel”, “Send messages” and “Embed links”, then refresh the list.",
 "🧪 Enregistrer et tester la galaxie en direct": "🧪 Save and test live galaxy",
-"Enregistre puis publie un message d'essai dans chaque salon choisi": "Saves, then posts a test message in each chosen channel"
+"Enregistre puis publie un message d'essai dans chaque salon choisi": "Saves, then posts a test message in each chosen channel",
+"Bilan cumulé": "Combined report",
+"Recyclé": "Recycled",
+"Recyclages": "Recycling",
+"recyclages": "recyclings",
+"recyclage": "recycling",
+"combat": "battle",
+"Combats": "Battles",
+"Débris récupérés": "Debris collected",
+"Bilan net : butin + recyclé − pertes de l'attaquant": "Net result: loot + recycled − attacker losses",
+"reste dans les champs": "left in the fields",
+"pillés": "looted",
+"récupérés": "collected",
+"Victoire": "Victory",
+"Nul": "Draw",
+"Aucun rapport de combat": "No battle report",
+"Aucun rapport de recyclage": "No recycling report",
+"Valeurs en MSU · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": "Values in MSU · 1 crystal = 1.5 metal, 1 deuterium = 3 metal",
+"clé(s) écartée(s)": "key(s) skipped",
+"Aucun de ces rapports n'a pu être lu (clés expirées, mal recopiées ou d'un autre univers).": "None of these reports could be read (expired keys, typos or another universe)."
 },
 "patterns": [
 [

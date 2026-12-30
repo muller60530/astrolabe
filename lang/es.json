@@ -1742,7 +1742,26 @@
 "Relire les salons du serveur Discord (après en avoir créé un)": "Volver a leer los canales del servidor de Discord (tras crear uno)",
 "Un salon manque ? Le bot doit pouvoir le voir : dans Discord, Modifier le salon › Permissions, donne au rôle du bot « Voir le salon », « Envoyer des messages » et « Intégrer des liens », puis actualise la liste.": "¿Falta un canal? El bot debe poder verlo: en Discord, Editar canal › Permisos, da al rol del bot «Ver canal», «Enviar mensajes» e «Insertar enlaces» y actualiza la lista.",
 "🧪 Enregistrer et tester la galaxie en direct": "🧪 Guardar y probar la galaxia en directo",
-"Enregistre puis publie un message d'essai dans chaque salon choisi": "Guarda y publica un mensaje de prueba en cada canal elegido"
+"Enregistre puis publie un message d'essai dans chaque salon choisi": "Guarda y publica un mensaje de prueba en cada canal elegido",
+"Bilan cumulé": "Balance acumulado",
+"Recyclé": "Reciclado",
+"Recyclages": "Reciclajes",
+"recyclages": "reciclajes",
+"recyclage": "reciclaje",
+"combat": "combate",
+"Combats": "Combates",
+"Débris récupérés": "Escombros recogidos",
+"Bilan net : butin + recyclé − pertes de l'attaquant": "Balance neto: botín + reciclado − pérdidas del atacante",
+"reste dans les champs": "queda en los campos",
+"pillés": "saqueados",
+"récupérés": "recogidos",
+"Victoire": "Victoria",
+"Nul": "Empate",
+"Aucun rapport de combat": "Ningún informe de combate",
+"Aucun rapport de recyclage": "Ningún informe de reciclaje",
+"Valeurs en MSU · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": "Valores en MSU · 1 cristal = 1,5 metal, 1 deuterio = 3 metal",
+"clé(s) écartée(s)": "clave(s) descartada(s)",
+"Aucun de ces rapports n'a pu être lu (clés expirées, mal recopiées ou d'un autre univers).": "No se pudo leer ninguno de estos informes (claves caducadas, mal copiadas o de otro universo)."
 },
 "patterns": [
 [

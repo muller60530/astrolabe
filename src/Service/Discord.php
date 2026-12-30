@@ -423,6 +423,81 @@ final class Discord
         return ['payload' => $payload, 'png' => $png, 'file' => $file];
     }
 
+    /**
+     * Bilan cumulé de plusieurs rapports collés ensemble (combats cr-… et recyclages rr-…) : une seule image.
+     * Les clés d'un autre univers que ceux reliés, illisibles ou en double sont écartées (comptées dans le pied du message).
+     */
+    public static function bundleMessage(array $keys, string $lang, ?array $allowed = null): array
+    {
+        $t = fn (string $x) => \Radar\Core\I18n::t($x, $lang);
+        if (!ReportApi::enabled()) {
+            return ['error' => $t('Lecture des clés pas encore possible : Radar Galactique attend son accès à l\'API des rapports de Gameforge.')];
+        }
+        $combats = $harvests = [];
+        $uni = null;
+        $skipped = 0;
+        foreach (array_slice(array_values(array_unique($keys)), 0, 20) as $k) {
+            try {
+                $r = ReportApi::get($k);
+            } catch (\Throwable $e) {
+                $skipped++;
+                continue;
+            }
+            if ($allowed !== null && !in_array((int) $r['universe_id'], $allowed, true)) {
+                $skipped++;
+                continue;
+            }
+            $uni ??= $r['universe_id'];
+            if ($r['kind'] === 'combat') {
+                $combats[] = $r['battle'];
+            } elseif ($r['kind'] === 'harvest') {
+                $harvests[] = $r['harvest'];
+            }
+        }
+        if (!$combats && !$harvests) {
+            return ['error' => $t('Aucun de ces rapports n\'a pu être lu (clés expirées, mal recopiées ou d\'un autre univers).'), 'other' => $allowed !== null];
+        }
+        $u = $uni ? Db::one('SELECT community, name, debris_factor FROM universe WHERE id = ?', [$uni]) : null;
+        $label = $u ? strtoupper((string) $u['community']) . ' · ' . $u['name'] : '';
+        try {
+            $png = (new ReportCard())->render(['kind' => 'bundle', 'combats' => $combats, 'harvests' => $harvests, 'lang' => $lang, 'universe' => $label]);
+        } catch (\Throwable $e) {
+            \Radar\Core\Log::error('image bilan cumulé discord', ['err' => $e->getMessage()]);
+            return ['error' => $t('L\'image n\'a pas pu être dessinée.')];
+        }
+        $title = $t('Bilan cumulé') . ' · ' . count($combats) . ' ' . $t(count($combats) > 1 ? 'combats' : 'combat') . ' · ' . count($harvests) . ' ' . $t(count($harvests) > 1 ? 'recyclages' : 'recyclage');
+        $link = Config::appUrl() . '/outils/convertisseur';
+        $payload = ['allowed_mentions' => ['parse' => []], 'embeds' => [['title' => mb_substr($title, 0, 250), 'url' => $link, 'color' => 0x6ED696,
+            'image' => ['url' => 'attachment://bilan.png'],
+            'footer' => ['text' => 'Radar Galactique · radargalactique.com' . ($skipped ? ' · ' . $skipped . ' ' . $t('clé(s) écartée(s)') : '')]]],
+            'components' => [['type' => 1, 'components' => [['type' => 2, 'style' => 5, 'label' => $t('Ouvrir le convertisseur'), 'url' => $link]]]],
+            'attachments' => [['id' => 0, 'filename' => 'bilan.png']]];
+        return ['payload' => $payload, 'png' => $png, 'file' => 'bilan.png'];
+    }
+
+    /** Bilan cumulé envoyé en réponse au message qui contenait les clés. */
+    public static function replyBundle(string $channel, string $messageId, array $keys, string $lang, string $guild = ''): void
+    {
+        self::$guild = $guild;
+        $m = self::bundleMessage($keys, $lang, self::guildUniverses());
+        $h = ['Authorization' => 'Bot ' . Config::get('DISCORD_BOT_TOKEN'), 'User-Agent' => 'DiscordBot (' . Config::appUrl() . ', 1.0)'];
+        if (isset($m['error'])) {
+            if (empty($m['other'])) {
+                Http::request('POST', self::API . '/channels/' . $channel . '/messages', $h + ['Content-Type' => 'application/json'], json_encode([
+                    'embeds' => [['description' => '⚠️ ' . $m['error'], 'color' => 0xE07070]], 'allowed_mentions' => ['parse' => []],
+                    'message_reference' => ['message_id' => $messageId, 'fail_if_not_exists' => false],
+                ], JSON_UNESCAPED_UNICODE), 15);
+            }
+            return;
+        }
+        $m['payload']['message_reference'] = ['message_id' => $messageId, 'fail_if_not_exists' => false];
+        [$body, $ct] = self::multipart($m['payload'], $m['png'], $m['file']);
+        $res = Http::request('POST', self::API . '/channels/' . $channel . '/messages', $h + ['Content-Type' => $ct], $body, 45);
+        if ($res['status'] >= 300) {
+            \Radar\Core\Log::warn('bilan cumulé : réponse refusée', ['status' => $res['status'], 'body' => mb_substr((string) $res['body'], 0, 300)]);
+        }
+    }
+
     /** Corps multipart (message JSON + une image). @return array{0:string, 1:string} [corps, type de contenu] */
     public static function multipart(array $payload, string $png, string $file): array
     {

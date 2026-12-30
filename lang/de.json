@@ -1742,7 +1742,26 @@
 "Relire les salons du serveur Discord (après en avoir créé un)": "Kanäle des Discord-Servers neu laden (nach dem Erstellen eines Kanals)",
 "Un salon manque ? Le bot doit pouvoir le voir : dans Discord, Modifier le salon › Permissions, donne au rôle du bot « Voir le salon », « Envoyer des messages » et « Intégrer des liens », puis actualise la liste.": "Kanal fehlt? Der Bot muss ihn sehen können: in Discord Kanal bearbeiten › Berechtigungen, der Bot-Rolle „Kanal ansehen“, „Nachrichten senden“ und „Links einbetten“ geben, dann die Liste aktualisieren.",
 "🧪 Enregistrer et tester la galaxie en direct": "🧪 Speichern und Galaxie live testen",
-"Enregistre puis publie un message d'essai dans chaque salon choisi": "Speichert und veröffentlicht dann eine Testnachricht in jedem gewählten Kanal"
+"Enregistre puis publie un message d'essai dans chaque salon choisi": "Speichert und veröffentlicht dann eine Testnachricht in jedem gewählten Kanal",
+"Bilan cumulé": "Gesamtbilanz",
+"Recyclé": "Recycelt",
+"Recyclages": "Recycling",
+"recyclages": "Recyclings",
+"recyclage": "Recycling",
+"combat": "Kampf",
+"Combats": "Kämpfe",
+"Débris récupérés": "Trümmer eingesammelt",
+"Bilan net : butin + recyclé − pertes de l'attaquant": "Nettobilanz: Beute + Recycelt − Verluste des Angreifers",
+"reste dans les champs": "noch in den Feldern",
+"pillés": "geplündert",
+"récupérés": "eingesammelt",
+"Victoire": "Sieg",
+"Nul": "Unentschieden",
+"Aucun rapport de combat": "Kein Kampfbericht",
+"Aucun rapport de recyclage": "Kein Recyclingbericht",
+"Valeurs en MSU · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": "Werte in MSU · 1 Kristall = 1,5 Metall, 1 Deuterium = 3 Metall",
+"clé(s) écartée(s)": "Schlüssel übersprungen",
+"Aucun de ces rapports n'a pu être lu (clés expirées, mal recopiées ou d'un autre univers).": "Keiner dieser Berichte konnte gelesen werden (abgelaufene Schlüssel, Tippfehler oder anderes Universum)."
 },
 "patterns": [
 [
