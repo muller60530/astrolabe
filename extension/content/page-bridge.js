@@ -144,6 +144,41 @@ document.addEventListener('radar:orion:fetch', async (e) => {
 });
 // @strict-end
 
+// @strict-remove
+// Contenu d'un système de la galaxie, demandé au jeu comme quand on l'affiche (surveillance des anomalies libres, version complète)
+document.addEventListener('radar:gx:fetch', async (e) => {
+  let q = {}; try { q = JSON.parse(e.detail); } catch (x) { /* */ }
+  const done = (o) => document.dispatchEvent(new CustomEvent('radar:gx:data', { detail: JSON.stringify(Object.assign({ id: q.id }, o)) }));
+  try {
+    const body = new URLSearchParams({ galaxy: String(q.g), system: String(q.s) });
+    if (typeof window.token === 'string' && window.token) body.set('token', window.token);
+    const r = await fetch(location.origin + '/game/index.php?page=ingame&component=galaxy&action=fetchGalaxyContent&ajax=1&asJson=1', {
+      method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' }, body: body.toString()
+    });
+    const txt = await r.text();
+    let j = null; try { j = JSON.parse(txt); } catch (x) { done({ ok: false, error: 'réponse illisible (HTTP ' + r.status + ')' }); return; }
+    if (j && typeof j.newAjaxToken === 'string' && j.newAjaxToken) window.token = j.newAjaxToken;
+    // Lignes du système : un tableau d'objets avec une position (galaxyContent), où qu'il soit dans la réponse
+    const find = (o, d) => { if (!o || typeof o !== 'object' || d > 5) return null; if (Array.isArray(o) && o.some((x) => x && typeof x === 'object' && 'position' in x)) return o; for (const k of Object.keys(o)) { const f = find(o[k], d + 1); if (f) return f; } return null; };
+    const rows = find(j, 0);
+    if (!rows) { done({ ok: false, error: 'système introuvable dans la réponse' }); return; }
+    const out = [];
+    rows.forEach((row) => {
+      const p = +row.position; if (!(p >= 1 && p <= 15)) return;
+      const list = Array.isArray(row.planets) ? row.planets : row.planets && typeof row.planets === 'object' ? Object.values(row.planets) : [];
+      const pl = list.find((x) => x && +x.planetType === 1);
+      const mo = list.find((x) => x && +x.planetType === 3);
+      const destroyed = !!(pl && (pl.isDestroyed || /destroy|détrui|zerstör|destrui/i.test(String(pl.planetName || ''))));
+      const player = row.player || {};
+      out.push({ p, planet: !!pl && !destroyed && !!+(player.playerId || pl.playerId || 0), planetId: pl ? +pl.planetId || 0 : 0, playerId: +(player.playerId || (pl && pl.playerId) || 0) || 0,
+        playerName: String(player.playerName || '').slice(0, 40), name: pl ? String(pl.planetName || '').slice(0, 40) : '', moonId: mo && !mo.isDestroyed ? +mo.planetId || null : null });
+    });
+    done({ ok: true, positions: out });
+  } catch (x) { done({ ok: false, error: String(x && x.message || x) }); }
+});
+// @strict-end
+
 // Le nombre de sondes du jeu, pour l'afficher dans les infobulles Radar
 document.addEventListener('radar:spy:count', () => {
   const v = +window.spionageAmount;

@@ -1,5 +1,5 @@
 {
-  "version": "1.66.23",
-  "at": "2026-12-30T14:48:57.759Z",
-  "notes": "Alerte anomalie : liste des anomalies libres surveillées, bouton « Vérifier maintenant » et « Tester cette alerte »."
+  "version": "1.66.24",
+  "at": "2026-12-30T14:50:05.713Z",
+  "notes": "Alerte anomalie : option pour relire soi-même en arrière-plan les systèmes des anomalies libres (coupée par défaut, fréquence réglable)."
 }

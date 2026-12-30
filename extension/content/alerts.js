@@ -22,7 +22,7 @@
   // Missions d'anomalie (Projet Orion) : reconnues au titre de la mission, en plusieurs langues.
   const ANOMALY_RX = /anomal|orion|voyage|journey|reise|viaje|viaggio/i;
   const SPY_RX = /espion|spy|spionage|espionaje|spia/i;
-  const S = { alerts: true, sound: true, spy: false, orionPoll: false, orionPollMin: 3, anomPlanet: true };
+  const S = { alerts: true, sound: true, spy: false, orionPoll: false, orionPollMin: 3, anomPlanet: true, anomPoll: false, anomPollMin: 5 };
   let anomalies = {};      // coordonnées → heure de fin connue (ms) de nos flottes en mission d'anomalie
   const seen = new Set(JSON.parse(sessionStorage.getItem('rg-alerted') || '[]'));
 
@@ -169,6 +169,67 @@
   }
   let lastPoll = null;
   setInterval(() => { pollOrion(); }, 20000 + Math.floor(Math.random() * 10000));
+
+  /**
+   * Surveillance des anomalies libres (option « anomPoll », coupée par défaut, version complète) : à la fréquence choisie,
+   * tant qu'un onglet du jeu est ouvert, les systèmes des anomalies vues sans planète devant elles sont relus auprès du jeu
+   * (comme si on les affichait), 10 systèmes au plus par tour, espacés de quelques secondes. Planète apparue → alerte.
+   * Le système relu part aussi vers la carte en ligne si l'envoi de la galaxie est activé (accord, option, jeton).
+   */
+  const gxFetch = (g, s2) => new Promise((resolve) => {
+    const id = 'g' + Date.now() + Math.random();
+    const on = (ev) => { let d = {}; try { d = JSON.parse(ev.detail); } catch (x) { return; } if (d.id !== id) return; document.removeEventListener('radar:gx:data', on); clearTimeout(tm); resolve(d); };
+    const tm = setTimeout(() => { document.removeEventListener('radar:gx:data', on); resolve({ ok: false, error: 'pas de réponse' }); }, 15000);
+    document.addEventListener('radar:gx:data', on);
+    document.dispatchEvent(new CustomEvent('radar:gx:fetch', { detail: JSON.stringify({ id, g: g, s: s2 }) }));
+  });
+  let anomBusy = false;
+  async function pollAnoms() {
+    if (anomBusy || !S.alerts || S.anomPlanet === false || !S.anomPoll) return;
+    const every = Math.max(2, Math.min(60, +S.anomPollMin || 5)) * 60000;
+    const st = await api.storage.local.get(['anomPollAt', 'anomalyDir']);
+    const locks = st.anomPollAt || {};
+    if (Date.now() - (locks[host] || 0) < every) return;
+    locks[host] = Date.now(); await api.storage.local.set({ anomPollAt: locks });
+    const now = Date.now();
+    const dir = ((st.anomalyDir || {})[host]) || {};
+    const free = Object.keys(dir).filter((k) => dir[k].free && (!dir[k].exp || dir[k].exp > now));
+    const systems = [...new Set(free.map((k) => k.split(':').slice(0, 2).join(':')))].slice(0, 10);
+    const state = { at: now, systems: systems.length, watched: free.length, found: 0, error: '' };
+    if (!systems.length) { api.storage.local.set({ anomPollState: state }); return; }
+    anomBusy = true;
+    const found = [];
+    try {
+      for (const sys of systems) {
+        const [g, s2] = sys.split(':').map(Number);
+        const r = await gxFetch(g, s2);
+        if (!r.ok) { state.error = r.error; break; }
+        const byPos = new Map(r.positions.map((x) => [x.p, x]));
+        free.filter((k) => k.startsWith(sys + ':')).forEach((k) => {
+          const x = byPos.get(+k.split(':')[2]);
+          if (x && x.planet) found.push({ k, who: x.playerName, pname: x.name });
+        });
+        // Carte en ligne : le système relu, comme s'il avait été affiché (le service worker vérifie l'accord et l'option)
+        const positions = r.positions.filter((x) => x.planet).map((x) => ({ p: x.p, planetId: x.planetId, playerId: x.playerId, playerName: x.playerName, name: x.name, moonId: x.moonId, moonChecked: true }));
+        const empty = []; for (let p = 1; p <= 15; p++) if (!positions.some((x) => x.p === p)) empty.push(p);
+        if (r.positions.length) send('galaxySystem', { host, g, s: s2, positions, empty });
+        await new Promise((res) => setTimeout(res, 2500 + Math.random() * 2500));
+      }
+    } finally { anomBusy = false; }
+    if (found.length) {
+      const fresh = await api.storage.local.get('anomalyDir');
+      const all = fresh.anomalyDir || {}, mine = all[host] || {};
+      found.forEach((f) => {
+        if (mine[f.k]) { mine[f.k].free = false; mine[f.k].alertedAt = Date.now(); mine[f.k].who = f.who; }
+        alertOnce('anomp-' + f.k + '-' + (f.who || ''), { kind: 'anomPlanet', dest: f.k, destName: (f.who || 'un joueur') + (f.pname ? ' · ' + f.pname : ''), lvl: (dir[f.k] || {}).lvl || 0 });
+      });
+      all[host] = mine; await api.storage.local.set({ anomalyDir: all });
+    }
+    state.found = found.length;
+    api.storage.local.set({ anomPollState: state });
+  }
+  setInterval(() => { pollAnoms(); }, 30000 + Math.floor(Math.random() * 10000));
+  setTimeout(() => pollAnoms(), 8000);
   /** Sur chaque page : alerte (une fois par onglet) et bandeau permanent pour les menaces en cours sur les missions d'anomalie. */
   function orionThreatsEverywhere() {
     const now = Date.now();
