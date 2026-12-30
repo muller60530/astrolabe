@@ -2318,8 +2318,8 @@
 "Watch list full ($1 entries)."
 ],
 [
-"^Si l'adresse (.+) est valide, un lien de connexion vient d'y être envoyé\\. Il est valable 20 minutes\\.$",
-"If $1 is valid, a sign-in link has just been sent to it. It is valid for 20 minutes."
+"^Si l'adresse (.+) est valide, un lien de connexion vient d'y être envoyé\\. Il est valable 30 minutes\\.$",
+"If $1 is valid, a sign-in link has just been sent to it. It is valid for 30 minutes."
 ],
 [
 "^Test (.+)$",

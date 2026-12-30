@@ -2318,8 +2318,8 @@
 "Beobachtungsliste voll ($1 Einträge)."
 ],
 [
-"^Si l'adresse (.+) est valide, un lien de connexion vient d'y être envoyé\\. Il est valable 20 minutes\\.$",
-"Wenn $1 gültig ist, wurde gerade ein Anmeldelink dorthin gesendet. Er ist 20 Minuten gültig."
+"^Si l'adresse (.+) est valide, un lien de connexion vient d'y être envoyé\\. Il est valable 30 minutes\\.$",
+"Wenn $1 gültig ist, wurde gerade ein Anmeldelink dorthin gesendet. Er ist 30 Minuten gültig."
 ],
 [
 "^Test (.+)$",

@@ -2,7 +2,7 @@
 <section class="card main" style="max-width:520px">
   <h1>Connexion</h1>
   <?php if (!empty($sent)): ?>
-    <p>Si l'adresse <strong><?= e($email) ?></strong> est valide, un lien de connexion vient d'y être envoyé. Il est valable 20 minutes.</p>
+    <p>Si l'adresse <strong><?= e($email) ?></strong> est valide, un lien de connexion vient d'y être envoyé. Il est valable 30 minutes.</p>
     <p class="muted small">Pense à regarder dans les indésirables.</p>
   <?php else: ?>
     <p class="muted">Pas de mot de passe : tu reçois un lien de connexion par e-mail. Le compte est créé à la première connexion.</p>

@@ -2318,8 +2318,8 @@
 "Lista de vigilancia llena ($1 entradas)."
 ],
 [
-"^Si l'adresse (.+) est valide, un lien de connexion vient d'y être envoyé\\. Il est valable 20 minutes\\.$",
-"Si $1 es válida, se acaba de enviar un enlace de acceso. Es válido 20 minutos."
+"^Si l'adresse (.+) est valide, un lien de connexion vient d'y être envoyé\\. Il est valable 30 minutes\\.$",
+"Si $1 es válida, se acaba de enviar un enlace de acceso. Es válido 30 minutos."
 ],
 [
 "^Test (.+)$",

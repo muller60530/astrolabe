@@ -1191,7 +1191,7 @@ PATTERNS = [
  (r'^Ajout impossible : (.+)$', ('Cannot add: $1', 'Hinzufügen nicht möglich: $1', 'No se puede añadir: $1')),
  (r'^Échec du test : (.+)$', ('Test failed: $1', 'Test fehlgeschlagen: $1', 'Prueba fallida: $1')),
  (r'^Liste de surveillance pleine \((\d(?:[\d.,  ]*\d)?) entrées\)\.$', ('Watch list full ($1 entries).', 'Beobachtungsliste voll ($1 Einträge).', 'Lista de vigilancia llena ($1 entradas).')),
- (r'^Si l\'adresse (.+) est valide, un lien de connexion vient d\'y être envoyé\. Il est valable 20 minutes\.$', ('If $1 is valid, a sign-in link has just been sent to it. It is valid for 20 minutes.', 'Wenn $1 gültig ist, wurde gerade ein Anmeldelink dorthin gesendet. Er ist 20 Minuten gültig.', 'Si $1 es válida, se acaba de enviar un enlace de acceso. Es válido 20 minutos.')),
+ (r'^Si l\'adresse (.+) est valide, un lien de connexion vient d\'y être envoyé\. Il est valable 30 minutes\.$', ('If $1 is valid, a sign-in link has just been sent to it. It is valid for 30 minutes.', 'Wenn $1 gültig ist, wurde gerade ein Anmeldelink dorthin gesendet. Er ist 30 Minuten gültig.', 'Si $1 es válida, se acaba de enviar un enlace de acceso. Es válido 30 minutos.')),
  (r'^Test (.+)$', ('Test $1', 'Test $1', 'Prueba $1')),
  (r'^(.+) — (.+) \((.+)\)$', ('$1 — {{$2}} ({{$3}})',) * 3),
  (r'^(.+) — (.+)$', ('$1 — {{$2}}',) * 3),
