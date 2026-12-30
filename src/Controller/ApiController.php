@@ -568,6 +568,39 @@ final class ApiController extends Base
     }
 
     /**
+     * Positions occupées parmi une liste (extension : anomalies Orion surveillées, sans planète devant elles).
+     * Répond, pour chaque position où une planète est connue de la carte, le joueur et depuis quand elle est connue.
+     */
+    public function occupied(Request $req): Response
+    {
+        $u = $this->me($req, true);
+        if ($r = $this->limit($req, 'occ:' . (int) $u['id'], 120, 3600)) {
+            return $r;
+        }
+        $j = $req->json();
+        $uni = Db::one('SELECT id FROM universe WHERE host = ?', [(string) ($j['host'] ?? '')]);
+        if (!$uni) {
+            return Response::json(['occupied' => (object) []]);
+        }
+        $co = array_values(array_filter(array_map('strval', array_slice((array) ($j['coords'] ?? []), 0, 300)), fn ($c) => preg_match('/^\d{1,2}:\d{1,3}:\d{1,2}$/', $c)));
+        $out = [];
+        if ($co) {
+            $vals = implode(',', array_map(function ($c) {
+                [$g, $s, $p] = array_map('intval', explode(':', $c));
+                return "($g,$s,$p)";
+            }, $co));
+            foreach (Db::all("SELECT pl.galaxy, pl.system, pl.position, pl.name, pl.first_seen, p.name AS player, a.tag
+                FROM planet pl JOIN (VALUES $vals) v(g, s, p) ON pl.galaxy = v.g AND pl.system = v.s AND pl.position = v.p
+                LEFT JOIN player p ON p.id = pl.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
+                WHERE pl.universe_id = ? AND pl.deleted_at IS NULL", [(int) $uni['id']]) as $r) {
+                $out[$r['galaxy'] . ':' . $r['system'] . ':' . $r['position']] = ['player' => (string) $r['player'], 'tag' => (string) $r['tag'], 'name' => (string) $r['name'],
+                    'since' => strtotime((string) $r['first_seen']) * 1000];
+            }
+        }
+        return Response::json(['occupied' => (object) $out]);
+    }
+
+    /**
      * Lien à usage unique pour ouvrir son suivi dans la fenêtre de l'extension (par-dessus le jeu), sans redemander la connexion.
      * Valable 2 minutes, une seule fois ; seulement vers les pages du compte.
      */

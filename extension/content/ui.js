@@ -347,6 +347,9 @@
     const chk = (label, k) => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = !!S[k]; i.addEventListener('change', () => { state.alertSettings = Object.assign({}, S, { [k]: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); }); return h('label', { class: 'row' }, i, label); };
     return h('div', { style: 'display:grid;gap:8px' },
       chk('Me prévenir d\'une attaque', 'alerts'), chk('Avec un son', 'sound'), chk('Aussi pour les espionnages', 'spy'),
+      (() => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = S.anomPlanet !== false;
+        i.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { anomPlanet: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); });
+        return h('label', { class: 'row', title: 'Anomalies vues dans ta galaxie sans planète devant elles : alerte quand une planète y apparaît (vue par toi en galaxie, ou par la carte en ligne toutes les 10 min si ton jeton est réglé)' }, i, 'Planète apparue devant une anomalie libre'); })(),
       chk('Surveiller mes missions d\'anomalie en arrière-plan (relit la page Orion › Missions)', 'orionPoll'),
       (() => { const sel = h('select', {}, [1, 2, 3, 5, 10].map((m) => { const o = h('option', { value: m }, 'toutes les ' + m + ' min'); if ((+S.orionPollMin || 3) === m) o.selected = true; return o; }));
         sel.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { orionPollMin: +sel.value }); api.storage.local.set({ alertSettings: state.alertSettings }); });

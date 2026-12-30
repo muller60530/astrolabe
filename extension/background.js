@@ -107,6 +107,43 @@ async function checkUpdate(force) {
   return info;
 }
 // @strict-remove
+/**
+ * Anomalies Orion vues sans planète devant elles : toutes les 10 minutes, la carte en ligne (alimentée par tous les joueurs
+ * équipés de l'extension) dit si une planète y est apparue depuis. Version complète, avec un jeton ; seules les positions partent.
+ */
+async function anomWatch() {
+  const { alertSettings = {}, anomalyDir = {} } = await api.storage.local.get(['alertSettings', 'anomalyDir']);
+  if (alertSettings.alerts === false || alertSettings.anomPlanet === false) return;
+  const s = await settings();
+  if (!/^rg_[a-f0-9]{48}$/.test(s.token || '')) return;
+  const now = Date.now();
+  let changed = false;
+  for (const host of Object.keys(anomalyDir)) {
+    if (host.includes('|')) continue;
+    const dir = anomalyDir[host] || {};
+    const watch = Object.keys(dir).filter((k) => dir[k].free && dir[k].freeAt && !dir[k].alertedAt && (!dir[k].exp || dir[k].exp > now));
+    if (!watch.length) continue;
+    let r;
+    try { r = await call('/api/v1/me/occupied', { method: 'POST', body: { host, coords: watch.slice(0, 300) } }); } catch (e) { continue; }
+    for (const [k, o] of Object.entries((r && r.occupied) || {})) {
+      const a = dir[k];
+      if (!a || !a.free || !(o.since > a.freeAt - 60e3)) continue;   // planète déjà là avant qu'on voie l'anomalie libre : carte en retard
+      a.free = false; a.alertedAt = now; a.who = o.player || ''; changed = true;
+      const info = { kind: 'anomPlanet', at: now + Math.random(), host, dest: k, lvl: a.lvl || 0, destName: (o.player ? o.player + (o.tag ? ' [' + o.tag + ']' : '') : 'un joueur') + (o.name ? ' · ' + o.name : '') };
+      const { alertLog = [] } = await api.storage.local.get('alertLog');
+      await api.storage.local.set({ alertLog: alertLog.concat([info]).slice(-50) });
+      if (api.notifications) api.notifications.create('rg-' + info.at, { type: 'basic', iconUrl: 'icons/icon.png', priority: 1,
+        title: '🪐 Planète apparue devant une anomalie' + (info.lvl ? ' niv. ' + info.lvl : ''), message: '[' + k + '] ' + info.destName + '\nL\'anomalie n\'est plus libre.' });
+    }
+  }
+  if (changed) await api.storage.local.set({ anomalyDir });
+}
+if (api.alarms) {
+  api.alarms.create('anom-watch', { delayInMinutes: 2, periodInMinutes: 10 });
+  api.alarms.onAlarm.addListener((a) => { if (a.name === 'anom-watch') anomWatch().catch(() => {}); });
+}
+// @strict-end
+// @strict-remove
 if (api.alarms) {
   api.alarms.create('update-check', { delayInMinutes: 1, periodInMinutes: 360 });
   api.alarms.onAlarm.addListener((a) => { if (a.name === 'update-check') checkUpdate(false).catch(() => {}); });
@@ -388,6 +425,13 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         const { alertLog = [] } = await api.storage.local.get('alertLog');
         await api.storage.local.set({ alertLog: alertLog.concat([a]).slice(-50) });
         if (api.notifications) {
+          if (a.kind === 'anomPlanet') {
+            api.notifications.create('rg-' + a.at, { type: 'basic', iconUrl: 'icons/icon.png', priority: 1,
+              title: '🪐 Planète apparue devant une anomalie' + (a.lvl ? ' niv. ' + a.lvl : ''),
+              message: '[' + a.dest + '] ' + (a.destName || '') + '\nL\'anomalie n\'est plus libre.' });
+            tabsForAlert.set('rg-' + a.at, sender && sender.tab ? sender.tab.id : null);
+            break;
+          }
           const what = { hostile: 'Flotte hostile', spy: 'Espionnage', moonDestruction: 'Destruction de lune', acs: 'Attaque groupée' }[a.kind] || 'Attaque';
           const on = { anomaly: ' sur ta flotte en anomalie', moon: ' sur ta lune', planet: ' sur ta planète' }[a.target] || '';
           const mins = a.arrival ? Math.max(0, Math.round((a.arrival - Date.now()) / 60000)) : null;

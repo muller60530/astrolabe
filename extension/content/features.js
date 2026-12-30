@@ -371,7 +371,12 @@
       const lvl = lvlEl ? num(lvlEl.textContent) : num(q('.anomalyTooltipLevel'));
       const lc = lvlEl && (/anomalyLevel_(\w+)/.exec(lvlEl.className) || [])[1];
       const secs = despawnSecs(q('.anomalyDespawn'));
+      // Planète devant l'anomalie ? (une planète détruite ne compte pas)
+      const nmTxt = ((row.querySelector('.cellPlanetName') || {}).textContent || '').trim();
+      const hasPlanet = !!row.querySelector('.cellPlanet .microplanet[data-planet-id]') && !/détruite|destroyed|zerstört|destruid|distrutt/i.test(nmTxt);
+      const pl = row.querySelector('.cellPlayerName span.playerName, .cellPlayerName .ownPlayerRow');
       found[g + ':' + s + ':' + pos] = {
+        free: !hasPlanet, who: hasPlanet && pl ? cleanName(pl.textContent) : '', pname: hasPlanet ? nmTxt.slice(0, 30) : '',
         t: Date.now(), lvl, lc: lc || '', pvp: !!cell.querySelector('.anomalyPvp'),
         stars: (q('.anomalyStars').match(/★/g) || []).length, name: q('.spaceObjectName').slice(0, 40),
         exp: secs != null ? Date.now() + secs * 1000 : null,
@@ -385,7 +390,19 @@
       for (const k in mine) {
         if ((k.startsWith(pre) && !found[k]) || (mine[k].exp && mine[k].exp < now) || now - mine[k].t > 7 * 86400e3) delete mine[k];
       }
-      for (const k in found) mine[k] = found[k];
+      for (const k in found) {
+        const was = mine[k];
+        // Anomalie vue sans planète devant elle, une planète y est apparue : alerte (version complète)
+        if (was && was.free && !found[k].free) {
+          // @strict-remove
+          document.dispatchEvent(new CustomEvent('radar:anomPlanet', { detail: JSON.stringify({ coords: k, who: found[k].who, pname: found[k].pname, lvl: found[k].lvl }) }));
+          // @strict-end
+        }
+        // On garde depuis quand elle est libre : l'alerte venue de la carte en ligne ne compte qu'une planète arrivée après
+        found[k].freeAt = found[k].free ? ((was && was.free && was.freeAt) || now) : null;
+        if (was && was.alertedAt && !found[k].free) found[k].alertedAt = was.alertedAt;
+        mine[k] = found[k];
+      }
       // Systèmes vides : on retient qu'ils ont été vus, pour la couverture du balayage
       const seen = Object.assign({}, all[host + '|seen']); seen[g + ':' + s] = now;
       const sk = Object.keys(seen); if (sk.length > 6000) sk.sort((a, b) => seen[a] - seen[b]).slice(0, sk.length - 6000).forEach((k) => delete seen[k]);

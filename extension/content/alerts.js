@@ -22,7 +22,7 @@
   // Missions d'anomalie (Projet Orion) : reconnues au titre de la mission, en plusieurs langues.
   const ANOMALY_RX = /anomal|orion|voyage|journey|reise|viaje|viaggio/i;
   const SPY_RX = /espion|spy|spionage|espionaje|spia/i;
-  const S = { alerts: true, sound: true, spy: false, orionPoll: false, orionPollMin: 3 };
+  const S = { alerts: true, sound: true, spy: false, orionPoll: false, orionPollMin: 3, anomPlanet: true };
   let anomalies = {};      // coordonnées → heure de fin connue (ms) de nos flottes en mission d'anomalie
   const seen = new Set(JSON.parse(sessionStorage.getItem('rg-alerted') || '[]'));
 
@@ -72,8 +72,8 @@
     try { sessionStorage.setItem('rg-alerted', JSON.stringify([...seen].slice(-200))); } catch (e) {}
     send('attackAlert', Object.assign({ at: Date.now(), host: location.host }, info));
     banner(info);
-    if (S.sound) beep(info.kind === 'spy' ? 1 : 3);
-    flashTitle(info.kind === 'spy' ? 'Espionnage' : 'Attaque');
+    if (S.sound) beep(info.kind === 'spy' || info.kind === 'anomPlanet' ? 1 : 3);
+    flashTitle(info.kind === 'spy' ? 'Espionnage' : info.kind === 'anomPlanet' ? 'Anomalie' : 'Attaque');
   }
 
   /**
@@ -272,9 +272,9 @@
     });
     b.append(t, d, x);
   }
-  const label = (i) => ({ hostile: 'Flotte hostile en approche (attaque ou espionnage)', spy: 'Espionnage en approche', moonDestruction: 'Destruction de lune en approche', acs: 'Attaque groupée en approche' }[i.kind] || 'Attaque en approche')
-    + ({ anomaly: ' sur ta flotte en anomalie', moon: ' sur ta lune', planet: ' sur ta planète' }[i.target] || '');
-  const details = (i) => [i.dest ? '[' + i.dest + ']' + (i.destName ? ' ' + i.destName : '') : 'regarde la liste des événements',
+  const label = (i) => i.kind === 'anomPlanet' ? 'Planète apparue devant une anomalie' + (i.lvl ? ' niv. ' + i.lvl : '') : (({ hostile: 'Flotte hostile en approche (attaque ou espionnage)', spy: 'Espionnage en approche', moonDestruction: 'Destruction de lune en approche', acs: 'Attaque groupée en approche' }[i.kind] || 'Attaque en approche')
+    + ({ anomaly: ' sur ta flotte en anomalie', moon: ' sur ta lune', planet: ' sur ta planète' }[i.target] || ''));
+  const details = (i) => i.kind === 'anomPlanet' ? '[' + i.dest + '] ' + (i.destName || '') + ' · l\'anomalie n\'est plus libre' : [i.dest ? '[' + i.dest + ']' + (i.destName ? ' ' + i.destName : '') : 'regarde la liste des événements',
     i.arrival ? 'arrivée ' + new Date(i.arrival).toLocaleTimeString('fr-FR') + ' (dans ' + Math.max(0, Math.round((i.arrival - Date.now()) / 60000)) + ' min)' : '',
     i.origin ? 'depuis [' + i.origin + ']' : ''].filter(Boolean).join(' · ');
 
@@ -305,6 +305,12 @@
   let timer = null;
   new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(scan, 300); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   setInterval(scan, 15000);
+  // Planète apparue devant une anomalie qu'on avait vue libre (galaxie affichée par le joueur)
+  document.addEventListener('radar:anomPlanet', (e) => {
+    if (S.anomPlanet === false) return;
+    let d = {}; try { d = JSON.parse(e.detail); } catch (x) { return; }
+    alertOnce('anomp-' + d.coords + '-' + (d.who || ''), { kind: 'anomPlanet', dest: d.coords, destName: (d.who ? d.who : 'un joueur') + (d.pname ? ' · ' + d.pname : ''), lvl: d.lvl || 0 });
+  });
   window.addEventListener('message', (e) => {
     if (e.source === window && e.data && e.data.radar === 'testAlert') alertOnce('test-' + Date.now(), { kind: 'attack', target: 'anomaly', dest: '2:45:16', destName: 'Anomalie (test)', origin: '3:120:8', arrival: Date.now() + 12 * 60000 });
   });

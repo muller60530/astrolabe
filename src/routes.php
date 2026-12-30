@@ -137,6 +137,7 @@ $r->get('/api/v1/me/journal', [Api::class, 'journalList']);
 $r->post('/api/v1/me/journal', [Api::class, 'journalPush']);
 $r->post('/api/v1/me/planets', [Api::class, 'planetsPush']);
 $r->post('/api/v1/me/embed', [Api::class, 'embedLink']);
+$r->post('/api/v1/me/occupied', [Api::class, 'occupied']);
 $r->post('/api/v1/me/infocompte', [Api::class, 'infoComptePush']);
 $r->post('/api/v1/me/galaxy', [Api::class, 'galaxyPush']);
 $r->get("/api/v1/spaces/$id/targets", [Api::class, 'spaceTargets']);
