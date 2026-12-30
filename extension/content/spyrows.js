@@ -198,18 +198,19 @@
     const count = (k) => data.filter((d) => d.k === k).length;
     const chip = (label, active, cb, color) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'radar-sr-chip' + (active ? ' on' : ''); if (color && active) b.style.borderColor = color; b.textContent = label; b.onclick = (e) => { e.preventDefault(); cb(); save(); run(); }; return b; };
     const head = document.createElement('div'); head.className = 'radar-sr-sum';
-    head.innerHTML = '<b>' + shown.length + '</b> cible' + (shown.length > 1 ? 's' : '') + ' · <b class="o">' + fmt(loot) + '</b> à piller · <b class="g">' + nude + '</b> à nu'
-      + (att && CFG.hideAttacked ? ' · <span class="m">' + att + ' déjà attaquée' + (att > 1 ? 's' : '') + ', masquée' + (att > 1 ? 's' : '') + '</span>' : '');
+    head.innerHTML = '<b>' + shown.length + '</b> cible' + (shown.length > 1 ? 's' : '') + '<i>·</i><b class="o">' + fmt(loot) + '</b> à piller<i>·</i><b class="g">' + nude + '</b> à nu'
+      + (att && CFG.hideAttacked ? '<i>·</i><span class="m">' + att + ' attaquée' + (att > 1 ? 's' : '') + ' masquée' + (att > 1 ? 's' : '') + '</span>' : '');
     const chips = document.createElement('div'); chips.className = 'radar-sr-chips';
     const tog = (k) => () => { CFG.kinds[k] = !CFG.kinds[k]; };
-    chips.append(
-      chip('À nu · ' + count('res'), CFG.kinds.res, tog('res'), COLORS.res),
-      chip('Défendues · ' + count('def'), CFG.kinds.def, tog('def'), COLORS.def),
-      chip('Avec flotte · ' + count('fleet'), CFG.kinds.fleet, tog('fleet'), COLORS.fleet),
-      chip('Reçus il y a moins d\'1 h', CFG.fresh, () => { CFG.fresh = !CFG.fresh; }),
-      chip('Sans les attaquées', CFG.hideAttacked, () => { CFG.hideAttacked = !CFG.hideAttacked; }));
-    const lab = document.createElement('span'); lab.className = 'radar-sr-lab'; lab.textContent = 'Filtrer :';
-    chips.prepend(lab);
+    // Filtres en boutons groupés : un clic garde seulement ce type (plusieurs possibles), un second l'enlève
+    const seg = document.createElement('div'); seg.className = 'radar-sr-seg';
+    const kb = (k, label, title) => { const b = chip(label + ' ' + count(k), CFG.kinds[k], tog(k), COLORS[k]); b.title = title; b.style.setProperty('--kc', COLORS[k]); b.classList.add('k'); return b; };
+    seg.append(kb('res', 'À nu', 'Seulement les cibles sans flotte ni défense'), kb('def', 'Défendues', 'Seulement les cibles avec défense, sans flotte'), kb('fleet', 'Flotte', 'Seulement les cibles avec flotte à quai'));
+    const seg2 = document.createElement('div'); seg2.className = 'radar-sr-seg';
+    const fr = chip('< 1 h', CFG.fresh, () => { CFG.fresh = !CFG.fresh; }); fr.title = 'Seulement les rapports reçus il y a moins d\'une heure';
+    const ha = chip('Sans attaquées', CFG.hideAttacked, () => { CFG.hideAttacked = !CFG.hideAttacked; }); ha.title = 'Masquer les cibles vers lesquelles une flotte est déjà en route';
+    seg2.append(fr, ha);
+    chips.append(seg, seg2);
     // @strict-remove
     // File de raids : les cibles affichées (filtres et tri appliqués), dans l'ordre de la liste
     const order = [...(msgs[0] && msgs[0].parentElement ? msgs[0].parentElement.children : [])];
@@ -236,8 +237,9 @@
       chips.append(q);
     }
     // @strict-end
-    const viewBtn = chip(CFG.table ? '☰ Vue cartes' : '▦ Vue tableau', false, () => { CFG.table = !CFG.table; });
-    viewBtn.title = CFG.table ? 'Afficher chaque rapport en carte détaillée' : 'Tableau compact de toutes les cibles, comme AntiGame';
+    const viewBtn = chip(CFG.table ? '☰' : '▦', false, () => { CFG.table = !CFG.table; });
+    viewBtn.classList.add('ico');
+    viewBtn.title = CFG.table ? 'Vue cartes : chaque rapport en carte détaillée' : 'Vue tableau : une ligne par cible';
     chips.insertBefore(viewBtn, chips.querySelector('.radar-sr-queue'));
     document.body.classList.toggle('radar-sr-tbl', !!CFG.table);
     bar.replaceChildren(head, chips, CFG.table ? table(shown) : headers());
@@ -262,30 +264,40 @@
     const wrap = document.createElement('div'); wrap.className = 'radar-sr-tw';
     const t = document.createElement('table'); t.className = 'radar-sr-t';
     const th = (k, label, tip, cls) => '<th' + (cls ? ' class="' + cls + '"' : '') + ' title="' + tip + '">' + (k ? '<button type="button" data-k="' + k + '" class="' + (CFG.sort === k ? 'on' : '') + '">' + label + (CFG.sort === k ? ' ▾' : '') + '</button>' : label) + '</th>';
-    t.innerHTML = '<thead><tr>' + th('coords', 'Coord.', 'Trier par position') + th('age', 'Âge', 'Âge du rapport · les plus récents d\'abord') + th('', 'Joueur', 'Joueur et activité')
-      + th('loot', 'Butin', 'Butin pillable (exact)', 'n')  + th('fleet', 'Flotte', 'Valeur de la flotte à quai', 'n')
-      + th('def', 'Défense', 'Valeur de la défense', 'n') + '<th class="a">Actions</th></tr></thead>';
+    t.innerHTML = '<thead><tr>' + th('coords', 'Coord.', 'Trier par position') + th('age', 'Âge', 'Âge du rapport · les plus récents d\'abord') + th('', 'Joueur', 'Joueur (couleurs du jeu) et activité')
+      + th('loot', 'Butin', 'Butin pillable', 'n') + th('fleet', 'Flotte', 'Valeur de la flotte à quai', 'n')
+      + th('def', 'Défense', 'Valeur de la défense', 'n') + '<th class="a"></th></tr></thead>';
     const tb = document.createElement('tbody');
-    const icon = (cls, title, html) => '<button type="button" class="ti ' + cls + '" title="' + title + '" aria-label="' + title + '">' + html + '</button>';
-    let L = 0, F = 0;
-    const maxLoot = Math.max(1, ...rows.map((d) => d.x.loot));
-    // Meilleure cible : le plus de butin par heure de vol parmi celles sans flotte (à défaut, le plus gros butin)
+    const IC = {
+      go: ICON.go, sim: ICON.sim,
+      gx: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><ellipse cx="12" cy="12" rx="10" ry="4" transform="rotate(-25 12 12)"/></svg>',
+      det: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>',
+      del: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+    };
+    const MOON = '<svg class="mo" viewBox="0 0 24 24" aria-label="Lune"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z" fill="currentColor"/></svg>';
+    const icon = (cls, title) => '<button type="button" class="ti ' + cls + '" title="' + title + '" aria-label="' + title + '">' + IC[cls] + '</button>';
+    let L = 0, F = 0, D = 0;
+    // Meilleure cible : le plus gros butin parmi celles sans flotte
     const pool = rows.filter((d) => d.x.loot > 0 && !(d.x.fv > 0));
     const best = (pool.length ? pool : rows).reduce((b, d) => (!b || d.x.loot > b.x.loot ? d : b), null);
-    const ab = (v) => v > 0 ? fmt1(v) : '0';
+    // Chiffres exacts, comme dans le jeu ; 0 en gris ; ? si le rapport ne l'a pas vu
+    const num = (v, seen, cls) => !seen ? '<span class="na" title="Non vue (sondes insuffisantes)">?</span>' : v > 0 ? '<span class="' + cls + '">' + n0(v) + '</span>' : '<span class="z">0</span>';
     rows.forEach((d) => {
-      const x = d.x; L += x.loot; F += Math.max(0, x.fv || 0);
+      const x = d.x; L += x.loot; F += Math.max(0, x.fv || 0); D += Math.max(0, x.dv || 0);
       const [ac, al] = activityOf(x, ((d.m.querySelector('.msgFilteredHeaderCell_activity') || {}).textContent) || '');
       const tr = document.createElement('tr'); tr.className = 'k-' + d.k + (d.m.classList.contains('radar-sr-show') ? ' open' : '') + (d === best && x.loot > 0 ? ' best' : '');
-      const risky = (x.dv || 0) + (x.fv || 0) > x.loot && x.loot > 0;   // plus de défense/flotte que de butin : pas rentable sans gros moyens
-      tr.innerHTML = '<td class="co"><button type="button" class="tx" title="Déplier la carte de ce rapport" aria-label="Déplier la carte de ce rapport" aria-expanded="' + (d.m.classList.contains('radar-sr-show') ? 'true' : 'false') + '">▸</button>' + (d.href ? '<a href="' + esc(d.href) + '">' + esc(d.co) + '</a>' : esc(d.co)) + (d.moon ? ' <span class="mo" title="Lune">☾</span>' : '') + '</td>'
+      const risky = (x.dv || 0) + (x.fv || 0) > x.loot && x.loot > 0;
+      // Pseudo avec la couleur d'état du jeu (inactif, vacances, honorable…) : on reprend la classe de son élément
+      const nmEl = (d.m.querySelector('.msgFilteredHeaderContainer') || d.m).querySelector('.msgFilteredHeaderCell_playerName [class*="status_abbr"], .msgFilteredHeaderCell_playerName span[class]');
+      const stCls = nmEl ? [...nmEl.classList].filter((c) => /^status_abbr_/.test(c)).join(' ') : '';
+      tr.innerHTML = '<td class="co"><i class="kd" title="' + KIND[d.k][0] + ' · ' + KIND[d.k][1] + '"></i>' + (d.href ? '<a href="' + esc(d.href) + '" title="Ouvrir la galaxie">' + esc(d.co) + '</a>' : esc(d.co)) + (d.moon ? MOON : '') + '</td>'
         + '<td class="ag">' + ago(x.age) + '</td>'
-        + '<td class="pl" title="' + esc(d.nm) + ' · ' + KIND[d.k][0] + ' · ' + esc(al) + '"><span class="pw"><i class="dot ' + ac + '"></i><span class="nm">' + esc(d.nm || '—') + '</span>' + (d === best && x.loot > 0 ? '<span class="star" title="Plus gros butin sans flotte">★</span>' : '') + '</span></td>'
-        + '<td class="n lo' + (x.loot > 0 ? '' : ' z') + '" title="' + n0(x.loot) + ' · Métal ' + n0(x.metal * x.pct / 100) + ' · Cristal ' + n0(x.crystal * x.pct / 100) + ' · Deutérium ' + n0(x.deuterium * x.pct / 100) + '"><b>' + ab(x.loot) + '</b><span class="lb"><i style="width:' + (x.loot / maxLoot * 100).toFixed(1) + '%"></i></span></td>'
-        + '<td class="n ' + (x.fv > 0 ? 'fl' : 'z') + '" title="' + (x.fv > 0 ? n0(x.fv) + ' · ' : '') + esc(x.fleet ? list(x.fleet) || 'aucune' : 'non vue') + '">' + (x.fleet === null ? '?' : x.fv > 0 ? ab(x.fv) : '—') + '</td>'
-        + '<td class="n ' + (x.dv > 0 ? 'df' : 'z') + (risky ? ' risk' : '') + '" title="' + (x.dv > 0 ? n0(x.dv) + ' · ' : '') + esc(x.def ? list(x.def) || 'aucune' : 'non vue') + (risky ? ' · plus de défense et de flotte que de butin' : '') + '">' + (x.def === null ? '?' : x.dv > 0 ? (risky ? '⚠ ' : '') + ab(x.dv) : '—') + '</td>'
-        + '<td class="a">' + icon('go', 'Attaquer : page d\'envoi préremplie, tu cliques toi-même sur « Envoyer »', ICON.go) + icon('sim', 'Simuler', ICON.sim)
-          + icon('det', 'Rapport complet', '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M8 13h8M8 17h5"/></svg>') /*@strict-remove*/+ icon('del', 'Supprimer le rapport (commande du jeu)', '🗑')/*@strict-end*/ + '</td>';
+        + '<td class="pl" title="' + esc(d.nm) + ' · ' + esc(al) + '"><span class="pw"><i class="dot ' + ac + '"></i><span class="nm ' + stCls + '">' + esc(d.nm || '—') + '</span>' + (NOSPY.includes((d.nm || '').toLowerCase()) ? '<span class="ns" title="Dans ta liste « Ne pas sonder »">⛔</span>' : '') + (d === best && x.loot > 0 ? '<span class="star" title="Plus gros butin sans flotte">★</span>' : '') + '</span></td>'
+        + '<td class="n lo" title="Métal ' + n0(x.metal * x.pct / 100) + ' · Cristal ' + n0(x.crystal * x.pct / 100) + ' · Deutérium ' + n0(x.deuterium * x.pct / 100) + ' (' + x.pct + ' %)">' + (x.loot > 0 ? '<b>' + n0(x.loot) + '</b>' : '<span class="z">0</span>') + '</td>'
+        + '<td class="n" title="' + esc(x.fleet ? list(x.fleet) || 'aucune' : 'non vue') + '">' + num(x.fv, x.fleet !== null, 'fl') + '</td>'
+        + '<td class="n' + (risky ? ' risk' : '') + '" title="' + esc(x.def ? list(x.def) || 'aucune' : 'non vue') + (risky ? ' · plus de défense et de flotte que de butin' : '') + '">' + num(x.dv, x.def !== null, 'df') + '</td>'
+        + '<td class="a">' + icon('go', 'Attaquer : page d\'envoi préremplie, tu cliques toi-même sur « Envoyer »') + icon('sim', 'Simuler') + (d.href ? icon('gx', 'Galaxie') : '') + icon('det', 'Rapport complet')
+          /*@strict-remove*/ + icon('del', 'Supprimer le rapport (commande du jeu)') /*@strict-end*/ + '</td>';
       const bar = d.m.querySelector('.radar-bar:not(.radar-combat)');
       const hit = (el) => { if (!el) return false; el.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })); el.click(); return true; };
       tr.querySelectorAll('.ti').forEach((b) => b.addEventListener('click', (e) => {
@@ -301,6 +313,7 @@
         }
       }));
       if (!(bar && bar.querySelector('.radar-attack'))) tr.querySelector('.ti.go').disabled = true;
+      if (!(bar && [...bar.querySelectorAll('.radar-btn')].some((x2) => /Simuler/.test(x2.textContent)))) tr.querySelector('.ti.sim').disabled = true;
       const coLink = tr.querySelector('.co a'); if (coLink) coLink.addEventListener('click', (e) => e.stopPropagation());
       // Rapport complet en un clic : le lien « Plus de détails » du jeu (sa fenêtre), sinon la carte dépliée
       const detailLink = d.m.querySelector('a.msg_action_link.overlay[href*="messagedetails"], message-footer-details a[href*="messagedetails"]');
@@ -308,16 +321,14 @@
       function toggleCard(force) {
         const open = force === true ? true : !d.m.classList.contains('radar-sr-show');
         d.m.classList.toggle('radar-sr-show', open); tr.classList.toggle('open', open);
-        const tx = tr.querySelector('.tx'); if (tx) { tx.textContent = open ? '▾' : '▸'; tx.setAttribute('aria-expanded', String(open)); }
         if (open) d.m.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
       }
-      tr.querySelector('.tx').addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); toggleCard(); });
       tr.addEventListener('click', () => openDetail());
       tb.appendChild(tr);
     });
     t.appendChild(tb);
     const tf = document.createElement('tfoot');
-    tf.innerHTML = '<tr><td colspan="3">' + rows.length + ' cible' + (rows.length > 1 ? 's' : '') + '</td><td class="n lo" title="' + n0(L) + '"><b>' + ab(L) + '</b></td><td class="n" title="' + n0(F) + '">' + (F > 0 ? ab(F) : '—') + '</td><td colspan="2" class="hint">Clic : rapport complet · ▸ : carte</td></tr>';
+    tf.innerHTML = '<tr><td colspan="7"><span>' + rows.length + ' cible' + (rows.length > 1 ? 's' : '') + '</span><i>|</i><span>butin <b class="o">' + n0(L) + '</b></span><i>|</i><span>flotte <b>' + n0(F) + '</b></span><i>|</i><span>défense <b>' + n0(D) + '</b></span></td></tr>';
     t.appendChild(tf);
     t.querySelectorAll('thead button[data-k]').forEach((b) => b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); CFG.sort = CFG.sort === b.dataset.k ? '' : b.dataset.k; save(); run(); }));
     wrap.appendChild(t);
@@ -404,38 +415,49 @@
     #radar-sr-head{width:100%;padding:8px 8px 4px 42px;margin-top:4px;border-top:1px solid #1f2e3e;font:700 10.5px Inter,Arial,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#7e93a8}
     #radar-sr-head .c{flex-direction:row;align-items:center;justify-content:flex-start;gap:4px}
     #radar-sr-head .sort{cursor:pointer;user-select:none}#radar-sr-head .sort:hover{color:#d6e2ee}#radar-sr-head .sort.on{color:#ffb347}#radar-sr-head i{font-style:normal;font-size:8px}
-    #radar-sr-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:6px 0 4px;padding:10px 10px 0;background:#0f1922;border:1px solid #1f2e3e;border-radius:10px;color:#b9c6d4;font:12px Inter,"Segoe UI",Arial,sans-serif}
-    #radar-sr-bar b{color:#f2f7fc}#radar-sr-bar b.o{color:#ffb347}#radar-sr-bar b.g{color:#46d483}#radar-sr-bar .m{color:#7e93a8}
-    .radar-sr-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.radar-sr-lab{color:#7e93a8;font-size:11px}
-    .radar-sr-chip{padding:3px 10px;border-radius:999px;border:1px solid #2a3b4e;background:#152230;color:#b9c6d4;font:600 11px Inter,Arial,sans-serif;cursor:pointer;transition:border-color .12s,background .12s}
-    /* Tableau compact : les rapports restent repliés, clic sur une ligne pour en déplier un */
+    /* Barre : résumé + filtres groupés, sur une ligne, sobre comme le jeu */
+    #radar-sr-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px;margin:6px 0 4px;padding:7px 8px 0;background:#0d141c;border:1px solid #1d2a36;border-radius:6px;color:#aebbc8;font:12px Inter,"Segoe UI",Arial,sans-serif}
+    #radar-sr-bar b{color:#eef3f8}#radar-sr-bar b.o{color:#ffb347}#radar-sr-bar b.g{color:#46d483}#radar-sr-bar .m{color:#6f849a}
+    .radar-sr-sum i{font-style:normal;color:#3d4f61;margin:0 6px}
+    .radar-sr-chips{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+    .radar-sr-seg{display:inline-flex;border:1px solid #263544;border-radius:5px;overflow:hidden}
+    .radar-sr-seg .radar-sr-chip{border:0;border-radius:0;border-right:1px solid #263544}.radar-sr-seg .radar-sr-chip:last-child{border-right:0}
+    .radar-sr-chip{height:22px;padding:0 9px;display:inline-flex;align-items:center;gap:5px;border-radius:5px;border:1px solid #263544;background:#121c26;color:#9fb0c1;font:600 11px Inter,Arial,sans-serif;cursor:pointer;transition:background .12s,color .12s}
+    .radar-sr-chip:hover{background:#1a2733;color:#e6edf4}
+    .radar-sr-chip.on{background:#2a2312;color:#ffd08a}
+    .radar-sr-chip.k::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--kc)}
+    .radar-sr-chip.k.on{background:color-mix(in srgb,var(--kc) 18%,#121c26);color:#fff}
+    .radar-sr-chip.ico{width:24px;padding:0;justify-content:center;font-size:13px}
+    .radar-sr-chip.radar-sr-queue{margin-left:auto;background:#ff9600!important;border-color:#ff9600!important;color:#1a0d00!important;font-weight:700}
+    .radar-sr-chip.radar-sr-queue:hover{background:#ffab33!important}
+    /* Tableau compact : les rapports restent repliés, clic sur une ligne pour ouvrir le rapport complet */
     body.radar-sr.radar-sr-tbl .msg.msgWithFilter:not(.radar-sr-show){display:none!important}
-    .radar-sr-tw{width:100%;margin-top:8px;border-top:1px solid #1f2e3e;overflow-x:auto}
-    .radar-sr-t{width:100%;border-collapse:collapse;font:12px/1.35 Inter,"Segoe UI",Arial,sans-serif;color:#d6e2ee;font-variant-numeric:tabular-nums}
-    .radar-sr-t th{padding:7px 4px;text-align:left;font:700 10.5px Inter,Arial,sans-serif;letter-spacing:.05em;text-transform:uppercase;color:#7e93a8;border-bottom:1px solid #2a3b4e;white-space:nowrap}
-    .radar-sr-t th.n,.radar-sr-t td.n{text-align:right}.radar-sr-t th.a,.radar-sr-t td.a{text-align:right;white-space:nowrap}
-    .radar-sr-t th button{all:unset;cursor:pointer;color:inherit}.radar-sr-t th button:hover{color:#d6e2ee}.radar-sr-t th button.on{color:#ffb347}
-    .radar-sr-t td{padding:6px 4px;border-bottom:1px solid #18242f;white-space:nowrap;vertical-align:middle}
-    .radar-sr-t tbody tr{cursor:pointer;transition:background .12s}.radar-sr-t tbody tr:nth-child(even){background:rgba(255,255,255,.015)}
-    .radar-sr-t tbody tr:hover{background:#18273a}.radar-sr-t tbody tr.open{background:#1d2a1f;box-shadow:inset 3px 0 0 #ff9600}
-    .radar-sr-t tbody tr td:first-child{box-shadow:inset 3px 0 0 var(--rk,#6f849a)}.radar-sr-t tr.k-res{--rk:#46d483}.radar-sr-t tr.k-def{--rk:#ffb347}.radar-sr-t tr.k-fleet{--rk:#e0524a}
-    .radar-sr-t .tx{all:unset;cursor:pointer;display:inline-block;width:14px;margin-right:4px;color:#6f849a;font-size:11px;text-align:center}.radar-sr-t .tx:hover{color:#ffb347}.radar-sr-t .tx:focus-visible{outline:2px solid #ff9600;border-radius:3px}
-    .radar-sr-t .co a{color:#8fb7dd!important;text-decoration:none;font-weight:600}.radar-sr-t .co a:hover{color:#ffb347!important}.radar-sr-t .mo{color:#c6c9d6}
-    .radar-sr-t .ag{color:#9fb2c4}
-    .radar-sr-t .pw{display:flex;align-items:center;gap:6px;max-width:130px}.radar-sr-t .pl .nm{font-weight:700;color:#eef4fa;overflow:hidden;text-overflow:ellipsis}
-    .radar-sr-t .dot{width:7px;height:7px;border-radius:50%;flex:none;background:#5fd396}.radar-sr-t .dot.hot{background:#ff6f64}.radar-sr-t .dot.warm{background:#ffb347}
-    .radar-sr-t .tg{padding:0 5px;border-radius:999px;font:700 9px/14px Inter,Arial,sans-serif;text-transform:uppercase}.radar-sr-t .tg.res{background:rgba(70,212,131,.15);color:#6fe3a0}.radar-sr-t .tg.def{background:rgba(255,179,71,.15);color:#ffc77a}.radar-sr-t .tg.fleet{background:rgba(224,82,74,.18);color:#ff8f86}.radar-sr-t .tg.unknown{background:#1f2b38;color:#9fb2c4}
-    .radar-sr-t .lo b{color:#ffb347!important;font-weight:800;font-size:13.5px}.radar-sr-t .lo.z b{color:#4c6074!important}
-    .radar-sr-t .lb{display:block;height:3px;margin-top:3px;margin-left:auto;width:64px;border-radius:2px;background:#1f2e3e;overflow:hidden}.radar-sr-t .lb i{display:block;height:100%;margin-left:auto;background:linear-gradient(90deg,#c9a227,#ff9600);border-radius:2px}
-    .radar-sr-t .tr .rt{color:#46d483!important;font-size:13px;font-weight:800}.radar-sr-t .tr small{display:block;color:#7e93a8;font-weight:500;font-size:10.5px}
-    .radar-sr-t .risk{color:#ff6f64!important}
-    .radar-sr-t tr.best{background:linear-gradient(90deg,rgba(255,179,71,.12),rgba(255,179,71,0) 70%)!important}.radar-sr-t .star{color:#ffc24a;font-size:13px;flex:none}.radar-sr-t .fl{color:#ff8f86;font-weight:700;font-size:13px}.radar-sr-t .df{color:#ffc77a;font-weight:700;font-size:13px}.radar-sr-t .z{color:#4c6074}
-    .radar-sr-t .na{color:#9fb2c4}
-    .radar-sr-t .ti{width:23px;height:23px;margin-left:2px;display:inline-grid;place-items:center;border-radius:6px;border:1px solid #2a3b4e;background:#152230;color:#cfe3f5;cursor:pointer;font:800 11px Inter,Arial,sans-serif;padding:0;vertical-align:middle}
-    .radar-sr-t .ti svg{width:12px;height:12px}.radar-sr-t .ti:hover{border-color:#ff9600}.radar-sr-t .ti.go{background:linear-gradient(180deg,#ff9b2e,#d36a00);border-color:#ff9600;color:#fff}.radar-sr-t .ti.del:hover{border-color:#e0524a}.radar-sr-t .ti:disabled{opacity:.35;cursor:default}
-    .radar-sr-t tfoot td{padding:8px 6px;color:#9fb2c4;font-weight:700;border-bottom:0}.radar-sr-t tfoot .hint{text-align:right;font-weight:400;font-size:11px;color:#6f849a}
-    .radar-sr-empty{padding:14px 4px;color:#7e93a8}
-    .radar-sr-chip:hover{border-color:#ff9600}.radar-sr-chip.on{background:#2a2312;color:#ffd08a;border-color:#ff9600}`;
+    .radar-sr-tw{width:calc(100% + 16px);margin:7px -8px 0;border-top:1px solid #1d2a36;overflow-x:auto}
+    .radar-sr-t{width:100%;border-collapse:collapse;font:12px/1.2 Inter,"Segoe UI",Arial,sans-serif;color:#d6e0ea;font-variant-numeric:tabular-nums}
+    .radar-sr-t th{padding:6px 8px;text-align:left;font:600 11px Inter,Arial,sans-serif;color:#7e93a8;background:#111a23;border-bottom:1px solid #263544;white-space:nowrap}
+    .radar-sr-t th.n,.radar-sr-t td.n{text-align:right}.radar-sr-t th.a,.radar-sr-t td.a{text-align:right;white-space:nowrap;width:1%}
+    .radar-sr-t th button{all:unset;cursor:pointer;color:inherit}.radar-sr-t th button:hover{color:#e6edf4}.radar-sr-t th button.on{color:#ffb347}
+    .radar-sr-t td{height:28px;padding:0 8px;border-bottom:1px solid #16212b;white-space:nowrap;vertical-align:middle}
+    .radar-sr-t tbody tr{cursor:pointer}
+    .radar-sr-t tbody tr:hover td{background:#16222e}.radar-sr-t tbody tr.open td{background:#1a2430}
+    .radar-sr-t .kd{display:inline-block;width:6px;height:6px;border-radius:50%;margin-right:8px;vertical-align:1px;background:var(--rk,#6f849a)}
+    .radar-sr-t tr.k-res{--rk:#46d483}.radar-sr-t tr.k-def{--rk:#ffb347}.radar-sr-t tr.k-fleet{--rk:#e0524a}
+    .radar-sr-t .co{font-weight:700}.radar-sr-t .co a{color:#e8eef4!important;text-decoration:none}.radar-sr-t .co a:hover{color:#ffb347!important;text-decoration:underline}
+    .radar-sr-t .mo{width:11px;height:11px;margin-left:5px;vertical-align:-1px;color:#c6cbd8}
+    .radar-sr-t .ag{color:#8a9bab}
+    .radar-sr-t .pw{display:flex;align-items:center;gap:6px;max-width:170px}.radar-sr-t .pl .nm{font-weight:700;overflow:hidden;text-overflow:ellipsis}.radar-sr-t .pl .nm:not([class*="status_abbr_"]){color:#eef3f8}
+    .radar-sr-t .dot{width:6px;height:6px;border-radius:50%;flex:none;background:#3e9b6a}.radar-sr-t .dot.hot{background:#ff5f55;box-shadow:0 0 0 2px rgba(255,95,85,.2)}.radar-sr-t .dot.warm{background:#ffb347}
+    #radar-sr-bar .radar-sr-t .lo b{color:#ffb347;font-weight:700}
+    .radar-sr-t .fl{color:#ff8f86;font-weight:600}.radar-sr-t .df{color:#ffc77a;font-weight:600}.radar-sr-t .z{color:#4a5c6d}.radar-sr-t .na{color:#9fb2c4}
+    .radar-sr-t .risk .df::before{content:"▲ ";font-size:9px;color:#ff6f64}
+    .radar-sr-t tr.best .co a{color:#ffd08a!important}.radar-sr-t .star{color:#ffc24a;font-size:12px;flex:none}.radar-sr-t .ns{font-size:11px;flex:none}
+    .radar-sr-t .ti{width:22px;height:22px;margin-left:3px;display:inline-grid;place-items:center;border-radius:4px;border:1px solid #263544;background:#121c26;color:#9fb0c1;cursor:pointer;padding:0;vertical-align:middle;transition:color .12s,border-color .12s,background .12s}
+    .radar-sr-t .ti svg{width:12px;height:12px}.radar-sr-t .ti:hover{color:#fff;border-color:#4a6176;background:#1a2733}
+    .radar-sr-t .ti.go{color:#ff9600;border-color:#5a3a12}.radar-sr-t .ti.go:hover{background:#ff9600;color:#1a0d00;border-color:#ff9600}
+    .radar-sr-t .ti.del:hover{color:#ff8f86;border-color:#7a3530}.radar-sr-t .ti:disabled{opacity:.3;cursor:default;pointer-events:none}
+    .radar-sr-t tfoot td{height:30px;padding:0 8px;color:#8a9bab;background:#111a23;border-bottom:0;font-weight:600}
+    .radar-sr-t tfoot i{font-style:normal;color:#3d4f61;margin:0 10px}.radar-sr-t tfoot b{color:#e6edf4}.radar-sr-t tfoot b.o{color:#ffb347}
+    .radar-sr-empty{padding:14px 8px;color:#7e93a8}`;
   (document.head || document.documentElement).appendChild(css);
 
   // Clic ailleurs : referme le menu des actions du jeu
