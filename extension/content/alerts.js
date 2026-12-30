@@ -407,7 +407,11 @@
 
   // Le jeu met à jour sa liste d'événements et son indicateur lui-même : on observe, avec un délai pour grouper.
   let timer = null;
-  new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(scan, 300); }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+  // Les comptes à rebours ne changent que du texte : ignorés (le relevé toutes les 15 s suffit pour eux)
+  new MutationObserver((muts) => {
+    if (muts.every((m) => m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every((n) => n.nodeType === 3 || (n.nodeType === 1 && /^radar/.test(String(n.className || '') + (n.id || '')))))) return;
+    clearTimeout(timer); timer = setTimeout(scan, 300);
+  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
   setInterval(scan, 15000);
   // Planète apparue devant une anomalie qu'on avait vue libre (galaxie affichée par le joueur)
   document.addEventListener('radar:anomPlanet', (e) => {

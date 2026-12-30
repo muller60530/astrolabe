@@ -454,7 +454,11 @@
 
   // Le jeu charge les messages dynamiquement : on observe la page, avec un délai pour regrouper les changements.
   let timer = null;
-  const obs = new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(decorate, 400); });
+  // Comptes à rebours du jeu : seul du texte change chaque seconde → ignoré (sinon tout était redécoré et la page sautait)
+  const obs = new MutationObserver((muts) => {
+    if (muts.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n.nodeType === 3 || (n.nodeType === 1 && /^radar/.test(String(n.className || '') + (n.id || '')))))) return;
+    clearTimeout(timer); timer = setTimeout(decorate, 400);
+  });
   obs.observe(document.body, { childList: true, subtree: true });
   decorate();
 })();

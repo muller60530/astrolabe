@@ -1,5 +1,5 @@
 {
-  "version": "1.66.34",
-  "at": "2026-12-30T18:00:19.647Z",
-  "notes": "Plus de sauts de page : la liste des événements et la page Orion ne sont plus redessinées à chaque seconde des comptes à rebours."
+  "version": "1.66.35",
+  "at": "2026-12-30T18:02:43.999Z",
+  "notes": "Plus aucun saut chaque seconde : tous les modules ignorent les comptes à rebours de la liste des événements."
 }

@@ -219,6 +219,9 @@
   });
   new MutationObserver((muts) => {
     if (muts.every((m) => hostEl && (m.target === hostEl || hostEl.contains(m.target) || [...m.addedNodes, ...m.removedNodes].every((n) => n === hostEl)))) return;
+    // Comptes à rebours (événements, chantier) : seulement du texte → ignoré
+    if (muts.every((m) => m.type === 'characterData' ? !!(m.target.parentElement && m.target.parentElement.closest('.countdown, .countDown, #eventboxContent, #eventContent, [id^="counter"], .OGameClock, #bar'))
+      : m.type === 'childList' && [...m.addedNodes, ...m.removedNodes].every((n) => n.nodeType === 3) && !!(m.target.closest && m.target.closest('.countdown, .countDown, #eventboxContent, #eventContent, [id^="counter"], .OGameClock, #bar, .timer, time')))) return;
     soon();
   }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['data-technology-id', 'data-raw', 'data-value'] });
   window.addEventListener('resize', () => { lastKey = ''; soon(); });

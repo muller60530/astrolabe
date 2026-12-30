@@ -818,7 +818,9 @@
   readAccount();
   const isGalaxy = /galaxy/i.test(component) || !!document.querySelector('#galaxy_input');
   let timer = null;
-  new MutationObserver(() => {
+  new MutationObserver((muts) => {
+    // Comptes à rebours du jeu (événements, horloge) : seul du texte change chaque seconde → ignoré
+    if (muts.every((m) => [...m.addedNodes, ...m.removedNodes].every((n) => n.nodeType === 3 || (n.nodeType === 1 && /^radar/.test(String(n.className || '') + (n.id || '')))))) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
       readReturns();
