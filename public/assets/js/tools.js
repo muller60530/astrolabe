@@ -97,7 +97,7 @@
   const short = (n) => window.RadarReport ? window.RadarReport.short(n, (LOC || 'fr').slice(0, 2)) : fmt(n);
 
   run.sim = async () => {
-    const U = uni();
+    const UNI = uni();
     const A = units('a'), D = units('d');
     if (!C.unitCount(A)) { show(h('p', { class: 'bad' }, 'Ajoute au moins une unité à l\'attaquant.')); return; }
     const runs = Math.max(1, Math.min(1000, num('runs', 100)));
@@ -108,7 +108,7 @@
     const t0 = performance.now();
     const r = await simulateAsync({
       attacker: { units: A, tech: tech('a') }, defender: { units: D, tech: tech('d') },
-      runs, seed: (Date.now() & 0x7fffffff) || 1, debrisFactor: U.df, debrisFactorDef: U.dfd, defRebuild: num('rebuild', 70) / 100
+      runs, seed: (Date.now() & 0x7fffffff) || 1, debrisFactor: UNI.df, debrisFactorDef: UNI.dfd, defRebuild: num('rebuild', 70) / 100
     }, (p) => { bar.firstChild.style.width = Math.round(p * 100) + '%'; });
     const ms = Math.round(performance.now() - t0);
 
@@ -127,9 +127,9 @@
     const from = C.parseCoords(str('from')), to = C.parseCoords(str('to'));
     if (from && to) {
       const drives = { combustion: num('combustion'), impulse: num('impulse'), hyperspace: num('hyperspace') };
-      const d = C.distance(from, to, U), sp = C.slowest(A, drives), pct = num('speed', 100);
-      const dur = C.duration(d, sp, pct, U.fleet);
-      fuel = 2 * C.fuel(A, drives, d, dur, U.fleet, U.deut);
+      const d = C.distance(from, to, UNI), sp = C.slowest(A, drives), pct = num('speed', 100);
+      const dur = C.duration(d, sp, pct, UNI.fleet);
+      fuel = 2 * C.fuel(A, drives, d, dur, UNI.fleet, UNI.deut);
       flight = C.fmtDuration(dur);
     }
     const debrisTotal = r.debris.metal + r.debris.crystal;
@@ -168,7 +168,7 @@
         h('div', {}, h('h3', {}, 'Défenseur'), Object.keys(D).length ? table(head, rowsFor(D, r.lossD, r.minD, r.maxD)) : h('p', { class: 'muted' }, 'Aucune unité : pillage sans combat.'))),
       h('h3', { style: 'margin-top:16px' }, 'Durée des combats'), hist,
       h('p', { class: 'muted small' }, 'Le jeu tire ses cibles au hasard : chaque combat réel peut s\'écarter de la moyenne. Le bilan compte le butin pondéré par la chance de victoire et tout le champ de débris recyclé.'),
-      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '/outils/convertisseur?depuis=simulateur' + (U.id ? '&u=' + U.id : '') }, 'Mettre en forme pour Discord ou un forum'))
+      h('div', { class: 'row' }, h('a', { class: 'btn primary', href: '/outils/convertisseur?depuis=simulateur' + (UNI.id ? '&u=' + UNI.id : '') }, 'Mettre en forme pour Discord ou un forum'))
     );
   };
 
@@ -213,20 +213,20 @@
 
   // ---------------------------------------------------------------- Temps de vol
   run.flight = () => {
-    const U = uni();
+    const UNI = uni();
     const a = C.parseCoords(str('from')), b = C.parseCoords(str('to'));
     if (!a || !b) { show(h('p', { class: 'bad' }, 'Coordonnées attendues : G:SSS:P.')); return; }
     const fleet = units('f');
     const techs = { combustion: num('combustion'), impulse: num('impulse'), hyperspace: num('hyperspace'), classBonus: num('classBonus') / 100 };
     if (!C.unitCount(fleet)) fleet[202] = 1;
     const speed = C.slowest(fleet, techs);
-    const d = C.distance(a, b, U);
-    const fs = str('mission') === 'peace' ? U.fleetPeace : U.fleet;
+    const d = C.distance(a, b, UNI);
+    const fs = str('mission') === 'peace' ? UNI.fleetPeace : UNI.fleet;
     const now = Date.now();
     const rows = [];
     for (let p = 100; p >= 10; p -= 10) {
       const t = C.duration(d, speed, p, fs);
-      const f = C.fuel(fleet, techs, d, t, fs, U.deut);
+      const f = C.fuel(fleet, techs, d, t, fs, UNI.deut);
       const arr = new Date(now + t * 1000), back = new Date(now + 2 * t * 1000);
       rows.push([p + U('pct'), C.fmtDuration(t), fmt(f), arr.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' }), back.toLocaleString(LOC, { weekday: 'short', hour: '2-digit', minute: '2-digit' })]);
     }
@@ -301,24 +301,24 @@
 
   // ---------------------------------------------------------------- Position
   run.position = async () => {
-    const U = uni();
+    const UNI = uni();
     const home = C.parseCoords(str('home'));
-    if (!U.id) { show(h('p', { class: 'bad' }, 'Choisis un univers suivi.')); return; }
+    if (!UNI.id) { show(h('p', { class: 'bad' }, 'Choisis un univers suivi.')); return; }
     if (!home) { show(h('p', { class: 'bad' }, 'Planète de référence attendue : G:SSS:P.')); return; }
     const wanted = str('positions').split(/[,; ]+/).map(Number).filter((p) => p >= 1 && p <= 15);
     show(h('p', { class: 'muted' }, 'Chargement de la galaxie…'));
-    const r = await fetch('/api/v1/u/' + U.id + '/galaxy/' + home[0], { headers: { Accept: 'application/json' } });
+    const r = await fetch('/api/v1/u/' + UNI.id + '/galaxy/' + home[0], { headers: { Accept: 'application/json' } });
     if (!r.ok) { show(h('p', { class: 'bad' }, 'Galaxie indisponible.')); return; }
     const d = await r.json();
     const busy = new Set(d.planets.map((p) => p.s + ':' + p.p));
     const range = num('range', 20), rows = [];
     for (let off = -range; off <= range; off++) {
       let s = home[1] + off;
-      if (s < 1) s += U.systems; if (s > U.systems) s -= U.systems;
+      if (s < 1) s += UNI.systems; if (s > UNI.systems) s -= UNI.systems;
       for (const p of wanted) {
         if (busy.has(s + ':' + p)) continue;
         const info = C.POSITIONS[p];
-        rows.push([home[0] + ':' + s + ':' + p, Math.abs(off) + ' syst.', info[0] + ' à ' + info[1], info[2] + ' à ' + info[3] + ' °C', C.fmtDuration(C.duration(C.distance(home, [home[0], s, p], U), C.shipSpeed(202, {}), 100, U.fleetPeace))]);
+        rows.push([home[0] + ':' + s + ':' + p, Math.abs(off) + ' syst.', info[0] + ' à ' + info[1], info[2] + ' à ' + info[3] + ' °C', C.fmtDuration(C.duration(C.distance(home, [home[0], s, p], UNI), C.shipSpeed(202, {}), 100, UNI.fleetPeace))]);
       }
     }
     rows.sort((x, y) => parseInt(x[1], 10) - parseInt(y[1], 10));

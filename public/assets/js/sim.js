@@ -258,7 +258,7 @@
       const from = C.parseCoords(p.coords || '');
       if (!from || !target || !C.unitCount(p.units)) return null;
       const drives = { combustion: p.tech.combustion, impulse: p.tech.impulse, hyperspace: p.tech.hyperspace };
-      const d = C.distance(from, target, U), sp = C.slowest(p.units, drives);
+      const d = C.distance(from, target, UNI), sp = C.slowest(p.units, drives);
       const dur = C.duration(d, sp, p.speed || 100, UNI.fleet);
       return { dur, fuel: 2 * C.fuel(p.units, drives, d, dur, UNI.fleet, UNI.deut) };
     });
