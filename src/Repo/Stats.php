@@ -818,10 +818,10 @@ final class Stats
     // ------------------------------------------------------------ Galaxie
     public static function galaxy(int $uid, int $g): array
     {
-        // Gardé 10 minutes : la carte ne change qu'une fois par semaine.
+        // Gardé 10 minutes, mais vidé dès que l'extension signale un changement dans cette galaxie (Stats::galaxyChanged)
         return \Radar\Core\Cache::remember("galaxy_{$uid}_{$g}", 600, fn () => Db::all(
             "WITH f AS (SELECT min(first_seen) + interval '1 hour' AS t FROM planet WHERE universe_id = :u)
-             SELECT pl.system AS s, pl.position AS p, pl.name, pl.moon_size IS NOT NULL AS moon, pl.player_id AS pid,
+             SELECT pl.system AS s, pl.position AS p, pl.name, (pl.moon_size IS NOT NULL OR pl.moon_game_id IS NOT NULL) AS moon, pl.player_id AS pid,
                     p.name AS player, p.status, p.alliance_id AS aid, a.tag, c.r_total AS rank,
                     (pl.first_seen > greatest(now() - interval '7 days', f.t)) AS recent
              FROM planet pl CROSS JOIN f JOIN player p ON p.id = pl.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
@@ -830,6 +830,14 @@ final class Stats
              ORDER BY pl.system, pl.position",
             ['u' => $uid, 'g' => $g]
         ));
+    }
+
+    /** Carte modifiée (galaxie vue par l'extension, liste des planètes d'un joueur) : la galaxie est relue au prochain affichage. */
+    public static function galaxyChanged(int $uid, int ...$galaxies): void
+    {
+        foreach (array_unique($galaxies) as $g) {
+            \Radar\Core\Cache::forget("galaxy_{$uid}_{$g}");
+        }
     }
 
     // ------------------------------------------------------------ Radar

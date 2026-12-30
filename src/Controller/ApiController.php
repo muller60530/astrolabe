@@ -112,7 +112,8 @@ final class ApiController extends Base
         $u = $this->uni($req);
         $g = max(1, min((int) $u['galaxies'], (int) $req->params['g']));
         $rows = Stats::galaxy((int) $u['id'], $g);
-        return Response::json(['galaxy' => $g, 'systems' => (int) $u['systems'], 'planets' => $rows], 200, ['Cache-Control' => 'public, max-age=600']);
+        // Court cache navigateur : une planète repérée par l'extension doit apparaître vite sur la carte
+        return Response::json(['galaxy' => $g, 'systems' => (int) $u['systems'], 'planets' => $rows], 200, ['Cache-Control' => 'public, max-age=30']);
     }
 
     public function ranking(Request $req): Response
@@ -443,6 +444,9 @@ final class ApiController extends Base
             $gone = Db::run("UPDATE planet SET deleted_at = now(), ext_seen_at = now() WHERE universe_id = ? AND player_id = ? AND deleted_at IS NULL AND game_id NOT IN ($in)", [$uid, $pid])->rowCount();
         }
         (new \Radar\Collector\EventWriter())->write($uid, $events);
+        if ($events || $gone) {
+            Stats::galaxyChanged($uid, ...range(1, (int) $uni['galaxies']));
+        }
         return Response::json(['stored' => count($seen), 'removed' => $gone, 'events' => count($events)]);
     }
 
@@ -535,6 +539,9 @@ final class ApiController extends Base
             Db::run('UPDATE planet SET deleted_at = now(), ext_seen_at = now() WHERE id = ?', [(int) $old['id']]);
             $events[] = ['type' => 'planet_destroyed', 'refs' => ['player_id' => $old['player_id'] !== null ? (int) $old['player_id'] : null, 'planet_id' => (int) $old['id']], 'data' => ['coords' => "$g:$s:$pos", 'source' => 'galaxie']];
             $removed++;
+        }
+        if ($events || $removed) {
+            Stats::galaxyChanged($uid, $g);
         }
         Db::run('INSERT INTO galaxy_obs (universe_id, galaxy, system, user_id, planets) VALUES (?, ?, ?, ?, ?) ON CONFLICT (universe_id, galaxy, system) DO UPDATE SET user_id = EXCLUDED.user_id, seen_at = now(), planets = EXCLUDED.planets', [$uid, $g, $s, (int) $u['id'], $n]);
         (new \Radar\Collector\EventWriter())->write($uid, $events);
