@@ -208,8 +208,9 @@
   if (on && on.scrollIntoView) on.scrollIntoView({ block: 'nearest', inline: 'center' });
 })();
 
-// Onglets accessibles (role=tablist) : clic et flèches gauche/droite.
-document.querySelectorAll('[role="tablist"]').forEach(function (list) {
+// Onglets accessibles (role=tablist) : clic et flèches gauche/droite (relancé quand le contenu est remplacé sans rechargement).
+function rgTablists(root) { (root || document).querySelectorAll('[role="tablist"]:not([data-rg-tl])').forEach(function (list) {
+  list.setAttribute('data-rg-tl', '');
   var tabs = Array.prototype.slice.call(list.querySelectorAll('[role="tab"]'));
   function select(t, focus) {
     tabs.forEach(function (x) {
@@ -230,7 +231,9 @@ document.querySelectorAll('[role="tablist"]').forEach(function (list) {
       }
     });
   });
-});
+}); }
+rgTablists(document);
+document.addEventListener('rg:swap', function (e) { rgTablists(e.detail && e.detail.root); });
 
 // Actualités : changer d'onglet du classement sans recharger la page.
 (function () {

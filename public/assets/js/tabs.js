@@ -181,4 +181,15 @@
     reveal(document);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+  // Contenu remplacé sans rechargement (async.js) : onglets, images et apparitions du nouveau contenu
+  document.addEventListener('rg:swap', function (e) {
+    var root = (e.detail && e.detail.root) || document;
+    root.querySelectorAll('img:not([loading])').forEach(function (img) { img.loading = 'lazy'; img.decoding = 'async'; });
+    root.querySelectorAll('img').forEach(wireImg);
+    for (var k = groups.length - 1; k >= 0; k--) if (!groups[k].box.isConnected) groups.splice(k, 1);
+    var base = groups.length + 100;
+    root.querySelectorAll('[data-tabs]:not(.tabs-ready)').forEach(function (box, i) { setup(box, base + i); });
+    openFor(location.hash.slice(1), false);
+    reveal(root);
+  });
 })();

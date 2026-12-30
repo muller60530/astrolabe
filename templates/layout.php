@@ -30,6 +30,7 @@ $universe = $universe ?? null;
 <script src="<?= asset('js/smooth.js') ?>" defer></script>
 <script src="<?= asset('js/app.js') ?>" defer></script>
 <script src="<?= asset('js/tabs.js') ?>" defer></script>
+<script src="<?= asset('js/async.js') ?>" defer></script>
 </head>
 <body>
 <a class="skip" href="#contenu">Aller au contenu</a>
