@@ -1,5 +1,5 @@
 {
-  "version": "1.66.29",
-  "at": "2026-12-30T17:50:22.896Z",
-  "notes": "Alerte anomalie : les anomalies « à vérifier » reçoivent un premier état grâce à la carte en ligne (Vérifier maintenant), sans attendre la galaxie."
+  "version": "1.66.30",
+  "at": "2026-12-30T17:53:45.863Z",
+  "notes": "Alerte anomalie : seulement tes missions en cours par défaut (option pour le scanner et la galaxie), bouton « Relire maintenant », jeton du jeu récupéré pour la relecture."
 }

@@ -150,15 +150,32 @@ document.addEventListener('radar:gx:fetch', async (e) => {
   let q = {}; try { q = JSON.parse(e.detail); } catch (x) { /* */ }
   const done = (o) => document.dispatchEvent(new CustomEvent('radar:gx:data', { detail: JSON.stringify(Object.assign({ id: q.id }, o)) }));
   try {
-    const body = new URLSearchParams({ galaxy: String(q.g), system: String(q.s) });
-    if (typeof window.token === 'string' && window.token) body.set('token', window.token);
-    const r = await fetch(location.origin + '/game/index.php?page=ingame&component=galaxy&action=fetchGalaxyContent&ajax=1&asJson=1', {
-      method: 'POST', credentials: 'include',
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' }, body: body.toString()
-    });
-    const txt = await r.text();
-    let j = null; try { j = JSON.parse(txt); } catch (x) { done({ ok: false, error: 'réponse illisible (HTTP ' + r.status + ')' }); return; }
-    if (j && typeof j.newAjaxToken === 'string' && j.newAjaxToken) window.token = j.newAjaxToken;
+    // Jeton du jeu : celui de la page ; à défaut, celui d'une page de la galaxie chargée pour l'occasion
+    let tok = typeof window.token === 'string' ? window.token : '';
+    if (!tok) {
+      const pg = await (await fetch(location.origin + '/game/index.php?page=ingame&component=galaxy', { credentials: 'include' })).text();
+      tok = (/var\s+token\s*=\s*["']([a-f0-9]+)["']/.exec(pg) || [])[1] || '';
+    }
+    const ask = async (t) => {
+      const body = new URLSearchParams({ galaxy: String(q.g), system: String(q.s) });
+      if (t) body.set('token', t);
+      const r = await fetch(location.origin + '/game/index.php?page=ingame&component=galaxy&action=fetchGalaxyContent&ajax=1&asJson=1', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' }, body: body.toString()
+      });
+      const txt = await r.text();
+      let jj = null; try { jj = JSON.parse(txt); } catch (x) { return { bad: 'réponse illisible (HTTP ' + r.status + ', ' + txt.slice(0, 60).replace(/\s+/g, ' ') + ')' }; }
+      if (jj && typeof jj.newAjaxToken === 'string' && jj.newAjaxToken) window.token = jj.newAjaxToken;
+      return { j: jj };
+    };
+    let a1 = await ask(tok);
+    if (a1.bad) { done({ ok: false, error: a1.bad }); return; }
+    // Jeton refusé : le jeu en renvoie un neuf, on réessaie une fois avec lui
+    if (a1.j && a1.j.newAjaxToken && a1.j.newAjaxToken !== tok && !JSON.stringify(a1.j).includes('"position"')) {
+      const a2 = await ask(a1.j.newAjaxToken);
+      if (!a2.bad) a1 = a2;
+    }
+    const j = a1.j;
     // Lignes du système : un tableau d'objets avec une position (galaxyContent), où qu'il soit dans la réponse
     // Lignes du système : tableau OU objet indexé dont les éléments ont une position (ou des planètes), où qu'il soit
     const isRow = (x) => x && typeof x === 'object' && ('position' in x || 'planets' in x || 'planet' in x);

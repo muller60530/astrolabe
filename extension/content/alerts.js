@@ -22,7 +22,7 @@
   // Missions d'anomalie (Projet Orion) : reconnues au titre de la mission, en plusieurs langues.
   const ANOMALY_RX = /anomal|orion|voyage|journey|reise|viaje|viaggio/i;
   const SPY_RX = /espion|spy|spionage|espionaje|spia/i;
-  const S = { alerts: true, sound: true, spy: false, orionPoll: false, orionPollMin: 3, anomPlanet: true, anomPoll: false, anomPollMin: 5 };
+  const S = { alerts: true, sound: true, spy: false, orionPoll: false, orionPollMin: 3, anomPlanet: true, anomPoll: false, anomPollMin: 5, anomAll: false };
   let anomalies = {};      // coordonnées → heure de fin connue (ms) de nos flottes en mission d'anomalie
   const seen = new Set(JSON.parse(sessionStorage.getItem('rg-alerted') || '[]'));
 
@@ -65,16 +65,23 @@
     if (changed) api.storage.local.set({ anomalies });
     // Anomalies de nos missions en cours (« Visiter anomalie ») : ajoutées au répertoire pour la surveillance
     // « planète apparue devant une anomalie libre », même sans passage en galaxie ni dans le scanner
+    // Fin de chaque mission = arrivée du retour (R) ; tant qu'elle n'est pas passée, l'anomalie est « en cours »
     const dests = {};
-    for (const r of rows) if (!r.hostile && r.dest && String(r.mission) === '14') dests[r.dest] = r;
+    for (const r of rows) if (!r.hostile && r.dest && String(r.mission) === '14') {
+      const d = dests[r.dest] || (dests[r.dest] = { r, until: 0 });
+      d.until = Math.max(d.until, (r.arrival || now) + (r.returning ? 0 : 3600e3));
+    }
     const keys = Object.keys(dests);
-    if (keys.length && keys.join('|') !== learnAnomalies.last) {
-      learnAnomalies.last = keys.join('|');
+    const sig = keys.map((k) => k + '@' + Math.round(dests[k].until / 60000)).join('|');
+    if (keys.length && sig !== learnAnomalies.last) {
+      learnAnomalies.last = sig;
       api.storage.local.get('anomalyDir', (st) => {
         const all = (st && st.anomalyDir) || {}, mine = Object.assign({}, all[host]);
-        let add = false;
-        keys.forEach((k) => { if (!mine[k]) { mine[k] = { t: now, lvl: 0, lc: '', pvp: false, stars: 0, name: (dests[k].destName || '').replace(/\.{3}$/, '').slice(0, 40), exp: null, act: '', src: 'mission' }; add = true; } });
-        if (add) { all[host] = mine; api.storage.local.set({ anomalyDir: all }); }
+        keys.forEach((k) => {
+          if (!mine[k]) mine[k] = { t: now, lvl: 0, lc: '', pvp: false, stars: 0, name: (dests[k].r.destName || '').replace(/\.{3}$/, '').slice(0, 40), exp: null, act: '', src: 'mission' };
+          mine[k].mission = dests[k].until;
+        });
+        all[host] = mine; api.storage.local.set({ anomalyDir: all });
       });
     }
   }
@@ -198,16 +205,17 @@
     document.dispatchEvent(new CustomEvent('radar:gx:fetch', { detail: JSON.stringify({ id, g: g, s: s2 }) }));
   });
   let anomBusy = false;
-  async function pollAnoms() {
-    if (anomBusy || !S.alerts || S.anomPlanet === false || !S.anomPoll) return;
+  async function pollAnoms(force) {
+    if (anomBusy || !S.alerts || S.anomPlanet === false || (!S.anomPoll && !force)) return;
     const every = Math.max(2, Math.min(60, +S.anomPollMin || 5)) * 60000;
     const st = await api.storage.local.get(['anomPollAt', 'anomalyDir', 'anomPollSys']);
     const locks = st.anomPollAt || {};
-    if (Date.now() - (locks[host] || 0) < every) return;
+    if (!force && Date.now() - (locks[host] || 0) < every) return;
     locks[host] = Date.now(); await api.storage.local.set({ anomPollAt: locks });
     const now = Date.now();
     const dir = ((st.anomalyDir || {})[host]) || {};
-    const alive = (k) => !dir[k].exp || dir[k].exp > now;
+    // Par défaut : seulement les anomalies de nos missions en cours ; avec « anomAll », aussi celles du scanner et de la galaxie
+    const alive = (k) => (!dir[k].exp || dir[k].exp > now) && (S.anomAll || (dir[k].mission || 0) > now);
     // Libres (à surveiller) et pas encore établies (vues par le scanner, ou notées avant la 1.66.22) : à vérifier
     const free = Object.keys(dir).filter((k) => alive(k) && dir[k].free === true);
     const unknown = Object.keys(dir).filter((k) => alive(k) && dir[k].free === undefined);
@@ -263,6 +271,7 @@
     api.storage.local.set({ anomPollState: state });
   }
   setInterval(() => { pollAnoms(); }, 30000 + Math.floor(Math.random() * 10000));
+  document.addEventListener('radar:anomPollNow', () => pollAnoms(true));
   setTimeout(() => pollAnoms(), 8000);
   /** Sur chaque page : alerte (une fois par onglet) et bandeau permanent pour les menaces en cours sur les missions d'anomalie. */
   function orionThreatsEverywhere() {
