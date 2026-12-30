@@ -426,7 +426,11 @@ final class AdminController extends Base
             }
             \Radar\Service\DiscordDigest::save($new);
             $newKey = \Radar\Service\DiscordDigest::keyOf($new);
-            if ($act === 'tester') {
+            if ($act === 'tester-direct') {
+                $new['key'] = $newKey;
+                $t = \Radar\Service\DiscordLive::test($new);
+                Session::flash($t['errors'] ? 'error' : 'ok', $t['errors'] ? 'Galaxie en direct : ' . implode(' · ', $t['errors']) . '.' : 'Galaxie en direct : message d\'essai publié dans ' . $t['sent'] . ' salon(s).');
+            } elseif ($act === 'tester') {
                 $err = $new['routes'] ? \Radar\Service\DiscordDigest::publish($new) : ['aucune rubrique n\'a de salon'];
                 Session::flash($err ? 'error' : 'ok', $err ? 'Discord a refusé : ' . implode(' · ', $err) . '.' : 'Résumé publié.');
             } else {

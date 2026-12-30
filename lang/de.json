@@ -1740,9 +1740,19 @@
 "Les changements qui vont dans un même salon partent ensemble dans un seul message.": "Änderungen für denselben Kanal werden zusammen in einer Nachricht gesendet.",
 "↻ Actualiser la liste des salons": "↻ Kanalliste aktualisieren",
 "Relire les salons du serveur Discord (après en avoir créé un)": "Kanäle des Discord-Servers neu laden (nach dem Erstellen eines Kanals)",
-"Un salon manque ? Le bot doit pouvoir le voir : dans Discord, Modifier le salon › Permissions, donne au rôle du bot « Voir le salon », « Envoyer des messages » et « Intégrer des liens », puis actualise la liste.": "Kanal fehlt? Der Bot muss ihn sehen können: in Discord Kanal bearbeiten › Berechtigungen, der Bot-Rolle „Kanal ansehen“, „Nachrichten senden“ und „Links einbetten“ geben, dann die Liste aktualisieren."
+"Un salon manque ? Le bot doit pouvoir le voir : dans Discord, Modifier le salon › Permissions, donne au rôle du bot « Voir le salon », « Envoyer des messages » et « Intégrer des liens », puis actualise la liste.": "Kanal fehlt? Der Bot muss ihn sehen können: in Discord Kanal bearbeiten › Berechtigungen, der Bot-Rolle „Kanal ansehen“, „Nachrichten senden“ und „Links einbetten“ geben, dann die Liste aktualisieren.",
+"🧪 Enregistrer et tester la galaxie en direct": "🧪 Speichern und Galaxie live testen",
+"Enregistre puis publie un message d'essai dans chaque salon choisi": "Speichert und veröffentlicht dann eine Testnachricht in jedem gewählten Kanal"
 },
 "patterns": [
+[
+"^Galaxie en direct : message d'essai publié dans (\\d+) salon\\(s\\)\\. Va voir sur Discord\\.$",
+"Galaxie live: Testnachricht in $1 Kanal/Kanälen veröffentlicht. Schau in Discord nach."
+],
+[
+"^Galaxie en direct : (.+)$",
+"Galaxie live: $1"
+],
 [
 "^Dernier envoi refusé par Discord : (.+)$",
 "Letzte Veröffentlichung von Discord abgelehnt: $1"

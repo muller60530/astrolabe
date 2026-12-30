@@ -1740,9 +1740,19 @@
 "Les changements qui vont dans un même salon partent ensemble dans un seul message.": "Changes going to the same channel are sent together in one message.",
 "↻ Actualiser la liste des salons": "↻ Refresh channel list",
 "Relire les salons du serveur Discord (après en avoir créé un)": "Reload the Discord server's channels (after creating one)",
-"Un salon manque ? Le bot doit pouvoir le voir : dans Discord, Modifier le salon › Permissions, donne au rôle du bot « Voir le salon », « Envoyer des messages » et « Intégrer des liens », puis actualise la liste.": "Channel missing? The bot must be able to see it: in Discord, Edit channel › Permissions, give the bot's role “View channel”, “Send messages” and “Embed links”, then refresh the list."
+"Un salon manque ? Le bot doit pouvoir le voir : dans Discord, Modifier le salon › Permissions, donne au rôle du bot « Voir le salon », « Envoyer des messages » et « Intégrer des liens », puis actualise la liste.": "Channel missing? The bot must be able to see it: in Discord, Edit channel › Permissions, give the bot's role “View channel”, “Send messages” and “Embed links”, then refresh the list.",
+"🧪 Enregistrer et tester la galaxie en direct": "🧪 Save and test live galaxy",
+"Enregistre puis publie un message d'essai dans chaque salon choisi": "Saves, then posts a test message in each chosen channel"
 },
 "patterns": [
+[
+"^Galaxie en direct : message d'essai publié dans (\\d+) salon\\(s\\)\\. Va voir sur Discord\\.$",
+"Live galaxy: test message posted in $1 channel(s). Check Discord."
+],
+[
+"^Galaxie en direct : (.+)$",
+"Live galaxy: $1"
+],
 [
 "^Dernier envoi refusé par Discord : (.+)$",
 "Last post refused by Discord: $1"

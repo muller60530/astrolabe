@@ -860,3 +860,11 @@ EXACT.update({
 "Relire les salons du serveur Discord (après en avoir créé un)": ("Reload the Discord server's channels (after creating one)", "Kanäle des Discord-Servers neu laden (nach dem Erstellen eines Kanals)", "Volver a leer los canales del servidor de Discord (tras crear uno)"),
 "Un salon manque ? Le bot doit pouvoir le voir : dans Discord, Modifier le salon › Permissions, donne au rôle du bot « Voir le salon », « Envoyer des messages » et « Intégrer des liens », puis actualise la liste.": ("Channel missing? The bot must be able to see it: in Discord, Edit channel › Permissions, give the bot's role \u201cView channel\u201d, \u201cSend messages\u201d and \u201cEmbed links\u201d, then refresh the list.", "Kanal fehlt? Der Bot muss ihn sehen können: in Discord Kanal bearbeiten › Berechtigungen, der Bot-Rolle \u201eKanal ansehen\u201c, \u201eNachrichten senden\u201c und \u201eLinks einbetten\u201c geben, dann die Liste aktualisieren.", "¿Falta un canal? El bot debe poder verlo: en Discord, Editar canal › Permisos, da al rol del bot «Ver canal», «Enviar mensajes» e «Insertar enlaces» y actualiza la lista."),
 })
+EXACT.update({
+"🧪 Enregistrer et tester la galaxie en direct": ("🧪 Save and test live galaxy", "🧪 Speichern und Galaxie live testen", "🧪 Guardar y probar la galaxia en directo"),
+"Enregistre puis publie un message d'essai dans chaque salon choisi": ("Saves, then posts a test message in each chosen channel", "Speichert und veröffentlicht dann eine Testnachricht in jedem gewählten Kanal", "Guarda y publica un mensaje de prueba en cada canal elegido"),
+})
+PATTERNS = [
+    (r"^Galaxie en direct : message d'essai publié dans (\d+) salon\(s\)\. Va voir sur Discord\.$", ("Live galaxy: test message posted in $1 channel(s). Check Discord.", "Galaxie live: Testnachricht in $1 Kanal/Kanälen veröffentlicht. Schau in Discord nach.", "Galaxia en directo: mensaje de prueba publicado en $1 canal(es). Mira en Discord.")),
+    (r"^Galaxie en direct : (.+)$", ("Live galaxy: $1", "Galaxie live: $1", "Galaxia en directo: $1")),
+] + PATTERNS

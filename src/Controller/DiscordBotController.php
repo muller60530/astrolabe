@@ -254,7 +254,10 @@ final class DiscordBotController extends Base
         }
         $routes = $sub['routes'];
         DiscordDigest::save($sub);
-        if ($act === 'tester') {
+        if ($act === 'tester-direct') {
+            $t = \Radar\Service\DiscordLive::test($sub);
+            Session::flash($t['errors'] ? 'error' : 'ok', $t['errors'] ? 'Galaxie en direct : ' . implode(' · ', $t['errors']) . '.' : 'Galaxie en direct : message d\'essai publié dans ' . $t['sent'] . ' salon(s). Va voir sur Discord.');
+        } elseif ($act === 'tester') {
             $err = $routes ? DiscordDigest::publish($sub) : ['aucune rubrique n\'a de salon'];
             Session::flash($err ? 'error' : 'ok', $err ? 'Discord a refusé : ' . implode(' · ', $err) . '.' : 'Résumé publié dans ' . count(DiscordDigest::byChannel($sub)) . ' salon(s).');
         } else {

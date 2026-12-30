@@ -66,6 +66,7 @@ $ico = ['top' => '📈', 'flop' => '📉', 'military' => '⚔️', 'economy' => 
         <?php endforeach; ?>
       </div>
       <p class="muted small">Les changements qui vont dans un même salon partent ensemble dans un seul message.</p>
+      <div class="row"><button name="action" value="tester-direct" title="Enregistre puis publie un message d'essai dans chaque salon choisi">🧪 Enregistrer et tester la galaxie en direct</button></div>
       <div class="dpub-set">
         <label class="field"><span>Seulement ces alliances (tags, facultatif)</span><input name="live_tags" value="<?= e(implode(' ', $lv['tags'])) ?>" placeholder="ex. NOVA HELL — vide = tout l'univers"></label>
         <label class="dpub-kch"><input type="checkbox" name="live_api" value="1" <?= $lv['api'] ? 'checked' : '' ?>> Ajouter les changements vus par l'API du jeu (mise à jour hebdomadaire : beaucoup de lignes d'un coup)</label>

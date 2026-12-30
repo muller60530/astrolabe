@@ -27,16 +27,16 @@ final class DiscordLive
     private const MAX_LINES = 30;
 
     private const TXT = [
-        'fr' => ['title' => 'Galaxie · %s', 'more' => '… et %d autre(s) sur le site', 'src' => 'Vu par les joueurs équipés de l\'extension Radar Galactique', 'srcApi' => 'Vu par l\'extension Radar Galactique et l\'API du jeu',
+        'fr' => ['testIntro' => 'Message d\'essai : ce salon recevra les changements de galaxie en direct.', 'testNone' => 'Aucun changement connu pour l\'instant dans cet univers.', 'title' => 'Galaxie · %s', 'more' => '… et %d autre(s) sur le site', 'src' => 'Vu par les joueurs équipés de l\'extension Radar Galactique', 'srcApi' => 'Vu par l\'extension Radar Galactique et l\'API du jeu',
             'planet_new' => 'Nouvelles planètes', 'planet_destroyed' => 'Planètes disparues', 'moon_new' => 'Nouvelles lunes', 'moon_destroyed' => 'Lunes détruites', 'planet_relocated' => 'Planètes déplacées',
             'unknown' => 'joueur inconnu', 'btn' => 'Ouvrir sur Radar Galactique'],
-        'en' => ['title' => 'Galaxy · %s', 'more' => '… and %d more on the site', 'src' => 'Seen by players using the Radar Galactique extension', 'srcApi' => 'Seen by the Radar Galactique extension and the game API',
+        'en' => ['testIntro' => 'Test message: this channel will receive live galaxy changes.', 'testNone' => 'No change known yet in this universe.', 'title' => 'Galaxy · %s', 'more' => '… and %d more on the site', 'src' => 'Seen by players using the Radar Galactique extension', 'srcApi' => 'Seen by the Radar Galactique extension and the game API',
             'planet_new' => 'New planets', 'planet_destroyed' => 'Planets gone', 'moon_new' => 'New moons', 'moon_destroyed' => 'Moons destroyed', 'planet_relocated' => 'Planets relocated',
             'unknown' => 'unknown player', 'btn' => 'Open on Radar Galactique'],
-        'de' => ['title' => 'Galaxie · %s', 'more' => '… und %d weitere auf der Website', 'src' => 'Gesehen von Spielern mit der Erweiterung Radar Galactique', 'srcApi' => 'Gesehen von der Erweiterung Radar Galactique und der Spiel-API',
+        'de' => ['testIntro' => 'Testnachricht: Dieser Kanal erhält Galaxie-Änderungen live.', 'testNone' => 'Noch keine Änderung in diesem Universum bekannt.', 'title' => 'Galaxie · %s', 'more' => '… und %d weitere auf der Website', 'src' => 'Gesehen von Spielern mit der Erweiterung Radar Galactique', 'srcApi' => 'Gesehen von der Erweiterung Radar Galactique und der Spiel-API',
             'planet_new' => 'Neue Planeten', 'planet_destroyed' => 'Verschwundene Planeten', 'moon_new' => 'Neue Monde', 'moon_destroyed' => 'Zerstörte Monde', 'planet_relocated' => 'Umgesiedelte Planeten',
             'unknown' => 'unbekannter Spieler', 'btn' => 'Auf Radar Galactique öffnen'],
-        'es' => ['title' => 'Galaxia · %s', 'more' => '… y %d más en el sitio', 'src' => 'Visto por jugadores con la extensión Radar Galactique', 'srcApi' => 'Visto por la extensión Radar Galactique y la API del juego',
+        'es' => ['testIntro' => 'Mensaje de prueba: este canal recibirá los cambios de la galaxia en directo.', 'testNone' => 'Todavía no hay cambios conocidos en este universo.', 'title' => 'Galaxia · %s', 'more' => '… y %d más en el sitio', 'src' => 'Visto por jugadores con la extensión Radar Galactique', 'srcApi' => 'Visto por la extensión Radar Galactique y la API del juego',
             'planet_new' => 'Planetas nuevos', 'planet_destroyed' => 'Planetas desaparecidos', 'moon_new' => 'Lunas nuevas', 'moon_destroyed' => 'Lunas destruidas', 'planet_relocated' => 'Planetas trasladados',
             'unknown' => 'jugador desconocido', 'btn' => 'Abrir en Radar Galactique'],
     ];
@@ -172,6 +172,50 @@ final class DiscordLive
         // On avance quand même : un salon fermé ne doit pas accumuler des centaines de lignes
         self::mark($sub['key'], ['last' => $last] + ($sent ? ['sent_at' => gmdate('c')] : []) + ['error' => $errors ? mb_substr(implode(' · ', $errors), 0, 300) : null]);
         return $sent;
+    }
+
+    /**
+     * Message d'essai dans chaque salon choisi : les derniers changements connus de l'univers (ou rien s'il n'y en a pas),
+     * pour vérifier que le bot peut y écrire. Ne touche pas au point de reprise du direct.
+     * @return array{sent:int, errors:list<string>}
+     */
+    public static function test(array $sub): array
+    {
+        $l = self::settings($sub);
+        if (!$l['routes']) {
+            return ['sent' => 0, 'errors' => ['aucun type de changement n\'a de salon']];
+        }
+        $groups = [];
+        foreach (array_keys($l['routes']) as $type) {
+            foreach (Db::all("SELECT e.id, e.type, e.data, p.id AS pid, p.name AS pname, p.status, a.tag
+                FROM event e LEFT JOIN player p ON p.id = e.player_id LEFT JOIN alliance a ON a.id = p.alliance_id
+                WHERE e.universe_id = ? AND e.type = ? ORDER BY e.id DESC LIMIT 2", [(int) $sub['universe_id'], $type]) as $r) {
+                $groups[$type][] = $r + ['d' => json_decode((string) $r['data'], true) ?: []];
+            }
+        }
+        $byChannel = [];
+        foreach ($l['routes'] as $type => $ch) {
+            $byChannel[$ch][$type] = $groups[$type] ?? [];
+        }
+        $sent = 0;
+        $errors = [];
+        foreach ($byChannel as $ch => $g) {
+            $g = array_filter($g);
+            $c = (string) Db::value('SELECT community FROM universe WHERE id = ?', [(int) $sub['universe_id']]);
+            $t = self::TXT[isset(self::TXT[$c]) ? $c : 'en'];
+            $msg = self::message($sub, $g ?: ['planet_new' => []]);
+            $msg['title'] = '🧪 Test · ' . $msg['title'];
+            $msg['color'] = 0x5CC8FF;
+            $msg['text'] = $t['testIntro'] . "\n\n" . ($g ? $msg['text'] : $t['testNone']);
+            try {
+                Discord::botPost((string) $ch, $msg);
+                $sent++;
+            } catch (\Throwable $e) {
+                $errors[] = '#' . ($sub['names'][$ch] ?? $ch) . ' : ' . $e->getMessage();
+            }
+        }
+        self::mark($sub['key'], ['error' => $errors ? mb_substr(implode(' · ', $errors), 0, 300) : null] + ($sent ? ['sent_at' => gmdate('c')] : []));
+        return ['sent' => $sent, 'errors' => $errors];
     }
 
     /** Le message : une section par type, une ligne par planète (coordonnées, joueur cliquable, alliance). */
