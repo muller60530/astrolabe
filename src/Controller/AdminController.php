@@ -511,6 +511,38 @@ final class AdminController extends Base
     }
 
     /** Export CSV des comptes (mêmes filtres que la liste). */
+    /**
+     * Créer un jeton d'extension pour un compte (joueur qui n'arrive pas à se connecter, installation guidée…).
+     * Le jeton n'est affiché qu'une fois, ici ; il peut aussi partir par e-mail à l'adresse du compte.
+     */
+    public function accountsToken(Request $req): Response
+    {
+        $me = $this->admin();
+        if ($r = $this->checkCsrf($req)) {
+            return $r;
+        }
+        $u = Db::one('SELECT id, email, display_name FROM app_user WHERE id = ?', [$req->int('id')]);
+        if (!$u) {
+            Session::flash('error', 'Compte introuvable.');
+            return Response::redirect('/admin/comptes');
+        }
+        $token = (new \Radar\Repo\UserRepo())->createApiToken((int) $u['id'], 'Extension (créé par ' . mb_substr((string) ($me['display_name'] ?: 'un admin'), 0, 30) . ')');
+        $mailed = null;
+        if ($req->str('envoyer') === '1' && filter_var((string) $u['email'], FILTER_VALIDATE_EMAIL)) {
+            try {
+                \Radar\Service\Mailer::send((string) $u['email'], 'Ton jeton pour l\'extension Radar Galactique',
+                    "Bonjour,\n\nVoici ton jeton pour relier l'extension Radar Galactique Companion à ton compte :\n\n$token\n\n"
+                    . "Dans le jeu : panneau Radar (Alt + R) › Compte en ligne › colle le jeton, puis Enregistrer.\n\n"
+                    . "Garde-le pour toi : il donne accès à ton compte depuis l'extension. Tu peux le supprimer à tout moment dans Mon compte › Extension.\n");
+                $mailed = true;
+            } catch (\Throwable $e) {
+                \Radar\Core\Log::error('envoi du jeton par e-mail', ['err' => $e->getMessage()]);
+                $mailed = false;
+            }
+        }
+        return $this->page('admin/token_created', ['title' => 'Jeton créé', 'u' => $u, 'token' => $token, 'mailed' => $mailed, 'noindex' => true]);
+    }
+
     /** Donner ou retirer l'accès à la version complète de l'extension (avec alertes). */
     public function accountsFull(Request $req): Response
     {
