@@ -170,6 +170,8 @@ final class ReportApi
             'metal' => (int) ($g['metal_retrieved'] ?? 0), 'crystal' => (int) ($g['crystal_retrieved'] ?? 0), 'deuterium' => (int) ($g['deuterium_retrieved'] ?? 0),
             'fieldMetal' => (int) ($g['metal_in_debris_field'] ?? 0), 'fieldCrystal' => (int) ($g['crystal_in_debris_field'] ?? 0),
             'recyclers' => (int) ($g['recycler_count'] ?? 0), 'capacity' => (int) ($g['recycler_capacity'] ?? 0),
+            'reapers' => (int) ($g['reaper_count'] ?? 0), 'pathfinders' => (int) ($g['pathfinder_count'] ?? 0),
+            'owner' => (string) ($g['owner_name'] ?? ''), 'tag' => (string) ($g['owner_alliance_tag'] ?? ''),
         ]];
     }
 

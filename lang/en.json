@@ -1761,7 +1761,16 @@
 "Aucun rapport de recyclage": "No recycling report",
 "Valeurs en MSU · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": "Values in MSU · 1 crystal = 1.5 metal, 1 deuterium = 3 metal",
 "clé(s) écartée(s)": "key(s) skipped",
-"Aucun de ces rapports n'a pu être lu (clés expirées, mal recopiées ou d'un autre univers).": "None of these reports could be read (expired keys, typos or another universe)."
+"Aucun de ces rapports n'a pu être lu (clés expirées, mal recopiées ou d'un autre univers).": "None of these reports could be read (expired keys, typos or another universe).",
+"Avant": "Before",
+"Après": "After",
+"aucune perte": "no losses",
+"Rentabilité par joueur": "Profit per player",
+"Bilan": "Balance",
+"attaquant": "attacker",
+"défenseur": "defender",
+"autres combats comptés dans le bilan": "more battles counted in the totals",
+"Valeurs en MSU · butin partagé à parts égales entre attaquants d'un combat": "Values in MSU · loot split equally between a battle's attackers"
 },
 "patterns": [
 [

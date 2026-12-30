@@ -892,3 +892,16 @@ EXACT.update({
 "Aucun de ces rapports n'a pu être lu (clés expirées, mal recopiées ou d'un autre univers).": ("None of these reports could be read (expired keys, typos or another universe).", "Keiner dieser Berichte konnte gelesen werden (abgelaufene Schlüssel, Tippfehler oder anderes Universum).", "No se pudo leer ninguno de estos informes (claves caducadas, mal copiadas o de otro universo)."),
 "Défense": ("Defence", "Verteidigung", "Defensa"),
 })
+EXACT.update({
+"Avant": ("Before", "Vorher", "Antes"),
+"Après": ("After", "Nachher", "Después"),
+"Pertes": ("Losses", "Verluste", "Pérdidas"),
+"aucune perte": ("no losses", "keine Verluste", "sin pérdidas"),
+"Rentabilité par joueur": ("Profit per player", "Rentabilität pro Spieler", "Rentabilidad por jugador"),
+"Joueur": ("Player", "Spieler", "Jugador"),
+"Bilan": ("Balance", "Bilanz", "Balance"),
+"attaquant": ("attacker", "Angreifer", "atacante"),
+"défenseur": ("defender", "Verteidiger", "defensor"),
+"autres combats comptés dans le bilan": ("more battles counted in the totals", "weitere Kämpfe in der Bilanz gezählt", "combates más contados en el balance"),
+"Valeurs en MSU · butin partagé à parts égales entre attaquants d'un combat": ("Values in MSU · loot split equally between a battle's attackers", "Werte in MSU · Beute zu gleichen Teilen unter den Angreifern eines Kampfes", "Valores en MSU · botín repartido a partes iguales entre los atacantes de un combate"),
+})

@@ -1761,7 +1761,16 @@
 "Aucun rapport de recyclage": "Ningún informe de reciclaje",
 "Valeurs en MSU · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": "Valores en MSU · 1 cristal = 1,5 metal, 1 deuterio = 3 metal",
 "clé(s) écartée(s)": "clave(s) descartada(s)",
-"Aucun de ces rapports n'a pu être lu (clés expirées, mal recopiées ou d'un autre univers).": "No se pudo leer ninguno de estos informes (claves caducadas, mal copiadas o de otro universo)."
+"Aucun de ces rapports n'a pu être lu (clés expirées, mal recopiées ou d'un autre univers).": "No se pudo leer ninguno de estos informes (claves caducadas, mal copiadas o de otro universo).",
+"Avant": "Antes",
+"Après": "Después",
+"aucune perte": "sin pérdidas",
+"Rentabilité par joueur": "Rentabilidad por jugador",
+"Bilan": "Balance",
+"attaquant": "atacante",
+"défenseur": "defensor",
+"autres combats comptés dans le bilan": "combates más contados en el balance",
+"Valeurs en MSU · butin partagé à parts égales entre attaquants d'un combat": "Valores en MSU · botín repartido a partes iguales entre los atacantes de un combate"
 },
 "patterns": [
 [

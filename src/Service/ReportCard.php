@@ -406,6 +406,124 @@ final class ReportCard extends DigestImage
         return (int) ($x['metal'] ?? 0) + 1.5 * (int) ($x['crystal'] ?? 0) + 3 * (int) ($x['deuterium'] ?? 0);
     }
 
+    /** Lignes d'unités d'un camp : vaisseaux (du plus cher), intertitre, défense (ordre du jeu). */
+    private function unitLines(array $start): array
+    {
+        uksort($start, fn ($a, $c) => (int) $a >= 400 || (int) $c >= 400
+            ? [(int) $a >= 400, (int) $a] <=> [(int) $c >= 400, (int) $c]
+            : self::msu([$c => $start[$c]]) <=> self::msu([$a => $start[$a]]));
+        $out = [];
+        $ships = (bool) array_filter(array_keys($start), fn ($id) => (int) $id < 400);
+        $def = false;
+        foreach ($start as $id => $n) {
+            if ((int) $id >= 400 && !$def) {
+                $def = true;
+                if ($ships) {
+                    $out[] = ['head' => 'Défense'];
+                }
+            }
+            $out[] = ['id' => (int) $id, 'n' => (int) $n];
+        }
+        return $out;
+    }
+
+    /** Unités d'un camp additionnées (plusieurs joueurs). */
+    private static function sideSum(array $people, string $k): array
+    {
+        $o = [];
+        foreach ($people as $pp) {
+            foreach ((array) ($pp[$k] ?? []) as $id => $n) {
+                $o[(int) $id] = ($o[(int) $id] ?? 0) + (int) $n;
+            }
+        }
+        return $o;
+    }
+
+    private const RH = 23;
+
+    /** Hauteur du détail d'un combat (bandeau + deux colonnes). */
+    private function battleHeight(array $b): float
+    {
+        $sides = ['attacker' => [], 'defender' => []];
+        foreach ((array) ($b['participants'] ?? []) as $pp) {
+            $sides[$pp['role'] === 'defender' ? 'defender' : 'attacker'][] = $pp;
+        }
+        $rows = max(1, count($this->unitLines(self::sideSum($sides['attacker'], 'start'))), count($this->unitLines(self::sideSum($sides['defender'], 'start'))));
+        return 46 + 74 + min(30, $rows) * self::RH + 14;
+    }
+
+    /** Détail d'un combat dans le bilan : bandeau (n°, coordonnées, date, issue), puis les deux camps avant → après → pertes. */
+    private function battleBlock(array $b, int $n, float $y, float $p): float
+    {
+        $sides = ['attacker' => [], 'defender' => []];
+        foreach ((array) ($b['participants'] ?? []) as $pp) {
+            $sides[$pp['role'] === 'defender' ? 'defender' : 'attacker'][] = $pp;
+        }
+        $f = self::battleFigures($b);
+        [$wt, $wc] = match ($b['winner'] ?? null) {
+            'attacker' => ['Victoire de l\'attaquant', self::GOOD], 'defender' => ['Victoire du défenseur', self::BAD], 'draw' => ['Match nul', self::GOLD], default => ['Issue inconnue', self::MUTED],
+        };
+        // Bandeau
+        $this->rrect($p, $y, self::W - 2 * $p, 36, 12, [22, 32, 52], 0);
+        $this->rrect($p, $y, 4, 36, 2, $wc, 0);
+        $title = $this->t('Combat') . ' ' . $n . '  ·  ' . ($b['coords'] ? '[' . $b['coords'] . ']' : '') . '  ·  ' . $this->when((string) ($b['date'] ?? '')) . '  ·  ' . \nf((int) ($b['rounds'] ?? 0)) . ' ' . $this->t('tours');
+        $this->text(14, 'Bold', self::INK, $p + 18, $y + 23, $title);
+        $right = $this->t($wt) . '  ·  ' . $this->t('Butin') . ' ' . \short(self::resV($f['loot'])) . '  ·  ' . $this->t('Débris') . ' ' . \short(array_sum($f['debris']));
+        $this->textRight(13, 'Bold', $wc, self::W - $p - 18, $y + 23, $right);
+        $top = $y + 46;
+        $rowsAll = [];
+        foreach (['attacker', 'defender'] as $role) {
+            $rowsAll[$role] = $this->unitLines(self::sideSum($sides[$role], 'start'));
+        }
+        $rows = min(30, max(1, count($rowsAll['attacker']), count($rowsAll['defender'])));
+        $listH = 74 + $rows * self::RH + 14;
+        $colW = (self::W - 2 * $p - 18) / 2;
+        $names = fn (array $people) => implode(', ', array_map(fn ($pp) => $pp['name'] . ($pp['tag'] !== '' ? ' [' . $pp['tag'] . ']' : ''), $people)) ?: '?';
+        foreach (['attacker' => [self::BLUE, 'Attaquant'], 'defender' => [self::BAD, 'Défenseur']] as $role => [$col, $label]) {
+            $x = $p + ($role === 'defender' ? $colW + 18 : 0);
+            $start = self::sideSum($sides[$role], 'start');
+            $end = self::sideSum($sides[$role], 'end');
+            $lostV = $role === 'attacker' ? $f['lostA'] : $f['lostD'];
+            $this->rrect($x, $top, $colW, $listH, 14, self::PANEL, 38);
+            $this->rrect($x, $top, $colW, 3, 1.5, $col, 0);
+            $this->text(14.5, 'Bold', self::INK, $x + 18, $top + 28, $this->fit($this->t($label) . ' · ' . $names($sides[$role]), 14.5, 'Bold', $colW - 190));
+            $this->textRight(12.5, 'Bold', $lostV > 0 ? self::BAD : self::GOOD, $x + $colW - 18, $top + 28, $lostV > 0 ? '−' . \short($lostV) . ' MSU' : $this->t('aucune perte'));
+            $tech = $sides[$role][0]['tech'] ?? null;
+            if ($tech) {
+                $this->text(11.5, 'Medium', self::MUTED, $x + 18, $top + 48, $this->t('A') . ' ' . $tech['weapons'] . ' % · ' . $this->t('B') . ' ' . $tech['shields'] . ' % · ' . $this->t('C') . ' ' . $tech['armour'] . ' %');
+            }
+            $this->textRight(11, 'SemiBold', self::MUTED, $x + 258, $top + 66, mb_strtoupper($this->t('Avant')));
+            $this->textRight(11, 'SemiBold', self::MUTED, $x + 350, $top + 66, mb_strtoupper($this->t('Après')));
+            $this->textRight(11, 'SemiBold', self::MUTED, $x + $colW - 18, $top + 66, mb_strtoupper($this->t('Pertes')));
+            if (!$start) {
+                $this->text(13, 'SemiBold', self::MUTED, $x + 18, $top + 92, $this->t('Aucune unité'));
+                continue;
+            }
+            foreach (array_slice($rowsAll[$role], 0, $rows) as $k => $line) {
+                $ly = $top + 74 + $k * self::RH;
+                if (isset($line['head'])) {
+                    $h = mb_strtoupper($this->t($line['head']));
+                    $this->text(10.5, 'Bold', self::MUTED, $x + 18, $ly + 15, $h);
+                    $this->rrect($x + 26 + $this->width(10.5, 'Bold', $h), $ly + 10, $colW - 44 - $this->width(10.5, 'Bold', $h), 1, 0, [60, 72, 92], 0);
+                    continue;
+                }
+                $id = $line['id'];
+                $e = (int) ($end[$id] ?? 0);
+                $lost = $line['n'] - $e;
+                $this->text(12.5, 'SemiBold', self::INK, $x + 18, $ly + 15, $this->fit($this->name($id), 12.5, 'SemiBold', 160));
+                $this->textRight(12.5, 'Bold', self::INK, $x + 258, $ly + 15, \nf($line['n']));
+                $this->textRight(12.5, 'Bold', $e === 0 ? self::BAD : self::INK, $x + 350, $ly + 15, \nf($e));
+                $this->textRight(12.5, 'SemiBold', $lost > 0 ? self::BAD : self::MUTED, $x + $colW - 18, $ly + 15, $lost > 0 ? '−' . \nf($lost) : '0');
+            }
+        }
+        return 46 + $listH;
+    }
+
+    /**
+     * Bilan cumulé façon convertisseur : chiffres d'ensemble, chaque combat en détail (unités avant → après → pertes),
+     * les recyclages, puis la rentabilité de chaque joueur (butin partagé à parts égales entre attaquants d'un même combat,
+     * recyclage au joueur qui a recyclé, pertes au coût de construction).
+     */
     private function bundle(array $r): string
     {
         $combats = array_values((array) ($r['combats'] ?? []));
@@ -418,11 +536,16 @@ final class ReportCard extends DigestImage
         $lostA = $lostD = 0.0;
         $unitsA = $unitsD = 0;
         $att = $def = [];
-        $figs = [];
         $dates = [];
+        $players = [];   // nom => [role, butin, recyclé, pertes]
+        $pl = function (string $name, string $role) use (&$players) {
+            $players[$name] ??= ['role' => $role, 'loot' => 0.0, 'rec' => 0.0, 'lost' => 0.0];
+            if ($role === 'attacker') {
+                $players[$name]['role'] = 'attacker';
+            }
+        };
         foreach ($combats as $b) {
             $f = self::battleFigures($b);
-            $figs[] = $f;
             $loot = $add($loot, $f['loot']);
             $deb = $add($deb, $f['debris']);
             $lostA += $f['lostA'];
@@ -432,12 +555,34 @@ final class ReportCard extends DigestImage
             $att += array_fill_keys($f['names']['attacker'], true);
             $def += array_fill_keys($f['names']['defender'], true);
             $dates[] = (string) ($b['date'] ?? '');
+            $nAtt = count(array_filter((array) $b['participants'], fn ($pp) => $pp['role'] !== 'defender')) ?: 1;
+            foreach ((array) $b['participants'] as $pp) {
+                $role = $pp['role'] === 'defender' ? 'defender' : 'attacker';
+                $name = $pp['name'] . ($pp['tag'] !== '' ? ' [' . $pp['tag'] . ']' : '');
+                $pl($name, $role);
+                $l = [];
+                foreach ((array) ($pp['start'] ?? []) as $id => $n) {
+                    $l[(int) $id] = max(0, (int) $n - (int) ($pp['end'][$id] ?? 0));
+                }
+                $players[$name]['lost'] += self::msu($l);
+                if ($role === 'attacker') {
+                    $players[$name]['loot'] += self::resV($f['loot']) / $nAtt;
+                } elseif (($b['winner'] ?? '') === 'attacker') {
+                    $players[$name]['loot'] -= self::resV($f['loot']) / max(1, count(array_filter((array) $b['participants'], fn ($x) => $x['role'] === 'defender')));
+                }
+            }
         }
         $recyclers = 0;
         foreach ($harvests as $h) {
-            $rec = $add($rec, ['metal' => (int) $h['metal'], 'crystal' => (int) $h['crystal'], 'deuterium' => (int) ($h['deuterium'] ?? 0)]);
-            $recyclers += (int) ($h['recyclers'] ?? 0);
+            $got = ['metal' => (int) $h['metal'], 'crystal' => (int) $h['crystal'], 'deuterium' => (int) ($h['deuterium'] ?? 0)];
+            $rec = $add($rec, $got);
+            $recyclers += (int) ($h['recyclers'] ?? 0) + (int) ($h['reapers'] ?? 0) + (int) ($h['pathfinders'] ?? 0);
             $dates[] = (string) ($h['date'] ?? '');
+            if (($h['owner'] ?? '') !== '') {
+                $name = $h['owner'] . (($h['tag'] ?? '') !== '' ? ' [' . $h['tag'] . ']' : '');
+                $pl($name, 'attacker');
+                $players[$name]['rec'] += self::resV($got);
+            }
         }
         $dates = array_filter($dates);
         sort($dates);
@@ -446,11 +591,22 @@ final class ReportCard extends DigestImage
         $debT = $deb['metal'] + $deb['crystal'] + $deb['deuterium'];
         $recT = $rec['metal'] + $rec['crystal'] + $rec['deuterium'];
         $net = $lootV + $recV - $lostA;
+        uasort($players, fn ($a, $b) => [$a['role'] === 'defender', -($a['loot'] + $a['rec'] - $a['lost'])] <=> [$b['role'] === 'defender', -($b['loot'] + $b['rec'] - $b['lost'])]);
 
-        $rows = min(14, max(1, count($combats), count($harvests)));
-        $top = 296;
-        $listH = 70 + $rows * 46 + 14;
-        $this->h = (int) max(560, $top + $listH + 70);
+        // Hauteur : en-tête 296, chaque combat détaillé (6 au plus), recyclages, rentabilité, pied
+        $detail = array_slice($combats, 0, 6);
+        $h = 296;
+        foreach ($detail as $b) {
+            $h += $this->battleHeight($b) + 18;
+        }
+        if (count($combats) > 6) {
+            $h += 40;
+        }
+        if ($harvests) {
+            $h += 46 + 20 + min(14, count($harvests)) * 30 + 18;
+        }
+        $h += 46 + 44 + count($players) * 30 + 16 + 70;
+        $this->h = (int) max(560, $h);
         [$im, $W, $H] = $this->canvas();
         $p = 44;
 
@@ -464,15 +620,14 @@ final class ReportCard extends DigestImage
             $d1 = $this->when(end($dates));
             $this->textRight(13.5, 'SemiBold', self::MUTED, self::W - $p, 94, $d0 === $d1 ? $d0 : $d0 . ' → ' . substr($d1, (substr($d0, 0, 10) === substr($d1, 0, 10)) ? 11 : 0));
         }
-        $ratio = $debT > 0 && $harvests ? min(999, (int) round(100 * $recT / $debT)) : null;
-        if ($ratio !== null) {
+        if ($debT > 0 && $harvests) {
+            $ratio = min(999, (int) round(100 * $recT / $debT));
             $chip = $this->t('Débris récupérés') . ' ' . \pct($ratio);
             $cw = $this->width(13, 'Bold', $chip) + 26;
             $col = $ratio >= 95 ? self::GOOD : ($ratio >= 60 ? self::GOLD : self::BAD);
             $this->chip($p, 108, $cw, $col);
             $this->text(13, 'Bold', $col, $p + 13, 127, $chip);
         }
-
         $kw = (self::W - 2 * $p - 3 * 14) / 4;
         $resLine = fn (array $x) => \short($x['metal']) . ' · ' . \short($x['crystal']) . ' · ' . \short($x['deuterium']);
         $this->kpis([
@@ -485,44 +640,59 @@ final class ReportCard extends DigestImage
         $this->text(13.5, 'SemiBold', self::MUTED, $p + 20, 270, $this->t('Bilan net : butin + recyclé − pertes de l\'attaquant') . ($debT > $recT && $harvests ? ' · ' . $this->t('reste dans les champs') . ' ' . \short($debT - $recT) : ''));
         $this->textRight(15, 'ExtraBold', $net >= 0 ? self::GOOD : self::BAD, self::W - $p - 20, 271, ($net >= 0 ? '+' : '−') . \short(abs($net)) . ' MSU');
 
-        // Deux colonnes : combats, recyclages
-        $colW = (self::W - 2 * $p - 18) / 2;
-        $panel = function (float $x, string $title, array $col, string $right) use ($top, $listH, $colW) {
-            $this->rrect($x, $top, $colW, $listH, 16, self::PANEL, 38);
-            $this->rrect($x, $top, $colW, 4, 2, $col, 0);
-            $this->text(17, 'Bold', self::INK, $x + 20, $top + 36, $title);
-            $this->textRight(13, 'SemiBold', self::MUTED, $x + $colW - 20, $top + 36, $right);
+        $y = 300;
+        foreach ($detail as $i => $b) {
+            $y += $this->battleBlock($b, $i + 1, $y, $p) + 18;
+        }
+        if (count($combats) > 6) {
+            $this->text(13, 'SemiBold', self::MUTED, $p, $y + 14, '+ ' . (count($combats) - 6) . ' ' . $this->t('autres combats comptés dans le bilan'));
+            $y += 40;
+        }
+        $band = function (string $title, string $right, array $col) use (&$y, $p) {
+            $this->rrect($p, $y, self::W - 2 * $p, 36, 12, [22, 32, 52], 0);
+            $this->rrect($p, $y, 4, 36, 2, $col, 0);
+            $this->text(14, 'Bold', self::INK, $p + 18, $y + 23, $title);
+            $this->textRight(13, 'Bold', $col, self::W - $p - 18, $y + 23, $right);
+            $y += 46;
         };
-        $x = $p;
-        $panel($x, $this->t('Combats'), self::BAD, $combats ? \short($lootV) . ' ' . $this->t('pillés') : '');
-        if (!$combats) {
-            $this->text(14, 'SemiBold', self::MUTED, $x + 20, $top + 80, $this->t('Aucun rapport de combat'));
+        if ($harvests) {
+            $band($this->t('Recyclages'), '+' . \short($recT) . ' · ' . \short($recV) . ' MSU', self::BLUE);
+            $boxH = 20 + min(14, count($harvests)) * 30;
+            $this->rrect($p, $y, self::W - 2 * $p, $boxH, 14, self::PANEL, 38);
+            foreach (array_slice($harvests, 0, 14) as $i => $hv) {
+                $ly = $y + 10 + $i * 30;
+                $got = (int) $hv['metal'] + (int) $hv['crystal'] + (int) ($hv['deuterium'] ?? 0);
+                $this->text(13, 'Bold', self::INK, $p + 18, $ly + 20, ($hv['coords'] ? '[' . $hv['coords'] . ']' : '—'));
+                $this->text(12.5, 'Medium', self::MUTED, $p + 130, $ly + 20, $this->when((string) ($hv['date'] ?? '')) . (($hv['owner'] ?? '') !== '' ? ' · ' . $hv['owner'] : '') . ((int) ($hv['recyclers'] ?? 0) ? ' · ' . $this->t('Rec.') . ' ×' . \nf((int) $hv['recyclers']) : ''));
+                $this->textRight(12.5, 'Medium', self::MUTED, self::W - $p - 140, $ly + 20, \short((int) $hv['metal']) . ' · ' . \short((int) $hv['crystal']) . ' · ' . \short((int) ($hv['deuterium'] ?? 0)));
+                $this->textRight(13, 'Bold', self::BLUE, self::W - $p - 18, $ly + 20, '+' . \short($got));
+            }
+            $y += $boxH + 18;
         }
-        foreach (array_slice($combats, 0, $rows) as $i => $b) {
-            $f = $figs[$i];
-            $y = $top + 62 + $i * 46;
-            [$wt, $wc] = match ($b['winner'] ?? null) {
-                'attacker' => ['Victoire', self::GOOD], 'defender' => ['Défaite', self::BAD], 'draw' => ['Nul', self::GOLD], default => ['?', self::MUTED],
-            };
-            $this->text(13.5, 'Bold', self::INK, $x + 20, $y + 16, ($b['coords'] ? '[' . $b['coords'] . ']' : '—') . '  ');
-            $this->text(12, 'Medium', self::MUTED, $x + 20, $y + 34, $this->fit(trim($this->when((string) ($b['date'] ?? '')) . ' · ' . implode(', ', $f['names']['defender']), ' ·'), 12, 'Medium', $colW - 230));
-            $this->textRight(12, 'Bold', $wc, $x + $colW - 20, $y + 16, $this->t($wt) . ($f['lostA'] > 0 ? ' · −' . \short($f['lostA']) : ''));
-            $this->textRight(12, 'Medium', self::MUTED, $x + $colW - 20, $y + 34, $this->t('Butin') . ' ' . \short(self::resV($f['loot'])) . ' · ' . $this->t('Débris') . ' ' . \short(array_sum($f['debris'])));
+        // Rentabilité par joueur
+        $band($this->t('Rentabilité par joueur'), ($net >= 0 ? '+' : '−') . \short(abs($net)) . ' MSU', $net >= 0 ? self::GOOD : self::BAD);
+        $boxH = 44 + count($players) * 30;
+        $this->rrect($p, $y, self::W - 2 * $p, $boxH, 14, self::PANEL, 38);
+        $cols = [self::W - $p - 470 => 'Butin', self::W - $p - 330 => 'Recyclé', self::W - $p - 180 => 'Pertes', self::W - $p - 18 => 'Bilan'];
+        foreach ($cols as $cx => $lbl) {
+            $this->textRight(11, 'SemiBold', self::MUTED, $cx, $y + 26, mb_strtoupper($this->t($lbl)));
         }
-        $x = $p + $colW + 18;
-        $panel($x, $this->t('Recyclages'), self::BLUE, $harvests ? \short($recT) . ' ' . $this->t('récupérés') : '');
-        if (!$harvests) {
-            $this->text(14, 'SemiBold', self::MUTED, $x + 20, $top + 80, $this->t('Aucun rapport de recyclage'));
+        $this->text(11, 'SemiBold', self::MUTED, $p + 18, $y + 26, mb_strtoupper($this->t('Joueur')));
+        $i = 0;
+        foreach ($players as $name => $v) {
+            $ly = $y + 44 + $i * 30;
+            $bal = $v['loot'] + $v['rec'] - $v['lost'];
+            $this->text(13.5, 'Bold', self::INK, $p + 18, $ly + 18, $this->fit($name, 13.5, 'Bold', 300));
+            $this->text(11.5, 'Medium', $v['role'] === 'defender' ? self::BAD : self::BLUE, $p + 330, $ly + 18, $this->t($v['role'] === 'defender' ? 'défenseur' : 'attaquant'));
+            $vals = [$v['loot'], $v['rec'], -$v['lost'], $bal];
+            foreach (array_keys($cols) as $j => $cx) {
+                $x = $vals[$j];
+                $txt = abs($x) < 1 ? '0' : ($x > 0 ? '+' : '−') . \short(abs($x));
+                $this->textRight($j === 3 ? 13.5 : 12.5, $j === 3 ? 'ExtraBold' : 'SemiBold', abs($x) < 1 ? self::MUTED : ($x > 0 ? ($j === 3 ? self::GOOD : self::INK) : self::BAD), $cx, $ly + 18, $txt);
+            }
+            $i++;
         }
-        foreach (array_slice($harvests, 0, $rows) as $i => $h) {
-            $y = $top + 62 + $i * 46;
-            $got = (int) $h['metal'] + (int) $h['crystal'] + (int) ($h['deuterium'] ?? 0);
-            $this->text(13.5, 'Bold', self::INK, $x + 20, $y + 16, $h['coords'] ? '[' . $h['coords'] . ']' : '—');
-            $this->text(12, 'Medium', self::MUTED, $x + 20, $y + 34, $this->when((string) ($h['date'] ?? '')) . ((int) ($h['recyclers'] ?? 0) ? ' · ' . $this->t('Rec.') . ' ×' . \nf((int) $h['recyclers']) : ''));
-            $this->textRight(13, 'Bold', self::BLUE, $x + $colW - 20, $y + 16, '+' . \short($got));
-            $this->textRight(12, 'Medium', self::MUTED, $x + $colW - 20, $y + 34, \short((int) $h['metal']) . ' · ' . \short((int) $h['crystal']) . ' · ' . \short((int) ($h['deuterium'] ?? 0)));
-        }
-        return $this->finish($im, $W, $H, $this->t('Valeurs en MSU · 1 cristal = 1,5 métal, 1 deutérium = 3 métal'));
+        return $this->finish($im, $W, $H, $this->t('Valeurs en MSU · butin partagé à parts égales entre attaquants d\'un combat'));
     }
 
     private function kpis(array $kpis, float $x0, float $y, float $kw): void

@@ -1761,7 +1761,16 @@
 "Aucun rapport de recyclage": "Kein Recyclingbericht",
 "Valeurs en MSU · 1 cristal = 1,5 métal, 1 deutérium = 3 métal": "Werte in MSU · 1 Kristall = 1,5 Metall, 1 Deuterium = 3 Metall",
 "clé(s) écartée(s)": "Schlüssel übersprungen",
-"Aucun de ces rapports n'a pu être lu (clés expirées, mal recopiées ou d'un autre univers).": "Keiner dieser Berichte konnte gelesen werden (abgelaufene Schlüssel, Tippfehler oder anderes Universum)."
+"Aucun de ces rapports n'a pu être lu (clés expirées, mal recopiées ou d'un autre univers).": "Keiner dieser Berichte konnte gelesen werden (abgelaufene Schlüssel, Tippfehler oder anderes Universum).",
+"Avant": "Vorher",
+"Après": "Nachher",
+"aucune perte": "keine Verluste",
+"Rentabilité par joueur": "Rentabilität pro Spieler",
+"Bilan": "Bilanz",
+"attaquant": "Angreifer",
+"défenseur": "Verteidiger",
+"autres combats comptés dans le bilan": "weitere Kämpfe in der Bilanz gezählt",
+"Valeurs en MSU · butin partagé à parts égales entre attaquants d'un combat": "Werte in MSU · Beute zu gleichen Teilen unter den Angreifern eines Kampfes"
 },
 "patterns": [
 [
