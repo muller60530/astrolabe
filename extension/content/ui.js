@@ -1914,6 +1914,9 @@
     // @strict-remove
     if (ch.fleetReminders) state.reminders = Object.assign(state.reminders, ch.fleetReminders.newValue || {});
     // @strict-end
+    // Changements techniques fréquents (relectures, verrous, états) : le panneau n'est pas redessiné, il ne saute pas
+    const QUIET = ['orionPollAt', 'orionPollState', 'anomPollAt', 'anomPollSys', 'anomPollState', 'anomWatchState', 'gxSent', 'context', 'contextAt', 'alertLog', 'orionThreats', 'anomalies', 'anomalyDir', 'activityLog', 'journalQueue'];
+    if (Object.keys(ch).every((k) => QUIET.includes(k))) return;
     later();
   });
   // La messagerie se charge par morceaux : on replace le tableau quand des rapports apparaissent.

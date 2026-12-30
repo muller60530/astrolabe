@@ -85,6 +85,13 @@ document.addEventListener('radar:recycle', (e) => {
   // Requête de la galaxie faite par le jeu lui-même : on retient sa forme (adresse, paramètres) pour la relecture des anomalies
   const learnGx = (url, body) => {
     try {
+      // Diagnostic : les dernières requêtes du jeu qui parlent de galaxie (adresse et noms des paramètres seulement)
+      if (/galaxy/i.test(url)) {
+        const keys = typeof body === 'string' ? body.split('&').map((x) => x.split('=')[0]).join(',') : body ? Object.prototype.toString.call(body).slice(8, -1) : '';
+        const seen = JSON.parse(localStorage.getItem('radarGxSeen') || '[]');
+        seen.unshift(String(url).replace(/^https?:\/\/[^/]+/, '').replace(/token=[a-f0-9]+/i, 'token=…').slice(0, 140) + (keys ? ' [' + keys.slice(0, 60) + ']' : ''));
+        localStorage.setItem('radarGxSeen', JSON.stringify([...new Set(seen)].slice(0, 4)));
+      }
       if (!/component=galaxy/i.test(url) || !/action=/i.test(url)) return;
       const b = typeof body === 'string' ? body : body instanceof URLSearchParams ? body.toString() : body instanceof FormData ? new URLSearchParams([...body].filter(([, v]) => typeof v === 'string')).toString() : '';
       if (!/galaxy=\d/.test(b + url) || !/system=\d/.test(b + url)) return;
@@ -213,7 +220,8 @@ document.addEventListener('radar:gx:fetch', async (e) => {
       // Pour le diagnostic : forme de la réponse (clés, sans valeurs)
       const shape = (o, d) => !o || typeof o !== 'object' || d > 2 ? typeof o : Array.isArray(o) ? '[' + o.length + ':' + shape(o[0], d + 1) + ']' : '{' + Object.keys(o).slice(0, 8).map((k) => k + ':' + shape(o[k], d + 1)).join(',') + '}';
       const st = j && typeof j.status === 'string' ? ' · statut « ' + j.status.slice(0, 40) + ' »' + (j.message || j.errorMsg ? ' ' + String(j.message || j.errorMsg).slice(0, 80) : '') : '';
-      done({ ok: false, error: (tpl ? '' : 'ouvre une fois la galaxie pour que Radar apprenne la requête du jeu · ') + 'système introuvable dans la réponse' + st + ' · forme ' + shape(j, 0).slice(0, 160) });
+      let seenTxt = ''; try { const sn = JSON.parse(localStorage.getItem('radarGxSeen') || '[]'); seenTxt = sn.length ? ' · requêtes galaxie vues : ' + sn.join(' | ') : ' · aucune requête galaxie vue'; } catch (x) { /* */ }
+      done({ ok: false, error: (tpl ? '' : 'ouvre une fois la galaxie pour que Radar apprenne la requête du jeu · ') + 'système introuvable dans la réponse' + st + ' · forme ' + shape(j, 0).slice(0, 120) + (tpl ? ' · requête apprise : ' + tpl.url.slice(0, 120) : seenTxt) });
       return;
     }
     const out = [];
