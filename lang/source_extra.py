@@ -851,3 +851,7 @@ EXACT.update({
 PATTERNS = [
     (r"^Dernier envoi refusé par Discord : (.+)$", ("Last post refused by Discord: $1", "Letzte Veröffentlichung von Discord abgelehnt: $1", "Último envío rechazado por Discord: $1")),
 ] + PATTERNS
+EXACT.update({
+"Changement": ("Change", "Änderung", "Cambio"),
+"Les changements qui vont dans un même salon partent ensemble dans un seul message.": ("Changes going to the same channel are sent together in one message.", "Änderungen für denselben Kanal werden zusammen in einer Nachricht gesendet.", "Los cambios que van al mismo canal se envían juntos en un solo mensaje."),
+})

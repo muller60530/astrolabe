@@ -1735,7 +1735,9 @@
 "↪️ Planètes déplacées": "↪️ Umgesiedelte Planeten",
 "Seulement ces alliances (tags, facultatif)": "Nur diese Allianzen (Tags, optional)",
 "ex. NOVA HELL — vide = tout l'univers": "z. B. NOVA HELL — leer = ganzes Universum",
-"Ajouter les changements vus par l'API du jeu (mise à jour hebdomadaire : beaucoup de lignes d'un coup)": "Auch Änderungen aus der Spiel-API (wöchentliches Update: viele Zeilen auf einmal)"
+"Ajouter les changements vus par l'API du jeu (mise à jour hebdomadaire : beaucoup de lignes d'un coup)": "Auch Änderungen aus der Spiel-API (wöchentliches Update: viele Zeilen auf einmal)",
+"Changement": "Änderung",
+"Les changements qui vont dans un même salon partent ensemble dans un seul message.": "Änderungen für denselben Kanal werden zusammen in einer Nachricht gesendet."
 },
 "patterns": [
 [

@@ -49,9 +49,23 @@ final class DiscordLive
     public static function settings(array $sub): array
     {
         $l = (array) ($sub['live'] ?? []);
+        // Un salon par type de changement ; ancien format (un salon, une liste de types) converti à la lecture
+        $routes = [];
+        if (isset($l['routes']) && is_array($l['routes'])) {
+            foreach (self::TYPES as $t) {
+                if (preg_match('/^\d{5,25}$/', (string) ($l['routes'][$t] ?? ''))) {
+                    $routes[$t] = (string) $l['routes'][$t];
+                }
+            }
+        } elseif (!empty($l['channel'])) {
+            foreach (array_intersect(self::TYPES, (array) ($l['types'] ?? self::DEFAULT_TYPES)) as $t) {
+                $routes[$t] = (string) $l['channel'];
+            }
+        }
         return [
-            'channel' => (string) ($l['channel'] ?? ''),
-            'types' => array_values(array_intersect(self::TYPES, (array) ($l['types'] ?? self::DEFAULT_TYPES))),
+            'routes' => $routes,
+            'channel' => $routes ? (string) reset($routes) : '',
+            'types' => array_keys($routes),
             'api' => !empty($l['api']),
             'tags' => array_values(array_filter(array_map('strval', (array) ($l['tags'] ?? [])))),
             'last' => isset($l['last']) ? (int) $l['last'] : null,
@@ -79,7 +93,7 @@ final class DiscordLive
         $sent = 0;
         foreach (DiscordDigest::subscriptions() as $sub) {
             $l = self::settings($sub);
-            if ($l['channel'] === '' || !$l['types']) {
+            if (!$l['routes']) {
                 continue;
             }
             try {
@@ -140,16 +154,24 @@ final class DiscordLive
             self::mark($sub['key'], ['last' => $last]);
             return 0;
         }
-        $msg = self::message($sub, $groups);
-        try {
-            Discord::botPost($l['channel'], $msg);
-            self::mark($sub['key'], ['last' => $last, 'sent_at' => gmdate('c'), 'error' => null]);
-            return 1;
-        } catch (\Throwable $e) {
-            // On avance quand même : un salon fermé ne doit pas accumuler des centaines de lignes
-            self::mark($sub['key'], ['last' => $last, 'error' => mb_substr($e->getMessage(), 0, 200)]);
-            return 0;
+        // Un message par salon, avec les types de changements qui y vont
+        $byChannel = [];
+        foreach ($groups as $type => $list) {
+            $byChannel[$l['routes'][$type]][$type] = $list;
         }
+        $sent = 0;
+        $errors = [];
+        foreach ($byChannel as $channel => $g) {
+            try {
+                Discord::botPost((string) $channel, self::message($sub, $g));
+                $sent++;
+            } catch (\Throwable $e) {
+                $errors[] = '#' . ($sub['names'][$channel] ?? $channel) . ' : ' . $e->getMessage();
+            }
+        }
+        // On avance quand même : un salon fermé ne doit pas accumuler des centaines de lignes
+        self::mark($sub['key'], ['last' => $last] + ($sent ? ['sent_at' => gmdate('c')] : []) + ['error' => $errors ? mb_substr(implode(' · ', $errors), 0, 300) : null]);
+        return $sent;
     }
 
     /** Le message : une section par type, une ligne par planète (coordonnées, joueur cliquable, alliance). */

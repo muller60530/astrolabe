@@ -1735,7 +1735,9 @@
 "↪️ Planètes déplacées": "↪️ Planets relocated",
 "Seulement ces alliances (tags, facultatif)": "Only these alliances (tags, optional)",
 "ex. NOVA HELL — vide = tout l'univers": "e.g. NOVA HELL — empty = whole universe",
-"Ajouter les changements vus par l'API du jeu (mise à jour hebdomadaire : beaucoup de lignes d'un coup)": "Include changes seen by the game API (weekly update: many lines at once)"
+"Ajouter les changements vus par l'API du jeu (mise à jour hebdomadaire : beaucoup de lignes d'un coup)": "Include changes seen by the game API (weekly update: many lines at once)",
+"Changement": "Change",
+"Les changements qui vont dans un même salon partent ensemble dans un seul message.": "Changes going to the same channel are sent together in one message."
 },
 "patterns": [
 [
