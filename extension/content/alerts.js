@@ -63,6 +63,20 @@
     }
     for (const k in anomalies) if (anomalies[k] < now) { delete anomalies[k]; changed = true; }
     if (changed) api.storage.local.set({ anomalies });
+    // Anomalies de nos missions en cours (« Visiter anomalie ») : ajoutées au répertoire pour la surveillance
+    // « planète apparue devant une anomalie libre », même sans passage en galaxie ni dans le scanner
+    const dests = {};
+    for (const r of rows) if (!r.hostile && r.dest && String(r.mission) === '14') dests[r.dest] = r;
+    const keys = Object.keys(dests);
+    if (keys.length && keys.join('|') !== learnAnomalies.last) {
+      learnAnomalies.last = keys.join('|');
+      api.storage.local.get('anomalyDir', (st) => {
+        const all = (st && st.anomalyDir) || {}, mine = Object.assign({}, all[host]);
+        let add = false;
+        keys.forEach((k) => { if (!mine[k]) { mine[k] = { t: now, lvl: 0, lc: '', pvp: false, stars: 0, name: (dests[k].destName || '').replace(/\.{3}$/, '').slice(0, 40), exp: null, act: '', src: 'mission' }; add = true; } });
+        if (add) { all[host] = mine; api.storage.local.set({ anomalyDir: all }); }
+      });
+    }
   }
 
   function alertOnce(key, info) {
