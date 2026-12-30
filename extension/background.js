@@ -95,7 +95,9 @@ async function checkUpdate(force) {
   // Résultat gardé 20 h, mais jamais celui d'une autre version : après une mise à jour, la bannière « 1.66.6 disponible » restait
   if (!force && updateAvail && updateAvail.current === installed && Date.now() - (updateAvail.checked || 0) < 20 * 3600e3) return updateAvail;
   const s = await settings();
-  const r = await siteFetch(SITE + '/extension/version', { headers: { Accept: 'application/json' } });
+  // La version complète (avec alertes) suit son propre canal ; la version publique celui de la page Extension
+  const canal = globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false ? '' : '?canal=complete';
+  const r = await siteFetch(SITE + '/extension/version' + canal, { headers: { Accept: 'application/json' } });
   if (!r.ok) throw new Error('HTTP ' + r.status);
   const d = await r.json();
   const mine = api.runtime.getManifest().version;
@@ -272,7 +274,14 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         } catch (e) { reply({ ok: false, error: String(e.message || e) }); }
         return;
       }
-      case 'checkUpdate': {
+      case 'reloadSelf': {
+        // « Appliquer la mise à jour » : relit les fichiers du dossier de l'extension (version installée non empaquetée),
+        // après que le joueur y a décompressé la nouvelle version. Clic du joueur seulement.
+        reply({ ok: true });
+        setTimeout(() => api.runtime.reload(), 150);
+        return;
+      }
+            case 'checkUpdate': {
         try { reply({ ok: true, data: await checkUpdate(true) }); } catch (e) { reply({ ok: false, error: String(e.message || e) }); }
         return;
       }

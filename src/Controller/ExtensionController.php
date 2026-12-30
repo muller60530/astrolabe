@@ -29,6 +29,70 @@ final class ExtensionController extends Base
         return is_array($d) ? $d : ['version' => '0.0.0', 'notes' => '', 'at' => null];
     }
 
+    // ------------------------------------------------------------ Version complète (avec les alertes), hors examen ToolDev
+    // Paquets dans releases/extension-full/ (bin/release-full-extension) ; téléchargeable par les administrateurs et les
+    // comptes qu'ils ont autorisés (Admin › Comptes), jamais proposée aux autres.
+    public const FULL_FLAVORS = ['chrome' => 'Chrome, Edge, Opera, Brave', 'firefox' => 'Firefox'];
+
+    public static function latestFull(): array
+    {
+        $f = RADAR_ROOT . '/releases/extension-full/latest.json';
+        $d = is_file($f) ? json_decode((string) file_get_contents($f), true) : null;
+        return is_array($d) ? $d : ['version' => '0.0.0', 'notes' => '', 'at' => null];
+    }
+
+    /** @return array<string, array{nav: string, size: int, path: string}> */
+    public static function filesFull(): array
+    {
+        $d = self::latestFull();
+        $out = [];
+        foreach (self::FULL_FLAVORS as $k => $nav) {
+            $p = RADAR_ROOT . '/releases/extension-full/radar-galactique-companion-' . $d['version'] . '-' . $k . '.zip';
+            if (is_file($p)) {
+                $out[$k] = ['nav' => $nav, 'size' => filesize($p), 'path' => $p];
+            }
+        }
+        return $out;
+    }
+
+    /** @return int[] comptes autorisés à la version complète */
+    public static function fullUsers(): array
+    {
+        return array_map('intval', (array) (json_decode((string) Db::value("SELECT value FROM app_setting WHERE key = 'full_ext_users'"), true) ?: []));
+    }
+
+    public static function fullAllowed(?array $u): bool
+    {
+        return $u && (!empty($u['is_admin']) || in_array((int) $u['id'], self::fullUsers(), true));
+    }
+
+    public static function setFull(int $uid, bool $on): void
+    {
+        $ids = array_values(array_diff(self::fullUsers(), [$uid]));
+        if ($on) {
+            $ids[] = $uid;
+        }
+        Db::run("INSERT INTO app_setting (key, value) VALUES ('full_ext_users', CAST(? AS jsonb)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [json_encode($ids)]);
+    }
+
+    public function fileFull(Request $req): Response
+    {
+        $u = $this->requireUser();
+        if (!$u) {
+            return $this->loginRedirect($req);
+        }
+        $f = self::filesFull()[(string) ($req->params['flavor'] ?? '')] ?? null;
+        if (!self::fullAllowed($u) || !$f) {
+            throw new NotFound('Fichier introuvable');
+        }
+        return new Response((string) file_get_contents($f['path']), 200, [
+            'Content-Type' => 'application/zip',
+            'Content-Disposition' => 'attachment; filename="' . basename($f['path']) . '"',
+            'Cache-Control' => 'private, no-store',
+            'Referrer-Policy' => 'no-referrer',
+        ]);
+    }
+
     /** Durée de validité d'un lien de téléchargement personnel envoyé par e-mail. */
     private const LINK_DAYS = 30;
 
@@ -114,8 +178,10 @@ final class ExtensionController extends Base
 
     public function version(Request $req): Response
     {
-        $d = self::latest();
-        return Response::json(['version' => $d['version'], 'notes' => $d['notes'] ?? '', 'at' => $d['at'] ?? null, 'page' => '/extension'], 200,
+        // ?canal=complete : la version complète (avec alertes) demande sa propre dernière version
+        $full = $req->get('canal') === 'complete';
+        $d = $full ? self::latestFull() : self::latest();
+        return Response::json(['version' => $d['version'], 'notes' => $d['notes'] ?? '', 'at' => $d['at'] ?? null, 'page' => '/extension' . ($full ? '#complete' : '')], 200,
             ['Cache-Control' => 'public, max-age=600', 'Access-Control-Allow-Origin' => '*']);
     }
 
@@ -124,7 +190,8 @@ final class ExtensionController extends Base
         $u = $this->requireUser();
         $d = self::latest();
         $files = self::files($d);
-        return $this->page('extension', ['title' => 'Extension Radar Galactique Companion', 'd' => $d, 'files' => $files, 'user' => $u, 'allowed' => BetaController::allowed($u)]);
+        $full = self::fullAllowed($u) ? ['d' => self::latestFull(), 'files' => self::filesFull()] : null;
+        return $this->page('extension', ['title' => 'Extension Radar Galactique Companion', 'd' => $d, 'files' => $files, 'user' => $u, 'allowed' => BetaController::allowed($u), 'full' => $full]);
     }
 
     /** Guide en ligne, public : chaque fonction expliquée, captures à l'appui. */

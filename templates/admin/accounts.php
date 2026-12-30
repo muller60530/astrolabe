@@ -60,6 +60,14 @@ $pages = max(1, (int) ceil($total / $per));
               <button class="small" type="submit" name="beta" value="1" title="Donner l'accès bêta sans candidature (aucun e-mail envoyé)" style="white-space:nowrap">+ Bêta</button>
             <?php endif; ?>
           </form>
+          <?php $isFull = in_array((int) $r['id'], $fullIds ?? [], true); ?>
+          <form method="post" action="/admin/comptes/complete" style="display:inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="back" value="<?= e(isset($_SERVER['QUERY_STRING']) && $_SERVER['QUERY_STRING'] !== '' ? '?' . $_SERVER['QUERY_STRING'] : '') ?>">
+            <?php if ($isFull): ?>
+              <br><span class="good" title="Peut télécharger la version complète (avec alertes)">complète</span> <button class="small ghost" style="white-space:nowrap" type="submit" name="on" value="0" onclick="return confirm('Retirer l\'accès à la version complète ?')">Retirer</button>
+            <?php elseif (!$r['is_admin']): ?>
+              <button class="small ghost" type="submit" name="on" value="1" title="Autoriser le téléchargement de la version complète de l'extension (avec alertes)" style="white-space:nowrap">+ Complète</button>
+            <?php endif; ?>
+          </form>
         </td>
       </tr>
     <?php endforeach; ?>

@@ -1479,8 +1479,19 @@
         h('li', {}, h('a', { href: u.page, target: '_blank', rel: 'noopener' }, 'Télécharge le fichier'), ' (' + (ff ? 'Firefox' : 'Chrome / Edge') + ').'),
         ff ? h('li', {}, 'Dans about:debugging › Ce Firefox, « Recharger » l\'extension après avoir remplacé ses fichiers, ou charge le nouveau fichier.')
           : h('li', {}, 'Décompresse-le à la place de l\'ancien dossier de l\'extension (mêmes fichiers, remplacés).'),
-        ff ? null : h('li', {}, 'Ouvre chrome://extensions et clique sur ↻ (Recharger) de Radar Galactique Companion, puis recharge la page du jeu.')),
+        h('li', {}, 'Clique sur ', h('b', {}, 'Appliquer la mise à jour'), ' ci-dessous : l\'extension relit ses fichiers, puis la page du jeu se recharge.')),
+      h('div', { class: 'filters' }, applyUpdateBtn()),
       h('div', { class: 'small muted' }, 'Tes réglages, cibles et jeton sont gardés : ils ne sont pas dans le dossier de l\'extension.'));
+  }
+  /** Relit les fichiers de l'extension (après décompression de la nouvelle version dans le même dossier) et recharge la page. */
+  function applyUpdateBtn() {
+    return h('button', { class: 'primary', title: 'À faire après avoir décompressé la nouvelle version dans le dossier de l\'extension', onclick: async () => {
+      let before = ''; try { before = api.runtime.getManifest().version; } catch (e) { /* */ }
+      await ask({ type: 'reloadSelf' });
+      // Le temps que l'extension redémarre, puis la page du jeu repart avec la nouvelle version
+      setTimeout(() => location.reload(), 1200);
+      void before;
+    } }, '↻ Appliquer la mise à jour');
   }
   function updateBox() {
     const sw0 = h('input', { type: 'checkbox', class: 'sw' }); sw0.checked = !!state.updateCheck;
@@ -1490,8 +1501,8 @@
     return h('div', { style: 'display:grid;gap:6px' },
       h('div', { class: 'small' }, 'Version installée : ', h('b', {}, v)),
       h('label', { class: 'row' }, sw0, 'Vérifier chaque jour s\'il existe une nouvelle version'),
-      h('div', { class: 'filters' }, h('button', { onclick: async () => { out.textContent = 'Vérification…'; const r = await ask({ type: 'checkUpdate' }); out.textContent = r.ok && r.data ? (r.data.newer ? 'Version ' + r.data.latest + ' disponible.' : 'À jour.') : '✗ ' + ((r && r.error) || 'site injoignable'); } }, 'Vérifier maintenant'), out),
-      h('span', { class: 'hint' }, 'Simple lecture du numéro de version sur radargalactique.com : rien n\'est envoyé. L\'extension ne se met jamais à jour toute seule.'));
+      h('div', { class: 'filters' }, applyUpdateBtn(), h('button', { onclick: async () => { out.textContent = 'Vérification…'; const r = await ask({ type: 'checkUpdate' }); out.textContent = r.ok && r.data ? (r.data.newer ? 'Version ' + r.data.latest + ' disponible.' : 'À jour.') : '✗ ' + ((r && r.error) || 'site injoignable'); } }, 'Vérifier maintenant'), out),
+      h('span', { class: 'hint' }, 'Simple lecture du numéro de version sur radargalactique.com : rien n\'est envoyé. L\'extension ne se met jamais à jour toute seule : décompresse la nouvelle version dans son dossier, puis « Appliquer la mise à jour ».'));
   }
 
 

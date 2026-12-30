@@ -1,0 +1,16 @@
+#!/bin/sh
+# Publie la version COMPLÈTE de l'extension (avec les alertes) sur le site, pour les comptes autorisés seulement
+# (Admin › Comptes › « + Complète ») : releases/extension-full, avec latest.json.
+# Ne touche pas à la version officielle (releases/extension), bloquée pendant l'examen ToolDev.
+# Usage : bin/release-full-extension "Nouveautés en une ou deux phrases"
+set -e
+cd "$(dirname "$0")/.."
+V=$(node -e 'console.log(require("./extension/manifest.json").version)')
+node extension/build.mjs >/dev/null
+mkdir -p releases/extension-full
+rm -f releases/extension-full/*.zip
+for f in chrome firefox; do
+  (cd extension/dist/$f && zip -qr "../../../releases/extension-full/radar-galactique-companion-$V-$f.zip" .)
+done
+NOTES="$1" V="$V" node -e 'require("fs").writeFileSync("releases/extension-full/latest.json", JSON.stringify({ version: process.env.V, at: new Date().toISOString(), notes: process.env.NOTES || "" }, null, 2) + "\n")'
+echo "Version complète $V publiée dans releases/extension-full"

@@ -11,7 +11,7 @@ node extension/build.mjs >/dev/null
 mkdir -p "$OUT"
 # Tout vider sauf .git, puis recopier
 find "$OUT" -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf {} +
-git ls-files | grep -v -E '^(extension/|releases/|docs/EXTENSION\.md$|docs/forum/|bin/export-public-repo$|bin/release-extension$)' | while read -r f; do
+git ls-files | grep -v -E '^(extension/|releases/|docs/EXTENSION\.md$|docs/forum/|bin/export-public-repo$|bin/release-extension$|bin/release-full-extension$)' | while read -r f; do
   mkdir -p "$OUT/$(dirname "$f")"; cp -p "$f" "$OUT/$f"
 done
 cp -r extension/dist/public-chrome "$OUT/extension"

@@ -34,6 +34,8 @@ $r->get('/extension', [\Radar\Controller\ExtensionController::class, 'index']);
 $r->get('/extension/guide', [\Radar\Controller\ExtensionController::class, 'guide']);
 $r->get('/extension/version', [\Radar\Controller\ExtensionController::class, 'version']);
 $r->get('/extension/telecharger/{flavor:[a-z-]+}', [\Radar\Controller\ExtensionController::class, 'file']);
+$r->get('/extension/complete/{flavor:[a-z]+}', [\Radar\Controller\ExtensionController::class, 'fileFull']);
+$r->post('/admin/comptes/complete', [Admin::class, 'accountsFull']);
 $r->get('/extension/acces', [\Radar\Controller\ExtensionController::class, 'access']);
 $r->get('/extension/acces/{flavor:[a-z-]+}', [\Radar\Controller\ExtensionController::class, 'accessFile']);
 $r->get('/toolkit', [\Radar\Controller\ToolkitController::class, 'show']);

@@ -5,3 +5,4 @@ var/*
 extension/dist
 *.zip
 !releases/extension/*.zip
+!releases/extension-full/*.zip

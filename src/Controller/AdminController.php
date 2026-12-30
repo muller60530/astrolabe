@@ -506,11 +506,26 @@ final class AdminController extends Base
                 count(*) FILTER (WHERE discord_id IS NOT NULL) AS discord,
                 (SELECT count(DISTINCT user_id) FROM api_token) AS ext
             FROM app_user");
-        return $this->page('admin/accounts', ['title' => 'Comptes enregistrés', 'rows' => $rows, 'total' => $total, 'page' => $page, 'per' => $per, 'kpi' => $kpi, 'me' => $me,
+        return $this->page('admin/accounts', ['fullIds' => ExtensionController::fullUsers(), 'title' => 'Comptes enregistrés', 'rows' => $rows, 'total' => $total, 'page' => $page, 'per' => $per, 'kpi' => $kpi, 'me' => $me,
             'q' => (string) $req->get('q', ''), 'f' => (string) $req->get('filtre', 'tous'), 'sort' => $sort]);
     }
 
     /** Export CSV des comptes (mêmes filtres que la liste). */
+    /** Donner ou retirer l'accès à la version complète de l'extension (avec alertes). */
+    public function accountsFull(Request $req): Response
+    {
+        $this->admin();
+        if ($r = $this->checkCsrf($req)) {
+            return $r;
+        }
+        $id = $req->int('id');
+        if ($id > 0 && Db::value('SELECT 1 FROM app_user WHERE id = ?', [$id])) {
+            ExtensionController::setFull($id, $req->str('on') === '1');
+            Session::flash('ok', $req->str('on') === '1' ? 'Accès à la version complète donné : le compte la voit sur la page Extension.' : 'Accès à la version complète retiré.');
+        }
+        return Response::redirect('/admin/comptes' . ($req->str('back') !== '' && str_starts_with($req->str('back'), '?') ? $req->str('back') : ''));
+    }
+
     public function accountsCsv(Request $req): Response
     {
         $this->admin();

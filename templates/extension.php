@@ -1,5 +1,5 @@
 <?php
-/** @var array $d @var array $files @var ?array $user @var bool $allowed */
+/** @var array $d @var array $files @var ?array $user @var bool $allowed @var ?array $full */
 $kb = fn (int $b) => nf(round($b / 1024)) . ' Ko';
 ?>
 <div class="head"><div>
@@ -31,5 +31,34 @@ $kb = fn (int $b) => nf(round($b / 1024)) . ' Ko';
     </div>
   <?php endif; ?>
 </section>
+
+<?php if (!empty($full)): $fd = $full['d']; ?>
+<section class="card" id="complete" style="margin-top:16px;border-color:rgba(245,181,68,.45)">
+  <div class="card-head"><h2>Version complète <span class="muted small">· avec les alertes · réservée</span></h2></div>
+  <?php if (!$full['files']): ?>
+    <p class="muted">Aucune version complète publiée pour l'instant.</p>
+  <?php else: ?>
+    <p>Version <strong><?= e((string) $fd['version']) ?></strong><?= !empty($fd['at']) ? ' du ' . e(date('d/m/Y à H:i', strtotime((string) $fd['at']))) : '' ?>. Elle contient tout ce que la version publique propose, plus les alertes (attaques, menaces Orion, rappels de flotte) et les envois directs. Ne la partage pas : elle n'est pas soumise à l'examen ToolDev.</p>
+    <?php if (!empty($fd['notes'])): ?><p class="muted small"><?= nl2br(e((string) $fd['notes'])) ?></p><?php endif; ?>
+    <div class="grid">
+    <?php foreach ($full['files'] as $k => $f): ?>
+      <a class="kpi" href="/extension/complete/<?= e($k) ?>" style="text-decoration:none">
+        <span class="label">Version complète</span>
+        <span class="value" style="font-size:18px"><?= e($f['nav']) ?></span>
+        <span class="sub"><span>Fichier .zip · <?= e($kb((int) $f['size'])) ?></span></span>
+      </a>
+    <?php endforeach; ?>
+    </div>
+    <details style="margin-top:12px"><summary><strong>Mettre à jour une version déjà installée</strong></summary>
+      <ol class="small" style="margin:8px 0 0 18px;line-height:1.7">
+        <li>Télécharge le fichier de ton navigateur et décompresse-le <strong>dans le même dossier</strong> que la version installée (remplace les fichiers).</li>
+        <li><strong>Chrome, Edge, Opera, Brave</strong> : dans le panneau Radar (Alt + R), bouton <strong>Appliquer la mise à jour</strong> ; ou page <code>chrome://extensions</code>, bouton ↻ de Radar Galactique. Tes réglages et ton jeton sont gardés.</li>
+        <li><strong>Firefox</strong> : <code>about:debugging</code> › Ce Firefox › Radar Galactique › <strong>Recharger</strong>.</li>
+        <li>Recharge l'onglet du jeu (F5).</li>
+      </ol>
+    </details>
+  <?php endif; ?>
+</section>
+<?php endif; ?>
 
 <?= \Radar\Core\View::partial('_extension_help') ?>
