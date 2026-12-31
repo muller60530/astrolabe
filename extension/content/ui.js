@@ -2012,7 +2012,7 @@
     state.enemyPhx = s.enemyPhalanx || {};
     state.phalanx = s.phalanxLv || {};
     state.anomShared = s.anomalyShared || null; state.noSpy = s.noSpy || {}; state.noSpyShared = s.noSpyShared || null;
-    state.update = freshUpdate(s.updateAvail); state.updateCheck = !!s.updateCheck;
+    state.update = freshUpdate(s.updateAvail); state.updateCheck = globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false ? !!s.updateCheck : s.updateCheck !== false;
     if (!s.onboarded) setTimeout(openWelcome, 600);
     state.anoms = s.anomalyDir || {};
     state.icHist = s.infoCompteHist || {};
@@ -2055,7 +2055,7 @@
     if (ch.enemyPhalanx) state.enemyPhx = ch.enemyPhalanx.newValue || {};
     if (ch.spyTable) setTimeout(savePhx, 0);
     if (ch.noSpyShared) state.noSpyShared = ch.noSpyShared.newValue || null;
-    if (ch.updateCheck) state.updateCheck = !!ch.updateCheck.newValue;
+    if (ch.updateCheck) state.updateCheck = globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false ? !!ch.updateCheck.newValue : ch.updateCheck.newValue !== false;
     if (ch.infoCompteHist) state.icHist = ch.infoCompteHist.newValue || {};
     if (ch.buildList) state.buildList = ch.buildList.newValue || {};
     if (ch.journal) state.journal = ch.journal.newValue || [];

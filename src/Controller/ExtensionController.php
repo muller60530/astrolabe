@@ -66,6 +66,22 @@ final class ExtensionController extends Base
         return $u && (!empty($u['is_admin']) || in_array((int) $u['id'], self::fullUsers(), true));
     }
 
+    /** Annonce de mise à jour de la version complète : {version, message, at} (bandeau du site pour ces comptes). */
+    public static function fullNotice(): ?array
+    {
+        $n = json_decode((string) Db::value("SELECT value FROM app_setting WHERE key = 'full_ext_notice'"), true);
+        return is_array($n) && !empty($n['version']) ? $n : null;
+    }
+
+    public static function setFullNotice(?array $n): void
+    {
+        if ($n === null) {
+            Db::run("DELETE FROM app_setting WHERE key = 'full_ext_notice'");
+            return;
+        }
+        Db::run("INSERT INTO app_setting (key, value) VALUES ('full_ext_notice', CAST(? AS jsonb)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [json_encode($n, JSON_UNESCAPED_UNICODE)]);
+    }
+
     public static function setFull(int $uid, bool $on): void
     {
         $ids = array_values(array_diff(self::fullUsers(), [$uid]));

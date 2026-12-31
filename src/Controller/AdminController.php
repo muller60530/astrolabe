@@ -544,6 +544,51 @@ final class AdminController extends Base
     }
 
     /** Donner ou retirer l'accès à la version complète de l'extension (avec alertes). */
+    /** Version complète : comptes qui y ont accès, dernière version, annonce (bandeau du site) et e-mail. */
+    public function fullExt(Request $req): Response
+    {
+        $this->admin();
+        $ids = ExtensionController::fullUsers();
+        $users = $ids ? Db::all('SELECT id, display_name, email, last_login FROM app_user WHERE id = ANY(CAST(? AS int[])) ORDER BY display_name', ['{' . implode(',', $ids) . '}']) : [];
+        $admins = Db::all('SELECT id, display_name, email, last_login FROM app_user WHERE is_admin ORDER BY display_name');
+        return $this->page('admin/full_ext', ['title' => 'Version complète', 'users' => $users, 'admins' => $admins, 'latest' => ExtensionController::latestFull(), 'notice' => ExtensionController::fullNotice()]);
+    }
+
+    public function fullExtNotify(Request $req): Response
+    {
+        $this->admin();
+        if ($r = $this->checkCsrf($req)) {
+            return $r;
+        }
+        if ($req->str('action') === 'retirer') {
+            ExtensionController::setFullNotice(null);
+            Session::flash('ok', 'Bandeau retiré.');
+            return Response::redirect('/admin/version-complete');
+        }
+        $latest = ExtensionController::latestFull();
+        $msg = mb_substr(trim($req->str('message')), 0, 600);
+        ExtensionController::setFullNotice(['version' => (string) $latest['version'], 'message' => $msg, 'at' => date('c')]);
+        $sent = 0; $fail = 0;
+        if ($req->str('mail') === '1') {
+            $ids = ExtensionController::fullUsers();
+            $rows = $ids ? Db::all('SELECT email, display_name FROM app_user WHERE id = ANY(CAST(? AS int[])) AND email IS NOT NULL', ['{' . implode(',', $ids) . '}']) : [];
+            $base = rtrim((string) \Radar\Core\Config::get('APP_URL', 'https://radargalactique.com'), '/');
+            foreach ($rows as $u) {
+                try {
+                    \Radar\Service\Mailer::send((string) $u['email'], 'Radar Galactique : version complète ' . $latest['version'] . ' disponible',
+                        "Bonjour " . $u['display_name'] . ",\n\nLa version complète " . $latest['version'] . " de l'extension Radar Galactique est disponible.\n\n"
+                        . ($msg !== '' ? $msg . "\n\n" : '') . ($latest['notes'] ? "Nouveautés : " . $latest['notes'] . "\n\n" : '')
+                        . "Télécharger et installer : " . $base . "/extension#complete\n(décompresse-la dans le même dossier que la version installée, puis « Appliquer la mise à jour » dans le panneau Radar).\n\nRadar Galactique");
+                    $sent++;
+                } catch (\Throwable $e) {
+                    $fail++;
+                }
+            }
+        }
+        Session::flash('ok', 'Bandeau affiché aux comptes de la version complète' . ($req->str('mail') === '1' ? ' · e-mails envoyés : ' . $sent . ($fail ? ' (' . $fail . ' en échec)' : '') : '') . '.');
+        return Response::redirect('/admin/version-complete');
+    }
+
     public function accountsFull(Request $req): Response
     {
         $this->admin();

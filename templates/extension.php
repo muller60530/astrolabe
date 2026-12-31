@@ -7,10 +7,11 @@ $kb = fn (int $b) => nf(round($b / 1024)) . ' Ko';
   <p class="muted"><a href="/extension/guide">Guide en ligne, captures à l'appui →</a><br>Extension pour OGame · version <strong><?= e((string) $d['version']) ?></strong><?= !empty($d['at']) ? ' du ' . e(date('d/m/Y', strtotime((string) $d['at']))) : '' ?></p>
 </div></div>
 
-<?php if (!empty($d['notes'])): ?>
+<?php if (empty($full) && !empty($d['notes'])): ?>
 <section class="card"><div class="card-head"><h2>Nouveautés</h2></div><p><?= nl2br(e((string) $d['notes'])) ?></p></section>
 <?php endif; ?>
 
+<?php if (empty($full)): ?>
 <section class="card" style="margin-top:16px">
   <div class="card-head"><h2>Télécharger</h2></div>
   <?php if (!$user): ?>
@@ -31,6 +32,7 @@ $kb = fn (int $b) => nf(round($b / 1024)) . ' Ko';
     </div>
   <?php endif; ?>
 </section>
+<?php endif; ?>
 
 <?php if (!empty($full)): $fd = $full['d']; ?>
 <section class="card" id="complete" style="margin-top:16px;border-color:rgba(245,181,68,.45)">
@@ -38,7 +40,7 @@ $kb = fn (int $b) => nf(round($b / 1024)) . ' Ko';
   <?php if (!$full['files']): ?>
     <p class="muted">Aucune version complète publiée pour l'instant.</p>
   <?php else: ?>
-    <p>Version <strong><?= e((string) $fd['version']) ?></strong><?= !empty($fd['at']) ? ' du ' . e(date('d/m/Y à H:i', strtotime((string) $fd['at']))) : '' ?>. Elle contient tout ce que la version publique propose, plus les alertes (attaques, menaces Orion, rappels de flotte) et les envois directs. Ne la partage pas : elle n'est pas soumise à l'examen ToolDev.</p>
+    <p>Version <strong><?= e((string) $fd['version']) ?></strong><?= !empty($fd['at']) ? ' du ' . e(date('d/m/Y à H:i', strtotime((string) $fd['at']))) : '' ?>. Ton compte a accès à la version complète : c'est la seule à installer (elle contient tout ce que la version publique propose, plus les alertes, la phalange, les relevés en arrière-plan et les envois directs). Ne la partage pas : elle n'est pas soumise à l'examen ToolDev.</p>
     <?php if (!empty($fd['notes'])): ?><p class="muted small"><?= nl2br(e((string) $fd['notes'])) ?></p><?php endif; ?>
     <div class="grid">
     <?php foreach ($full['files'] as $k => $f): ?>

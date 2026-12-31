@@ -36,6 +36,8 @@ $r->get('/extension/version', [\Radar\Controller\ExtensionController::class, 've
 $r->get('/extension/telecharger/{flavor:[a-z-]+}', [\Radar\Controller\ExtensionController::class, 'file']);
 $r->get('/extension/complete/{flavor:[a-z]+}', [\Radar\Controller\ExtensionController::class, 'fileFull']);
 $r->post('/admin/comptes/complete', [Admin::class, 'accountsFull']);
+$r->get('/admin/version-complete', [Admin::class, 'fullExt']);
+$r->post('/admin/version-complete', [Admin::class, 'fullExtNotify']);
 $r->post('/admin/comptes/jeton', [Admin::class, 'accountsToken']);
 $r->get('/extension/acces', [\Radar\Controller\ExtensionController::class, 'access']);
 $r->get('/extension/acces/{flavor:[a-z-]+}', [\Radar\Controller\ExtensionController::class, 'accessFile']);

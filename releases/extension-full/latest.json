@@ -1,5 +1,5 @@
 {
-  "version": "1.66.45",
-  "at": "2026-12-31T16:36:54.933Z",
-  "notes": "Fenêtre de réglages : barres de défilement fines et sombres, plus de barre horizontale."
+  "version": "1.66.46",
+  "at": "2026-12-31T16:45:34.750Z",
+  "notes": "Vérification des mises à jour active par défaut (toutes les heures)."
 }

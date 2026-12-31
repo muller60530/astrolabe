@@ -95,6 +95,18 @@ $universe = $universe ?? null;
   <?php foreach ($flashes as $f): ?>
     <div class="flash <?= e($f['type']) ?>" role="status"><?= e($f['message']) ?></div>
   <?php endforeach; ?>
+  <?php
+    // Mise à jour de la version complète annoncée par l'administrateur : bandeau pour les comptes qui y ont accès, jusqu'au clic « Vu »
+    $fnU = Session::user();
+    $fn = $fnU && \Radar\Controller\ExtensionController::fullAllowed($fnU) ? \Radar\Controller\ExtensionController::fullNotice() : null;
+    if ($fn && (($_COOKIE['rg_fn'] ?? '') !== (string) $fn['version'])):
+  ?>
+    <div class="flash info full-notice" role="status" data-v="<?= e((string) $fn['version']) ?>">
+      <strong>Version complète <?= e((string) $fn['version']) ?> disponible.</strong> <?= e((string) ($fn['message'] ?? '')) ?>
+      <a href="/extension#complete">Télécharger et installer →</a>
+      <button type="button" class="btn small" onclick="document.cookie='rg_fn='+encodeURIComponent(this.parentNode.dataset.v)+';path=/;max-age=31536000;SameSite=Lax';this.parentNode.remove()">Vu</button>
+    </div>
+  <?php endif; ?>
   <?= $content ?>
 </main>
 <?php

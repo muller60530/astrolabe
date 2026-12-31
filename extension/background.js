@@ -90,10 +90,12 @@ const newer = (a, b) => { const x = String(a).split('.').map(Number), y = String
 if (api.runtime.onInstalled) api.runtime.onInstalled.addListener(() => { api.storage.local.remove('updateAvail').catch(() => {}); });
 async function checkUpdate(force) {
   const { updateCheck, updateAvail } = await api.storage.local.get(['updateCheck', 'updateAvail']);
-  if (!updateCheck && !force) return null;
+  const publicBuild = globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false;
+  // Version publique : vérification seulement si l'utilisateur l'a activée (règle ToolDev) ; version complète : active sauf refus
+  if (!force && (publicBuild ? !updateCheck : updateCheck === false)) return null;
   const installed = api.runtime.getManifest().version;
   // Résultat gardé 20 h, mais jamais celui d'une autre version : après une mise à jour, la bannière « 1.66.6 disponible » restait
-  if (!force && updateAvail && updateAvail.current === installed && Date.now() - (updateAvail.checked || 0) < 20 * 3600e3) return updateAvail;
+  if (!force && updateAvail && updateAvail.current === installed && Date.now() - (updateAvail.checked || 0) < (publicBuild ? 20 : 1) * 3600e3) return updateAvail;
   const s = await settings();
   // La version complète (avec alertes) suit son propre canal ; la version publique celui de la page Extension
   const canal = globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false ? '' : '?canal=complete';
@@ -176,7 +178,7 @@ if (api.alarms) {
 // @strict-end
 // @strict-remove
 if (api.alarms) {
-  api.alarms.create('update-check', { delayInMinutes: 1, periodInMinutes: 360 });
+  api.alarms.create('update-check', { delayInMinutes: 1, periodInMinutes: 60 });
   api.alarms.onAlarm.addListener((a) => { if (a.name === 'update-check') checkUpdate(false).catch(() => {}); });
 }
 // @strict-end
