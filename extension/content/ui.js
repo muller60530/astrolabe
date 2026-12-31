@@ -136,19 +136,27 @@
   .msearch { width: 100%; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; }
   .msearch:focus { outline: 2px solid rgba(255,150,0,.5); outline-offset: 0; }
   .mbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); }
-  .mnav { overflow: auto; padding: 8px; border-right: 1px solid var(--line); display: grid; gap: 2px; align-content: start; }
+  .mnav { overflow-y: auto; overflow-x: hidden; padding: 8px; border-right: 1px solid var(--line); display: grid; gap: 2px; align-content: start; }
   .mnav-i { display: flex; align-items: center; gap: 8px; width: 100%; height: auto; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--muted); text-align: left; cursor: pointer; font-weight: 600; }
   .mnav-i:hover { background: var(--card); color: inherit; }
   .mnav-i.on { background: rgba(255,150,0,.13); color: var(--amber); box-shadow: inset 3px 0 0 var(--amber); }
   .mnav-i .mt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mi { width: 18px; text-align: center; flex: none; }
-  .mpane { overflow: auto; padding: 14px 18px 24px; }
+  .mpane { overflow-y: auto; overflow-x: hidden; padding: 14px 18px 24px; }
+  /* Barres de défilement fines et sombres (Firefox et Chrome) */
+  .mnav, .mpane, .db, .mcard * { scrollbar-width: thin; scrollbar-color: #33465c transparent; }
+  .mnav::-webkit-scrollbar, .mpane::-webkit-scrollbar, .mcard *::-webkit-scrollbar { width: 8px; height: 8px; }
+  .mnav::-webkit-scrollbar-track, .mpane::-webkit-scrollbar-track, .mcard *::-webkit-scrollbar-track { background: transparent; }
+  .mnav::-webkit-scrollbar-thumb, .mpane::-webkit-scrollbar-thumb, .mcard *::-webkit-scrollbar-thumb { background: #2a3a4e; border-radius: 8px; border: 2px solid transparent; background-clip: padding-box; }
+  .mnav::-webkit-scrollbar-thumb:hover, .mpane::-webkit-scrollbar-thumb:hover, .mcard *::-webkit-scrollbar-thumb:hover { background: #3d5470; background-clip: padding-box; }
+  .mnav::-webkit-scrollbar-button, .mpane::-webkit-scrollbar-button, .mcard *::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
+  .mnav-i { min-width: 0; }
   .mh { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; font-size: 16px; color: var(--amber); }
   .mh .cnt { margin-left: auto; }
   .mpane .accb { display: grid; gap: 8px; margin-bottom: 18px; }
   .mpane label.row { padding: 6px 8px; border-radius: 8px; }
   .mpane label.row:hover { background: rgba(255,255,255,.03); }
-  @media (max-width: 720px) { .mbody { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); } .mnav { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); } .mnav-i .cnt { display: none; } .mcard { height: 96vh; } }
+  @media (max-width: 720px) { .mbody { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); } .mnav { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; overflow-y: hidden; border-right: 0; border-bottom: 1px solid var(--line); } .mnav-i .cnt { display: none; } .mcard { height: 96vh; } }
   .dh { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--line); }
   .dh strong { font-size: 12px; } .dh strong span { color: var(--amber); }
   .tabs { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--line); }
