@@ -22,7 +22,7 @@
   // Missions d'anomalie (Projet Orion) : reconnues au titre de la mission, en plusieurs langues.
   const ANOMALY_RX = /anomal|orion|voyage|journey|reise|viaje|viaggio/i;
   const SPY_RX = /espion|spy|spionage|espionaje|spia/i;
-  const S = { alerts: true, sound: true, spy: false, orionPoll: false, orionPollMin: 3, anomPlanet: true, anomPoll: false, anomPollMin: 5, anomAll: false };
+  const S = { alerts: true, sound: true, spy: false, orionPoll: false, orionPollMin: 3, anomPlanet: true, anomPoll: false, anomPollMin: 5, anomAll: false, dfWatch: true, dfMin: 2 };
   let anomalies = {};      // coordonnées → heure de fin connue (ms) de nos flottes en mission d'anomalie
   const seen = new Set(JSON.parse(sessionStorage.getItem('rg-alerted') || '[]'));
 
@@ -94,8 +94,8 @@
     try { sessionStorage.setItem('rg-alerted', JSON.stringify([...seen].slice(-200))); } catch (e) {}
     send('attackAlert', Object.assign({ at: Date.now(), host: location.host }, info));
     banner(info);
-    if (S.sound) beep(info.kind === 'spy' || info.kind === 'anomPlanet' ? 1 : 3);
-    flashTitle(info.kind === 'spy' ? 'Espionnage' : info.kind === 'anomPlanet' ? 'Anomalie' : 'Attaque');
+    if (S.sound) beep(info.kind === 'spy' || info.kind === 'anomPlanet' || info.kind === 'df' ? 1 : 3);
+    flashTitle(info.kind === 'spy' ? 'Espionnage' : info.kind === 'anomPlanet' ? 'Anomalie' : info.kind === 'df' ? 'Débris' : 'Attaque');
   }
 
   /**
@@ -289,6 +289,64 @@
     state.found = found.length;
     api.storage.local.set({ anomPollState: state });
   }
+  /**
+   * Champs de débris surveillés (version complète, liste « dfWatch » remplie depuis la galaxie) : à la fréquence choisie,
+   * chaque système de la liste est relu auprès du jeu. Champ disparu, en baisse (recyclé), apparu ou en hausse (combat) → alerte.
+   */
+  let dfBusy = false;
+  async function pollDF(force) {
+    if (dfBusy || !S.alerts || S.dfWatch === false) return;
+    const st = await api.storage.local.get(['dfWatch', 'dfPollAt']);
+    const list = ((st.dfWatch || {})[host]) || {};
+    const keys = Object.keys(list);
+    if (!keys.length) return;
+    const every = Math.max(1, Math.min(30, +S.dfMin || 2)) * 60000;
+    const at = ((st.dfPollAt || {})[host]) || 0;
+    if (!force && Date.now() - at < every - 5000) return;
+    // Un seul onglet relit : la date est posée avant la relecture
+    { const pa = st.dfPollAt || {}; pa[host] = Date.now(); await api.storage.local.set({ dfPollAt: pa }); }
+    dfBusy = true;
+    const systems = [...new Set(keys.map((k) => k.split(':').slice(0, 2).join(':')))];
+    const changes = [], errs = [];
+    const fmt = (n) => Math.round(n).toLocaleString('de-DE');
+    try {
+      for (let i = 0; i < systems.length; i++) {
+        const [g, s2] = systems[i].split(':').map(Number);
+        const r = await gxFetch(g, s2);
+        if (!r.ok) { errs.push(systems[i] + ' : ' + (r.error || 'erreur')); continue; }
+        const byPos = new Map((r.debris || []).map((x) => [x.p, x]));
+        keys.filter((k) => k.startsWith(systems[i] + ':')).forEach((k) => {
+          const o = list[k], x = byPos.get(+k.split(':')[2]) || { m: 0, c: 0, d: 0 };
+          const before = (o.m || 0) + (o.c || 0) + (o.d || 0), now = x.m + x.c + x.d;
+          let kind = '';
+          if (before > 0 && now === 0) kind = 'gone';
+          else if (before === 0 && now > 0) kind = 'new';
+          else if (now < before && before - now > Math.max(1000, before * 0.01)) kind = 'down';
+          else if (now > before && now - before > Math.max(1000, before * 0.01)) kind = 'up';
+          if (kind) changes.push({ k, kind, before, now });
+          list[k] = { m: x.m, c: x.c, d: x.d, t: Date.now(), added: o.added || Date.now() };
+        });
+        if (i < systems.length - 1) await new Promise((res) => setTimeout(res, 1500 + Math.random() * 1500));
+      }
+    } finally { dfBusy = false; }
+    const fresh = await api.storage.local.get(['dfWatch', 'dfLog']);
+    const all = fresh.dfWatch || {}, mine = all[host] || {};
+    for (const k in list) if (mine[k]) mine[k] = list[k];   // un champ retiré pendant la relecture reste retiré
+    all[host] = mine;
+    const logAll = fresh.dfLog || {}, lg = logAll[host] = logAll[host] || [];
+    const stamp = new Date().toLocaleString('fr-FR');
+    const TXT = { gone: 'disparu (recyclé ou expiré)', down: 'en baisse (recyclage ?)', new: 'apparu (combat ?)', up: 'en hausse (combat ?)' };
+    changes.forEach((c) => {
+      const diff = c.now - c.before;
+      lg.push(stamp + ' · [' + c.k + '] ' + TXT[c.kind] + ' : ' + fmt(c.before) + ' → ' + fmt(c.now) + ' (' + (diff >= 0 ? '+' : '−') + fmt(Math.abs(diff)) + ')');
+      alertOnce('df-' + c.k + '-' + c.now, { kind: 'df', dest: c.k, destName: TXT[c.kind] + ' · ' + fmt(c.before) + ' → ' + fmt(c.now), df: c.kind });
+    });
+    if (lg.length > 500) logAll[host] = lg.slice(-500);
+    await api.storage.local.set({ dfWatch: all, dfLog: logAll, dfPollState: { at: Date.now(), systems: systems.length, fields: keys.length, changes: changes.length, error: errs.join(' · ') } });
+  }
+  setInterval(() => { pollDF(); }, 20000 + Math.floor(Math.random() * 10000));
+  document.addEventListener('radar:dfPollNow', () => pollDF(true));
+  setTimeout(() => pollDF(), 12000);
   setInterval(() => { pollAnoms(); }, 30000 + Math.floor(Math.random() * 10000));
   document.addEventListener('radar:anomPollNow', () => pollAnoms(true));
   setTimeout(() => pollAnoms(), 8000);
@@ -395,9 +453,9 @@
     });
     b.append(t, d, x);
   }
-  const label = (i) => i.kind === 'anomPlanet' ? 'Planète apparue devant une anomalie' + (i.lvl ? ' niv. ' + i.lvl : '') : (({ hostile: 'Flotte hostile en approche (attaque ou espionnage)', spy: 'Espionnage en approche', moonDestruction: 'Destruction de lune en approche', acs: 'Attaque groupée en approche' }[i.kind] || 'Attaque en approche')
+  const label = (i) => i.kind === 'df' ? 'Champ de débris surveillé ' + ({ gone: 'disparu', down: 'en baisse', new: 'apparu', up: 'en hausse' }[i.df] || 'modifié') : i.kind === 'anomPlanet' ? 'Planète apparue devant une anomalie' + (i.lvl ? ' niv. ' + i.lvl : '') : (({ hostile: 'Flotte hostile en approche (attaque ou espionnage)', spy: 'Espionnage en approche', moonDestruction: 'Destruction de lune en approche', acs: 'Attaque groupée en approche' }[i.kind] || 'Attaque en approche')
     + ({ anomaly: ' sur ta flotte en anomalie', moon: ' sur ta lune', planet: ' sur ta planète' }[i.target] || ''));
-  const details = (i) => i.kind === 'anomPlanet' ? '[' + i.dest + '] ' + (i.destName || '') + ' · l\'anomalie n\'est plus libre' : [i.dest ? '[' + i.dest + ']' + (i.destName ? ' ' + i.destName : '') : 'regarde la liste des événements',
+  const details = (i) => i.kind === 'df' ? '[' + i.dest + '] ' + (i.destName || '') : i.kind === 'anomPlanet' ? '[' + i.dest + '] ' + (i.destName || '') + ' · l\'anomalie n\'est plus libre' : [i.dest ? '[' + i.dest + ']' + (i.destName ? ' ' + i.destName : '') : 'regarde la liste des événements',
     i.arrival ? 'arrivée ' + new Date(i.arrival).toLocaleTimeString('fr-FR') + ' (dans ' + Math.max(0, Math.round((i.arrival - Date.now()) / 60000)) + ' min)' : '',
     i.origin ? 'depuis [' + i.origin + ']' : ''].filter(Boolean).join(' · ');
 
@@ -486,7 +544,7 @@
   api.runtime.onMessage.addListener((msg, sender, reply) => {
     if (msg && msg.type === 'diagnose') { reply(diagnose()); return; }
     // Réveil envoyé chaque minute par l'extension (les minuteries d'un onglet caché sont ralenties par Chrome)
-    if (msg && msg.type === 'bgTick') { pollOrion(); pollAnoms(); scan(); return; }
+    if (msg && msg.type === 'bgTick') { pollOrion(); pollAnoms(); pollDF(); scan(); return; }
     if (msg && msg.type === 'testAlert') alertOnce('test-' + Date.now(), { kind: 'attack', target: 'anomaly', dest: '2:45:16', destName: 'Anomalie (test)', origin: '3:120:8', arrival: Date.now() + 12 * 60000 });
   });
 })();

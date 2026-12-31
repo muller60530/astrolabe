@@ -237,9 +237,27 @@ document.addEventListener('radar:gx:fetch', async (e) => {
       return idle > 0 ? idle : 0;
     };
     let sample = '';
+    // Ressources d'un champ de débris, quelle que soit la forme (metal: 12 ou metal: { amount: 12 }, ou resources: {...})
+    const resOf = (d) => {
+      const o = { m: 0, c: 0, d: 0 };
+      const v = (x) => x == null ? 0 : typeof x === 'object' ? +(x.amount != null ? x.amount : x.value != null ? x.value : 0) || 0 : +x || 0;
+      const walk = (x, depth) => {
+        if (!x || typeof x !== 'object' || depth > 3) return;
+        for (const k in x) {
+          if (/^metal$/i.test(k)) o.m = Math.max(o.m, v(x[k])); else if (/^crystal$/i.test(k)) o.c = Math.max(o.c, v(x[k])); else if (/^deuterium$/i.test(k)) o.d = Math.max(o.d, v(x[k]));
+          else if (typeof x[k] === 'object') walk(x[k], depth + 1);
+        }
+      };
+      walk(d, 0);
+      return o;
+    };
+    const debris = [];
     rows.forEach((row) => {
-      const p = +(row.position ?? (row.planet && row.planet.position) ?? (Array.isArray(row.planets) && row.planets[0] && row.planets[0].position)); if (!(p >= 1 && p <= 15)) return;
+      const p = +(row.position ?? (row.planet && row.planet.position) ?? (Array.isArray(row.planets) && row.planets[0] && row.planets[0].position));
       const list = Array.isArray(row.planets) ? row.planets : row.planets && typeof row.planets === 'object' ? Object.values(row.planets) : [];
+      const df = list.find((x) => x && +x.planetType === 2) || row.debris || row.debrisField || null;
+      if (df && p >= 1 && p <= 16) { const r0 = resOf(df); if (r0.m + r0.c + r0.d > 0) debris.push(Object.assign({ p }, r0)); }
+      if (!(p >= 1 && p <= 15)) return;
       const pl = list.find((x) => x && +x.planetType === 1);
       const mo = list.find((x) => x && +x.planetType === 3);
       const destroyed = !!(pl && (pl.isDestroyed || /destroy|détrui|zerstör|destrui/i.test(String(pl.planetName || ''))));
@@ -250,7 +268,12 @@ document.addEventListener('radar:gx:fetch', async (e) => {
         moonSize: mo && !mo.isDestroyed ? +(mo.size || mo.diameter || mo.planetSize || 0) || 0 : 0 });
       if (!sample && pl) sample = Object.keys(pl).slice(0, 14).join(',');
     });
-    done({ ok: true, positions: out, sample });
+    // Champ d'expédition (position 16) parfois hors des lignes : cherché à la racine de la réponse
+    if (!debris.some((x) => x.p === 16)) {
+      const exp = (function findExp(o, d) { if (!o || typeof o !== 'object' || d > 4) return null; for (const k in o) { if (/expedition|position16|debris16/i.test(k) && o[k] && typeof o[k] === 'object') return o[k]; const f = findExp(o[k], d + 1); if (f) return f; } return null; })(j, 0);
+      if (exp) { const r0 = resOf(exp); if (r0.m + r0.c + r0.d > 0) debris.push(Object.assign({ p: 16 }, r0)); }
+    }
+    done({ ok: true, positions: out, debris, sample });
   } catch (x) { done({ ok: false, error: String(x && x.message || x) }); }
 });
 // @strict-end

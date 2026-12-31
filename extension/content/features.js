@@ -177,6 +177,34 @@
       });
     }, 1500);
   }
+  // @strict-remove
+  // Surveillance d'un champ de débris (version complète) : ◎ dans la case, clic = ajouter / retirer de la liste « dfWatch »
+  let dfList = {};
+  api.storage.local.get('dfWatch', (st) => { dfList = ((st && st.dfWatch) || {})[host] || {}; });
+  api.storage.onChanged.addListener((ch) => { if (ch.dfWatch) { dfList = (ch.dfWatch.newValue || {})[host] || {}; document.querySelectorAll('.radar-dfw').forEach((b) => { b.classList.toggle('on', !!dfList[b.dataset.c]); b.textContent = dfList[b.dataset.c] ? '◉' : '◎'; }); } });
+  function dfWatchBtn(cell, g, s, pos, vals) {
+    if (!g || !s || !pos) return;
+    const c = g + ':' + s + ':' + pos;
+    let b = cell.querySelector('.radar-dfw');
+    if (!b) {
+      b = document.createElement('span'); b.className = 'radar-dfw'; b.dataset.c = c;
+      b.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        api.storage.local.get('dfWatch', (st) => {
+          const all = (st && st.dfWatch) || {}, mine = all[host] = all[host] || {};
+          if (mine[c]) delete mine[c];
+          else { const v = b._vals || [0, 0, 0]; mine[c] = { m: v[0] || 0, c: v[1] || 0, d: v[2] || 0, t: Date.now(), added: Date.now() }; }
+          api.storage.local.set({ dfWatch: all });
+        });
+      });
+      cell.appendChild(b);
+    }
+    b._vals = vals;
+    b.classList.toggle('on', !!dfList[c]);
+    b.textContent = dfList[c] ? '◉' : '◎';
+    b.title = dfList[c] ? 'Radar : champ surveillé (alerte s\'il disparaît, baisse ou grossit) · clic pour arrêter' : 'Radar : surveiller ce champ de débris (alerte s\'il disparaît, baisse ou grossit)';
+  }
+  // @strict-end
   function debrisCells(g, s) {
     const mode = UI['gx.debris'] || 'num', min = +(UI['gx.debrisMin'] == null ? 100000 : UI['gx.debrisMin']);
     document.querySelectorAll('#galaxyContent .galaxyRow .cellDebris, .galaxyRow .cellDebris').forEach((cell) => {
@@ -213,6 +241,9 @@
         }
       }
       icon.title = '';
+      // @strict-remove
+      dfWatchBtn(cell, g, s, pos, vals);
+      // @strict-end
       cell.dataset.radarRec = rec; cell.dataset.radarCoords = g + ':' + s + ':' + num(((cell.closest('.galaxyRow') || {}).querySelector ? (cell.closest('.galaxyRow').querySelector('.cellPosition') || {}).textContent : '') || '');
       // @strict-remove
       if (!cell.__radarClick) {

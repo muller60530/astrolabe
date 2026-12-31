@@ -1,5 +1,5 @@
 {
-  "version": "1.66.42",
-  "at": "2026-12-31T16:16:14.500Z",
-  "notes": "Fiche joueur : même relevé en arrière-plan que le bloc des planètes (activité planète et lune, lunes, planètes parties), mises à jour en place ; activité « > 1 h » retenue."
+  "version": "1.66.43",
+  "at": "2026-12-31T16:23:40.017Z",
+  "notes": "Champs de débris surveillés : ◎ dans la case des débris en galaxie, relecture en arrière-plan, alerte quand un champ disparaît, baisse, apparaît ou grossit, journal."
 }

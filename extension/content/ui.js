@@ -386,6 +386,7 @@
           h('label', { class: 'row sub' }, 'Fréquence', sel), h('div', { style: 'display:flex;gap:6px;align-items:center' }, go), d,
           h('p', { class: 'small muted' }, 'Requêtes envoyées au jeu sans clic de ta part (comme la surveillance des missions d\'anomalie) : à tes risques.'));
       })(),
+      dfWatchBox(),
       chk('Surveiller mes missions d\'anomalie en arrière-plan (relit la page Orion › Missions)', 'orionPoll'),
       (() => { const sel = h('select', {}, [1, 2, 3, 5, 10].map((m) => { const o = h('option', { value: m }, 'toutes les ' + m + ' min'); if ((+S.orionPollMin || 3) === m) o.selected = true; return o; }));
         sel.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { orionPollMin: +sel.value }); api.storage.local.set({ alertSettings: state.alertSettings }); });
@@ -401,6 +402,40 @@
           navigator.clipboard.writeText(JSON.stringify(d, null, 1)).then(() => { e.target.textContent = '✓ Relevé copié'; });
         } }, 'Copier le relevé des alertes')),
       remindersBox());
+  }
+  /** Champs de débris surveillés : liste (ajout par ◎ dans la galaxie), fréquence, relecture, journal. */
+  function dfWatchBox() {
+    const S = state.alertSettings;
+    const box = h('div', { style: 'display:grid;gap:4px;border-top:1px solid rgba(255,255,255,.06);padding-top:6px' });
+    const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = S.dfWatch !== false;
+    i.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { dfWatch: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); });
+    const sel = h('select', {}, [1, 2, 3, 5, 10, 15, 30].map((m) => { const o = h('option', { value: m }, 'toutes les ' + m + ' min'); if ((+S.dfMin || 2) === m) o.selected = true; return o; }));
+    sel.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { dfMin: +sel.value }); api.storage.local.set({ alertSettings: state.alertSettings }); });
+    const listEl = h('div', { class: 'small', style: 'display:grid;gap:2px' });
+    const stateEl = h('div', { class: 'small', style: 'color:#9fc7e6' });
+    const fmt = (n) => Math.round(n || 0).toLocaleString('de-DE');
+    const show = () => api.storage.local.get(['dfWatch', 'dfPollState'], (r) => {
+      const mine = (((r || {}).dfWatch || {})[host]) || {};
+      const ks = Object.keys(mine).sort((a, b) => { const A = a.split(':').map(Number), B = b.split(':').map(Number); return A[0] - B[0] || A[1] - B[1] || A[2] - B[2]; });
+      listEl.replaceChildren(...(ks.length ? ks.map((k) => {
+        const o = mine[k], tot = (o.m || 0) + (o.c || 0) + (o.d || 0);
+        const rm = h('button', { class: 'small', title: 'Ne plus surveiller', onclick: () => api.storage.local.get('dfWatch', (st) => { const all = st.dfWatch || {}; if (all[host]) delete all[host][k]; api.storage.local.set({ dfWatch: all }); }) }, '✕');
+        const [g, s] = k.split(':');
+        return h('div', { style: 'display:flex;gap:6px;align-items:center' },
+          h('a', { href: location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + g + '&system=' + s, style: 'color:#ffb547;min-width:72px' }, '[' + k + ']'),
+          h('span', { style: 'flex:1', title: 'Métal ' + fmt(o.m) + ' · cristal ' + fmt(o.c) + ' · deutérium ' + fmt(o.d) }, tot ? fmt(o.m) + ' / ' + fmt(o.c) + (o.d ? ' / ' + fmt(o.d) : '') : 'vide'),
+          h('span', { class: 'muted' }, o.t ? new Date(o.t).toLocaleTimeString('fr-FR').slice(0, 5) : ''), rm);
+      }) : [h('span', { class: 'muted' }, 'Aucun champ : clique sur ◎ dans la case des débris d\'une position en galaxie.')]));
+      const x = (r || {}).dfPollState;
+      stateEl.textContent = !x ? 'Pas encore de relecture.' : 'Relu à ' + new Date(x.at).toLocaleTimeString('fr-FR').slice(0, 5) + ' : ' + x.fields + ' champ' + (x.fields > 1 ? 's' : '') + ' dans ' + x.systems + ' système' + (x.systems > 1 ? 's' : '') + (x.changes ? ' · ' + x.changes + ' changement(s)' : ' · rien de nouveau') + (x.error ? ' · erreur : ' + x.error : '');
+    });
+    show(); api.storage.onChanged.addListener((ch) => { if (ch.dfWatch || ch.dfPollState) show(); });
+    const go = h('button', { class: 'small', onclick: () => { stateEl.textContent = 'Relecture en cours…'; document.dispatchEvent(new CustomEvent('radar:dfPollNow')); } }, 'Relire maintenant');
+    const logBtn = h('button', { class: 'small', onclick: () => api.storage.local.get('dfLog', (r) => { const lg = (((r || {}).dfLog || {})[host]) || []; window.alert(lg.length ? lg.slice(-40).join('\n') : 'Journal vide.'); }) }, 'Journal');
+    box.append(h('label', { class: 'row', title: 'Alerte quand un champ de ta liste disparaît, baisse (recyclé), apparaît ou grossit (combat)' }, i, 'Champs de débris surveillés'),
+      h('label', { class: 'row sub' }, 'Fréquence', sel), listEl, h('div', { style: 'display:flex;gap:6px' }, go, logBtn), stateEl,
+      h('p', { class: 'small muted' }, 'Ajout : ◎ dans la case des débris en galaxie. Relit les systèmes de la liste auprès du jeu, même sur une autre page, tant qu\'un onglet du jeu est ouvert. Requêtes sans clic de ta part : à tes risques.'));
+    return box;
   }
   // @strict-end
   function raidSettings() {

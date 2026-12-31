@@ -157,7 +157,9 @@ if (api.alarms) {
     if (a.name !== 'bg-tick' || !api.tabs) return;
     const { alertSettings } = await api.storage.local.get('alertSettings');
     const S = alertSettings || {};
-    if (S.alerts === false || (!S.orionPoll && !S.anomPoll)) return;
+    const { dfWatch } = await api.storage.local.get('dfWatch');
+    const hasDF = S.dfWatch !== false && Object.values(dfWatch || {}).some((o) => o && Object.keys(o).length);
+    if (S.alerts === false || (!S.orionPoll && !S.anomPoll && !hasDF)) return;
     let tabs = [];
     try { tabs = await api.tabs.query({ url: 'https://*.ogame.gameforge.com/game/*' }); } catch (e) { return; }
     const seen = new Set();
@@ -460,6 +462,13 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         const { alertLog = [] } = await api.storage.local.get('alertLog');
         await api.storage.local.set({ alertLog: alertLog.concat([a]).slice(-50) });
         if (api.notifications) {
+          if (a.kind === 'df') {
+            api.notifications.create('rg-' + a.at, { type: 'basic', iconUrl: 'icons/icon.png', priority: 1,
+              title: '♻ Champ de débris surveillé ' + ({ gone: 'disparu', down: 'en baisse', new: 'apparu', up: 'en hausse' }[a.df] || 'modifié'),
+              message: '[' + a.dest + '] ' + (a.destName || '') });
+            tabsForAlert.set('rg-' + a.at, sender && sender.tab ? sender.tab.id : null);
+            break;
+          }
           if (a.kind === 'anomPlanet') {
             api.notifications.create('rg-' + a.at, { type: 'basic', iconUrl: 'icons/icon.png', priority: 1,
               title: '🪐 Planète apparue devant une anomalie' + (a.lvl ? ' niv. ' + a.lvl : ''),
