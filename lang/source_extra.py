@@ -4,6 +4,13 @@ Même format que lang/source.py : texte français -> (en, de, es). Fusionné par
 """
 
 EXACT = {
+# --- Suivi : valeur MSU ou brute
+"Brut": ("Raw", "Roh", "Bruto"),
+"Valeur des ressources": ("Resource value", "Rohstoffwert", "Valor de los recursos"),
+"Métal 1, cristal 1,5, deutérium 3": ("Metal 1, crystal 1.5, deuterium 3", "Metall 1, Kristall 1,5, Deuterium 3", "Metal 1, cristal 1,5, deuterio 3"),
+"Ressources additionnées telles quelles": ("Resources added up as they are", "Rohstoffe einfach addiert", "Recursos sumados tal cual"),
+"Quantité : ressources reçues, additionnées telles quelles. MSU : chaque ressource ramenée en métal selon sa rareté (cristal × 1,5, deutérium × 3) ; c'est pourquoi les pourcentages diffèrent : 1,52 Md de cristal pèsent 2,28 Md MSU. Le bouton MSU / Brut choisit la valeur des camemberts et des barres (retenu sur cet appareil). Moyenne et record : par récompense qui contient cette ressource.": ("Quantity: resources received, added up as they are. MSU: each resource converted to metal by rarity (crystal × 1.5, deuterium × 3), which is why the percentages differ: 1.52 bn crystal weighs 2.28 bn MSU. The MSU / Raw button picks the value used by the pie charts and bars (remembered on this device). Average and record: per reward containing this resource.", "Menge: erhaltene Rohstoffe, einfach addiert. MSU: jeder Rohstoff nach Seltenheit in Metall umgerechnet (Kristall × 1,5, Deuterium × 3), daher die unterschiedlichen Prozente: 1,52 Mrd. Kristall entsprechen 2,28 Mrd. MSU. Der Schalter MSU / Roh wählt den Wert für Torten und Balken (auf diesem Gerät gespeichert). Durchschnitt und Rekord: je Belohnung mit diesem Rohstoff.", "Cantidad: recursos recibidos, sumados tal cual. MSU: cada recurso convertido a metal según su rareza (cristal × 1,5, deuterio × 3), por eso los porcentajes difieren: 1,52 mil M de cristal equivalen a 2,28 mil M MSU. El botón MSU / Bruto elige el valor de los gráficos y barras (guardado en este dispositivo). Media y récord: por recompensa que contiene este recurso."),
+
 # --- Temps de vol : flotte ennemie
 "Arrivée de sa flotte": ("Their fleet's arrival", "Ankunft seiner Flotte", "Llegada de su flota"),
 "Classe non lue : choisis-la.": ("Class not read: pick it.", "Klasse nicht gelesen: wähle sie.", "Clase no leída: elígela."),

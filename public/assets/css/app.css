@@ -1359,3 +1359,14 @@ html.rg-embed main#contenu { padding-top: 14px; }
 .fly.is-enemy .fly-prof button[data-prof="enemy"][aria-selected="true"] { background: #ff7a6b; color: #1b0d0a; }
 .fly-spy textarea { margin: 6px 14px; width: calc(100% - 28px); min-height: 64px; }
 .fly-spy .check, .fly-spy .row, .fly-spy p { margin-left: 14px; margin-right: 14px; }
+
+/* Suivi : valeur MSU ou brute */
+.tr-valmode { display: inline-flex; margin-left: auto; }
+.tr-valmode button { padding: 2px 10px; font-size: 12px; min-height: 0; }
+.tr-valbar { display: flex; justify-content: flex-end; margin: 0 0 8px; }
+.tr-card-head { display: flex; align-items: center; gap: 10px; }
+.tr-card-head h2 { margin-right: auto; }
+.tr-restable .v-raw { display: none; }
+.val-raw .tr-restable .v-msu { display: none; }
+.val-raw .tr-restable .v-raw { display: inline; }
+.val-raw .tr-restable td.v-msu, .val-raw .tr-restable th.v-msu { display: none; }

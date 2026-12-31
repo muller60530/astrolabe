@@ -261,7 +261,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
       <div data-donut="orionShips" data-unit="msu" data-title="Vaisseaux gagnés avec Orion"></div>
     </div>
     <div class="tr-evo-card orion tr-orion-ships">
-      <div class="tr-ot-head"><strong>Ressources gagnées</strong><span class="muted small">Orion, en MSU</span></div>
+      <div class="tr-ot-head"><strong>Ressources gagnées</strong><span class="muted small">Orion</span><span class="seg-tabs tr-valmode" role="group" aria-label="Valeur des ressources"><button type="button" data-valmode="msu" aria-pressed="true" title="Métal 1, cristal 1,5, deutérium 3">MSU</button><button type="button" data-valmode="raw" aria-pressed="false" title="Ressources additionnées telles quelles">Brut</button></span></div>
       <div data-donut="orionResources" data-unit="msu" data-title="Ressources gagnées avec Orion"></div>
     </div>
     </div>
@@ -323,7 +323,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 <h2 class="tr-chapter reveal" id="analyses"><span>03</span>Analyses</h2>
 <section class="tr-donuts reveal lazy" aria-label="Répartitions">
   <div class="card"><h2>Gains par activité</h2><div data-donut="activity" data-unit="msu"></div></div>
-  <div class="card"><h2>Gains par ressource</h2><div data-donut="resources" data-unit="msu"></div></div>
+  <div class="card"><div class="tr-card-head"><h2>Gains par ressource</h2><span class="seg-tabs tr-valmode" role="group" aria-label="Valeur des ressources"><button type="button" data-valmode="msu" aria-pressed="true" title="Métal 1, cristal 1,5, deutérium 3">MSU</button><button type="button" data-valmode="raw" aria-pressed="false" title="Ressources additionnées telles quelles">Brut</button></span></div><div data-donut="resources" data-unit="msu"></div></div>
   <div class="card"><h2>Résultats d'expédition</h2><div data-donut="expedition" data-unit="count"></div></div>
   <div class="card"><h2>Unités perdues au combat</h2><div data-donut="units" data-unit="msu"></div>
     <?php if ($estimated): ?><p class="muted small tr-note">Certains rapports ne donnent que la valeur totale des pertes : le détail par type est alors estimé à proportion.</p><?php endif; ?>
@@ -555,20 +555,22 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   </div>
 
   <div class="tr-opanel" role="tabpanel" id="op-res" aria-labelledby="ot-res" hidden>
-    <?php $ores = $orx['res'] ?? []; $rv = array_sum(array_column($ores, 'value')); if ($rv <= 0): ?><p class="muted">Aucune ressource gagnée sur la période.</p><?php else: $rq = max(1.0, array_sum(array_column($ores, 'qty'))); $topR = max(array_column($ores, 'value')); $rcol = ['metal' => '#9887ef', 'crystal' => '#e24d8b', 'deuterium' => '#d28e05']; ?>
+    <?php $ores = $orx['res'] ?? []; $rv = array_sum(array_column($ores, 'value')); if ($rv <= 0): ?><p class="muted">Aucune ressource gagnée sur la période.</p><?php else: $rq = max(1.0, array_sum(array_column($ores, 'qty'))); $topR = max(array_column($ores, 'value')); $topQ = max(array_column($ores, 'qty')); $rcol = ['metal' => '#9887ef', 'crystal' => '#e24d8b', 'deuterium' => '#d28e05']; ?>
+    <div class="tr-valbar"><span class="seg-tabs tr-valmode" role="group" aria-label="Valeur des ressources"><button type="button" data-valmode="msu" aria-pressed="true" title="Métal 1, cristal 1,5, deutérium 3">MSU</button><button type="button" data-valmode="raw" aria-pressed="false" title="Ressources additionnées telles quelles">Brut</button></span></div>
     <div class="tr-osplit">
       <div><div data-donut="orionResources" data-unit="msu"></div></div>
-      <div class="table-wrap"><table class="t tr-otable">
-        <thead><tr><th scope="col">Ressource</th><th class="num" scope="col">Quantité</th><th scope="col" class="tr-obar-h">Valeur <small>MSU</small></th><th class="num hide-sm" scope="col">Récomp.</th><th class="num hide-sm" scope="col">Moy.</th><th class="num hide-sm" scope="col">Record</th></tr></thead>
+      <div class="table-wrap"><table class="t tr-otable tr-restable">
+        <thead><tr><th scope="col">Ressource</th><th class="num v-msu" scope="col">Quantité</th><th scope="col" class="tr-obar-h"><span class="v-msu">Valeur <small>MSU</small></span><span class="v-raw">Quantité</span></th><th class="num hide-sm" scope="col">Récomp.</th><th class="num hide-sm" scope="col">Moy.</th><th class="num hide-sm" scope="col">Record</th></tr></thead>
         <tbody><?php foreach ($ores as $r): ?>
-          <tr><th scope="row"><i class="tr-rsw" style="background:<?= $rcol[$r['key']] ?>"></i><?= e($r['label']) ?></th><td class="num"><?= e(short($r['qty'])) ?> <small class="muted"><?= pct($r['qty'] / $rq * 100, 1) ?></small></td>
-            <td><span class="tr-obar"><i style="width:<?= $topR > 0 ? round($r['value'] / $topR * 100, 1) : 0 ?>%;background:<?= $rcol[$r['key']] ?>"></i></span><span class="tr-obar-v"><?= e(short($r['value'])) ?> <small class="muted"><?= pct($r['value'] / $rv * 100, 1) ?></small></span></td>
+          <tr><th scope="row"><i class="tr-rsw" style="background:<?= $rcol[$r['key']] ?>"></i><?= e($r['label']) ?></th><td class="num v-msu"><?= e(short($r['qty'])) ?> <small class="muted"><?= pct($r['qty'] / $rq * 100, 1) ?></small></td>
+            <td><span class="v-msu"><span class="tr-obar"><i style="width:<?= $topR > 0 ? round($r['value'] / $topR * 100, 1) : 0 ?>%;background:<?= $rcol[$r['key']] ?>"></i></span><span class="tr-obar-v"><?= e(short($r['value'])) ?> <small class="muted"><?= pct($r['value'] / $rv * 100, 1) ?></small></span></span>
+              <span class="v-raw"><span class="tr-obar"><i style="width:<?= $topQ > 0 ? round($r['qty'] / $topQ * 100, 1) : 0 ?>%;background:<?= $rcol[$r['key']] ?>"></i></span><span class="tr-obar-v"><?= e(short($r['qty'])) ?> <small class="muted"><?= pct($r['qty'] / $rq * 100, 1) ?></small></span></span></td>
             <td class="num hide-sm"><?= nf($r['n']) ?></td><td class="num hide-sm"><?= $r['n'] ? e(short($r['qty'] / $r['n'])) : '—' ?></td><td class="num hide-sm"><?= $r['best'] ? e(short($r['best'])) : '—' ?></td></tr>
         <?php endforeach; ?></tbody>
-        <tfoot><tr><th scope="row">Total</th><td class="num"><?= e(short($rq)) ?></td><td><?= e(short($rv)) ?></td><td class="hide-sm" colspan="3"></td></tr></tfoot>
+        <tfoot><tr><th scope="row">Total</th><td class="num v-msu"><?= e(short($rq)) ?></td><td><span class="v-msu"><?= e(short($rv)) ?> MSU</span><span class="v-raw"><?= e(short($rq)) ?></span></td><td class="hide-sm" colspan="3"></td></tr></tfoot>
       </table></div>
     </div>
-    <p class="muted small tr-note">Quantité : ressources brutes reçues. Valeur en MSU (métal 1, cristal 1,5, deutérium 3) : c'est elle qui fait le camembert. Moyenne et record : par récompense qui contient cette ressource.</p>
+    <p class="muted small tr-note">Quantité : ressources reçues, additionnées telles quelles. MSU : chaque ressource ramenée en métal selon sa rareté (cristal × 1,5, deutérium × 3) ; c'est pourquoi les pourcentages diffèrent : 1,52 Md de cristal pèsent 2,28 Md MSU. Le bouton MSU / Brut choisit la valeur des camemberts et des barres (retenu sur cet appareil). Moyenne et record : par récompense qui contient cette ressource.</p>
     <?php endif; ?>
   </div>
 

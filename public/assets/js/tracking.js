@@ -51,9 +51,25 @@
   document.addEventListener('change', (e) => { const s = e.target.closest && e.target.closest('[data-autosubmit]'); if (s && s.form) s.form.submit(); });
 
   // ------------------------------------------------------------ Anneaux
+  // Valeur des ressources : MSU (métal 1, cristal 1,5, deutérium 3) ou brute (additionnées telles quelles), retenue sur l'appareil
+  const RAWABLE = ['resources', 'orionResources'];
+  let valMode = 'msu'; try { valMode = localStorage.getItem('rg.valmode') === 'raw' ? 'raw' : 'msu'; } catch (e) {}
+  const applyValMode = () => {
+    document.documentElement.classList.toggle('val-raw', valMode === 'raw');
+    $$('[data-valmode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.valmode === valMode)));
+  };
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-valmode]');
+    if (!b) return;
+    valMode = b.dataset.valmode; try { localStorage.setItem('rg.valmode', valMode); } catch (er) {}
+    applyValMode();
+    $$('[data-donut]').forEach((d) => { if (RAWABLE.includes(d.dataset.donut) && d.classList.contains('drawn')) donut(d); });
+  });
+  applyValMode();
   function donut(box) {
-    const name = box.dataset.donut, unit = box.dataset.unit;
-    const items = ((data.donuts || {})[name] || []).filter((x) => x.value > 0);
+    const name = box.dataset.donut, raw = valMode === 'raw' && RAWABLE.includes(name);
+    const unit = raw ? 'raw' : box.dataset.unit;
+    const items = ((data.donuts || {})[name] || []).map((x) => raw && x.qty != null ? Object.assign({}, x, { value: x.qty }) : x).filter((x) => x.value > 0);
     box.innerHTML = '';
     if (!items.length) { box.append(h('p', { class: 'muted tr-nodata', text: T('Pas de données sur la période.') })); return; }
     const total = items.reduce((t, x) => t + x.value, 0);
