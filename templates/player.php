@@ -52,7 +52,7 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
       <?php if ($world): ?><dt>Classement mondial</dt><dd><strong>#<?= nf($world['rank']) ?></strong> <span class="muted small">sur <?= nf($world['of']) ?> joueurs suivis</span></dd><?php endif; ?>
       <?php if ($names): ?><dt>Ancien pseudo</dt><dd translate="no"><?= e($names[0]['old_name']) ?></dd><?php endif; ?>
       <dt>Alliance</dt><dd><?php if ($p['alliance_id']): ?><a href="<?= $b ?>/alliance/<?= (int) $p['alliance_id'] ?>" translate="no">[<?= e($p['alliance_tag']) ?>]</a><?php else: ?><span class="muted">aucune</span><?php endif; ?></dd>
-      <dt>Planètes</dt><dd><?= count($planets) ?> <span class="muted small">dont <?= count(array_filter($planets, fn ($x) => $x['moon_size'])) ?> avec lune</span></dd>
+      <dt>Planètes</dt><dd><?= count($planets) ?> <span class="muted small">dont <?= count(array_filter($planets, fn ($x) => $x['moon_size'] || $x['moon_game_id'])) ?> avec lune</span></dd>
       <dt>Vaisseaux</dt><dd><?= $p['ships'] !== null ? nf($p['ships']) : '—' ?></dd>
       <dt>Déplacements</dt><dd><?= $relocations ?: '<span class="muted">aucun</span>' ?></dd>
       <dt>1er relevé</dt><dd><?= e(dt($p['first_seen'], 'd/m/Y')) ?></dd>
@@ -110,7 +110,7 @@ $days = [1 => 'Lun', 2 => 'Mar', 3 => 'Mer', 4 => 'Jeu', 5 => 'Ven', 6 => 'Sam',
         <tbody>
         <?php foreach ($planets as $pl): ?>
           <tr><th scope="row" class="coords"><?= coords_link($u, (int) $pl['galaxy'], (int) $pl['system'], (int) $pl['position'], $p['name']) ?></th>
-            <td><?= e($pl['name']) ?></td><td><?= $pl['moon_size'] ? 'Oui (' . nf($pl['moon_size']) . ' km)' : 'Non' ?></td>
+            <td><?= e($pl['name']) ?></td><td><?= $pl['moon_size'] ? 'Oui (' . nf($pl['moon_size']) . ' km)' : ($pl['moon_game_id'] ? 'Oui' : 'Non') ?></td>
             <td class="muted"><?= e(ago($pl['first_seen'])) ?></td>
             <td class="small"><?= $pl['recent_event'] ? e(\Radar\Collector\EventWriter::LABELS[$pl['recent_event']] ?? '') : '' ?></td></tr>
         <?php endforeach; ?>

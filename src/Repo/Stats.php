@@ -798,7 +798,7 @@ final class Stats
             "SELECT p.id, p.name, p.status, c.total, c.r_total, c.d_total, c.military, c.economy, c.research, c.lifeform, c.ships,
                     (SELECT m.joined_at FROM membership_history m WHERE m.player_id = p.id AND m.left_at IS NULL ORDER BY joined_at DESC LIMIT 1) AS joined_at,
                     (SELECT count(*) FROM planet pl WHERE pl.player_id = p.id AND pl.deleted_at IS NULL) AS planets,
-                    (SELECT count(*) FROM planet pl WHERE pl.player_id = p.id AND pl.deleted_at IS NULL AND pl.moon_size IS NOT NULL) AS moons,
+                    (SELECT count(*) FROM planet pl WHERE pl.player_id = p.id AND pl.deleted_at IS NULL AND (pl.moon_size IS NOT NULL OR pl.moon_game_id IS NOT NULL)) AS moons,
                     (SELECT array_agg(coalesce(d.economy, 0) + coalesce(d.research, 0) ORDER BY d.day) FROM score_daily d WHERE d.player_id = p.id AND d.day >= current_date - 7) AS eco_days
              FROM player p LEFT JOIN player_current c ON c.player_id = p.id
              WHERE p.alliance_id = ? AND p.deleted_at IS NULL ORDER BY c.r_total NULLS LAST",
@@ -848,7 +848,7 @@ final class Stats
     {
         $status = $includeLong ? '[iI]' : 'i';
         $rows = Db::all(
-            "SELECT pl.galaxy, pl.system, pl.position, pl.name, pl.moon_size IS NOT NULL AS moon, p.id AS pid, p.name AS player, p.status,
+            "SELECT pl.galaxy, pl.system, pl.position, pl.name, (pl.moon_size IS NOT NULL OR pl.moon_game_id IS NOT NULL) AS moon, p.id AS pid, p.name AS player, p.status,
                     c.economy, c.military, c.r_total, c.d_economy, a.tag,
                     (SELECT count(*) FROM planet x WHERE x.player_id = p.id AND x.deleted_at IS NULL) AS planet_count,
                     (SELECT max(e.created_at) FROM event e WHERE e.player_id = p.id AND e.type = 'became_inactive') AS inactive_since

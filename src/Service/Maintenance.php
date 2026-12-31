@@ -20,6 +20,10 @@ final class Maintenance
             WHERE e1.type = 'planet_relocated' AND e2.type = 'planet_relocated' AND e1.planet_id = e2.planet_id AND e1.id <> e2.id
               AND e1.data->>'from' = e2.data->>'to' AND e1.data->>'to' = e2.data->>'from'
               AND abs(extract(epoch FROM e1.created_at - e2.created_at)) < 6 * 3600 AND e1.created_at > now() - interval '7 days'")->rowCount();
+        // Déplacement annoncé alors que la planète est aujourd'hui à son ancienne place : faux déplacement, retiré
+        $out['relocations'] += Db::run("DELETE FROM event e USING planet pl
+            WHERE e.type = 'planet_relocated' AND pl.id = e.planet_id AND e.created_at > now() - interval '30 days'
+              AND e.data->>'from' = pl.galaxy || ':' || pl.system || ':' || pl.position")->rowCount();
         $timescale = (bool) Db::value("SELECT count(*) FROM pg_extension WHERE extname = 'timescaledb'");
         if ($timescale) {
             Db::run("SELECT drop_chunks('score_hourly', older_than => now() - make_interval(days => ?))", [$days]);

@@ -11,7 +11,7 @@
     <?php foreach ($res['planets'] as $p): ?>
       <tr><td class="coords"><?= coords_link($u, (int) $p['galaxy'], (int) $p['system'], (int) $p['position']) ?></td><td><?= e($p['name']) ?></td>
         <td><?php if ($p['pid']): ?><a href="<?= $b ?>/joueur/<?= (int) $p['pid'] ?>" translate="no"><?= e($p['player_name']) ?></a><?php endif; ?></td>
-        <td><?= $p['moon_size'] ? 'Lune' : '' ?></td></tr>
+        <td><?= !empty($p['moon_size']) || !empty($p['moon_game_id']) ? 'Lune' : '' ?></td></tr>
     <?php endforeach; ?>
     </tbody></table>
   </section>

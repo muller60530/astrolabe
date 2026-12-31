@@ -79,7 +79,7 @@ final class ApiController extends Base
         foreach (array_keys(Stats::CATEGORIES) as $c) {
             $out['scores'][$c] = ['points' => $p[$c] === null ? null : (int) $p[$c], 'rank' => $p['r_' . $c] === null ? null : (int) $p['r_' . $c], 'delta_24h' => $p['d_' . $c] === null ? null : (int) $p['d_' . $c]];
         }
-        $out['planets'] = array_map(fn($pl) => ['coords' => $pl['galaxy'] . ':' . $pl['system'] . ':' . $pl['position'], 'name' => $pl['name'], 'moon' => $pl['moon_size'] !== null], Stats::planets((int) $p['id']));
+        $out['planets'] = array_map(fn($pl) => ['coords' => $pl['galaxy'] . ':' . $pl['system'] . ':' . $pl['position'], 'name' => $pl['name'], 'moon' => $pl['moon_size'] !== null || $pl['moon_game_id'] !== null], Stats::planets((int) $p['id']));
         return Response::json($out);
     }
 
@@ -152,7 +152,7 @@ final class ApiController extends Base
             return Response::json(['error' => 'coords'], 422);
         }
         $row = Db::one(
-            'SELECT pl.name AS planet, pl.moon_size, p.id, p.name, p.status, a.tag, c.economy, c.military, c.r_total
+            'SELECT pl.name AS planet, COALESCE(pl.moon_size, CASE WHEN pl.moon_game_id IS NOT NULL THEN 0 END) AS moon_size, p.id, p.name, p.status, a.tag, c.economy, c.military, c.r_total
              FROM planet pl JOIN player p ON p.id = pl.player_id LEFT JOIN alliance a ON a.id = p.alliance_id LEFT JOIN player_current c ON c.player_id = p.id
              WHERE pl.universe_id = ? AND pl.galaxy = ? AND pl.system = ? AND pl.position = ? AND pl.deleted_at IS NULL',
             [(int) $u['id'], $c[0], $c[1], $c[2]]
@@ -515,6 +515,8 @@ final class ApiController extends Base
                 'INSERT INTO planet (universe_id, game_id, player_id, name, galaxy, system, position, moon_game_id, ext_seen_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, now())
                  ON CONFLICT (universe_id, game_id) DO UPDATE SET player_id = EXCLUDED.player_id, name = CASE WHEN EXCLUDED.name <> \'\' THEN EXCLUDED.name ELSE planet.name END,
                    galaxy = EXCLUDED.galaxy, system = EXCLUDED.system, position = EXCLUDED.position, moon_game_id = EXCLUDED.moon_game_id,
+                   moon_size = CASE WHEN EXCLUDED.moon_game_id IS NULL THEN NULL WHEN planet.moon_game_id IS DISTINCT FROM EXCLUDED.moon_game_id THEN NULL ELSE planet.moon_size END,
+                   moon_name = CASE WHEN EXCLUDED.moon_game_id IS NULL OR planet.moon_game_id IS DISTINCT FROM EXCLUDED.moon_game_id THEN NULL ELSE planet.moon_name END,
                    last_seen = now(), deleted_at = NULL, ext_seen_at = now()
                  RETURNING id',
                 [$uid, $pg, $pid, $name, $g, $s, $pos, $moonId]
@@ -563,7 +565,7 @@ final class ApiController extends Base
     /** Retour à la position d'avant un déplacement récent (moins de 6 h) : c'était une erreur de lecture, l'événement est retiré. */
     private static function undoRelocation(int $planetId, string $from, string $to): bool
     {
-        return Db::run("DELETE FROM event WHERE type = 'planet_relocated' AND planet_id = ? AND data->>'from' = ? AND data->>'to' = ? AND created_at > now() - interval '6 hours'",
+        return Db::run("DELETE FROM event WHERE type = 'planet_relocated' AND planet_id = ? AND data->>'from' = ? AND data->>'to' = ? AND created_at > now() - interval '30 days'",
             [$planetId, $to, $from])->rowCount() > 0;
     }
 
@@ -961,7 +963,7 @@ final class ApiController extends Base
             }
             $in = implode(',', array_keys($list) ?: [0]);
             $rows = Db::all("SELECT pl.game_id, pl.name, pl.status, a.tag AS ally_tag, pc.r_military, pc.military,
-                    min(least(abs(p.system - ?), ? - abs(p.system - ?))) AS dist, bool_or(p.system = ?) AS here, bool_or(p.moon_size IS NOT NULL AND p.system = ?) AS moon_here
+                    min(least(abs(p.system - ?), ? - abs(p.system - ?))) AS dist, bool_or(p.system = ?) AS here, bool_or((p.moon_size IS NOT NULL OR p.moon_game_id IS NOT NULL) AND p.system = ?) AS moon_here
                 FROM planet p JOIN player pl ON pl.id = p.player_id
                 LEFT JOIN alliance a ON a.id = pl.alliance_id
                 LEFT JOIN player_current pc ON pc.player_id = pl.id
