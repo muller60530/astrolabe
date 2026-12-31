@@ -1,5 +1,5 @@
 {
-  "version": "1.66.43",
-  "at": "2026-12-31T16:23:40.017Z",
-  "notes": "Champs de débris surveillés : ◎ dans la case des débris en galaxie, relecture en arrière-plan, alerte quand un champ disparaît, baisse, apparaît ou grossit, journal."
+  "version": "1.66.44",
+  "at": "2026-12-31T16:32:23.024Z",
+  "notes": "Réglages dans une fenêtre : rubriques à gauche, recherche, plus de saut quand les comptes à rebours tournent."
 }

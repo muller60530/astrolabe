@@ -58,7 +58,7 @@
   .t[data-theme="radar"] details.acc, .t[data-theme="radar"] .detail, .t[data-theme="radar"] .inline, .t[data-theme="radar"] .pc-kpis div, .t[data-theme="radar"] button.bk { border-radius: 10px; background: var(--card); }
   .t[data-theme="radar"] .pcard { border-radius: 14px; border-top-width: 1px; border-top-color: var(--line); box-shadow: 0 20px 60px rgba(0,0,0,.55); }
   .t[data-theme="radar"] th { color: var(--muted); font-size: 10px; letter-spacing: .08em; font-weight: 600; }
-  .t[data-theme="radar"] .drawer { border-left-color: #223244; box-shadow: -20px 0 60px rgba(0,0,0,.45); }
+  .t[data-theme="radar"] .mcard { border-color: #223244; }
   .sy { width: min(1180px, 96vw); max-height: 92vh; overflow: auto; background: #0e1620; border: 1px solid #223244; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.55); color: var(--ink); font-size: 12px; }
   .sy, .sy * { font-family: Inter, "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif; }
   .sy-top { display: flex; align-items: center; gap: 14px; height: 50px; padding: 0 18px; background: #0b121a; border-bottom: 1px solid #1d2b3b; position: sticky; top: 0; z-index: 1; }
@@ -125,9 +125,30 @@
   .launch .up { background: #ff9600; color: #1a1405; border-radius: 999px; padding: 2px 7px; font-size: 10.5px; margin-right: -4px; }
   .launch svg { width: 16px; height: 16px; color: #ff9600; }
   /* Tiroir de réglages */
-  .drawer { position: fixed; top: 0; right: 0; bottom: 0; width: min(360px, 96vw); z-index: 2147483001; background: var(--bg); border-left: 1px solid var(--line);
-    box-shadow: -10px 0 30px rgba(0,0,0,.5); display: flex; flex-direction: column; transform: translateX(105%); transition: transform .16s ease; }
-  .drawer.open { transform: none; }
+  /* Fenêtre de réglages (modale) */
+  .drawer { position: fixed; inset: 0; z-index: 2147483001; display: none; align-items: center; justify-content: center; background: rgba(4,8,14,.62); backdrop-filter: blur(2px); }
+  .drawer.open { display: flex; animation: rgfade .14s ease; }
+  @keyframes rgfade { from { opacity: 0; } to { opacity: 1; } }
+  .mcard { width: min(980px, 96vw); height: min(720px, 92vh); background: var(--bg); border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 30px 90px rgba(0,0,0,.6); display: flex; flex-direction: column; overflow: hidden; }
+  .mcard .dh { padding: 10px 14px; }
+  .mcard .dh strong { font-size: 14px; }
+  .mbar { padding: 8px 14px; border-bottom: 1px solid var(--line); }
+  .msearch { width: 100%; height: 32px; padding: 0 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; }
+  .msearch:focus { outline: 2px solid rgba(255,150,0,.5); outline-offset: 0; }
+  .mbody { flex: 1; min-height: 0; display: grid; grid-template-columns: 230px minmax(0, 1fr); }
+  .mnav { overflow: auto; padding: 8px; border-right: 1px solid var(--line); display: grid; gap: 2px; align-content: start; }
+  .mnav-i { display: flex; align-items: center; gap: 8px; width: 100%; height: auto; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--muted); text-align: left; cursor: pointer; font-weight: 600; }
+  .mnav-i:hover { background: var(--card); color: inherit; }
+  .mnav-i.on { background: rgba(255,150,0,.13); color: var(--amber); box-shadow: inset 3px 0 0 var(--amber); }
+  .mnav-i .mt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .mi { width: 18px; text-align: center; flex: none; }
+  .mpane { overflow: auto; padding: 14px 18px 24px; }
+  .mh { display: flex; align-items: center; gap: 8px; margin: 4px 0 12px; font-size: 16px; color: var(--amber); }
+  .mh .cnt { margin-left: auto; }
+  .mpane .accb { display: grid; gap: 8px; margin-bottom: 18px; }
+  .mpane label.row { padding: 6px 8px; border-radius: 8px; }
+  .mpane label.row:hover { background: rgba(255,255,255,.03); }
+  @media (max-width: 720px) { .mbody { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr); } .mnav { grid-auto-flow: column; grid-auto-columns: max-content; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); } .mnav-i .cnt { display: none; } .mcard { height: 96vh; } }
   .dh { display: flex; align-items: center; justify-content: space-between; padding: 8px 10px; border-bottom: 1px solid var(--line); }
   .dh strong { font-size: 12px; } .dh strong span { color: var(--amber); }
   .tabs { display: flex; gap: 2px; padding: 4px 8px 0; border-bottom: 1px solid var(--line); }
@@ -544,7 +565,8 @@
   // @strict-end
   const FOFF = (globalThis.RadarFlavor && globalThis.RadarFlavor.off) || [];
   const viewOn = (k) => FOFF.includes(k) ? false : OFF_BY_DEFAULT[k] ? state.ui[k] === true : state.ui[k] !== false;
-  const setUI = (k, v) => { state.ui = Object.assign({}, state.ui, { [k]: v }); api.storage.local.set({ inPageUI: state.ui }); };
+  const setUI = (k, v) => { state.ui = Object.assign({}, state.ui, { [k]: v }); userSet = Date.now(); api.storage.local.set({ inPageUI: state.ui }); };
+  let userSet = 0;
   const sw = (k, label, parent) => {
     if (FOFF.includes(k)) return '';
     const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = viewOn(k);
@@ -559,13 +581,11 @@
     sel.addEventListener('change', () => setUI(k, sel.value));
     return h('label', { class: 'row pickrow' }, h('span', {}, label), sel);
   };
-  let openSec = 'spy';
+  let openSec = 'spy', query = '';
+  // Rubrique de la fenêtre de réglages : navigation à gauche, contenu à droite (ou toutes, filtrées, pendant une recherche)
+  const ICONS = { spy: '🔍', combat: '⚔', galaxy: '🪐', orion: '🛰', fleet: '🚀', dispatch: '🚀', planets: '🌍', costs: '🧮', events: '⏱', phalanx: '📡', movement: '↗', misc: '⌨', anomaly: '🌀', empire: '🏛', alerts: '🔔', online: '🔗', account: '👤', design: '🎨', update: '⬆', data: '💾' };
   function section(id, title, body, count) {
-    const d = h('details', { class: 'acc' });
-    d.open = openSec === id;
-    d.addEventListener('toggle', () => { if (d.open) { openSec = id; drawer.querySelectorAll('details.acc').forEach((x) => { if (x !== d) x.open = false; }); } });
-    d.append(h('summary', {}, h('span', {}, title), count ? h('span', { class: 'cnt' }, count) : ''), h('div', { class: 'accb' }, body));
-    return d;
+    return { id, title, body, count };
   }
   function settingsView() {
     const secs = SECTIONS.map(([id, title, items]) => {
@@ -578,7 +598,7 @@
       // @strict-remove
       globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false ? null : section('alerts', 'Alertes', alertsTab()),
       // @strict-end
-      section('online', 'Radar Galactique en ligne (jeton)', onlineBox()),
+      section('online', 'Radar Galactique en ligne', onlineBox()),
       section('account', 'Mon compte', accountBox()),
       section('design', 'Apparence', [designTab(), sw('launcher', 'Pastille Radar en bas à droite (sinon Alt + R)'), pick('uiLang', 'Langue de l\'interface Radar (rechargement de la page)', [['auto', 'Automatique (langue du jeu)']].concat((globalThis.RadarI18n && globalThis.RadarI18n.available) || [['fr', 'Français']]), 'auto')]),
       section('update', 'Mise à jour', updateBox()),
@@ -1515,6 +1535,11 @@
   let open = false, tab = 'ui';
   const launch = h('button', { class: 'launch', title: 'Radar Galactique (Alt + R)', onclick: () => { open = !open; renderAll(); } });
   const drawer = h('aside', { class: 'drawer', 'aria-label': 'Radar Galactique' });
+  drawer.addEventListener('mousedown', (e) => { if (e.target === drawer) { open = false; renderAll(); } });
+  // Souris dans la fenêtre : les mises à jour venues d'ailleurs (relevés, journaux) attendent qu'elle en sorte
+  let hoverModal = false, pendingRender = false;
+  drawer.addEventListener('mouseenter', () => { hoverModal = true; });
+  drawer.addEventListener('mouseleave', () => { hoverModal = false; if (pendingRender) { pendingRender = false; renderAll(); } });
   wrap.append(launch, drawer);
   document.documentElement.appendChild(hostEl);
   document.addEventListener('keydown', (e) => { if (e.altKey && (e.key === 'r' || e.key === 'R')) { open = !open; renderAll(); e.preventDefault(); } if (e.key === 'Escape' && open) { open = false; renderAll(); } });
@@ -1535,17 +1560,46 @@
     launch.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.5-6.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span class="lbl">Radar</span><span class="k">Alt+R</span>' + (state.update && state.update.newer ? '<span class="up">Mise à jour</span>' : '');
     launch.style.display = state.ui.launcher === false && !open ? 'none' : '';
     drawer.classList.toggle('open', open);
-    if (!open) return;
-    drawer.textContent = '';
-    drawer.append(
+    if (!open) { drawer.textContent = ''; return; }
+    // Position de lecture gardée d'un affichage à l'autre (sinon chaque mise à jour remontait en haut)
+    const paneOld = drawer.querySelector('.mpane'), navOld = drawer.querySelector('.mnav');
+    const keep = { pane: paneOld ? paneOld.scrollTop : 0, nav: navOld ? navOld.scrollTop : 0, focus: drawer.querySelector('.msearch') === (drawer.getRootNode().activeElement) };
+    const secs = settingsView().flat().filter(Boolean);
+    if (!secs.some((x) => x.id === openSec)) openSec = secs[0] && secs[0].id;
+    const nav = h('nav', { class: 'mnav' }, secs.map((x) => h('button', { type: 'button', class: 'mnav-i' + (x.id === openSec && !query ? ' on' : ''), onclick: () => { openSec = x.id; query = ''; renderAll(); drawer.querySelector('.mpane').scrollTop = 0; } },
+      h('span', { class: 'mi' }, ICONS[x.id] || '•'), h('span', { class: 'mt' }, x.title), x.count ? h('span', { class: 'cnt' }, x.count) : '')));
+    const pane = h('div', { class: 'mpane' });
+    if (!query) {
+      const cur = secs.find((x) => x.id === openSec) || secs[0];
+      pane.append(h('h3', { class: 'mh' }, h('span', { class: 'mi' }, ICONS[cur.id] || '•'), cur.title, cur.count ? h('span', { class: 'cnt' }, cur.count) : ''), h('div', { class: 'accb' }, cur.body));
+    } else {
+      // Recherche : toutes les rubriques, seulement les lignes qui contiennent le texte
+      const q = query.toLowerCase();
+      let found = 0;
+      secs.forEach((x) => {
+        const body = h('div', { class: 'accb' }, x.body);
+        const rows = [...body.querySelectorAll('label.row, .row, p')];
+        let any = x.title.toLowerCase().includes(q);
+        if (!any) rows.forEach((r) => { const hit = (r.textContent || '').toLowerCase().includes(q); r.style.display = hit ? '' : 'none'; if (hit) any = true; });
+        if (any) { found++; pane.append(h('h3', { class: 'mh' }, h('span', { class: 'mi' }, ICONS[x.id] || '•'), x.title), body); }
+      });
+      if (!found) pane.append(h('p', { class: 'muted' }, 'Aucun réglage ne contient « ' + query + ' ».'));
+    }
+    const search = h('input', { type: 'search', class: 'msearch', placeholder: 'Rechercher un réglage…', value: query, 'aria-label': 'Rechercher un réglage' });
+    search.addEventListener('input', () => { query = search.value.trim(); renderAll(); const n = drawer.querySelector('.msearch'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } });
+    const card = h('div', { class: 'mcard', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Réglages Radar Galactique' },
       h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique'), h('span', { class: 'muted small', style: 'color:var(--muted);font-weight:400' }, ' · réglages')),
         h('button', { title: 'Revoir la présentation et les réglages essentiels', onclick: () => { open = false; renderAll(); openWelcome(); }, style: 'margin-left:auto;margin-right:6px;white-space:nowrap' }, 'Guide'),
         h('button', { class: 'sy-open', title: 'Synthèse du compte (Alt + C)', onclick: () => openSynth(), style: 'margin-right:6px;white-space:nowrap' }, 'Compte'),
         h('button', { class: 'st-open', title: 'Mes statistiques en ligne, par-dessus le jeu (Alt + S, ou clic sur ton pseudo)', onclick: () => { open = false; renderAll(); openStats(); }, style: 'margin-right:6px;white-space:nowrap' }, '📊 Stats'),
         h('a', { href: bugUrl(), target: '_blank', rel: 'noopener', class: 'bug', title: 'Bêta-test : signaler un bug ou proposer une idée (page du site, version et navigateur préremplis)', style: 'margin-right:8px;font-size:11px;color:var(--muted);text-decoration:none;border:1px solid var(--line, #2a3442);border-radius:6px;padding:2px 8px;white-space:nowrap' }, '🐞 Bug'),
         h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
+      h('div', { class: 'mbar' }, search),
       state.update && state.update.newer ? updateBanner() : '',
-      h('div', { class: 'db' }, settingsView()));
+      h('div', { class: 'mbody' }, nav, pane));
+    drawer.replaceChildren(card);
+    pane.scrollTop = keep.pane; nav.scrollTop = keep.nav;
+    if (keep.focus) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
   }
   /** Premier lancement : présentation, réglages essentiels, liaison au site (facultative). Rouvrable par « Guide ». */
   let welcome = null;
@@ -2001,8 +2055,11 @@
     if (ch.fleetReminders) state.reminders = Object.assign(state.reminders, ch.fleetReminders.newValue || {});
     // @strict-end
     // Changements techniques fréquents (relectures, verrous, états) : le panneau n'est pas redessiné, il ne saute pas
-    const QUIET = ['orionPollAt', 'orionPollState', 'anomPollAt', 'anomPollSys', 'anomPollState', 'anomWatchState', 'gxSent', 'context', 'contextAt', 'alertLog', 'orionThreats', 'anomalies', 'anomalyDir', 'activityLog', 'journalQueue'];
+    const QUIET = ['orionPollAt', 'orionPollState', 'anomPollAt', 'anomPollSys', 'anomPollState', 'anomWatchState', 'gxSent', 'context', 'contextAt', 'alertLog', 'orionThreats', 'anomalies', 'anomalyDir', 'activityLog', 'journalQueue',
+      'dfPollAt', 'dfPollState', 'dfWatch', 'dfLog', 'phalLog', 'debrisSeen', 'recyclerCap', 'galaxySeen', 'mapCache', 'fleetRecent', 'fleetHistory', 'fleetLastMission', 'shipSpeed', 'shipCargo', 'orionLiProd', 'radarEvSeen', 'gxSyncState', 'planetsSyncState', 'icSyncState'];
     if (Object.keys(ch).every((k) => QUIET.includes(k))) return;
+    // Réglage changé par l'utilisateur dans la fenêtre : affiché tout de suite ; autre mise à jour : pas pendant qu'il s'en sert
+    if (open && hoverModal && !(ch.inPageUI && Date.now() - userSet < 2000) && !ch.alertSettings && !ch.panelTheme) { pendingRender = true; return; }
     later();
   });
   // La messagerie se charge par morceaux : on replace le tableau quand des rapports apparaissent.
