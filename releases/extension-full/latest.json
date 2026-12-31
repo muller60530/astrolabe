@@ -1,5 +1,5 @@
 {
-  "version": "1.66.41",
-  "at": "2026-12-31T16:09:26.652Z",
-  "notes": "Phalange : boutons nommés (Journal, Exporter, Vider, Auto), intervalle automatique de 1 s à 1 min ; ⏱ de la phalange et de la liste des événements : vaisseaux préremplis quand le jeu les montre, sinon vitesse de la flotte."
+  "version": "1.66.42",
+  "at": "2026-12-31T16:16:14.500Z",
+  "notes": "Fiche joueur : même relevé en arrière-plan que le bloc des planètes (activité planète et lune, lunes, planètes parties), mises à jour en place ; activité « > 1 h » retenue."
 }

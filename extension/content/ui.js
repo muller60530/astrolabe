@@ -1155,6 +1155,7 @@
   function activityOf(log) {
     if (!log || !log.length) return null;
     const last = log[log.length - 1];
+    if (last.none) return { none: true, seen: last.t };   // relevé : aucune activité depuis plus d'1 h
     const ago = last.m ? last.m * 60000 : 0;       // « * » = actif dans les 15 dernières minutes
     return { at: last.t - ago, seen: last.t, star: !last.m };
   }
@@ -1360,6 +1361,7 @@
     const actCell = (c) => {
       const a = activityOf(logs[c]);
       if (!a) return h('span', { class: 'muted small' }, '—');
+      if (a.none) return h('span', { class: 'act cold', title: 'Relevé ' + rel(a.seen) + ' : aucune activité depuis plus d\'1 h' }, '> 1 h');
       const m = (Date.now() - a.at) / 60000;
       return h('span', { class: 'act ' + (m < 20 ? 'hot' : m < 120 ? 'warm' : 'cold'), title: 'Relevé dans la galaxie ' + rel(a.seen) + (a.star ? ' : « * » (actif dans les 15 min)' : '') }, a.star ? '*' : '', ' ', rel(a.at).replace('il y a ', ''));
     };
@@ -1369,10 +1371,10 @@
       const loot = sp ? lootOf(sp) : 0;
       const [g, sy] = p.coords.split(':');
       const gone = p.fate && p.fate.gone;
-      body.appendChild(h('tr', { class: gone ? 'attacked' : '' },
+      body.appendChild(h('tr', { class: gone ? 'attacked' : '', 'data-c': p.coords },
         h('td', {}, gone ? h('div', { class: 'small down', title: 'Revue en galaxie ' + rel(p.fate.t) + (p.fate.other ? ' : occupée par ' + p.fate.other : ' : position vide') }, '⚠ partie' + (p.fate.other ? ' · ' + p.fate.other : ' · vide')) : null,
           h('a', { class: 'coords', href: location.origin + '/game/index.php?page=ingame&component=galaxy&galaxy=' + g + '&system=' + sy, title: 'Ouvrir ce système' }, p.coords), h('div', { class: 'muted small' }, p.name + (p.moon ? ' · lune' + (p.moon_size ? ' ' + fmt(p.moon_size) + ' km' : '') : ''))),
-        h('td', {}, actCell(p.coords), p.moon ? h('div', { class: 'small muted' }, 'lune : ', actCell(p.coords + 'L')) : null),
+        h('td', { class: 'actc' }, actCell(p.coords), p.moon ? h('div', { class: 'small muted' }, 'lune : ', actCell(p.coords + 'L')) : null),
         h('td', { class: 'num' }, sp ? [short(loot), h('div', { class: 'muted small' }, rel(sp.at) + (sp.fleet === 0 && sp.defense === 0 ? ' · à nu' : ''))] : h('span', { class: 'muted small' }, 'pas de rapport')),
         h('td', { class: 'acts' },
           viewOn('card.spy') === false ? null : h('a', { class: 'spy', onclick: (e) => { const ns = noSpyOf(P.game_id, P.name); if (ns && !window.confirm(P.name + ' est dans « Ne pas sonder »' + (ns.reason ? ' (' + ns.reason + ')' : '') + '. Sonder quand même ?')) e.preventDefault(); }, href: spyUrl(p.coords, false), title: 'Espionner la planète (page d\'envoi du jeu préremplie : ' + probes() + ' sonde(s), tu cliques sur « Envoyer »)' }, '👁'),
@@ -1421,7 +1423,51 @@
         missing && viewOn('card.missing') ? h('div', {}, h('button', { class: 'primary', onclick: () => startHunt({ coords }, Object.assign({}, d, { seen: extra.map((x) => x.coords), name: P.name }), max) }, 'Rechercher les planètes manquantes')) : null,
         h('p', { class: 'small muted' }, 'L\'activité est celle que tu as vue en parcourant la galaxie (« * » = actif dans les 15 minutes) : le jeu ne la donne qu\'à l\'affichage d\'un système, et l\'extension ne charge aucune page à ta place.'),
         h('div', { style: 'display:flex;gap:8px;flex-wrap:wrap' }, h('a', { class: 'btnlike primary', href: P.url, target: '_blank', rel: 'noopener' }, 'Fiche complète sur Radar Galactique'))));
+    // @strict-remove
+    if (viewOn('gx.scanOpen') !== false && window.RadarGxScan && cardEl) autoScanCard(cardEl, planets.filter((p) => !(p.fate && p.fate.gone)), P);
+    // @strict-end
   }
+  // @strict-remove
+  /** Fiche joueur : même relevé en arrière-plan que le bloc des planètes, cellules d'activité mises à jour en place. */
+  async function autoScanCard(card, list, P) {
+    const systems = [...new Set(list.map((p) => p.coords.split(':').slice(0, 2).join(':')))];
+    if (!systems.length) return;
+    const btn = [...card.querySelectorAll('button.primary')].find((b) => /Relever/.test(b.textContent));
+    const prog = h('div', { class: 'small', style: 'color:#8fb8d8' }, 'Relevé de l\'activité en arrière-plan… 0 / ' + systems.length);
+    if (btn) btn.parentElement.replaceWith(prog); else { const t = card.querySelector('table'); if (t) t.after(prog); }
+    let n = 0, gone = 0;
+    const cell = (logs, c) => {
+      const a = activityOf(logs[c]);
+      if (!a) return h('span', { class: 'muted small' }, '—');
+      if (a.none) return h('span', { class: 'act cold', title: 'Relevé ' + rel(a.seen) + ' : aucune activité depuis plus d\'1 h' }, '> 1 h');
+      const m = (Date.now() - a.at) / 60000;
+      return h('span', { class: 'act ' + (m < 20 ? 'hot' : m < 120 ? 'warm' : 'cold'), title: 'Relevé dans la galaxie ' + rel(a.seen) + (a.star ? ' : « * » (actif dans les 15 min)' : '') }, a.star ? '*' : '', ' ', rel(a.at).replace('il y a ', ''));
+    };
+    const active = new Set();
+    const res = await window.RadarGxScan(systems, async (key, byPos) => {
+      n++; prog.textContent = 'Relevé de l\'activité en arrière-plan… ' + n + ' / ' + systems.length;
+      const st = await api.storage.local.get('activityLog');
+      const logs = ((st.activityLog || {})[host]) || {};
+      list.filter((p) => p.coords.startsWith(key + ':')).forEach((p) => {
+        const tr = card.querySelector('tr[data-c="' + p.coords + '"]');
+        if (!tr) return;
+        const x = byPos.get(+p.coords.split(':')[2]);
+        if (!x || !x.planet || (P.game_id && x.playerId && +x.playerId !== +P.game_id)) {
+          tr.classList.add('attacked'); gone++;
+          const td = tr.firstElementChild;
+          if (td && !td.querySelector('.scan-gone')) td.prepend(h('div', { class: 'small down scan-gone', title: 'Relevé maintenant en galaxie' }, '⚠ partie' + (x && x.playerName ? ' · ' + x.playerName : ' · vide')));
+          return;
+        }
+        [p.coords, p.coords + 'L'].forEach((c) => { const a = activityOf(logs[c]); if (a && !a.none && Date.now() - a.at < 15 * 60000) active.add(p.coords); });
+        const td = tr.querySelector('td.actc');
+        if (td) td.replaceChildren(cell(logs, p.coords), x.moonId ? h('div', { class: 'small muted' }, 'lune : ', cell(logs, p.coords + 'L')) : h('div', { class: 'small muted' }, 'pas de lune'));
+      });
+    }, () => card.isConnected);
+    if (!card.isConnected) return;
+    prog.textContent = 'Relevé à ' + new Date().toLocaleTimeString('fr-FR').slice(0, 5) + ' · ' + (active.size ? active.size + ' active' + (active.size > 1 ? 's' : '') + ' (< 15 min)' : 'aucune activité récente') + (gone ? ' · ' + gone + ' partie' + (gone > 1 ? 's' : '') : '') + (res.errors.length ? ' · ⚠ ' + res.errors.length + ' système(s) non relu(s)' : '');
+    if (res.errors.length) prog.title = res.errors.join('\n');
+  }
+  // @strict-end
   window.RadarPlayerCard = openCard;
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && cardEl) { cardEl.remove(); cardEl = null; } });
 

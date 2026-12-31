@@ -19,7 +19,7 @@ const files = ['background.js', 'content', 'sidepanel', 'lib', 'icons', '_locale
 const FLAVORS = {
   full: { alerts: true },
   // Version publique (soumise aux ToolDev) : sans alertes ni rappels, sans envois directs de flotte, sans requête au jeu
-  public: { alerts: false, strict: true, off: ['gx.spyDirect', 'combat.recycleDirect', 'gx.recycleDirect', 'recall', 'recall.orion', 'ev.recallLast', 'mv.recallLast'], drop: ['content/dispatch.js', 'content/raidqueue.js', 'content/recall.js', 'content/phalanx.js'] }
+  public: { alerts: false, strict: true, off: ['gx.spyDirect', 'combat.recycleDirect', 'gx.recycleDirect', 'recall', 'recall.orion', 'ev.recallLast', 'mv.recallLast'], drop: ['content/dispatch.js', 'content/raidqueue.js', 'content/recall.js', 'content/phalanx.js', 'content/gxscan.js'] }
 };
 // Fichiers de langue : toutes les langues de lib/lang sont chargées (manifeste et panneau), sans liste à tenir à jour
 function langFiles(dir) { try { return readdirSync(join(dir, 'lib', 'lang')).filter((f) => f.endsWith('.js')).sort().map((f) => 'lib/lang/' + f); } catch (e) { return []; } }

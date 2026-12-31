@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Radar Galactique Companion",
   "short_name": "Radar Companion",
-  "version": "1.66.41",
+  "version": "1.66.42",
   "description": "Espionnage, galaxie, envoi de flotte, empire, InfoCompte et suivi du compte à côté d'OGame. Chaque fonction s'active une à une.",
   "default_locale": "fr",
   "icons": {
@@ -59,6 +59,7 @@
         "content/marks.js",
         "content/orion.js",
         "content/phalanx.js",
+        "content/gxscan.js",
         "content/gxplayer.js",
         "content/msgsync.js",
         "content/ui.js"

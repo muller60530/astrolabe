@@ -158,8 +158,8 @@
       const [g, s] = p.coords.split(':').map(Number);
       const here = g === c.g && s === c.s;
       const lg = logs[p.coords], last = lg && lg.length ? lg[lg.length - 1] : null;
-      const at = last ? last.t - (last.m ? last.m * 60000 : 0) : 0;
-      const t = el('span', { class: 't', 'data-at': at || '', 'data-seen': last ? last.t : '' });
+      const at = last && !last.none ? last.t - (last.m ? last.m * 60000 : 0) : 0;
+      const t = el('span', { class: 't', 'data-at': at || '', 'data-seen': last ? last.t : '', 'data-star': last && !last.none && !last.m ? '1' : '', 'data-none': last && last.none && Date.now() - last.t < 6 * 3600e3 ? last.t : '' });
       return el('div', { class: 'r' + (here ? ' here' : '') + (p.home ? ' home' : '') + (p.gone ? ' gone' : ''), 'data-c': p.coords },
         el('a', { class: 'go', href: sysUrl(g, s), 'data-g': g, 'data-s': s, onclick: goSystem, title: (p.home ? 'Planète mère · ' : '') + (p.name || '') + ' [' + p.coords + ']' + (p.fresh ? ' · vue maintenant en galaxie, pas encore sur la carte publique' : '') + (p.gone ? ' · plus en galaxie : planète détruite, abandonnée ou déménagée' : '') + (here ? ' · système affiché' : ' · ouvrir ce système') },
           el('span', { class: 'c' }, p.coords),
@@ -195,7 +195,7 @@
       alive.length + ' planète' + (alive.length > 1 ? 's' : '') + (gone ? ' (' + gone + ' disparue' + (gone > 1 ? 's' : '') + ')' : '') + (moons ? ' · ' + moons + ' lune' + (moons > 1 ? 's' : '') : '') + (r.data.map_at ? ' · carte du ' + new Date(r.data.map_at).toLocaleDateString('fr-FR') : ''));
     draw(P.name || shownName, list, foot, coords);
     // @strict-remove
-    if (on('gx.scanOpen')) scan(coords, alive, list, foot, P, probes, spyUrl);
+    if (on('gx.scanOpen') && window.RadarGxScan) scan(coords, alive, list, foot, P, probes, spyUrl);
     // @strict-end
   }
 
@@ -206,13 +206,6 @@
    * pour l'activité de chaque planète et lune, la présence des lunes et les planètes disparues. Les systèmes relus partent
    * vers la carte en ligne si l'envoi de la galaxie est activé, et l'activité rejoint l'historique local.
    */
-  const gxFetch = (g, s) => new Promise((resolve) => {
-    const id = 'p' + Date.now() + Math.random();
-    const onData = (ev) => { let d = {}; try { d = JSON.parse(ev.detail); } catch (x) { return; } if (d.id !== id) return; document.removeEventListener('radar:gx:data', onData); clearTimeout(tm); resolve(d); };
-    const tm = setTimeout(() => { document.removeEventListener('radar:gx:data', onData); resolve({ ok: false, error: 'pas de réponse' }); }, 15000);
-    document.addEventListener('radar:gx:data', onData);
-    document.dispatchEvent(new CustomEvent('radar:gx:fetch', { detail: JSON.stringify({ id, g, s }) }));
-  });
   let scanSeq = 0;
   async function scan(coords, alive, list, foot, P, probes, spyUrl) {
     const seq = ++scanSeq;
@@ -220,25 +213,17 @@
     if (!systems.length) return;
     const prog = el('div', { class: 'scan' }, 'Relevé de l\'activité… 0 / ' + systems.length);
     list.append(prog);
-    const actLog = [], errs = [];
-    let active = 0, moonsNew = 0, moonsGone = 0, gone = 0, unknownAct = 0, sample = '';
-    for (let i = 0; i < systems.length; i++) {
-      if (seq !== scanSeq || current !== coords || !list.isConnected) return;
-      const [g, s] = systems[i].split(':').map(Number);
-      const r = await gxFetch(g, s);
-      if (seq !== scanSeq || current !== coords || !list.isConnected) return;
-      prog.textContent = 'Relevé de l\'activité… ' + (i + 1) + ' / ' + systems.length;
-      if (!r.ok) { errs.push(systems[i] + ' : ' + (r.error || 'erreur')); continue; }
-      if (r.sample) sample = r.sample;
-      const byPos = new Map(r.positions.map((x) => [x.p, x]));
-      alive.filter((p) => p.coords.startsWith(systems[i] + ':')).forEach((p) => {
+    let active = 0, moonsNew = 0, moonsGone = 0, gone = 0, unknownAct = 0, n = 0;
+    const res = await window.RadarGxScan(systems, (key, byPos) => {
+      n++; prog.textContent = 'Relevé de l\'activité… ' + n + ' / ' + systems.length;
+      alive.filter((p) => p.coords.startsWith(key + ':')).forEach((p) => {
         const row = list.querySelector('.r[data-c="' + p.coords + '"]');
         if (!row) return;
         const x = byPos.get(+p.coords.split(':')[2]);
         // Planète plus à lui : détruite, abandonnée ou déménagée
         if (!x || !x.planet || (P.game_id && x.playerId && +x.playerId !== +P.game_id)) {
           row.classList.add('gone'); gone++;
-          const n = row.querySelector('.n'); if (n && !n.querySelector('.gn')) n.append(el('span', { class: 'gn' }, 'disparue'));
+          const nn = row.querySelector('.n'); if (nn && !nn.querySelector('.gn')) nn.append(el('span', { class: 'gn' }, 'disparue'));
           return;
         }
         // Lune : ajoutée ou retirée selon la galaxie
@@ -247,7 +232,7 @@
         else if (!x.moonId && mBtn) { mBtn.replaceWith(el('span', { class: 'nm', title: 'Plus de lune au relevé' })); moonsGone++; }
         // Activité : la plus récente entre planète et lune
         const t = row.querySelector('.t');
-        const pa = x.act, ma = x.moonAct;
+        const pa = x.act, ma = x.moonId ? x.moonAct : null;
         if (pa == null && ma == null) { unknownAct++; return; }
         const vals = [pa, ma].filter((v) => v != null && v >= 0);
         const now = Date.now();
@@ -257,26 +242,11 @@
           t.dataset.moon = ma != null && ma >= 0 && (pa == null || pa < 0 || ma < pa) ? '1' : '';
           delete t.dataset.none;
           if (best < 15) active++;
-          actLog.push([p.coords, best]);
-          if (ma != null && ma >= 0) actLog.push([p.coords + ':L', ma]);
-        } else {
-          const at = +t.dataset.at;
-          if (!at || now - at < 3600e3) { t.dataset.at = ''; t.dataset.none = String(now); }
-        }
+        } else { t.dataset.at = ''; t.dataset.none = String(now); }
       });
-      const positions = r.positions.filter((x) => x.planet).map((x) => ({ p: x.p, planetId: x.planetId, playerId: x.playerId, playerName: x.playerName, name: x.name, moonId: x.moonId, moonChecked: true }));
-      const empty = []; for (let q = 1; q <= 15; q++) if (!positions.some((x) => x.p === q)) empty.push(q);
-      if (r.positions.length) ask({ type: 'galaxySystem', payload: { host, g, s, positions, empty } });
       timers(list);
-      if (i < systems.length - 1) await new Promise((res) => setTimeout(res, 700 + Math.random() * 600));
-    }
-    // Historique d'activité local (comme l'affichage de la galaxie)
-    if (actLog.length) {
-      const st = await new Promise((res) => api.storage.local.get('activityLog', (x) => res(x || {})));
-      const all = st.activityLog || {}, log = all[host] = all[host] || {};
-      actLog.forEach(([c, m]) => { if (c.endsWith(':L')) return; const l = log[c] = log[c] || []; const last = l[l.length - 1]; if (!last || Date.now() - last.t > 5 * 60000) { l.push({ t: Date.now(), m }); if (l.length > 50) l.shift(); } });
-      api.storage.local.set({ activityLog: all });
-    }
+    }, () => seq === scanSeq && current === coords && list.isConnected);
+    const errs = res.errors, sample = res.sample;
     if (seq !== scanSeq || !list.isConnected) return;
     const bits = ['Relevé à ' + new Date().toLocaleTimeString('fr-FR').slice(0, 5)];
     bits.push(active ? active + ' active' + (active > 1 ? 's' : '') + ' (< 15 min)' : 'aucune activité récente');
