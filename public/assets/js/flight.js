@@ -419,6 +419,9 @@
       if (q.get('from')) k('from').value = q.get('from');
       if (q.get('to')) k('to').value = q.get('to');
       if (q.get('name')) enemyName = q.get('name').slice(0, 30);
+      // Vitesse de la flotte vue dans le jeu (détail des vaisseaux invisible) : imposée, les technologies ne comptent plus
+      k('forceSpeed').value = +q.get('v') > 0 ? String(+q.get('v')) : '';
+      if (+q.get('v') > 0 && !q.get('f')) root.querySelectorAll('[data-ship]').forEach((i) => { i.value = ''; });
       if (+q.get('arr')) k('enArr').value = toLocalInput(+q.get('arr'));
       if (+q.get('seen')) k('enSeen').value = toLocalInput(+q.get('seen'));
       cur = 'enemy';

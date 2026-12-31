@@ -89,7 +89,15 @@
     recallLast(table);
   }
 
-  // Flotte ennemie : bouton ⏱ qui ouvre le calculateur de temps de vol du site (sa vitesse, son départ, son retour chez lui).
+  // Nom de vaisseau (infobulle du jeu, toutes langues) → identifiant, pour préremplir la flotte du calculateur
+  const SHIP_ID = [[/petit transporteur|small cargo|kleiner transporter|nave peque/i, 202], [/grand transporteur|large cargo|gro(ß|ss)er transporter|nave grande/i, 203],
+    [/chasseur l[ée]ger|light fighter|leichter j[äa]ger|cazador ligero/i, 204], [/chasseur lourd|heavy fighter|schwerer j[äa]ger|cazador pesado/i, 205],
+    [/croiseur|cruiser|kreuzer(?!.*schlacht)|crucero/i, 206], [/vaisseau de bataille|battleship|schlachtschiff|nave de batalla/i, 207],
+    [/traqueur|battlecruiser|schlachtkreuzer|acorazado/i, 215], [/bombardier|bomber|bombardero/i, 211], [/destructeur|destroyer|zerst[öo]rer|destructor/i, 213],
+    [/[ée]toile de la mort|death ?star|todesstern|estrella de la muerte/i, 214], [/faucheur|reaper|reaper|segador/i, 218], [/[ée]claireur|pathfinder|pathfinder|explorador/i, 219],
+    [/recycleur|recycler|recycler|reciclador/i, 209], [/sonde|probe|spionagesonde|sonda/i, 210], [/colonisation|colony ship|kolonieschiff|colonizador/i, 208]];
+  const shipId = (n) => { for (const [rx, id] of SHIP_ID) if (rx.test(n)) return id; return 0; };
+    // Flotte ennemie : bouton ⏱ qui ouvre le calculateur de temps de vol du site (sa vitesse, son départ, son retour chez lui).
   // « Vue pour la première fois » = première fois que l'extension a vu la ligne pendant une session (sinon inconnue).
   let SITE = 'https://radargalactique.com';
   api.storage.local.get('settings', (st) => { if (st && st.settings && st.settings.server) SITE = String(st.settings.server).replace(/\/$/, ''); });
@@ -115,6 +123,8 @@
     const who = (tr.querySelector('td.sendMail a[data-playername]') || {}).getAttribute ? (tr.querySelector('td.sendMail a[data-playername]').getAttribute('data-playername') || '') : '';
     const q = new URLSearchParams({ en: '1', from, to, arr: String(arr) });
     if (seenMap[id] > 0) q.set('seen', String(seenMap[id]));
+    const det = details(tr);
+    if (det && det.ships.length) { const f = det.ships.map(([n, v]) => [shipId(n), v]).filter(([i, v]) => i && v > 0).map(([i, v]) => i + ':' + v).join(','); if (f) q.set('f', f); }
     if (who) q.set('name', who);
     const href = SITE + '/outils/temps-de-vol#' + q.toString();
     if (!a) {

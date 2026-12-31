@@ -176,8 +176,9 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 
 /* Phalange : boutons Radar dans la barre de titre, journal */
 .radar-phal-bar { display: inline-flex; gap: 6px; align-items: center; margin-left: 10px; vertical-align: middle; }
-.radar-phal-btn { text-decoration: none !important; font-size: 13px; cursor: pointer; opacity: .85; }
-.radar-phal-btn:hover { opacity: 1; }
+.radar-phal-btn { text-decoration: none !important; font: 700 10.5px Verdana, Arial, sans-serif; color: #ffb547 !important; cursor: pointer; padding: 1px 7px; border: 1px solid #6b4a1a; border-radius: 9px; background: rgba(40,28,10,.85); line-height: 15px; }
+.radar-phal-btn:hover { color: #fff !important; border-color: #ff9600; }
+.radar-phal-btn.on { background: #ff9600; color: #1b1200 !important; }
 .radar-phal-flash { font-size: 11px; color: #ffb547; opacity: 0; transition: opacity .3s; white-space: nowrap; }
 .radar-phal-flash.on { opacity: 1; }
 #phalanxWrap a.radar-phal-time { margin-left: 5px; text-decoration: none; font-size: 12px; }

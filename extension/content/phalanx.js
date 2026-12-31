@@ -7,7 +7,7 @@
  *  - Composition lue dans l'infobulle « Détails des flottes » du jeu (comme la liste des événements), pas dans AntiGame.
  *  - Journal horodaté gardé dans l'extension (2 000 lignes), affichable et téléchargeable ; bouton ⏱ vers le calculateur
  *    de temps de vol du site pour chaque flotte (sa vitesse, son départ, son retour).
- *  - Rafraîchissement automatique : coupé par défaut, intervalle fixe choisi dans les réglages (5 s minimum),
+ *  - Rafraîchissement automatique : coupé par défaut, intervalle fixe choisi dans les réglages (1 s à 1 min),
  *    arrêt seul quand plus aucune flotte n'est visible, quand la fenêtre se ferme ou au bout d'une heure. À tes risques.
  */
 (function () {
@@ -23,6 +23,16 @@
   const MAX = 2000;
   let SITE = 'https://radargalactique.com';
   api.storage.local.get('settings', (st) => { if (st && st.settings && st.settings.server) SITE = String(st.settings.server).replace(/\/$/, ''); });
+
+  // Nom de vaisseau (infobulle du jeu, toutes langues) → identifiant, pour préremplir la flotte du calculateur
+  const SHIP_ID = [[/petit transporteur|small cargo|kleiner transporter|nave peque/i, 202], [/grand transporteur|large cargo|gro(ß|ss)er transporter|nave grande/i, 203],
+    [/chasseur l[ée]ger|light fighter|leichter j[äa]ger|cazador ligero/i, 204], [/chasseur lourd|heavy fighter|schwerer j[äa]ger|cazador pesado/i, 205],
+    [/croiseur|cruiser|kreuzer(?!.*schlacht)|crucero/i, 206], [/vaisseau de bataille|battleship|schlachtschiff|nave de batalla/i, 207],
+    [/traqueur|battlecruiser|schlachtkreuzer|acorazado/i, 215], [/bombardier|bomber|bombardero/i, 211], [/destructeur|destroyer|zerst[öo]rer|destructor/i, 213],
+    [/[ée]toile de la mort|death ?star|todesstern|estrella de la muerte/i, 214], [/faucheur|reaper|reaper|segador/i, 218], [/[ée]claireur|pathfinder|pathfinder|explorador/i, 219],
+    [/recycleur|recycler|recycler|reciclador/i, 209], [/sonde|probe|spionagesonde|sonda/i, 210], [/colonisation|colony ship|kolonieschiff|colonizador/i, 208]];
+  const shipId = (n) => { for (const [rx, id] of SHIP_ID) if (rx.test(n)) return id; return 0; };
+  const fleetParam = (comp) => Object.entries(comp || {}).map(([n, v]) => [shipId(n), v]).filter(([id, v]) => id && v > 0).map(([id, v]) => id + ':' + v).join(',');
 
   // ------------------------------------------------------------ Journal
   let logs = [];
@@ -79,7 +89,11 @@
   }
   function readOne(el) {
     const total = num(txt(el, 'li.detailsFleet span')) || num(txt(el, 'li.detailsFleet'));
+    const all = (el.textContent || '').replace(/\s+/g, ' ');
+    const sp = /(?:vitesse|speed|geschwindigkeit|velocidad)\s*:?\s*([\d.,\s]{3,})/i.exec(all);
+    const civ = /(?:vaisseaux civils|civil ships|zivile schiffe|naves civiles)\s*([\d.]+)/i.exec(all), mil = /(?:vaisseaux de combat|combat ships|kampfschiffe|naves de combate)\s*([\d.]+)/i.exec(all);
     return {
+      speed: sp ? num(sp[1]) : 0, civil: civ ? num(civ[1]) : null, combat: mil ? num(mil[1]) : null,
       mission: mission(el), total, arrival: txt(el, 'li.arrivalTime'),
       arrAt: (+el.getAttribute('data-arrival-time') || 0) * 1000,
       from: coordsOf(el, 'li.coordsOrigin'), to: coordsOf(el, 'li.destCoords'),
@@ -105,7 +119,8 @@
   // ------------------------------------------------------------ Différences
   const short = (id) => id.replace(/^\D+-?/, '#');
   const compLines = (c, pad) => Object.entries(c).map(([n, v]) => pad + '• ' + n + ' : ' + v.toLocaleString('de-DE'));
-  const head = (ev) => '[' + (ev.mission || '?') + '] ' + ev.from + ' → ' + ev.to + ' · ' + (ev.total ? ev.total.toLocaleString('de-DE') + ' vaisseaux' : '') + (ev.arrival ? ' · arrivée ' + ev.arrival : '') + (ev.back ? ' · retour' : '');
+  const head = (ev) => '[' + (ev.mission || '?') + '] ' + ev.from + ' → ' + ev.to + ' · ' + (ev.total ? ev.total.toLocaleString('de-DE') + ' vaisseaux' : '')
+    + (ev.civil != null && !Object.keys(ev.comp).length ? ' (civils ' + ev.civil.toLocaleString('de-DE') + ', combat ' + (ev.combat || 0).toLocaleString('de-DE') + ')' : '') + (ev.speed ? ' · vitesse ' + ev.speed.toLocaleString('de-DE') : '') + (ev.arrival ? ' · arrivée ' + ev.arrival : '') + (ev.back ? ' · retour' : '');
   const bySub = (a, b) => (+a.split('-')[1] || 0) - (+b.split('-')[1] || 0);
   function diffComp(p, c, pad, id) {
     let n = 0;
@@ -179,7 +194,7 @@
   let auto = 0, autoStart = 0, autoBtn = null;
   function startAuto() {
     if (auto || !onOpt('phal.auto')) return;
-    const every = Math.max(5, +UI['phal.every'] || 10) * 1000;
+    const every = Math.max(1, Math.min(60, +UI['phal.every'] || 10)) * 1000;
     autoStart = Date.now();
     log('▶️ Rafraîchissement automatique toutes les ' + every / 1000 + ' s');
     auto = setInterval(() => {
@@ -191,7 +206,7 @@
     paintAuto();
   }
   function stopAuto() { if (!auto) return; clearInterval(auto); auto = 0; log('⏸ Rafraîchissement automatique arrêté'); paintAuto(); }
-  const paintAuto = () => { if (autoBtn) { autoBtn.textContent = auto ? '⏸' : '⏯'; autoBtn.title = auto ? 'Arrêter le rafraîchissement automatique' : 'Rafraîchissement automatique (réglé dans Radar › Phalange)'; } };
+  const paintAuto = () => { if (autoBtn) { autoBtn.textContent = auto ? 'Auto ⏸' : 'Auto ▶'; autoBtn.classList.toggle('on', !!auto); autoBtn.title = auto ? 'Arrêter le rafraîchissement automatique' : 'Rafraîchissement automatique (réglé dans Radar › Phalange)'; } };
 
   function btn(label, title, fn) {
     const b = document.createElement('a');
@@ -206,8 +221,8 @@
     const bar = a.closest('.ui-dialog-titlebar') || a.parentElement;
     const box = document.createElement('span');
     box.className = 'radar-phal-bar';
-    box.append(btn('📝', 'Radar : journal de la phalange', showLog), btn('💾', 'Radar : télécharger le journal', download), btn('🗑', 'Radar : vider le journal', () => { if (confirm('Vider le journal de la phalange ?')) { logs = []; persist(); } }));
-    if (onOpt('phal.auto')) { autoBtn = btn('⏯', '', () => (auto ? stopAuto() : startAuto())); box.append(autoBtn); paintAuto(); }
+    box.append(btn('Journal', 'Radar : ce qui a changé entre les scans de la phalange', showLog), btn('Exporter', 'Radar : télécharger le journal (.txt)', download), btn('Vider', 'Radar : vider le journal', () => { if (confirm('Vider le journal de la phalange ?')) { logs = []; persist(); } }));
+    if (onOpt('phal.auto')) { autoBtn = btn('Auto', '', () => (auto ? stopAuto() : startAuto())); box.append(autoBtn); paintAuto(); }
     const badge = document.createElement('span'); badge.className = 'radar-phal-flash'; box.append(badge);
     bar.appendChild(box);
   }
@@ -226,6 +241,12 @@
       const el = wrap.querySelector('#' + CSS.escape(id));
       if (!el || !ev.arrAt || !ev.from || !ev.to || el.querySelector('a.radar-phal-time')) continue;
       const q = new URLSearchParams({ en: '1', from: ev.from, to: ev.to, arr: String(ev.arrAt) });
+      // Vaisseaux : la flotte et les flottes qui la rejoignent (attaque groupée : la plus lente compte)
+      const all = Object.assign({}, ev.comp);
+      Object.values(ev.sub || {}).forEach((s) => Object.entries(s.comp || {}).forEach(([n, v]) => { all[n] = (all[n] || 0) + v; }));
+      const f = fleetParam(all); if (f) q.set('f', f);
+      // Détail des vaisseaux invisible (seulement civils / combat) : la vitesse affichée de la flotte suffit au calcul
+      if (ev.speed > 0) q.set('v', String(ev.speed));
       const a = document.createElement('a');
       a.className = 'radar-phal-time'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '⏱';
       a.title = 'Radar Galactique : sa vitesse, son départ et son retour (calculateur de temps de vol)';

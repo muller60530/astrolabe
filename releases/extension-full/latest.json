@@ -1,5 +1,5 @@
 {
-  "version": "1.66.40",
-  "at": "2026-12-31T16:06:06.452Z",
-  "notes": "Bloc des planètes d'un joueur : à l'ouverture, chaque système est relu en arrière-plan (activité planète et lune, lunes, planètes disparues) et la carte en ligne est mise à jour."
+  "version": "1.66.41",
+  "at": "2026-12-31T16:09:26.652Z",
+  "notes": "Phalange : boutons nommés (Journal, Exporter, Vider, Auto), intervalle automatique de 1 s à 1 min ; ⏱ de la phalange et de la liste des événements : vaisseaux préremplis quand le jeu les montre, sinon vitesse de la flotte."
 }
