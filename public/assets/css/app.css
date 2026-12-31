@@ -1319,3 +1319,38 @@ body.sim-busy { overflow: hidden; }
 /* Site ouvert dans la fenêtre de l'extension, par-dessus le jeu : sans en-tête ni pied de page */
 html.rg-embed header.top, html.rg-embed footer.foot, html.rg-embed .crumbs, html.rg-embed .skip { display: none !important; }
 html.rg-embed main#contenu { padding-top: 14px; }
+
+/* ---------- Temps de vol */
+.fly .sim3-grid { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 300px; }
+.fly-clock { font-variant-numeric: tabular-nums; font-weight: 700; color: var(--ink, #eceff6); }
+.fly-route { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
+.fly-dist { margin: 8px 14px 4px; }
+.fly .field input.bad { border-color: #ff7a6b; }
+.fly-speeds { display: grid; grid-template-columns: 1fr; padding: 4px 14px 0; }
+.fly-sp { display: flex; justify-content: space-between; gap: 8px; font-size: 12.5px; padding: 3px 0; color: var(--muted); border-bottom: 1px dashed rgba(255,255,255,.05); }
+.fly-sp b { font-variant-numeric: tabular-nums; font-weight: 600; }
+.fly-sp.on { color: var(--ink, #eceff6); }
+.fly-sp.slow { color: var(--amber); }
+.fly-sp.slow b { font-weight: 800; }
+.fly-out { margin-top: 14px; padding: 12px 14px 14px; }
+.fly-tabs { margin-bottom: 12px; max-width: 100%; overflow-x: auto; }
+.fly-inline { display: flex; flex-wrap: wrap; gap: 10px 16px; align-items: end; margin-bottom: 10px; }
+.fly-inline .field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+.fly-table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.fly-table th { font-size: 11.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); padding: 6px 10px; border-bottom: 1px solid var(--line2, #26324a); text-align: left; white-space: nowrap; }
+.fly-table td { padding: 6px 10px; border-bottom: 1px solid rgba(255,255,255,.04); white-space: nowrap; }
+.fly-table .n { text-align: right; font-variant-numeric: tabular-nums; }
+.fly-table.pick tbody tr { cursor: pointer; }
+.fly-table tbody tr:hover { background: rgba(255,255,255,.03); }
+.fly-table tr.sel { background: rgba(245,181,68,.12) !important; box-shadow: inset 3px 0 0 var(--amber); }
+.fly-table tr.gone { opacity: .45; }
+.fly-hint { font-size: 15px; margin: 4px 0 10px; }
+.fly-hint b { color: var(--amber); font-variant-numeric: tabular-nums; }
+.fly .mini { padding: 3px 10px; font-size: 12px; min-height: 0; }
+@media (max-width: 1100px) { .fly .sim3-grid { grid-template-columns: 1fr 1fr; } .fly .sim3-aside { grid-column: 1 / -1; position: static; } }
+@media (max-width: 720px) { .fly .sim3-grid { grid-template-columns: 1fr; } }
+.fly .sim3-rows .field select { width: 200px; }
+.fly .sim3-rows .field input[type="datetime-local"], .fly-inline input[type="datetime-local"] { width: 200px; text-align: left; color-scheme: dark; }
+.fly-inline input, .fly-inline select { min-height: 34px; padding: 6px 8px; }
+.fly .sim3-aside .sim3-rows .field { flex-direction: column; align-items: stretch; gap: 6px; }
+.fly .sim3-aside .sim3-rows .field select { width: 100%; }

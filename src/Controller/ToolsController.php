@@ -15,7 +15,7 @@ final class ToolsController extends Base
     public const TOOLS = [
         'convertisseur' => ['Convertisseur de rapport', 'Colle un rapport de combat : il devient un message Discord, un post de forum ou une image.'],
         'simulateur' => ['Simulateur de combat', 'Chances de victoire, pertes au mieux et au pire, débris, lune et rentabilité. Lit les rapports d\'espionnage.'],
-        'temps-de-vol' => ['Temps de vol', 'Durée et deutérium entre deux coordonnées, à toutes les vitesses.'],
+        'temps-de-vol' => ['Temps de vol', 'Durée, arrivée, retour et deutérium à toutes les vitesses ; départ pour arriver à l\'heure, fleetsave et rappel.'],
         'butin' => ['Butin et transporteurs', 'Butin pillable d\'un rapport et nombre de transporteurs.'],
         'repartition' => ['Répartiteur de butin', 'Partage équitable ou proportionnel des gains d\'une attaque groupée.'],
         'position' => ['Recherche de position', 'Positions libres selon la distance, la taille et la température.'],
