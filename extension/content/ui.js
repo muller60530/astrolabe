@@ -488,6 +488,11 @@
     ['events', 'Liste des événements', [
       ['ev.details', 'Vaisseaux et chargement sous chaque flotte'], ['ev.abbr', 'Abréviations des vaisseaux (PT, GT, VB…)', 'ev.details'],
       ['ev.colors', 'Couleur par mission, retours assombris'], ['ev.summary', 'Résumé : mes flottes, vaisseaux, ressources en vol'], ['ev.enemyTime', 'Flotte ennemie : bouton ⏱ (sa vitesse, son départ, son retour chez lui sur le site)']/*@strict-remove*/, ['ev.recallLast', 'Bouton « Rappeler la dernière »']/*@strict-end*/]],
+    /*@strict-remove*/['phalanx', 'Phalange', [
+      ['phal.journal', 'Journal des changements à chaque scan (flottes nouvelles, vaisseaux ajoutés ou retirés, rappels, groupements) ; touche R pour rafraîchir'],
+      ['phal.sound', 'Petit son quand un scan montre un changement', 'phal.journal'],
+      ['phal.auto', 'Rafraîchissement automatique : bouton ⏯ dans la fenêtre de phalange (requêtes sans clic de ta part, à tes risques ; arrêt seul au bout d\'une heure)', 'phal.journal'],
+      ['phal.every', 'Intervalle du rafraîchissement automatique', 'phal.auto', [['5', '5 s'], ['10', '10 s'], ['15', '15 s'], ['30', '30 s'], ['60', '1 min']], '10']]],/*@strict-end*/
     ['movement', 'Mouvements de flotte', [
       ['mv.details', 'Vaisseaux et chargement à la place de la piste animée'], ['mv.abbr', 'Abréviations des vaisseaux', 'mv.details'], ['mv.colors', 'Couleur par mission, retours assombris'],
       ['mv.target', 'Nom de la cible après la mission'], ['mv.reversal', 'Heure de retour si rappel maintenant']/*@strict-remove*/, ['mv.recallLast', 'Bouton « Rappeler la dernière » (actif après 0,8 s de survol)']/*@strict-end*/]],
@@ -498,7 +503,7 @@
     ['empire', 'Empire et expéditions', [
       ['empire', 'Encadré Empire dans la vue d\'ensemble'], ['empire.full', 'Temps avant entrepôt plein', 'empire'], ['empire.roi', 'Plan de développement : mines, plasma et colonies classées par amortissement', 'empire'], ['infocompte', 'InfoCompte : points du compte par catégorie, planète et lune'], ['buildlist', 'Liste de constructions (＋ dans la fiche d\'un bâtiment ou d\'une recherche, liste dans la vue d\'ensemble)'], ['empire.toast', 'Message après lecture de la page Empire du jeu'], ['expe', 'Bilan des expéditions dans la messagerie']]]
   ];
-  const OFF_BY_DEFAULT = { dispatch: true, 'dispatch.plan': true, 'orion.danger': true, 'fleet.targetInfo': true, inline: true, 'anom.share': true, 'nospy.share': true };
+  const OFF_BY_DEFAULT = { dispatch: true, 'dispatch.plan': true, 'orion.danger': true, 'fleet.targetInfo': true, inline: true, 'anom.share': true, 'nospy.share': true, 'phal.auto': true };
   // @strict-remove
   // Version publique : fonctions retirées (envois directs, partages automatiques) toujours coupées et sans réglage
   // @strict-end

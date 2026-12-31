@@ -1,5 +1,5 @@
 {
-  "version": "1.66.38",
-  "at": "2026-12-31T09:02:12.842Z",
-  "notes": "Liste des événements : bouton ⏱ sur chaque flotte ennemie, qui ouvre le calculateur de temps de vol (sa vitesse, son départ, son retour chez lui)."
+  "version": "1.66.39",
+  "at": "2026-12-31T14:27:36.187Z",
+  "notes": "Phalange : journal des changements à chaque scan sans AntiGame (flottes nouvelles, vaisseaux ajoutés ou retirés, rappels, groupements), touche R, son, bouton ⏱, rafraîchissement automatique facultatif (coupé par défaut)."
 }

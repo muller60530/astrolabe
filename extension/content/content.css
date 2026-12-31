@@ -173,3 +173,16 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 .radar-sync[data-state="skip"] .rs-i { opacity: .55; border-style: dashed; }
 #eventContent a.radar-ev-time { margin-left: 5px; text-decoration: none; font-size: 12px; opacity: .85; }
 #eventContent a.radar-ev-time:hover { opacity: 1; filter: drop-shadow(0 0 3px #ff7a6b); }
+
+/* Phalange : boutons Radar dans la barre de titre, journal */
+.radar-phal-bar { display: inline-flex; gap: 6px; align-items: center; margin-left: 10px; vertical-align: middle; }
+.radar-phal-btn { text-decoration: none !important; font-size: 13px; cursor: pointer; opacity: .85; }
+.radar-phal-btn:hover { opacity: 1; }
+.radar-phal-flash { font-size: 11px; color: #ffb547; opacity: 0; transition: opacity .3s; white-space: nowrap; }
+.radar-phal-flash.on { opacity: 1; }
+#phalanxWrap a.radar-phal-time { margin-left: 5px; text-decoration: none; font-size: 12px; }
+#radar-phal-log { position: fixed; inset: 0; background: rgba(0,0,0,.75); z-index: 100000; display: flex; align-items: flex-start; justify-content: center; padding-top: 8vh; }
+#radar-phal-log .radar-phal-modal { width: min(760px, 92vw); background: #0f1626; border: 1px solid #2a3a58; border-radius: 10px; padding: 14px 16px; color: #dfe6f3; font: 13px/1.4 system-ui, sans-serif; }
+#radar-phal-log h3 { margin: 0 0 10px; font-size: 15px; color: #ffb547; }
+#radar-phal-log textarea { width: 100%; height: 55vh; background: #0a0f1a; color: #cfe8d0; border: 1px solid #2a3a58; border-radius: 6px; font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace; padding: 8px; box-sizing: border-box; resize: vertical; }
+#radar-phal-log button { margin-top: 10px; float: right; background: #1f2c45; color: #dfe6f3; border: 1px solid #2a3a58; border-radius: 6px; padding: 5px 14px; cursor: pointer; }
