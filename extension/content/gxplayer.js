@@ -59,7 +59,10 @@
     a.sp.m.fresh { box-shadow: 0 0 0 1px #2f8f5b, 0 0 6px #2f8f5b; }
     .upd { display: flex; align-items: center; gap: 6px; padding: 4px 6px; border-top: 1px solid #1f2b38; font-size: 10px; color: #8fd3a8; }
     .upd button.ref { padding: 2px 6px; font-size: 10px; }
-    .ft .home { color: #f4c542; font-weight: 700; }`;
+    .ft .home { color: #f4c542; font-weight: 700; }
+    .scan { padding: 3px 6px; border-top: 1px solid #1f2b38; color: #8fb8d8; font-size: 10px; }
+    .scan.done { color: #9fb0c2; }
+    .scan button.ref { padding: 0 5px; font-size: 10px; margin-left: 2px; }`;
   let hostEl = null, current = null;
 
   function el(tag, attrs, ...kids) { const n = document.createElement(tag); for (const a in attrs || {}) { if (a.startsWith('on')) n.addEventListener(a.slice(2), attrs[a]); else if (attrs[a] != null) n.setAttribute(a, attrs[a]); } kids.flat().forEach((k) => k != null && k !== '' && n.append(k)); return n; }
@@ -157,7 +160,7 @@
       const lg = logs[p.coords], last = lg && lg.length ? lg[lg.length - 1] : null;
       const at = last ? last.t - (last.m ? last.m * 60000 : 0) : 0;
       const t = el('span', { class: 't', 'data-at': at || '', 'data-seen': last ? last.t : '' });
-      return el('div', { class: 'r' + (here ? ' here' : '') + (p.home ? ' home' : '') + (p.gone ? ' gone' : '') },
+      return el('div', { class: 'r' + (here ? ' here' : '') + (p.home ? ' home' : '') + (p.gone ? ' gone' : ''), 'data-c': p.coords },
         el('a', { class: 'go', href: sysUrl(g, s), 'data-g': g, 'data-s': s, onclick: goSystem, title: (p.home ? 'Planète mère · ' : '') + (p.name || '') + ' [' + p.coords + ']' + (p.fresh ? ' · vue maintenant en galaxie, pas encore sur la carte publique' : '') + (p.gone ? ' · plus en galaxie : planète détruite, abandonnée ou déménagée' : '') + (here ? ' · système affiché' : ' · ouvrir ce système') },
           el('span', { class: 'c' }, p.coords),
           el('span', { class: 'n' }, p.home ? el('span', { class: 'pm' }, 'PM') : null, p.name || '', p.fresh ? el('span', { class: 'nw' }, 'new') : null, p.gone ? el('span', { class: 'gn' }, 'disparue') : null)),
@@ -191,7 +194,106 @@
     const foot = el('span', {}, home ? el('span', { class: 'home', title: 'Planète mère' + (home.name ? ' · ' + home.name : '') }, 'PM ' + home.coords + ' · ') : null,
       alive.length + ' planète' + (alive.length > 1 ? 's' : '') + (gone ? ' (' + gone + ' disparue' + (gone > 1 ? 's' : '') + ')' : '') + (moons ? ' · ' + moons + ' lune' + (moons > 1 ? 's' : '') : '') + (r.data.map_at ? ' · carte du ' + new Date(r.data.map_at).toLocaleDateString('fr-FR') : ''));
     draw(P.name || shownName, list, foot, coords);
+    // @strict-remove
+    if (on('gx.scanOpen')) scan(coords, alive, list, foot, P, probes, spyUrl);
+    // @strict-end
   }
+
+  // @strict-remove
+  /**
+   * Relevé en arrière-plan (version complète, option « gx.scanOpen ») : à l'ouverture de la fiche, chaque système où le joueur
+   * a une planète connue est relu auprès du jeu (même requête que l'affichage d'un système, une par système, espacées),
+   * pour l'activité de chaque planète et lune, la présence des lunes et les planètes disparues. Les systèmes relus partent
+   * vers la carte en ligne si l'envoi de la galaxie est activé, et l'activité rejoint l'historique local.
+   */
+  const gxFetch = (g, s) => new Promise((resolve) => {
+    const id = 'p' + Date.now() + Math.random();
+    const onData = (ev) => { let d = {}; try { d = JSON.parse(ev.detail); } catch (x) { return; } if (d.id !== id) return; document.removeEventListener('radar:gx:data', onData); clearTimeout(tm); resolve(d); };
+    const tm = setTimeout(() => { document.removeEventListener('radar:gx:data', onData); resolve({ ok: false, error: 'pas de réponse' }); }, 15000);
+    document.addEventListener('radar:gx:data', onData);
+    document.dispatchEvent(new CustomEvent('radar:gx:fetch', { detail: JSON.stringify({ id, g, s }) }));
+  });
+  let scanSeq = 0;
+  async function scan(coords, alive, list, foot, P, probes, spyUrl) {
+    const seq = ++scanSeq;
+    const systems = [...new Set(alive.map((p) => p.coords.split(':').slice(0, 2).join(':')))];
+    if (!systems.length) return;
+    const prog = el('div', { class: 'scan' }, 'Relevé de l\'activité… 0 / ' + systems.length);
+    list.append(prog);
+    const actLog = [], errs = [];
+    let active = 0, moonsNew = 0, moonsGone = 0, gone = 0, unknownAct = 0, sample = '';
+    for (let i = 0; i < systems.length; i++) {
+      if (seq !== scanSeq || current !== coords || !list.isConnected) return;
+      const [g, s] = systems[i].split(':').map(Number);
+      const r = await gxFetch(g, s);
+      if (seq !== scanSeq || current !== coords || !list.isConnected) return;
+      prog.textContent = 'Relevé de l\'activité… ' + (i + 1) + ' / ' + systems.length;
+      if (!r.ok) { errs.push(systems[i] + ' : ' + (r.error || 'erreur')); continue; }
+      if (r.sample) sample = r.sample;
+      const byPos = new Map(r.positions.map((x) => [x.p, x]));
+      alive.filter((p) => p.coords.startsWith(systems[i] + ':')).forEach((p) => {
+        const row = list.querySelector('.r[data-c="' + p.coords + '"]');
+        if (!row) return;
+        const x = byPos.get(+p.coords.split(':')[2]);
+        // Planète plus à lui : détruite, abandonnée ou déménagée
+        if (!x || !x.planet || (P.game_id && x.playerId && +x.playerId !== +P.game_id)) {
+          row.classList.add('gone'); gone++;
+          const n = row.querySelector('.n'); if (n && !n.querySelector('.gn')) n.append(el('span', { class: 'gn' }, 'disparue'));
+          return;
+        }
+        // Lune : ajoutée ou retirée selon la galaxie
+        const mBtn = row.querySelector('a.sp.m'), slot = row.lastElementChild;
+        if (x.moonId && !mBtn) { slot.replaceWith(spyBtn('sp m fresh', p.coords, true, probes, 'Lune vue au relevé · espionner la lune (' + probeLabel(probes) + ')', '', spyUrl)); moonsNew++; }
+        else if (!x.moonId && mBtn) { mBtn.replaceWith(el('span', { class: 'nm', title: 'Plus de lune au relevé' })); moonsGone++; }
+        // Activité : la plus récente entre planète et lune
+        const t = row.querySelector('.t');
+        const pa = x.act, ma = x.moonAct;
+        if (pa == null && ma == null) { unknownAct++; return; }
+        const vals = [pa, ma].filter((v) => v != null && v >= 0);
+        const now = Date.now();
+        if (vals.length) {
+          const best = Math.min(...vals);
+          t.dataset.at = String(now - best * 60000); t.dataset.seen = String(now); t.dataset.star = best === 0 ? '1' : '';
+          t.dataset.moon = ma != null && ma >= 0 && (pa == null || pa < 0 || ma < pa) ? '1' : '';
+          delete t.dataset.none;
+          if (best < 15) active++;
+          actLog.push([p.coords, best]);
+          if (ma != null && ma >= 0) actLog.push([p.coords + ':L', ma]);
+        } else {
+          const at = +t.dataset.at;
+          if (!at || now - at < 3600e3) { t.dataset.at = ''; t.dataset.none = String(now); }
+        }
+      });
+      const positions = r.positions.filter((x) => x.planet).map((x) => ({ p: x.p, planetId: x.planetId, playerId: x.playerId, playerName: x.playerName, name: x.name, moonId: x.moonId, moonChecked: true }));
+      const empty = []; for (let q = 1; q <= 15; q++) if (!positions.some((x) => x.p === q)) empty.push(q);
+      if (r.positions.length) ask({ type: 'galaxySystem', payload: { host, g, s, positions, empty } });
+      timers(list);
+      if (i < systems.length - 1) await new Promise((res) => setTimeout(res, 700 + Math.random() * 600));
+    }
+    // Historique d'activité local (comme l'affichage de la galaxie)
+    if (actLog.length) {
+      const st = await new Promise((res) => api.storage.local.get('activityLog', (x) => res(x || {})));
+      const all = st.activityLog || {}, log = all[host] = all[host] || {};
+      actLog.forEach(([c, m]) => { if (c.endsWith(':L')) return; const l = log[c] = log[c] || []; const last = l[l.length - 1]; if (!last || Date.now() - last.t > 5 * 60000) { l.push({ t: Date.now(), m }); if (l.length > 50) l.shift(); } });
+      api.storage.local.set({ activityLog: all });
+    }
+    if (seq !== scanSeq || !list.isConnected) return;
+    const bits = ['Relevé à ' + new Date().toLocaleTimeString('fr-FR').slice(0, 5)];
+    bits.push(active ? active + ' active' + (active > 1 ? 's' : '') + ' (< 15 min)' : 'aucune activité récente');
+    if (moonsNew) bits.push(moonsNew + ' lune' + (moonsNew > 1 ? 's' : '') + ' en plus');
+    if (moonsGone) bits.push(moonsGone + ' lune' + (moonsGone > 1 ? 's' : '') + ' en moins');
+    if (gone) bits.push(gone + ' planète' + (gone > 1 ? 's' : '') + ' disparue' + (gone > 1 ? 's' : ''));
+    prog.textContent = bits.join(' · ');
+    prog.className = 'scan done';
+    const tip = [];
+    if (unknownAct) tip.push('Activité non lue pour ' + unknownAct + ' planète(s) : le jeu ne l\'a pas renvoyée' + (sample ? ' (champs : ' + sample + ')' : ''));
+    if (errs.length) tip.push('Systèmes non relus : ' + errs.join(' · '));
+    if (tip.length) { prog.title = tip.join('\n'); prog.textContent += ' · ⚠'; }
+    const again = el('button', { class: 'ref', type: 'button', title: 'Relire tous les systèmes de ce joueur' }, '↻');
+    again.addEventListener('click', () => { prog.remove(); scan(coords, alive.filter((p) => !list.querySelector('.r.gone[data-c="' + p.coords + '"]')), list, foot, P, probes, spyUrl); });
+    prog.append(' ', again);
+  }
+  // @strict-end
 
   /**
    * 👁 : un clic envoie les sondes tout de suite, par la fonction d'espionnage du jeu (comme l'icône de la galaxie) ;
@@ -235,11 +337,13 @@
   function timers(root) {
     const upd = () => root.querySelectorAll('.t').forEach((e) => {
       const at = +e.dataset.at;
+      if (!at && +e.dataset.none) { e.textContent = '>1 h'; e.className = 't cold'; e.title = 'Aucune activité depuis plus d\'1 h (relevé à ' + new Date(+e.dataset.none).toLocaleTimeString('fr-FR') + ')'; return; }
       if (!at) { e.textContent = ''; e.className = 't'; e.title = 'Pas d\'activité relevée en galaxie'; return; }
       const m = Math.max(0, Math.floor((Date.now() - at) / 60000));
       e.textContent = m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h' : Math.floor(m / 1440) + ' j';
       e.className = 't ' + (m < 15 ? 'hot' : m < 60 ? 'warm' : 'cold');
-      e.title = 'Dernière activité il y a ' + e.textContent + ' (relevée en galaxie le ' + new Date(+e.dataset.seen).toLocaleString('fr-FR') + ')';
+      if (m < 15 && +e.dataset.star) e.textContent = '*';
+      e.title = (+e.dataset.star && m < 15 ? 'Active il y a moins de 15 min' : 'Dernière activité il y a ' + e.textContent) + (e.dataset.moon ? ' (sur la lune)' : '') + ' (relevée en galaxie le ' + new Date(+e.dataset.seen).toLocaleString('fr-FR') + ')';
     });
     upd();
     clearInterval(timers.iv); timers.iv = setInterval(() => { if (root.isConnected) upd(); else clearInterval(timers.iv); }, 30000);

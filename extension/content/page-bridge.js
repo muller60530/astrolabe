@@ -225,6 +225,18 @@ document.addEventListener('radar:gx:fetch', async (e) => {
       return;
     }
     const out = [];
+    const actOf = (x) => {
+      if (!x || typeof x !== 'object') return null;
+      const a = x.activity != null ? x.activity : x.activityInfo != null ? x.activityInfo : null;
+      if (a == null) return null;
+      if (typeof a !== 'object') { const v = +a; return v > 0 ? (v <= 15 ? 0 : v) : -1; }
+      const show = a.showActivity != null ? a.showActivity : a.show != null ? a.show : a.type;
+      const idle = +(a.idleTime != null ? a.idleTime : a.minutes != null ? a.minutes : a.time) || 0;
+      if (!show || show === 'false' || +show === 0) return -1;
+      if (+show === 15 || /15|star|\*/.test(String(show)) && !idle) return 0;
+      return idle > 0 ? idle : 0;
+    };
+    let sample = '';
     rows.forEach((row) => {
       const p = +(row.position ?? (row.planet && row.planet.position) ?? (Array.isArray(row.planets) && row.planets[0] && row.planets[0].position)); if (!(p >= 1 && p <= 15)) return;
       const list = Array.isArray(row.planets) ? row.planets : row.planets && typeof row.planets === 'object' ? Object.values(row.planets) : [];
@@ -233,9 +245,12 @@ document.addEventListener('radar:gx:fetch', async (e) => {
       const destroyed = !!(pl && (pl.isDestroyed || /destroy|détrui|zerstör|destrui/i.test(String(pl.planetName || ''))));
       const player = row.player || {};
       out.push({ p, planet: !!pl && !destroyed && !!+(player.playerId || pl.playerId || 0), planetId: pl ? +pl.planetId || 0 : 0, playerId: +(player.playerId || (pl && pl.playerId) || 0) || 0,
-        playerName: String(player.playerName || '').slice(0, 40), name: pl ? String(pl.planetName || '').slice(0, 40) : '', moonId: mo && !mo.isDestroyed ? +mo.planetId || null : null });
+        playerName: String(player.playerName || '').slice(0, 40), name: pl ? String(pl.planetName || '').slice(0, 40) : '', moonId: mo && !mo.isDestroyed ? +mo.planetId || null : null,
+        act: actOf(pl), moonAct: mo && !mo.isDestroyed ? actOf(mo) : null,
+        moonSize: mo && !mo.isDestroyed ? +(mo.size || mo.diameter || mo.planetSize || 0) || 0 : 0 });
+      if (!sample && pl) sample = Object.keys(pl).slice(0, 14).join(',');
     });
-    done({ ok: true, positions: out });
+    done({ ok: true, positions: out, sample });
   } catch (x) { done({ ok: false, error: String(x && x.message || x) }); }
 });
 // @strict-end

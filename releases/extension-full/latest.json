@@ -1,5 +1,5 @@
 {
-  "version": "1.66.39",
-  "at": "2026-12-31T14:27:36.187Z",
-  "notes": "Phalange : journal des changements à chaque scan sans AntiGame (flottes nouvelles, vaisseaux ajoutés ou retirés, rappels, groupements), touche R, son, bouton ⏱, rafraîchissement automatique facultatif (coupé par défaut)."
+  "version": "1.66.40",
+  "at": "2026-12-31T16:06:06.452Z",
+  "notes": "Bloc des planètes d'un joueur : à l'ouverture, chaque système est relu en arrière-plan (activité planète et lune, lunes, planètes disparues) et la carte en ligne est mise à jour."
 }
