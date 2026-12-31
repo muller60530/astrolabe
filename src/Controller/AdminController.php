@@ -585,7 +585,8 @@ final class AdminController extends Base
         $sent = 0; $fail = 0;
         if ($req->str('mail') === '1') {
             $ids = ExtensionController::fullUsers();
-            $rows = $ids ? Db::all('SELECT email, display_name FROM app_user WHERE id = ANY(CAST(? AS int[])) AND email IS NOT NULL', ['{' . implode(',', $ids) . '}']) : [];
+            // Comptes autorisés + administrateurs (accès d'office), une fois par adresse
+            $rows = Db::all('SELECT DISTINCT ON (lower(email)) email, display_name FROM app_user WHERE email IS NOT NULL AND (is_admin OR id = ANY(CAST(? AS int[]))) ORDER BY lower(email)', ['{' . implode(',', $ids) . '}']);
             $base = rtrim((string) \Radar\Core\Config::get('APP_URL', 'https://radargalactique.com'), '/');
             foreach ($rows as $u) {
                 try {
