@@ -12,7 +12,13 @@ use Radar\Core\Log;
  */
 final class Mailer
 {
-    public static function send(string $to, string $subject, string $text): void
+    /** E-mail HTML avec sa version texte (multipart/alternative) : les messageries sans HTML lisent le texte. */
+    public static function sendHtml(string $to, string $subject, string $html, string $text): void
+    {
+        self::send($to, $subject, $text, $html);
+    }
+
+    public static function send(string $to, string $subject, string $text, ?string $html = null): void
     {
         if (!filter_var($to, FILTER_VALIDATE_EMAIL)) {
             throw new \InvalidArgumentException('Adresse invalide');
@@ -20,7 +26,7 @@ final class Mailer
         $host = Config::get('SMTP_HOST');
         $from = (string) Config::get('MAIL_FROM', 'no-reply@localhost');
         if (!$host) {
-            Log::info('e-mail (SMTP non configuré)', ['to' => $to, 'subject' => $subject, 'text' => $text]);
+            Log::info('e-mail (SMTP non configuré)', ['to' => $to, 'subject' => $subject, 'text' => $text, 'html' => $html !== null]);
             return;
         }
         $port = Config::int('SMTP_PORT', 465);
@@ -72,10 +78,18 @@ final class Mailer
             'Date: ' . gmdate('D, d M Y H:i:s') . ' +0000',
             'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . $ehloHost . '>',
             'MIME-Version: 1.0',
-            'Content-Type: text/plain; charset=UTF-8',
-            'Content-Transfer-Encoding: base64',
         ];
-        $body = implode("\r\n", $headers) . "\r\n\r\n" . chunk_split(base64_encode($text)) . "\r\n.";
+        if ($html === null) {
+            $headers[] = 'Content-Type: text/plain; charset=UTF-8';
+            $headers[] = 'Content-Transfer-Encoding: base64';
+            $payload = chunk_split(base64_encode($text));
+        } else {
+            $b = 'rg' . bin2hex(random_bytes(10));
+            $headers[] = 'Content-Type: multipart/alternative; boundary="' . $b . '"';
+            $payload = "--$b\r\nContent-Type: text/plain; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($text))
+                . "--$b\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n" . chunk_split(base64_encode($html)) . "--$b--\r\n";
+        }
+        $body = implode("\r\n", $headers) . "\r\n\r\n" . $payload . "\r\n.";
         $cmd($body, [250]);
         $cmd('QUIT', [221]);
         fclose($fp);
