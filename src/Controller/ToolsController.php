@@ -23,15 +23,24 @@ final class ToolsController extends Base
         'expedition' => ['Calculateur d\'expédition', 'Gain maximal selon le meilleur score et la flotte envoyée.'],
     ];
 
+    private static function isAdmin(): bool
+    {
+        $me = \Radar\Core\Session::user();
+        return $me && !empty($me['is_admin']);
+    }
+
     public function index(Request $req): Response
     {
-        return $this->page('tools/index', ['tools' => self::TOOLS, 'title' => 'Outils']);
+        // Outils désactivés (Admin › Menus du site) : absents pour les visiteurs, marqués pour les administrateurs
+        $admin = self::isAdmin();
+        $tools = array_filter(self::TOOLS, fn ($slug) => $admin || \Radar\Service\Menus::toolOn($slug), ARRAY_FILTER_USE_KEY);
+        return $this->page('tools/index', ['tools' => $tools, 'title' => 'Outils']);
     }
 
     public function tool(Request $req): Response
     {
         $slug = (string) $req->params['tool'];
-        if (!isset(self::TOOLS[$slug])) {
+        if (!isset(self::TOOLS[$slug]) || (!\Radar\Service\Menus::toolOn($slug) && !self::isAdmin())) {
             throw new NotFound();
         }
         $uid = $req->int('u');

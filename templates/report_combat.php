@@ -13,7 +13,7 @@
       <button type="button" data-cr="bbcode">Copier pour un forum</button>
       <button type="button" data-cr="png">Télécharger l'image</button>
       <button type="button" data-cr="edit">Modifier une copie</button>
-      <a class="btn" data-cr="sim" href="/outils/simulateur">Rejouer dans le simulateur</a>
+      <?php if (\Radar\Service\Menus::toolOn('simulateur')): ?><a class="btn" data-cr="sim" href="/outils/simulateur">Rejouer dans le simulateur</a><?php endif; ?>
     </div>
   </div>
 </div>

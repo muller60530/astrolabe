@@ -151,7 +151,14 @@
         <label class="check"><input type="checkbox" name="m[]" value="<?= e($k) ?>" <?= \Radar\Service\Menus::on($k) ? 'checked' : '' ?>> <span><?= e($label) ?></span></label>
       <?php endforeach; ?>
     </div>
-    <button type="submit" class="primary">Enregistrer les menus</button>
+    <h3>Outils</h3>
+    <p class="muted small">Un outil décoché disparaît de la page Outils et son adresse ne répond plus aux visiteurs (page introuvable). Les autres outils restent disponibles. Tu continues de voir les outils masqués, marqués comme tels.</p>
+    <div class="countries">
+      <?php foreach (\Radar\Controller\ToolsController::TOOLS as $slug => [$label]): ?>
+        <label class="check"><input type="checkbox" name="m[]" value="outil.<?= e($slug) ?>" <?= \Radar\Service\Menus::toolOn($slug) ? 'checked' : '' ?>> <span><?= e($label) ?></span></label>
+      <?php endforeach; ?>
+    </div>
+    <button type="submit" class="primary">Enregistrer les menus et les outils</button>
   </form>
 </section>
 

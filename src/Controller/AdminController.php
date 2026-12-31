@@ -631,8 +631,9 @@ final class AdminController extends Base
         }
         $raw = $_POST['m'] ?? [];
         $on = is_array($raw) ? array_flip(array_filter($raw, 'is_string')) : [];
-        \Radar\Service\Menus::save(array_map(fn ($k) => isset($on[$k]), array_combine(array_keys(\Radar\Service\Menus::ALL), array_keys(\Radar\Service\Menus::ALL))));
-        Session::flash('success', 'Menus enregistrés.');
+        $keys = \Radar\Service\Menus::keys();
+        \Radar\Service\Menus::save(array_map(fn ($k) => isset($on[$k]), array_combine($keys, $keys)));
+        Session::flash('success', 'Menus et outils enregistrés.');
         return Response::redirect('/admin#menus');
     }
 

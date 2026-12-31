@@ -30,6 +30,23 @@ final class Menus
 
     private static ?array $state = null;
 
+    /** Chaque outil (page /outils/…) s'active aussi à part : clés « outil.<adresse> », actives par défaut. */
+    public static function toolKeys(): array
+    {
+        return array_map(fn ($slug) => 'outil.' . $slug, array_keys(\Radar\Controller\ToolsController::TOOLS));
+    }
+
+    /** Toutes les clés enregistrées : menus puis outils. */
+    public static function keys(): array
+    {
+        return array_merge(array_keys(self::ALL), self::toolKeys());
+    }
+
+    public static function toolOn(string $slug): bool
+    {
+        return self::on('outil.' . $slug);
+    }
+
     /** @return array<string,bool> */
     public static function state(): array
     {
@@ -46,6 +63,9 @@ final class Menus
         foreach (self::ALL as $k => [, $def]) {
             $s[$k] = array_key_exists($k, $saved) ? (bool) $saved[$k] : $def;
         }
+        foreach (self::toolKeys() as $k) {
+            $s[$k] = array_key_exists($k, $saved) ? (bool) $saved[$k] : true;
+        }
         return self::$state = $s;
     }
 
@@ -58,7 +78,7 @@ final class Menus
     public static function save(array $s): void
     {
         $clean = [];
-        foreach (self::ALL as $k => $_) {
+        foreach (self::keys() as $k) {
             $clean[$k] = !empty($s[$k]);
         }
         Db::run("INSERT INTO app_setting (key, value) VALUES ('menus', CAST(? AS jsonb)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", [json_encode($clean)]);
