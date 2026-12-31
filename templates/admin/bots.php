@@ -138,7 +138,7 @@ $icon = fn (array $r) => !empty($r['live']['icon']) ? 'https://cdn.discordapp.co
               <?php if (($l['kind'] ?? '') === 'resume'): ?>
                 <a class="btn small primary" href="/admin/bots/regler?cle=<?= e(rawurlencode($l['id'])) ?>">Régler salons, heure, univers, propriétaire</a>
                 <form method="post" action="/admin/bots"><?= csrf_field() ?><input type="hidden" name="cle" value="<?= e($l['id']) ?>">
-                  <button class="danger" name="action" value="resume-supprimer" onclick="return confirm('Arrêter ce résumé ?')">Arrêter ce résumé</button></form>
+                  <button class="danger" name="action" value="resume-supprimer" data-confirm="Arrêter ce résumé ?">Arrêter ce résumé</button></form>
               <?php elseif (($l['kind'] ?? '') === 'canal'): ?>
                 <form method="post" action="/admin/bots"><?= csrf_field() ?><input type="hidden" name="canal" value="<?= (int) $l['id'] ?>">
                   <span>Installé pour son compte par erreur ? Le transformer en résumé d'univers (même salon)</span>
@@ -150,10 +150,10 @@ $icon = fn (array $r) => !empty($r['live']['icon']) ? 'https://cdn.discordapp.co
                   <input type="text" name="proprietaire" placeholder="e-mail ou n° de compte" required>
                   <button name="action" value="canal-proprio">Changer</button></form>
                 <form method="post" action="/admin/bots"><?= csrf_field() ?><input type="hidden" name="canal" value="<?= (int) $l['id'] ?>">
-                  <button class="danger" name="action" value="canal-supprimer" onclick="return confirm('Supprimer ce canal du compte ?')">Supprimer ce canal</button></form>
+                  <button class="danger" name="action" value="canal-supprimer" data-confirm="Supprimer ce canal du compte ?">Supprimer ce canal</button></form>
               <?php elseif (($l['kind'] ?? '') === 'espace'): ?>
                 <form method="post" action="/admin/bots"><?= csrf_field() ?><input type="hidden" name="espace" value="<?= (int) $l['id'] ?>">
-                  <button class="danger" name="action" value="espace-detacher" onclick="return confirm('Détacher cet espace de Discord ?')">Détacher l'espace</button></form>
+                  <button class="danger" name="action" value="espace-detacher" data-confirm="Détacher cet espace de Discord ?">Détacher l'espace</button></form>
               <?php endif; ?>
             </div></details></td>
           </tr>
@@ -170,7 +170,7 @@ $icon = fn (array $r) => !empty($r['live']['icon']) ? 'https://cdn.discordapp.co
         <?php if ($r['present'] !== false): ?>
         <form method="post" action="/admin/bots"><?= csrf_field() ?><input type="hidden" name="serveur" value="<?= e($r['id']) ?>">
           <label class="small"><input type="checkbox" name="nettoyer" value="1" checked> supprimer aussi ses réglages sur le site</label>
-          <button class="danger" name="action" value="serveur-quitter" onclick="return confirm('Retirer le bot de ce serveur Discord ?')">Retirer le bot du serveur</button></form>
+          <button class="danger" name="action" value="serveur-quitter" data-confirm="Retirer le bot de ce serveur Discord ?">Retirer le bot du serveur</button></form>
         <?php endif; ?>
       </div></details></div>
     </article>

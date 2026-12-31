@@ -104,7 +104,7 @@ $universe = $universe ?? null;
     <div class="flash info full-notice" role="status" data-v="<?= e((string) $fn['version']) ?>">
       <strong>Version complète <?= e((string) $fn['version']) ?> disponible.</strong> <?= e((string) ($fn['message'] ?? '')) ?>
       <a href="/extension#complete">Télécharger et installer →</a>
-      <button type="button" class="btn small" onclick="document.cookie='rg_fn='+encodeURIComponent(this.parentNode.dataset.v)+';path=/;max-age=31536000;SameSite=Lax';this.parentNode.remove()">Vu</button>
+      <button type="button" class="btn small" data-fn-seen>Vu</button>
     </div>
   <?php endif; ?>
   <?= $content ?>

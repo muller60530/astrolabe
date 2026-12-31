@@ -93,7 +93,7 @@ $ico = ['top' => '📈', 'flop' => '📉', 'military' => '⚔️', 'economy' => 
       <?php endforeach; ?>
     </div>
     <div class="row"><button class="primary" name="action" value="enregistrer">Enregistrer</button><button name="action" value="tester">Publier maintenant</button>
-      <button class="ghost" name="action" value="supprimer" onclick="return confirm('Arrêter le résumé de cet univers sur ce serveur ?')">Arrêter</button></div>
+      <button class="ghost" name="action" value="supprimer" data-confirm="Arrêter le résumé de cet univers sur ce serveur ?">Arrêter</button></div>
   </form>
   </div>
 <?php endforeach; ?>

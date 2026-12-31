@@ -17,7 +17,7 @@
     <label class="field">Message (facultatif, affiché dans le bandeau et l'e-mail)
       <textarea name="message" rows="3" maxlength="600" placeholder="Ex. : Bonne année ! Cette version apporte…">Bonne année ! Cette version est la plus grosse mise à jour de la version complète : voici tout ce qu'elle apporte.</textarea></label>
     <label class="check"><input type="checkbox" name="mail" value="1"> Envoyer aussi l'e-mail des nouveautés (modèle illustré) aux <?= count($users) ?> compte(s) ayant accès et aux administrateurs (toi compris)</label>
-    <p class="small"><a href="/admin/version-complete/apercu" target="_blank" rel="noopener" onclick="this.href='/admin/version-complete/apercu?m='+encodeURIComponent(this.closest('form').message.value)">Voir l'aperçu de l'e-mail →</a> · le contenu des nouveautés se modifie dans <code>src/Service/FullNews.php</code>.</p>
+    <p class="small"><button class="btn small" type="submit" formaction="/admin/version-complete/apercu" formmethod="get" formtarget="_blank" data-full>Voir l'aperçu de l'e-mail</button> · le contenu des nouveautés se modifie dans <code>src/Service/FullNews.php</code>.</p>
     <p class="small muted">Le bandeau apparaît sur le site, en haut de chaque page, pour les comptes de la version complète, jusqu'à ce qu'ils cliquent « Vu ». L'extension complète vérifie aussi seule la dernière version et affiche « mise à jour disponible » dans son panneau.</p>
     <div class="row"><button class="primary" type="submit">Prévenir de la version <?= e((string) $latest['version']) ?></button>
       <button class="btn" type="submit" name="action" value="test" title="L'e-mail des nouveautés, à ton adresse seulement">M'envoyer un essai</button>

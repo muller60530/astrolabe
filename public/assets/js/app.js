@@ -87,7 +87,7 @@
   });
   // Boutons « danger » des formulaires : texte précis via data-confirm (sinon générique), puis envoi du formulaire
   document.addEventListener('click', (e) => {
-    const b = e.target.closest && e.target.closest('form button.danger');
+    const b = e.target.closest && e.target.closest('form button.danger, form button[data-confirm]');
     if (!b || b.dataset.confirmed === '1') return;
     e.preventDefault();
     window.RadarConfirm(b.dataset.confirm || TT('Confirmer cette action ?'), { title: b.dataset.confirmTitle, ok: b.dataset.confirmOk || b.textContent.trim() || undefined }).then((ok) => {
@@ -299,3 +299,13 @@ document.querySelectorAll('[data-toggle]').forEach(function (b) {
     setTimeout(function () { document.body.appendChild(d); }, 4000);
   }
 })();
+
+// Bandeau « version complète disponible » : « Vu » le masque pour cette version (cookie lu par le serveur)
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('[data-fn-seen]');
+  if (!b) return;
+  const box = b.closest('.full-notice');
+  if (!box) return;
+  document.cookie = 'rg_fn=' + encodeURIComponent(box.dataset.v || '') + ';path=/;max-age=31536000;SameSite=Lax';
+  box.remove();
+});

@@ -607,7 +607,7 @@ final class AdminController extends Base
     {
         $this->admin();
         $me = Session::user();
-        $m = \Radar\Service\FullNews::mail((string) $me['display_name'], (string) ExtensionController::latestFull()['version'], mb_substr(trim($req->str('m')), 0, 600), rtrim((string) \Radar\Core\Config::get('APP_URL', 'https://radargalactique.com'), '/'));
+        $m = \Radar\Service\FullNews::mail((string) $me['display_name'], (string) ExtensionController::latestFull()['version'], mb_substr(trim($req->str('message') !== '' ? $req->str('message') : $req->str('m')), 0, 600), rtrim((string) \Radar\Core\Config::get('APP_URL', 'https://radargalactique.com'), '/'));
         return new Response($m['html'], 200, ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'no-store']);
     }
 

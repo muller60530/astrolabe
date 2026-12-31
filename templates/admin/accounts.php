@@ -55,19 +55,19 @@ $pages = max(1, (int) ceil($total / $per));
           <?php if ($r['is_admin']): ?><span class="good" style="font-weight:600">admin</span><br><?php endif; ?>
           <form method="post" action="/admin/comptes/beta" style="display:inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
             <?php if ($r['beta_tester']): ?>
-              <span class="good">bêta</span> <button class="small ghost" style="white-space:nowrap" type="submit" name="beta" value="0" title="Retirer l'accès bêta (suivi des bugs, téléchargement de l'extension)" onclick="return confirm('Retirer l\'accès bêta de ce compte ?')">Retirer</button>
+              <span class="good">bêta</span> <button class="small ghost" style="white-space:nowrap" type="submit" name="beta" value="0" title="Retirer l'accès bêta (suivi des bugs, téléchargement de l'extension)" data-confirm="Retirer l'accès bêta de ce compte ?">Retirer</button>
             <?php elseif (!$r['is_admin']): ?>
               <button class="small" type="submit" name="beta" value="1" title="Donner l'accès bêta sans candidature (aucun e-mail envoyé)" style="white-space:nowrap">+ Bêta</button>
             <?php endif; ?>
           </form>
           <form method="post" action="/admin/comptes/jeton" style="display:inline" data-full><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>">
             <br><button class="small ghost" type="submit" title="Créer un jeton d'extension pour ce compte : affiché une fois, à lui transmettre" style="white-space:nowrap">+ Jeton</button>
-            <?php if (!empty($r['email'])): ?><button class="small ghost" type="submit" name="envoyer" value="1" title="Créer un jeton et l'envoyer par e-mail à <?= e((string) $r['email']) ?>" style="white-space:nowrap" onclick="return confirm('Créer un jeton et l\'envoyer par e-mail à ce compte ?')">✉</button><?php endif; ?>
+            <?php if (!empty($r['email'])): ?><button class="small ghost" type="submit" name="envoyer" value="1" title="Créer un jeton et l'envoyer par e-mail à <?= e((string) $r['email']) ?>" style="white-space:nowrap" data-confirm="Créer un jeton et l'envoyer par e-mail à ce compte ?">✉</button><?php endif; ?>
           </form>
           <?php $isFull = in_array((int) $r['id'], $fullIds ?? [], true); ?>
           <form method="post" action="/admin/comptes/complete" style="display:inline"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $r['id'] ?>"><input type="hidden" name="back" value="<?= e(isset($_SERVER['QUERY_STRING']) && $_SERVER['QUERY_STRING'] !== '' ? '?' . $_SERVER['QUERY_STRING'] : '') ?>">
             <?php if ($isFull): ?>
-              <br><span class="good" title="Peut télécharger la version complète (avec alertes)">complète</span> <button class="small ghost" style="white-space:nowrap" type="submit" name="on" value="0" onclick="return confirm('Retirer l\'accès à la version complète ?')">Retirer</button>
+              <br><span class="good" title="Peut télécharger la version complète (avec alertes)">complète</span> <button class="small ghost" style="white-space:nowrap" type="submit" name="on" value="0" data-confirm="Retirer l'accès à la version complète ?">Retirer</button>
             <?php elseif (!$r['is_admin']): ?>
               <button class="small ghost" type="submit" name="on" value="1" title="Autoriser le téléchargement de la version complète de l'extension (avec alertes)" style="white-space:nowrap">+ Complète</button>
             <?php endif; ?>
