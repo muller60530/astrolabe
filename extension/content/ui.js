@@ -487,7 +487,7 @@
     ['costs', 'Coûts dans les fiches', [['costs', 'Coût, ce qui manque et niveaux cumulés sous la fiche d\'un bâtiment, d\'une recherche ou d\'un vaisseau'], ['costs.cargo', 'Transporteurs pour apporter ce qui manque', 'costs'], ['costs.time', 'Délai avec la production de la planète', 'costs']]],
     ['events', 'Liste des événements', [
       ['ev.details', 'Vaisseaux et chargement sous chaque flotte'], ['ev.abbr', 'Abréviations des vaisseaux (PT, GT, VB…)', 'ev.details'],
-      ['ev.colors', 'Couleur par mission, retours assombris'], ['ev.summary', 'Résumé : mes flottes, vaisseaux, ressources en vol']/*@strict-remove*/, ['ev.recallLast', 'Bouton « Rappeler la dernière »']/*@strict-end*/]],
+      ['ev.colors', 'Couleur par mission, retours assombris'], ['ev.summary', 'Résumé : mes flottes, vaisseaux, ressources en vol'], ['ev.enemyTime', 'Flotte ennemie : bouton ⏱ (sa vitesse, son départ, son retour chez lui sur le site)']/*@strict-remove*/, ['ev.recallLast', 'Bouton « Rappeler la dernière »']/*@strict-end*/]],
     ['movement', 'Mouvements de flotte', [
       ['mv.details', 'Vaisseaux et chargement à la place de la piste animée'], ['mv.abbr', 'Abréviations des vaisseaux', 'mv.details'], ['mv.colors', 'Couleur par mission, retours assombris'],
       ['mv.target', 'Nom de la cible après la mission'], ['mv.reversal', 'Heure de retour si rappel maintenant']/*@strict-remove*/, ['mv.recallLast', 'Bouton « Rappeler la dernière » (actif après 0,8 s de survol)']/*@strict-end*/]],

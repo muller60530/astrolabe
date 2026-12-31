@@ -188,7 +188,7 @@ final class ReportApi
             $units[(int) ($s['defense_type'] ?? $s['ship_type'] ?? 0)] = (int) $s['count'];
         }
         $tech = [];
-        $map = [109 => 'weapons', 110 => 'shield', 111 => 'armor', 115 => 'combustion', 117 => 'impulse', 118 => 'hyperspace', 106 => 'espionage', 108 => 'computer', 124 => 'astro'];
+        $map = [109 => 'weapons', 110 => 'shield', 111 => 'armor', 115 => 'combustion', 117 => 'impulse', 118 => 'hyperspace', 114 => 'hyperTech', 106 => 'espionage', 108 => 'computer', 124 => 'astro'];
         foreach ((array) ($det['research'] ?? []) as $r) {
             if (isset($map[(int) $r['research_type']])) {
                 $tech[$map[(int) $r['research_type']]] = (int) $r['level'];

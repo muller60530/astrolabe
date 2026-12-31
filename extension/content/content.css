@@ -171,3 +171,5 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 #radar-sync-bar button[data-armed] { background: #c4322a; border-color: #e0524a; color: #fff; }
 
 .radar-sync[data-state="skip"] .rs-i { opacity: .55; border-style: dashed; }
+#eventContent a.radar-ev-time { margin-left: 5px; text-decoration: none; font-size: 12px; opacity: .85; }
+#eventContent a.radar-ev-time:hover { opacity: 1; filter: drop-shadow(0 0 3px #ff7a6b); }

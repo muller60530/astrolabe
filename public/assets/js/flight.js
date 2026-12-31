@@ -250,6 +250,34 @@
     chosen = x.pct; tab('speeds'); update();
   }
 
+  /** Flotte ennemie : à partir de son arrivée, retrouve sa vitesse, son départ et son retour chez lui. */
+  function drawEnemy() {
+    const c = ctx, out = $('[data-out-enemy]');
+    if (!c.a || !c.b) { out.replaceChildren(h('p', { class: 'bad' }, T('Coordonnées attendues : G:SSS:P (position 16 pour une expédition).'))); return; }
+    const arr = fromInput('enArr');
+    const warnProf = prof !== 'enemy' ? h('p', { class: 'small warn' }, T('Profil « Moi » utilisé : lis son rapport d\'espionnage ou passe sur « Ennemi » pour ses technologies et sa classe.')) : null;
+    if (!arr) { out.replaceChildren(...[warnProf, h('p', { class: 'small muted' }, T('Indique l\'heure d\'arrivée de sa flotte (liste des événements). Départ = sa planète, arrivée = ta planète.'))].filter(Boolean)); return; }
+    const seen = fromInput('enSeen'), stay = Math.max(0, num('enStay')) * 1000, now = Date.now();
+    const list = steps(c.p).map((pct) => { const r = flightAt(pct); return Object.assign(r, { dep: arr - r.t * 1000, back: arr + stay + r.t * 1000 }); });
+    // Vue pour la première fois : son départ est juste avant ; la vitesse dont le départ en est le plus proche (sans être après)
+    let match = null;
+    if (seen) {
+      const ok = list.filter((r) => r.dep <= seen + 60e3);
+      match = ok.sort((x, y) => Math.abs(seen - x.dep) - Math.abs(seen - y.dep))[0] || null;
+    }
+    const tooFast = seen && arr - seen < list[0].t * 1000 - 60e3;
+    const head = [];
+    if (warnProf) head.push(warnProf);
+    if (tooFast) head.push(h('p', { class: 'bad' }, T('Trop rapide pour ces réglages : même à 100 % il faudrait') + ' ' + fmtDur(list[0].t) + ', ' + T('elle n\'a mis que') + ' ' + fmtDur((arr - seen) / 1000) + '. ' + T('Ses propulsions, sa classe ou ses bonus sont plus élevés : corrige-les.')));
+    else if (match) head.push(h('p', { class: 'fly-hint' }, T('Probablement') + ' ', h('b', {}, match.pct + ' %'), ' : ' + T('partie à') + ' ' + clock(match.dep, now) + ', ' + T('de retour chez lui à') + ' ', h('b', {}, clock(match.back, now)), ' (' + until(match.back) + ')'));
+    else head.push(h('p', { class: 'small muted' }, T('Sans l\'heure où elle est apparue, toutes les vitesses restent possibles. Son retour le plus tôt (100 %)') + ' : ' + clock(list[0].back, now) + ' (' + until(list[0].back) + ').'));
+    out.replaceChildren(...head,
+      table([T('Vitesse'), T('Vol'), T('Partie à'), T('Retour chez lui'), T('Compte à rebours'), T('Deutérium')], list.map((r) => h('tr', { class: match && r.pct === match.pct ? 'sel' : (seen && r.dep > seen + 60e3 ? 'gone' : '') },
+        h('td', {}, h('b', {}, r.pct + ' %')), h('td', { class: 'n' }, fmtDur(r.t)), h('td', { class: 'n' }, clock(r.dep, now)), h('td', { class: 'n' }, h('b', {}, clock(r.back, now))),
+        h('td', { class: 'n' }, until(r.back)), h('td', { class: 'n' }, fmt(r.fuel))))),
+      h('p', { class: 'small muted' }, T('Retour sans rappel. S\'il rappelle sa flotte, elle rentre plus tôt : le temps déjà passé en vol.')));
+  }
+
   function drawRecall() {
     const c = ctx, out = $('[data-out-recall]');
     if (!c.a || !c.b) { out.replaceChildren(); return; }
@@ -285,8 +313,68 @@
 
   function draw() {
     drawSide();
-    if (cur === 'speeds') drawSpeeds(); else if (cur === 'arrive') drawArrive(); else if (cur === 'save') drawSave(); else drawRecall();
+    if (cur === 'speeds') drawSpeeds(); else if (cur === 'enemy') drawEnemy(); else if (cur === 'arrive') drawArrive(); else if (cur === 'save') drawSave(); else drawRecall();
   }
+  // Profils : « Moi » et « Ennemi » ont chacun leurs technologies, classe, bonus, flotte et planète de départ
+  const PF = ['combustion', 'impulse', 'hyperspace', 'hypertech', 'cls', 'clsPct', 'genFuel', 'ally', 'lfSpeed', 'lfCargo', 'lfFuel', 'forceSpeed', 'from'];
+  let prof = 'me', profiles = { me: null, enemy: null }, enemyName = '';
+  const snap = () => { const o = { ships: fleet() }; PF.forEach((x) => { o[x] = k(x).value; }); return o; };
+  const load1 = (o) => {
+    if (!o) return;
+    PF.forEach((x) => { if (o[x] != null) k(x).value = o[x]; });
+    root.querySelectorAll('[data-ship]').forEach((i) => { i.value = o.ships && o.ships[i.dataset.ship] ? o.ships[i.dataset.ship] : ''; });
+  };
+  const DEF_ENEMY = { combustion: '', impulse: '', hyperspace: '', hypertech: '0', cls: '', clsPct: '100', genFuel: '25', ally: '', lfSpeed: '0', lfCargo: '0', lfFuel: '0', forceSpeed: '', ships: {} };
+  function setProf(p, keep) {
+    if (p !== prof) {
+      profiles[prof] = snap();
+      if (!keep) load1(profiles[p] || (p === 'enemy' ? Object.assign({}, profiles.me, DEF_ENEMY, { combustion: profiles.me.combustion, impulse: profiles.me.impulse, hyperspace: profiles.me.hyperspace, from: k('from').value }) : null));
+      prof = p;
+    }
+    root.querySelectorAll('[data-prof]').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.prof === prof)));
+    root.classList.toggle('is-enemy', prof === 'enemy');
+    $('[data-enemy-name]').textContent = enemyName ? '· ' + enemyName : '';
+  }
+  root.querySelectorAll('[data-prof]').forEach((b) => b.addEventListener('click', () => { setProf(b.dataset.prof); update(); }));
+
+  // Rapport d'espionnage (texte copié ou clé sr-) → profil « Ennemi »
+  const spyOut = $('[data-spy-out]');
+  async function readSpy() {
+    const txt = $('[data-spy-text]').value;
+    let sp = null;
+    const key = /\bsr-[a-z]{2,3}-\d{1,4}-[a-f0-9]{40}\b/i.exec(txt);
+    spyOut.className = 'small muted'; spyOut.textContent = '…';
+    if (key) {
+      try {
+        const r = await fetch('/api/v1/cles-rapport?cles=' + encodeURIComponent(key[0]), { headers: { Accept: 'application/json' } });
+        const j = await r.json();
+        const it = (j.items || [])[0];
+        if (it && it.spy) sp = it.spy;
+        else { spyOut.className = 'small bad'; spyOut.textContent = T('Clé non lue') + ' (' + ((j.errors && j.errors[key[0].toLowerCase()]) || r.status) + ')'; return; }
+        if (sp.class) sp.cls = { 1: 'collector', 2: 'general', 3: 'discoverer' }[+sp.class] || '';
+      } catch (e) { spyOut.className = 'small bad'; spyOut.textContent = T('Site injoignable, réessaie.'); return; }
+    } else sp = window.RadarReport ? window.RadarReport.parseSpy(txt) : null;
+    if (!sp || !sp.found) { spyOut.className = 'small bad'; spyOut.textContent = T('Rien de reconnu dans ce texte.'); return; }
+    // Le « Moi » courant est gardé ; l'ennemi repart d'un profil vierge rempli par le rapport
+    if (prof === 'me') profiles.me = snap();
+    load1(Object.assign({}, DEF_ENEMY, { from: sp.coords || k('from').value }));
+    prof = 'enemy';
+    const t = sp.tech || {}, got = [];
+    [['combustion', 'combustion'], ['impulse', 'impulse'], ['hyperspace', 'hyperspace'], ['hypertech', 'hyperTech']].forEach(([f, x]) => { if (t[x] != null) { k(f).value = t[x]; got.push(f); } });
+    if (sp.cls) k('cls').value = sp.cls === 'discoverer' ? '' : sp.cls;
+    if ($('[data-spy-ships]').checked && sp.units) {
+      root.querySelectorAll('[data-ship]').forEach((i) => { i.value = sp.units[i.dataset.ship] > 0 ? sp.units[i.dataset.ship] : ''; });
+    }
+    enemyName = sp.name || '';
+    setProf('enemy', true);
+    const miss = !got.includes('combustion') || !got.includes('impulse') || !got.includes('hyperspace');
+    spyOut.className = 'small ' + (miss ? 'warn' : 'good');
+    spyOut.textContent = (miss ? T('Profil Ennemi rempli, mais le rapport ne montrait pas toutes ses propulsions : complète-les.') : T('Profil Ennemi rempli.'))
+      + (sp.cls ? '' : ' ' + T('Classe non lue : choisis-la.'));
+    tab('enemy'); update();
+  }
+  $('[data-spy-read]').addEventListener('click', readSpy);
+
   function state() {
     const o = { ships: fleet(), chosen };
     root.querySelectorAll('[data-k]').forEach((el) => { o[el.dataset.k] = el.value; });
@@ -299,13 +387,22 @@
     root.querySelectorAll('[data-ship]').forEach((i) => { i.value = o.ships && o.ships[i.dataset.ship] ? o.ships[i.dataset.ship] : ''; });
     if (o.chosen) chosen = +o.chosen || 100;
   }
-  const save = () => { try { const s = state(); ['depart', 'wantArr', 'wantRet', 'recallAt', 'recallRet'].forEach((x) => { delete s[x]; }); localStorage.setItem(STORE, JSON.stringify(s)); } catch (e) {} };
+  const save = () => {
+    try {
+      const s = state(); ['depart', 'wantArr', 'wantRet', 'recallAt', 'recallRet', 'enArr', 'enSeen'].forEach((x) => { delete s[x]; });
+      profiles[prof] = snap(); s.prof = prof; s.profiles = profiles; s.enemyName = enemyName;
+      localStorage.setItem(STORE, JSON.stringify(s));
+    } catch (e) {}
+  };
   let pending = 0;
   function update() { compute(); draw(); clearTimeout(pending); pending = setTimeout(save, 300); }
 
   try {
     const s = JSON.parse(localStorage.getItem(STORE) || 'null');
-    if (s) { const keepUni = uniSel && uniSel.value; apply(s); if (uniSel && !keepUni && s.uni != null) uniSel.value = s.uni; }
+    if (s) {
+      const keepUni = uniSel && uniSel.value; apply(s); if (uniSel && !keepUni && s.uni != null) uniSel.value = s.uni;
+      if (s.profiles) profiles = s.profiles; if (s.prof === 'enemy') prof = 'enemy'; enemyName = s.enemyName || '';
+    }
   } catch (e) {}
   // Lien partagé ou envoyé par l'extension : #from=1:2:3&to=1:4:5&f=202:10,203:5&m=war
   if (location.hash.length > 1) {
@@ -314,10 +411,23 @@
     if (q.get('from')) k('from').value = q.get('from');
     if (q.get('to')) k('to').value = q.get('to');
     if (q.get('m') && ['war', 'peace', 'hold'].includes(q.get('m'))) k('mission').value = q.get('m');
+    // Flotte ennemie vue dans le jeu : #en=1&from=…&to=…&arr=<ms>&seen=<ms>&f=…
+    if (q.get('en') === '1') {
+      if (prof === 'me') profiles.me = snap();
+      load1(profiles.enemy || Object.assign({}, profiles.me || snap(), DEF_ENEMY, { combustion: (profiles.me || snap()).combustion, impulse: (profiles.me || snap()).impulse, hyperspace: (profiles.me || snap()).hyperspace }));
+      prof = 'enemy';
+      if (q.get('from')) k('from').value = q.get('from');
+      if (q.get('to')) k('to').value = q.get('to');
+      if (q.get('name')) enemyName = q.get('name').slice(0, 30);
+      if (+q.get('arr')) k('enArr').value = toLocalInput(+q.get('arr'));
+      if (+q.get('seen')) k('enSeen').value = toLocalInput(+q.get('seen'));
+      cur = 'enemy';
+    }
     if (q.get('f')) { root.querySelectorAll('[data-ship]').forEach((i) => { i.value = ''; }); q.get('f').split(',').forEach((pr) => { const [id, n] = pr.split(':'); const el = root.querySelector('[data-ship="' + id + '"]'); if (el) el.value = n; }); }
   }
 
-  root.addEventListener('input', (e) => { if (e.target.matches('input, select')) update(); });
+  setProf(prof, true);
+  root.addEventListener('input', (e) => { if (e.target.matches('input, select') && !e.target.matches('[data-spy-ships]')) update(); });
   root.addEventListener('change', (e) => { if (e.target.matches('select, input[type="datetime-local"]')) update(); });
   $('[data-act="swap"]').addEventListener('click', () => { const x = k('from').value; k('from').value = k('to').value; k('to').value = x; update(); });
   $('[data-act="clear"]').addEventListener('click', () => { root.querySelectorAll('[data-ship]').forEach((i) => { i.value = ''; }); update(); });
@@ -343,7 +453,9 @@
     clk.textContent = '🕒 ' + clock(Date.now());
     // L'onglet fleetsave n'est pas redessiné chaque seconde (ses boutons « Viser » resteraient insaisissables)
     if (cur === 'save') { drawSide(); return; }
-    if (liveDepart() || cur === 'arrive' || cur === 'recall') draw();
+    if (liveDepart() || cur === 'arrive' || cur === 'recall' || cur === 'enemy') draw();
   }, 1000);
+  compute();
+  tab(cur);
   update();
 })();

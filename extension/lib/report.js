@@ -827,6 +827,7 @@
     combustion: /(r[ée]acteur\s+[àa]\s+combustion|combustion\s+drive|verbrennungstriebwerk|motor\s+de\s+combusti[óo]n)\D{0,12}(\d{1,2})\b/i,
     impulse: /(r[ée]acteur\s+[àa]\s+impulsion|impulse\s+drive|impulstriebwerk|motor\s+de\s+impulso)\D{0,12}(\d{1,2})\b/i,
     hyperspace: /(propulsion\s+hyperespace|hyperspace\s+drive|hyperraumantrieb|propulsor\s+hiperespacial)\D{0,12}(\d{1,2})\b/i,
+    hyperTech: /(technologie\s+hyperespace|hyperspace\s+technology|hyperraumtechnik|tecnolog[ií]a\s+de\s+hiperespacio)\D{0,12}(\d{1,2})\b/i,
     astrophysics: /(astrophysique|astrophysics|astrophysik|astrof[ií]sica|astrofisica)\D{0,12}(\d{1,2})\b/i
   };
   /**
@@ -845,6 +846,9 @@
       ['deuterium', /(?:deut[ée]rium|deuterium|deuterio)\s*:?\s*(\d[\d.,]*(?:\s?(?:k|M|Mio|Mrd|Md|bn)\b)?)/i]];
     for (const [k, rx] of res) { const m = rx.exec(src); if (m) { out.resources[k] = toNum(m[1]); out.found++; } }
     for (const k in TECH_RX) { const m = TECH_RX[k].exec(src); if (m) { out.tech[k] = +m[2]; out.found++; } }
+    // Classe du joueur espionné (ligne « Classe : … » du rapport)
+    const cl = /(?:classe|class|klasse|clase)\s*:?\s*(collecteur|collector|kollektor|recolector|g[ée]n[ée]ral|general|explorateur|discoverer|entdecker|descubridor)/i.exec(src);
+    if (cl) out.cls = /^(collect|kollek|recolec)/i.test(cl[1]) ? 'collector' : /^g/i.test(cl[1]) ? 'general' : 'discoverer';
     // Cellules : séparées par des tabulations, deux espaces ou des retours à la ligne.
     const cells = src.split(/\n|\t| {2,}/).map((x) => x.trim()).filter(Boolean);
     const add = (id, n) => { if (id != null && n > 0) { out.units[id] = (out.units[id] || 0) + n; out.found++; } };

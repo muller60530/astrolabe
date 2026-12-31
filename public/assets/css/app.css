@@ -1354,3 +1354,8 @@ html.rg-embed main#contenu { padding-top: 14px; }
 .fly-inline input, .fly-inline select { min-height: 34px; padding: 6px 8px; }
 .fly .sim3-aside .sim3-rows .field { flex-direction: column; align-items: stretch; gap: 6px; }
 .fly .sim3-aside .sim3-rows .field select { width: 100%; }
+.fly-prof button { padding: 5px 12px; font-size: 13px; }
+.fly.is-enemy .sim3-grid > .card:nth-child(2) { border-top: 3px solid #ff7a6b; }
+.fly.is-enemy .fly-prof button[data-prof="enemy"][aria-selected="true"] { background: #ff7a6b; color: #1b0d0a; }
+.fly-spy textarea { margin: 6px 14px; width: calc(100% - 28px); min-height: 64px; }
+.fly-spy .check, .fly-spy .row, .fly-spy p { margin-left: 14px; margin-right: 14px; }

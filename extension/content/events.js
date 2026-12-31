@@ -61,6 +61,7 @@
       if (on('ev.colors') && COL[m]) tr.style.setProperty('--rg-ev', COL[m]); else tr.style.removeProperty('--rg-ev');
       tr.classList.toggle('radar-ev-col', on('ev.colors') && !!COL[m]);
       if (!tr.classList.contains('eventFleet')) return;
+      enemyLink(tr, back);
       const d = details(tr);
       const own = !!tr.querySelector('td.countDown .friendly') || /propre|own|eigene/i.test(((tr.querySelector('td.missionFleet img') || {}).getAttribute ? tr.querySelector('td.missionFleet img').getAttribute('data-tooltip-title') : '') || '');
       if (d && own) {
@@ -86,6 +87,43 @@
     });
     summary(table, total);
     recallLast(table);
+  }
+
+  // Flotte ennemie : bouton ⏱ qui ouvre le calculateur de temps de vol du site (sa vitesse, son départ, son retour chez lui).
+  // « Vue pour la première fois » = première fois que l'extension a vu la ligne pendant une session (sinon inconnue).
+  let SITE = 'https://radargalactique.com';
+  api.storage.local.get('settings', (st) => { if (st && st.settings && st.settings.server) SITE = String(st.settings.server).replace(/\/$/, ''); });
+  const SEEN_KEY = 'radarEvSeen';
+  let seenMap = {}; try { seenMap = JSON.parse(localStorage.getItem(SEEN_KEY) || '{}'); } catch (e) {}
+  const pageStart = Date.now();
+  function enemyLink(tr, back) {
+    const hostile = !!tr.querySelector('td.countDown .hostile, td.countDown.hostile, .hostile');
+    let a = tr.querySelector('a.radar-ev-time');
+    if (!on('ev.enemyTime') || !hostile || back) { if (a) a.remove(); return; }
+    const id = (tr.id || '').replace(/\D/g, '');
+    const arr = (+tr.getAttribute('data-arrival-time') || 0) * 1000;
+    if (!id || !arr) return;
+    // Ligne déjà là au chargement de la page : départ inconnu ; apparue ensuite : départ ≈ maintenant
+    if (!seenMap[id]) {
+      seenMap[id] = Date.now() - pageStart > 5000 ? Date.now() : -1;
+      const ks = Object.keys(seenMap); if (ks.length > 300) ks.slice(0, ks.length - 300).forEach((x) => { delete seenMap[x]; });
+      try { localStorage.setItem(SEEN_KEY, JSON.stringify(seenMap)); } catch (e) {}
+    }
+    const coords = (sel) => ((tr.querySelector(sel) || {}).textContent || '').replace(/[[\]\s]/g, '');
+    const from = coords('td.coordsOrigin'), to = coords('td.destCoords');
+    if (!from || !to) return;
+    const who = (tr.querySelector('td.sendMail a[data-playername]') || {}).getAttribute ? (tr.querySelector('td.sendMail a[data-playername]').getAttribute('data-playername') || '') : '';
+    const q = new URLSearchParams({ en: '1', from, to, arr: String(arr) });
+    if (seenMap[id] > 0) q.set('seen', String(seenMap[id]));
+    if (who) q.set('name', who);
+    const href = SITE + '/outils/temps-de-vol#' + q.toString();
+    if (!a) {
+      a = document.createElement('a'); a.className = 'radar-ev-time'; a.target = '_blank'; a.rel = 'noopener'; a.textContent = '⏱';
+      a.title = 'Radar Galactique : sa vitesse, son départ et son retour chez lui (calculateur de temps de vol)';
+      const cell = tr.querySelector('td.destCoords') || tr.lastElementChild;
+      cell.appendChild(a);
+    }
+    if (a.href !== href) a.href = href;
   }
 
   // Résumé (E01)

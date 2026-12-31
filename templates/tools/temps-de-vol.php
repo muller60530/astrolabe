@@ -4,6 +4,10 @@
 <div class="sim3 fly" data-flight>
   <div class="sim3-bar">
     <div class="sim3-bar-l">
+      <div class="seg-tabs fly-prof" role="group" aria-label="Profil utilisé pour le calcul">
+        <button type="button" data-prof="me" aria-selected="true" title="Tes technologies, ta classe, ta flotte">🛡 Moi</button>
+        <button type="button" data-prof="enemy" aria-selected="false" title="Technologies, classe et flotte de l'ennemi (rapport d'espionnage)">⚔ Ennemi <span data-enemy-name></span></button>
+      </div>
       <span class="fly-clock" data-clock title="Heure de ton ordinateur, utilisée pour les heures d'arrivée et de retour"></span>
       <span class="fly-route" data-route></span>
     </div>
@@ -66,6 +70,13 @@
     </section>
 
     <aside class="sim3-aside">
+      <section class="card sim3-box fly-spy">
+        <h2 class="sim3-band">Rapport d'espionnage de l'ennemi</h2>
+        <p class="small muted">Remplit le profil « Ennemi » : propulsions, technologie hyperespace, classe, flotte et planète de départ. Tes propres réglages restent dans « Moi ».</p>
+        <textarea data-spy-text rows="3" spellcheck="false" placeholder="Rapport copié depuis le jeu, ou sa clé API sr-…"></textarea>
+        <label class="check"><input type="checkbox" data-spy-ships checked> Prendre aussi ses vaisseaux</label>
+        <div class="row"><button type="button" data-spy-read>Lire le rapport</button><span class="small muted" data-spy-out></span></div>
+      </section>
       <section class="card sim3-box">
         <h2 class="sim3-band">Univers</h2>
         <div class="sim3-rows">
@@ -82,10 +93,20 @@
 
   <section class="card fly-out">
     <div class="fly-tabs seg-tabs" role="tablist" data-ftabs>
+      <button type="button" role="tab" data-ftab="enemy" aria-selected="false">⚔ Flotte ennemie</button>
       <button type="button" role="tab" data-ftab="speeds" aria-selected="true">Vitesses</button>
       <button type="button" role="tab" data-ftab="arrive" aria-selected="false">Arriver à une heure</button>
       <button type="button" role="tab" data-ftab="save" aria-selected="false">Fleetsave : revenir à une heure</button>
       <button type="button" role="tab" data-ftab="recall" aria-selected="false">Rappel</button>
+    </div>
+    <div class="fly-panel" data-fpanel="enemy" hidden>
+      <p class="small muted">Une flotte ennemie arrive (ou est arrivée) : avec son départ (sa planète) et ta planète en arrivée, Radar retrouve sa vitesse, l'heure où elle est partie et <b>l'heure où elle sera de retour chez lui</b>.</p>
+      <div class="fly-inline">
+        <label class="field">Arrivée de sa flotte<input type="datetime-local" step="1" data-k="enArr"></label>
+        <label class="field">Vue pour la première fois à<input type="datetime-local" step="1" data-k="enSeen" title="Heure où elle est apparue dans ta liste des événements (= son départ, à quelques secondes près). Facultatif."></label>
+        <label class="field">Retour ralenti par (s)<input type="number" data-k="enStay" value="0" min="0" max="86400" inputmode="numeric" title="Temps passé sur place : 0 pour une attaque, durée de stationnement sinon"></label>
+      </div>
+      <div data-out-enemy></div>
     </div>
     <div class="fly-panel" data-fpanel="speeds"></div>
     <div class="fly-panel" data-fpanel="arrive" hidden>
@@ -117,4 +138,5 @@
   <p class="small muted">Heures calculées sur l'horloge de ton ordinateur : si elle diffère de celle du jeu, compare avec l'heure affichée en haut du jeu. Formules du jeu (propulsions, classe, alliance, formes de vie), consommation selon l'univers.</p>
 </div>
 <script src="<?= asset('js/calc.js') ?>" defer></script>
+<script src="<?= asset('js/report.js') ?>" defer></script>
 <script src="<?= asset('js/flight.js') ?>" defer></script>
