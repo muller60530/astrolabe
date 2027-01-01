@@ -12,6 +12,7 @@ final class FullNews
 {
     public const SECTIONS = [
         ['🔔', 'Alertes qui ne dorment plus', [
+            'Alerte d\'attaque répétée toutes les minutes (son et notification) tant que tu n\'as pas cliqué « Vu » : plus d\'attaque ratée parce que tu étais occupé ailleurs.',
             'Surveillance des missions Orion réveillée chaque minute par l\'extension, même onglet caché ou Chrome en arrière-plan. L\'onglet du jeu n\'est plus mis en veille par Chrome.',
             'Anomalies : seules tes missions en cours sont surveillées (la page Orion fait foi). Alerte dès qu\'une planète apparaît devant une anomalie libre.',
             'Nouveau : champs de débris surveillés. Clique sur ◎ dans la case des débris en galaxie, et Radar t\'alerte quand le champ disparaît, baisse (recyclage), apparaît ou grossit (combat). Journal horodaté.',

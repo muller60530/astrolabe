@@ -219,6 +219,8 @@ if (api.notifications && api.notifications.onClicked) {
     const tabId = tabsForAlert.get(id);
     if (tabId != null) api.tabs.update(tabId, { active: true }).then((t) => api.windows && api.windows.update(t.windowId, { focused: true })).catch(() => {});
     api.notifications.clear(id);
+    // Clic sur une notification d'alerte = « Vu » : le rappel sonore s'arrête
+    if (String(id).startsWith('rg-')) api.storage.local.remove(['alertRing', 'alertRingAt']);
   });
 }
 
@@ -464,6 +466,14 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         break;
       }
       // @strict-remove
+      case 'alertRepeat': {
+        const a = msg.payload || {};
+        api.notifications.create('rg-ring', { type: 'basic', iconUrl: 'icons/icon.png', priority: 2, requireInteraction: true,
+          title: '⚠ ' + (a.label || 'Attaque en approche') + ' (rappel)', message: (a.details || '') + '\nClique pour arrêter le rappel.' });
+        tabsForAlert.set('rg-ring', sender && sender.tab ? sender.tab.id : null);
+        reply({ ok: true });
+        break;
+      }
       case 'attackAlert': {
         if (globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false) break;   // version publique : pas d'alertes
         // Reste dans le navigateur : notification système et historique local, rien n'est envoyé.

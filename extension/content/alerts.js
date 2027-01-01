@@ -22,7 +22,7 @@
   // Missions d'anomalie (Projet Orion) : reconnues au titre de la mission, en plusieurs langues.
   const ANOMALY_RX = /anomal|orion|voyage|journey|reise|viaje|viaggio/i;
   const SPY_RX = /espion|spy|spionage|espionaje|spia/i;
-  const S = { alerts: true, sound: true, spy: false, orionPoll: false, orionPollMin: 3, anomPlanet: true, anomPoll: false, anomPollMin: 5, anomAll: false, dfWatch: true, dfMin: 2 };
+  const S = { alerts: true, sound: true, spy: false, orionPoll: false, orionPollMin: 3, anomPlanet: true, anomPoll: false, anomPollMin: 5, anomAll: false, dfWatch: true, dfMin: 2, repeat: true, repeatMin: 1 };
   let anomalies = {};      // coordonnées → heure de fin connue (ms) de nos flottes en mission d'anomalie
   const seen = new Set(JSON.parse(sessionStorage.getItem('rg-alerted') || '[]'));
 
@@ -95,6 +95,7 @@
     send('attackAlert', Object.assign({ at: Date.now(), host: location.host }, info));
     banner(info);
     if (S.sound) beep(info.kind === 'spy' || info.kind === 'anomPlanet' || info.kind === 'df' ? 1 : 3);
+    if (RINGS(info)) startRing(info);
     flashTitle(info.kind === 'spy' ? 'Espionnage' : info.kind === 'anomPlanet' ? 'Anomalie' : info.kind === 'df' ? 'Débris' : 'Attaque');
   }
 
@@ -442,14 +443,15 @@
     b.className = info.kind === 'spy' ? 'spy' : '';
     b.textContent = '';
     const t = document.createElement('strong');
-    t.textContent = label(info);
+    t.textContent = info._label || label(info);
     const d = document.createElement('span');
-    d.textContent = details(info);
+    d.textContent = info._details || details(info);
     const x = document.createElement('button');
     x.type = 'button'; x.textContent = 'Vu';
     x.addEventListener('click', () => {
       if (info.key) { const v = (sessionStorage.getItem('rg-banner-vu') || '').split('|').filter(Boolean); v.push(info.key); sessionStorage.setItem('rg-banner-vu', v.slice(-50).join('|')); }
       b.remove(); document.title = baseTitle;
+      stopRing();
     });
     b.append(t, d, x);
   }
@@ -458,6 +460,34 @@
   const details = (i) => i.kind === 'df' ? '[' + i.dest + '] ' + (i.destName || '') : i.kind === 'anomPlanet' ? '[' + i.dest + '] ' + (i.destName || '') + ' · l\'anomalie n\'est plus libre' : [i.dest ? '[' + i.dest + ']' + (i.destName ? ' ' + i.destName : '') : 'regarde la liste des événements',
     i.arrival ? 'arrivée ' + new Date(i.arrival).toLocaleTimeString('fr-FR') + ' (dans ' + Math.max(0, Math.round((i.arrival - Date.now()) / 60000)) + ' min)' : '',
     i.origin ? 'depuis [' + i.origin + ']' : ''].filter(Boolean).join(' · ');
+
+  /**
+   * Rappel sonore : une attaque (pas un espionnage, ni une alerte de débris ou d'anomalie) resonne à intervalle régulier
+   * (1 min par défaut) tant que « Vu » n'a pas été cliqué, sur la page ou la notification. Partagé entre les onglets du jeu
+   * (un seul sonne), arrêté seul à l'arrivée de la flotte ou au bout de 30 minutes.
+   */
+  const RINGS = (i) => S.repeat !== false && S.sound && !['spy', 'anomPlanet', 'df'].includes(i.kind);
+  function startRing(info) {
+    api.storage.local.set({ alertRing: { host, key: info.key, since: Date.now(), until: info.arrival ? info.arrival + 60e3 : Date.now() + 30 * 60e3, label: label(info), details: details(info) }, alertRingAt: Date.now() });
+  }
+  function stopRing(key) {
+    api.storage.local.get('alertRing', (st) => { if (st && st.alertRing && (!key || st.alertRing.key === key)) api.storage.local.remove(['alertRing', 'alertRingAt']); });
+  }
+  async function ringTick() {
+    if (!S.alerts || S.repeat === false) return;
+    const st = await api.storage.local.get(['alertRing', 'alertRingAt']);
+    const r = st.alertRing;
+    if (!r || r.host !== host) return;
+    const now = Date.now();
+    if (now > r.until || now - r.since > 30 * 60e3) { api.storage.local.remove(['alertRing', 'alertRingAt']); return; }
+    if (now - (st.alertRingAt || 0) < Math.max(1, +S.repeatMin || 1) * 60e3 - 3000) return;
+    await api.storage.local.set({ alertRingAt: now });   // un seul onglet sonne
+    beep(3);
+    flashTitle('Attaque');
+    send('alertRepeat', { label: r.label, details: r.details, key: r.key });
+    if (!document.getElementById('rg-attack-banner')) banner({ key: r.key, kind: 'attack', _label: r.label, _details: r.details });
+  }
+  setInterval(ringTick, 15000);
 
   let ctx = null;
   function beep(n) {
@@ -544,7 +574,7 @@
   api.runtime.onMessage.addListener((msg, sender, reply) => {
     if (msg && msg.type === 'diagnose') { reply(diagnose()); return; }
     // Réveil envoyé chaque minute par l'extension (les minuteries d'un onglet caché sont ralenties par Chrome)
-    if (msg && msg.type === 'bgTick') { pollOrion(); pollAnoms(); pollDF(); scan(); return; }
+    if (msg && msg.type === 'bgTick') { pollOrion(); pollAnoms(); pollDF(); scan(); ringTick(); return; }
     if (msg && msg.type === 'testAlert') alertOnce('test-' + Date.now(), { kind: 'attack', target: 'anomaly', dest: '2:45:16', destName: 'Anomalie (test)', origin: '3:120:8', arrival: Date.now() + 12 * 60000 });
   });
 })();

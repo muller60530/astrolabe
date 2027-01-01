@@ -375,7 +375,13 @@
     const S = state.alertSettings;
     const chk = (label, k) => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = !!S[k]; i.addEventListener('change', () => { state.alertSettings = Object.assign({}, S, { [k]: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); }); return h('label', { class: 'row' }, i, label); };
     return h('div', { style: 'display:grid;gap:8px' },
-      chk('Me prévenir d\'une attaque', 'alerts'), chk('Avec un son', 'sound'), chk('Aussi pour les espionnages', 'spy'),
+      chk('Me prévenir d\'une attaque', 'alerts'), chk('Avec un son', 'sound'),
+      (() => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = S.repeat !== false;
+        i.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { repeat: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); });
+        const sel = h('select', {}, [1, 2, 3, 5].map((m) => { const o = h('option', { value: m }, 'toutes les ' + m + ' min'); if ((+S.repeatMin || 1) === m) o.selected = true; return o; }));
+        sel.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { repeatMin: +sel.value }); api.storage.local.set({ alertSettings: state.alertSettings }); });
+        return h('div', { style: 'display:grid;gap:4px' }, h('label', { class: 'row', title: 'Le son et la notification reviennent tant que tu n\'as pas cliqué « Vu » sur le bandeau ou sur la notification (arrêt seul à l\'arrivée de la flotte, 30 min au plus)' }, i, 'Répéter l\'alerte d\'attaque tant que « Vu » n\'est pas cliqué'), h('label', { class: 'row sub' }, 'Rappel', sel)); })(),
+      chk('Aussi pour les espionnages', 'spy'),
       (() => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = S.anomPlanet !== false;
         i.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { anomPlanet: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); });
         return h('label', { class: 'row', title: 'Anomalies de tes missions en cours (Visiter anomalie) sans planète devant elles : alerte quand une planète y apparaît' }, i, 'Planète apparue devant une anomalie libre'); })(),

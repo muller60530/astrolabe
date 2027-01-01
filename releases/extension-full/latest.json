@@ -1,5 +1,5 @@
 {
-  "version": "1.66.48",
-  "at": "2027-01-01T13:12:02.257Z",
-  "notes": "Orion (iPhone, iPad, Mac) : paquet dédié, pont de page chargé autrement, fonctions absentes tolérées."
+  "version": "1.66.49",
+  "at": "2027-01-01T13:17:51.607Z",
+  "notes": "Alerte d'attaque répétée toutes les minutes (son et notification) tant que « Vu » n'est pas cliqué."
 }
