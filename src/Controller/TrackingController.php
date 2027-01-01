@@ -219,11 +219,36 @@ final class TrackingController extends Base
         return Response::redirect($back);
     }
 
+    /**
+     * Identifiants des lignes à ignorer pour un compte (et un univers) : rapports partagés par l'alliance et épaves lues
+     * par erreur dans des rapports d'espionnage. Tableau PostgreSQL ('{1,2}'), mis en cache quelques minutes.
+     */
+    private static function excludedIds(int $uid, int $uni): string
+    {
+        $key = 'rg_trk_excl_' . $uid . '_' . $uni;
+        $apcu = function_exists('apcu_fetch') && ini_get('apc.enabled');
+        if ($apcu) {
+            $v = apcu_fetch($key, $ok);
+            if ($ok) {
+                return (string) $v;
+            }
+        }
+        $ids = Db::all("SELECT id FROM journal_entry WHERE user_id = ?" . ($uni ? ' AND universe_id = ?' : '')
+            . " AND ((kind = 'wreck' AND NOT coalesce(raw->>'_text', '') ~* '([ée]pave s.est form[ée]e|wreck(age)? (has )?formed|wreckage (has been|was) created)') OR " . self::SHARED . ')',
+            $uni ? [$uid, $uni] : [$uid]);
+        $v = '{' . implode(',', array_map(fn ($r) => (int) $r['id'], $ids)) . '}';
+        if ($apcu) {
+            apcu_store($key, $v, 300);
+        }
+        return $v;
+    }
+
     private function render(array $user, Request $req, ?array $share): Response
     {
         $uidUser = (int) $user['id'];
-        $days = (string) $req->get('jours', '30');
-        $days = isset(self::PERIODS[$days]) ? $days : '30';
+        // Par défaut : la journée en cours
+        $days = (string) $req->get('jours', 'j');
+        $days = isset(self::PERIODS[$days]) ? $days : 'j';
         $now = time();
         // « Aujourd'hui » : depuis minuit (heure de Paris) ; comparé à hier, de minuit à la même heure
         $today = $days === 'j';
@@ -242,9 +267,14 @@ final class TrackingController extends Base
         }
         $uni = $share ? (int) $share['universe_id'] : ($req->get('univers') !== null && $req->get('univers') !== '' ? (int) $req->get('univers') : (int) ($universes[0]['id'] ?? 0));
         // Épaves lues par erreur dans des rapports d'espionnage (anciennes versions de l'extension) : ignorées sans être effacées
-        $base = 'user_id = ?' . ($uni ? ' AND universe_id = ?' : '') . " AND (kind <> 'wreck' OR coalesce(raw->>'_text', '') ~* '([ée]pave s.est form[ée]e|wreck(age)? (has )?formed|wreckage (has been|was) created)')"
-            . ' AND NOT ' . self::SHARED;
+        // Lignes écartées (rapports partagés, fausses épaves) : calculées une seule fois, au lieu de relire le rapport
+        // brut (raw, volumineux) dans chacune des nombreuses requêtes de la page
         $bargs = $uni ? [$uidUser, $uni] : [$uidUser];
+        $excl = self::excludedIds($uidUser, $uni);
+        $base = 'user_id = ?' . ($uni ? ' AND universe_id = ?' : '') . ($excl !== '{}' ? ' AND NOT (id = ANY(?::bigint[]))' : '');
+        if ($excl !== '{}') {
+            $bargs[] = $excl;
+        }
         $where = $base . ' AND happened_at >= ?';
         $args = [...$bargs, $since];
 
@@ -330,7 +360,7 @@ final class TrackingController extends Base
                 coalesce(sum(" . self::LOST . "), 0) AS lost FROM journal_entry WHERE $cw", $args);
         $allc = (float) Db::value("SELECT coalesce(sum((data->>'enemyLost')::numeric), 0) FROM journal_entry WHERE $where AND kind = 'combat'", $args);
         if ((int) $ok['n'] > 0 || (int) $oc['n'] > 0) {
-            $e = fn (string $w) => str_replace(['user_id', 'universe_id', 'happened_at', '(kind <>', 'coalesce(raw->>'], ['e.user_id', 'e.universe_id', 'e.happened_at', '(e.kind <>', 'coalesce(e.raw->>'], $w);
+            $e = fn (string $w) => str_replace(['user_id', 'universe_id', 'happened_at', '(kind <>', 'coalesce(raw->>', 'NOT (id = ANY'], ['e.user_id', 'e.universe_id', 'e.happened_at', '(e.kind <>', 'coalesce(e.raw->>', 'NOT (e.id = ANY'], $w);
             // Vaisseaux gagnés par type : total, nombre de récompenses qui en contiennent, moyenne et record par récompense
             $oships = [];
             foreach (Db::all("SELECT s.id::int AS id, sum(s.n::bigint) AS n, count(*) AS rewards, max(s.n::bigint) AS best
