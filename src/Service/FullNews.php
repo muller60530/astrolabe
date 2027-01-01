@@ -39,6 +39,7 @@ final class FullNews
         ['🧭', 'Sur radargalactique.com', [
             'Temps de vol refait : profils Moi / Ennemi, lecture d\'un rapport d\'espionnage, onglets Flotte ennemie, Arriver à une heure, Fleetsave (cibles et vitesses qui reviennent à l\'heure voulue) et Rappel.',
             'Simulateur et outils réparés, valeurs MSU ou brutes au choix dans le suivi, lunes relevées par l\'extension affichées sur les fiches.',
+            'Rentabilité juste : les rapports partagés par ton alliance ou tes amis ne sont plus comptés dans ton suivi.',
         ]],
     ];
 
