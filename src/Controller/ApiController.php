@@ -291,6 +291,18 @@ final class ApiController extends Base
             if (strlen((string) $data) > 4000) {
                 continue;
             }
+            // Rapport partagé par un autre joueur (alliance, amis) : pas le mien, jamais dans ma rentabilité
+            $rawA = is_array($e['raw'] ?? null) ? $e['raw'] : [];
+            if (!empty($rawA['_shared']) || preg_match('/partag[ée]|shared|geteilt|compartid|condivis|gedeeld|udost/iu', (string) ($rawA['_title'] ?? ''))
+                || array_filter(array_keys($rawA), fn ($k) => stripos((string) $k, 'shar') !== false)) {
+                continue;
+            }
+            if ($e['kind'] === 'combat' && $uid && is_array($rawA['fleets'] ?? null)) {
+                $mine = Db::value('SELECT game_player_id FROM account_link WHERE user_id = ? AND universe_id = ?', [(int) $u['id'], (int) $uid]);
+                if ($mine && !array_filter($rawA['fleets'], fn ($f) => is_array($f) && (string) ($f['player']['id'] ?? '') === (string) $mine)) {
+                    continue;
+                }
+            }
             // Rapport d'espionnage pris pour une expédition ou une récolte (anciennes versions de l'extension) : refusé
             if (in_array($e['kind'], ['expedition', 'debris'], true) && is_array($e['raw'] ?? null)
                 && (isset($e['raw']['counterespionagechance']) || isset($e['raw']['fleetvalue']) || isset($e['raw']['loot']))) {

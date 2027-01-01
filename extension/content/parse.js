@@ -377,6 +377,9 @@
     const txt = (el.innerText || el.textContent || '').replace(/\s+/g, ' ').trim();
     o._text = txt.slice(0, 3000);
     o._title = ((el.querySelector('.msgTitle, .msg_title, .msgHead') || {}).textContent || '').replace(/\s+/g, ' ').trim().slice(0, 200);
+    // Rapport partagé par un autre joueur (alliance, amis) : marqué, le site ne le compte pas dans ta rentabilité
+    const sharedEl = el.matches('[class*="shared"], [data-shared]') || el.closest('[class*="shared"], [data-shared], [data-tab-id*="shar"], [data-subtab-id*="shar"]') || el.querySelector('[class*="sharedBy"], [class*="shared-by"], .msgSharer');
+    if (sharedEl || /partag[ée] par|shared by|geteilt von|compartido por|condiviso da/i.test(o._title + ' ' + txt.slice(0, 300))) o._shared = true;
     const s = JSON.stringify(o);
     return s.length > 60000 ? { _text: o._text, _title: o._title, _cut: s.length } : o;
   }

@@ -54,6 +54,18 @@ final class TrackingController extends Base
     private const MSU = "(coalesce((data->>'metal')::numeric,0) + 1.5 * coalesce((data->>'crystal')::numeric,0) + 3 * coalesce((data->>'deuterium')::numeric,0) + coalesce((data->>'shipsValue')::numeric,0))";
     private const LOST = "coalesce((data->>'lost')::numeric,0)";
     /**
+     * Rapport partagé par un autre joueur (alliance, amis) : jamais compté dans la rentabilité.
+     * - combat : mon joueur de cet univers (account_link) absent des flottes du rapport ;
+     * - tout type : message marqué partagé (titre, expéditeur ou attribut du jeu), lu par l'extension.
+     */
+    // Colonnes sans préfixe (raw, kind, game_player_id) : le filtre marche aussi dans les requêtes avec l'alias « e »
+    public const SHARED = "(
+        coalesce(raw->>'_shared', '') = 'true'
+        OR coalesce(raw->>'_title', '') ~* '(partag[ée]|shared|geteilt|compartid|condivis|gedeeld|udost)'
+        OR EXISTS (SELECT 1 FROM jsonb_object_keys(CASE WHEN jsonb_typeof(raw) = 'object' THEN raw ELSE '{}'::jsonb END) sk WHERE sk ~* 'shar')
+        OR (kind = 'combat' AND game_player_id IS NOT NULL AND jsonb_typeof(raw->'fleets') = 'array'
+            AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(raw->'fleets') sf WHERE sf->'player'->>'id' = game_player_id::text)))";
+    /**
      * Combat d'une mission d'anomalie (Orion) : adversaire non joueur (pas d'identifiant de joueur dans les données du combat),
      * nom de l'adversaire ou titre du message qui parle d'anomalie / d'extraterrestres, ou position d'une récompense Orion du même joueur.
      * Les expéditions (position 16) en sont exclues.
@@ -230,7 +242,8 @@ final class TrackingController extends Base
         }
         $uni = $share ? (int) $share['universe_id'] : ($req->get('univers') !== null && $req->get('univers') !== '' ? (int) $req->get('univers') : (int) ($universes[0]['id'] ?? 0));
         // Épaves lues par erreur dans des rapports d'espionnage (anciennes versions de l'extension) : ignorées sans être effacées
-        $base = 'user_id = ?' . ($uni ? ' AND universe_id = ?' : '') . " AND (kind <> 'wreck' OR coalesce(raw->>'_text', '') ~* '([ée]pave s.est form[ée]e|wreck(age)? (has )?formed|wreckage (has been|was) created)')";
+        $base = 'user_id = ?' . ($uni ? ' AND universe_id = ?' : '') . " AND (kind <> 'wreck' OR coalesce(raw->>'_text', '') ~* '([ée]pave s.est form[ée]e|wreck(age)? (has )?formed|wreckage (has been|was) created)')"
+            . ' AND NOT ' . self::SHARED;
         $bargs = $uni ? [$uidUser, $uni] : [$uidUser];
         $where = $base . ' AND happened_at >= ?';
         $args = [...$bargs, $since];
@@ -830,7 +843,7 @@ final class TrackingController extends Base
     {
         $tz = new \DateTimeZone('Europe/Paris');
         $from = new \DateTimeImmutable($date . ' 00:00:00', $tz);
-        $base = 'user_id = ? AND universe_id = ? AND happened_at >= ? AND happened_at < ?';
+        $base = 'user_id = ? AND universe_id = ? AND happened_at >= ? AND happened_at < ? AND NOT ' . self::SHARED;
         $args = [$userId, $universeId, $from->format('c'), $from->modify('+1 day')->format('c')];
         $ow = $base . " AND kind = 'anomaly'";
         $k = Db::one("SELECT count(*) AS n, coalesce(sum(" . self::MSU . "), 0) AS gain,
