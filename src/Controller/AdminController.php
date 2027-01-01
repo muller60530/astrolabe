@@ -611,6 +611,46 @@ final class AdminController extends Base
         return new Response($m['html'], 200, ['Content-Type' => 'text/html; charset=utf-8', 'Cache-Control' => 'no-store']);
     }
 
+    /** Fusion de comptes : choix du compte gardé et des comptes à fondre dedans, aperçu, puis fusion. */
+    public function accountsMerge(Request $req): Response
+    {
+        $this->admin();
+        $pick = fn ($v) => array_values(array_unique(array_filter(array_map('intval', preg_split('/[\s,;]+/', (string) $v)), fn ($x) => $x > 0)));
+        $target = (int) $req->get('garder', 0);
+        $sources = array_values(array_diff($pick($req->get('fondre', '')), [$target]));
+        $info = fn (array $ids) => $ids ? Db::all("SELECT u.id, u.display_name, u.email, u.discord_id, u.is_admin, u.created_at, u.last_login,
+                (SELECT count(*) FROM journal_entry j WHERE j.user_id = u.id) AS journal,
+                (SELECT string_agg(un.name, ', ') FROM account_link al JOIN universe un ON un.id = al.universe_id WHERE al.user_id = u.id) AS unis
+              FROM app_user u WHERE u.id = ANY(CAST(? AS int[])) ORDER BY u.id", ['{' . implode(',', $ids) . '}']) : [];
+        $q = trim((string) $req->get('q', ''));
+        $found = $q !== '' ? Db::all("SELECT id, display_name, email, discord_id FROM app_user WHERE display_name ILIKE ? OR email ILIKE ? OR discord_id = ? OR id::text = ? ORDER BY id LIMIT 30", ['%' . $q . '%', '%' . $q . '%', $q, $q]) : [];
+        return $this->page('admin/merge', ['title' => 'Fusionner des comptes', 'target' => $target ? ($info([$target])[0] ?? null) : null, 'sources' => $info($sources),
+            'preview' => $sources ? \Radar\Service\AccountMerge::preview($sources) : [], 'q' => $q, 'found' => $found]);
+    }
+
+    public function accountsMergeDo(Request $req): Response
+    {
+        $me = $this->admin();
+        if ($r = $this->checkCsrf($req)) {
+            return $r;
+        }
+        $target = (int) $req->str('garder');
+        $sources = array_values(array_diff(array_map('intval', (array) ($req->input('fondre') ?? [])), [$target, 0]));
+        if (!$target || !$sources || $req->str('confirmer') !== '1') {
+            Session::flash('error', 'Choisis le compte gardé, au moins un compte à fondre, et coche la confirmation.');
+            return Response::redirect('/admin/comptes/fusionner?garder=' . $target . '&fondre=' . implode(',', $sources));
+        }
+        try {
+            $moved = \Radar\Service\AccountMerge::merge($target, $sources);
+            \Radar\Core\Log::info('fusion de comptes', ['admin' => (int) $me['id'], 'garde' => $target, 'fondus' => $sources, 'lignes' => $moved]);
+            $bits = []; foreach ($moved as $t => $n) $bits[] = $t . ' : ' . $n;
+            Session::flash('success', 'Comptes fusionnés dans le n° ' . $target . '. ' . implode(' · ', $bits));
+        } catch (\Throwable $e) {
+            Session::flash('error', 'Fusion annulée, rien n\'a changé : ' . $e->getMessage());
+        }
+        return Response::redirect('/admin/comptes/fusionner?garder=' . $target);
+    }
+
     public function accountsFull(Request $req): Response
     {
         $this->admin();

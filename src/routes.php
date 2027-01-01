@@ -36,6 +36,8 @@ $r->get('/extension/version', [\Radar\Controller\ExtensionController::class, 've
 $r->get('/extension/telecharger/{flavor:[a-z-]+}', [\Radar\Controller\ExtensionController::class, 'file']);
 $r->get('/extension/complete/{flavor:[a-z]+}', [\Radar\Controller\ExtensionController::class, 'fileFull']);
 $r->post('/admin/comptes/complete', [Admin::class, 'accountsFull']);
+$r->get('/admin/comptes/fusionner', [Admin::class, 'accountsMerge']);
+$r->post('/admin/comptes/fusionner', [Admin::class, 'accountsMergeDo']);
 $r->get('/admin/version-complete', [Admin::class, 'fullExt']);
 $r->get('/admin/version-complete/apercu', [Admin::class, 'fullExtPreview']);
 $r->post('/admin/version-complete', [Admin::class, 'fullExtNotify']);

@@ -13,7 +13,7 @@ $pages = max(1, (int) ceil($total / $per));
 <div class="admin-main">
 <div class="head"><div><h1>Comptes enregistrés</h1>
   <p class="muted">Comptes du site (connexion par e-mail ou Discord). L'adresse e-mail n'est visible que des administrateurs.</p></div>
-  <a class="btn small" href="<?= e(str_replace('/admin/comptes?', '/admin/comptes.csv?', $qs([]))) ?>">Export CSV</a></div>
+  <a class="btn small" href="/admin/comptes/fusionner">Fusionner des comptes</a> <a class="btn small" href="<?= e(str_replace('/admin/comptes?', '/admin/comptes.csv?', $qs([]))) ?>">Export CSV</a></div>
 
 <section class="grid" aria-label="Chiffres">
   <div class="kpi"><span class="label">Comptes</span><span class="value"><?= nf($kpi['total']) ?></span><span class="sub"><span><?= nf($kpi['new7']) ?> nouveaux sur 7 j</span></span></div>
