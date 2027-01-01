@@ -3,6 +3,7 @@
 /extension/dist/
 *.zip
 !/releases/extension/*.zip
+!/releases/extension-full/*.zip
 .DS_Store
 .env
 __pycache__/
