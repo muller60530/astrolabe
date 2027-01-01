@@ -1,5 +1,5 @@
 {
-  "version": "1.66.49",
-  "at": "2027-01-01T13:17:51.607Z",
-  "notes": "Alerte d'attaque répétée toutes les minutes (son et notification) tant que « Vu » n'est pas cliqué."
+  "version": "1.66.50",
+  "at": "2027-01-01T13:27:46.018Z",
+  "notes": "Attaques relayées vers ton téléphone (Telegram, Discord, notification push du site) : prévenu même loin du PC ou navigateur en arrière-plan."
 }

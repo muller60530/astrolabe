@@ -38,6 +38,23 @@ async function siteFetch(url, init) {
   return guard.fetchExternal(url, init);
 }
 
+/** Relais d'une alerte d'attaque vers les canaux du compte sur le site (option « relay », active par défaut avec un jeton). */
+async function relayAlert(a, repeat) {
+  try {
+    if (!a || ['spy', 'df', 'anomPlanet'].includes(a.kind)) return;
+    const { alertSettings } = await api.storage.local.get('alertSettings');
+    if (alertSettings && alertSettings.relay === false) return;
+    const s = await settings();
+    if (!s.token) return;
+    const label = a.label || ({ hostile: 'Flotte hostile en approche', moonDestruction: 'Destruction de lune en approche', acs: 'Attaque groupée en approche' }[a.kind] || 'Attaque en approche');
+    const details = a.details || [a.dest ? '[' + a.dest + ']' + (a.destName ? ' ' + a.destName : '') : '', a.arrival ? 'arrivée ' + new Date(a.arrival).toLocaleTimeString('fr-FR') : '', a.origin ? 'depuis [' + a.origin + ']' : ''].filter(Boolean).join(' · ');
+    const r = await call('/api/v1/me/attack-relay', { method: 'POST', body: { host: a.host || '', key: a.key || '', label, details, arrival: a.arrival || 0, repeat: !!repeat } });
+    await api.storage.local.set({ relayState: { at: Date.now(), sent: r && r.sent || 0, errors: r && r.errors || [] } });
+  } catch (e) {
+    await api.storage.local.set({ relayState: { at: Date.now(), sent: 0, errors: [String(e && e.message || e)] } });
+  }
+}
+
 async function call(path, opts) {
   const s = await settings();
   const headers = { Accept: 'application/json' };
@@ -468,6 +485,7 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
       // @strict-remove
       case 'alertRepeat': {
         const a = msg.payload || {};
+        relayAlert(Object.assign({ host: sender && sender.tab && sender.tab.url ? new URL(sender.tab.url).host : '' }, a), true);
         api.notifications.create('rg-ring', { type: 'basic', iconUrl: 'icons/icon.png', priority: 2, requireInteraction: true,
           title: '⚠ ' + (a.label || 'Attaque en approche') + ' (rappel)', message: (a.details || '') + '\nClique pour arrêter le rappel.' });
         tabsForAlert.set('rg-ring', sender && sender.tab ? sender.tab.id : null);
@@ -478,6 +496,7 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         if (globalThis.RadarFlavor && globalThis.RadarFlavor.alerts === false) break;   // version publique : pas d'alertes
         // Reste dans le navigateur : notification système et historique local, rien n'est envoyé.
         const a = msg.payload;
+        relayAlert(a, false);
         const { alertLog = [] } = await api.storage.local.get('alertLog');
         await api.storage.local.set({ alertLog: alertLog.concat([a]).slice(-50) });
         if (api.notifications) {

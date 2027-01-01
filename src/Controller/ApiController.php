@@ -193,6 +193,11 @@ final class ApiController extends Base
         $u = $this->me($req);
         $rows = (new UserRepo())->notifications((int) $u['id'], 20);
         $out = [];
+        // Alerte d'attaque relayée par l'extension il y a moins de 10 min : en tête (c'est elle que la notification push affiche)
+        $relay = json_decode((string) Db::value('SELECT value FROM app_setting WHERE key = ?', ['relay_last:' . (int) $u['id']]), true);
+        if (is_array($relay) && time() - (int) ($relay['at'] ?? 0) < 600) {
+            $out[] = ['id' => 0, 'title' => (string) $relay['title'], 'text' => (string) $relay['text'], 'url' => (string) $relay['url'], 'at' => date('c', (int) $relay['at'])];
+        }
         foreach ($rows as $r) {
             $m = Notifier::message($r + ['data' => $r['data']], (string) ($u['locale'] ?? 'fr'));
             $out[] = ['id' => (int) $r['event_id'], 'title' => $m['title'], 'text' => $m['text'], 'url' => $m['url'], 'at' => $r['created_at']];
@@ -585,6 +590,44 @@ final class ApiController extends Base
      * Positions occupées parmi une liste (extension : anomalies Orion surveillées, sans planète devant elles).
      * Répond, pour chaque position où une planète est connue de la carte, le joueur et depuis quand elle est connue.
      */
+    /**
+     * Relais d'alerte (extension complète) : une attaque vue par l'extension sur l'ordinateur part tout de suite vers les
+     * canaux vérifiés du compte (Discord, Telegram, notification push du téléphone, e-mail pour la première seulement),
+     * pour être prévenu loin de l'ordinateur ou quand le navigateur du téléphone est en arrière-plan.
+     */
+    public function attackRelay(Request $req): Response
+    {
+        $u = $this->me($req, true);
+        if ($r = $this->limit($req, 'relay:' . (int) $u['id'], 90, 3600)) {
+            return $r;
+        }
+        $j = $req->json();
+        $host = (string) ($j['host'] ?? '');
+        $uni = Db::one('SELECT id, name, community FROM universe WHERE host = ?', [$host]);
+        $label = mb_substr(trim((string) ($j['label'] ?? 'Attaque en approche')), 0, 120);
+        $details = mb_substr(trim((string) ($j['details'] ?? '')), 0, 300);
+        $repeat = !empty($j['repeat']);
+        $tag = $uni ? '[' . strtoupper((string) $uni['community']) . ' · ' . $uni['name'] . '] ' : '';
+        $msg = ['title' => '⚠ ' . $tag . $label . ($repeat ? ' (rappel)' : ''), 'text' => '⚠ ' . $label . ($details !== '' ? ' — ' . $details : ''),
+            'url' => preg_match('/^s\d+-[a-z]{2}\.ogame\.gameforge\.com$/', $host) ? 'https://' . $host . '/game/index.php?page=ingame&component=overview' : Config::appUrl()];
+        // Dernière alerte relayée : lue par la notification push du téléphone (le signal push ne transporte rien)
+        Db::run("INSERT INTO app_setting (key, value) VALUES (?, CAST(? AS jsonb)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value",
+            ['relay_last:' . (int) $u['id'], json_encode($msg + ['at' => time()], JSON_UNESCAPED_UNICODE)]);
+        $sent = 0; $errs = [];
+        foreach (Db::all('SELECT type, config FROM alert_channel WHERE user_id = ? AND verified', [(int) $u['id']]) as $c) {
+            if ($c['type'] === 'email' && $repeat) {
+                continue;
+            }
+            try {
+                Notifier::deliver((string) $c['type'], json_decode((string) $c['config'], true) ?: [], $msg);
+                $sent++;
+            } catch (\Throwable $e) {
+                $errs[] = $c['type'] . ' : ' . $e->getMessage();
+            }
+        }
+        return Response::json(['ok' => true, 'sent' => $sent, 'errors' => $errs]);
+    }
+
     public function occupied(Request $req): Response
     {
         $u = $this->me($req, true);

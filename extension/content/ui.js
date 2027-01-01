@@ -381,6 +381,12 @@
         const sel = h('select', {}, [1, 2, 3, 5].map((m) => { const o = h('option', { value: m }, 'toutes les ' + m + ' min'); if ((+S.repeatMin || 1) === m) o.selected = true; return o; }));
         sel.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { repeatMin: +sel.value }); api.storage.local.set({ alertSettings: state.alertSettings }); });
         return h('div', { style: 'display:grid;gap:4px' }, h('label', { class: 'row', title: 'Le son et la notification reviennent tant que tu n\'as pas cliqué « Vu » sur le bandeau ou sur la notification (arrêt seul à l\'arrivée de la flotte, 30 min au plus)' }, i, 'Répéter l\'alerte d\'attaque tant que « Vu » n\'est pas cliqué'), h('label', { class: 'row sub' }, 'Rappel', sel)); })(),
+      (() => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = S.relay !== false;
+        i.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { relay: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); });
+        const st = h('div', { class: 'small muted' });
+        api.storage.local.get('relayState', (r) => { const x = r && r.relayState; st.textContent = !x ? 'Aucune alerte relayée pour l\'instant.' : 'Dernier relais à ' + new Date(x.at).toLocaleTimeString('fr-FR').slice(0, 5) + ' : ' + x.sent + ' canal(aux)' + (x.errors && x.errors.length ? ' · erreur : ' + x.errors.join(' · ') : ''); });
+        return h('div', { style: 'display:grid;gap:4px' }, h('label', { class: 'row', title: 'Chaque alerte d\'attaque (et ses rappels) part aussi vers tes canaux vérifiés sur le site : Discord, Telegram, notification push du téléphone (e-mail : la première seulement). Nécessite ton jeton.' }, i, 'Relayer les attaques vers mon téléphone (canaux d\'alerte du site)'),
+          h('div', { class: 'small' }, h('a', { href: (state.settings && state.settings.server || 'https://radargalactique.com').replace(/\/$/, '') + '/compte#alertes', target: '_blank', rel: 'noopener' }, 'Régler mes canaux (Telegram, Discord, push) →')), st); })(),
       chk('Aussi pour les espionnages', 'spy'),
       (() => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = S.anomPlanet !== false;
         i.addEventListener('change', () => { state.alertSettings = Object.assign({}, state.alertSettings, { anomPlanet: i.checked }); api.storage.local.set({ alertSettings: state.alertSettings }); });
