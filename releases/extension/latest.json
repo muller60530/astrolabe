@@ -1,5 +1,5 @@
 {
-  "version": "1.66.13",
-  "at": "2026-12-28T10:56:41.865Z",
-  "notes": "Version officielle : navigation en galaxie par changement de page (aucun champ du jeu rempli), boutons de quantité et de satellites retirés."
+  "version": "1.66.14",
+  "at": "2027-01-01T10:12:50.037Z",
+  "notes": "Nouvelle fenêtre de réglages (rubriques, recherche, plus de saut avec les comptes à rebours), rapports partagés par l'alliance exclus de la rentabilité, tableau d'espionnage redessiné (âge exact, couleurs d'honneur), séparateurs en points, fenêtre Stats dans le jeu, corrections diverses."
 }
