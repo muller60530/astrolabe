@@ -337,7 +337,7 @@ final class TrackingController extends Base
                 WHERE $ew AND data->>'depletion' IS NOT NULL GROUP BY 1 ORDER BY 1", $args);
             $found = [];
             foreach (Db::all("SELECT s.id::int AS id, sum(s.n::bigint) AS n FROM journal_entry e, jsonb_each_text(CASE WHEN jsonb_typeof(e.data->'shipsFound') = 'object' THEN e.data->'shipsFound' ELSE '{}'::jsonb END) AS s(id, n)
-                WHERE " . str_replace(['user_id', 'universe_id', 'happened_at'], ['e.user_id', 'e.universe_id', 'e.happened_at'], $ew) . " AND e.kind = 'expedition' GROUP BY 1", $args) as $f) {
+                WHERE " . str_replace(['user_id', 'universe_id', 'happened_at', 'NOT (id = ANY'], ['e.user_id', 'e.universe_id', 'e.happened_at', 'NOT (e.id = ANY'], $ew) . " AND e.kind = 'expedition' GROUP BY 1", $args) as $f) {
                 $found[] = ['label' => self::UNITS[(int) $f['id']][0] ?? ('Unité ' . $f['id']), 'n' => (int) $f['n'], 'value' => self::shipsMsu([$f['id'] => $f['n']])];
             }
             usort($found, fn($a, $b) => $b['value'] <=> $a['value']);
@@ -608,7 +608,7 @@ final class TrackingController extends Base
         // Vaisseaux gagnés dans les anomalies Orion, par type (valeur en MSU au coût de construction)
         $orionShips = [];
         foreach (Db::all("SELECT s.id::int AS id, sum(s.n::bigint) AS n FROM journal_entry e, jsonb_each_text(CASE WHEN jsonb_typeof(e.data->'shipsFound') = 'object' THEN e.data->'shipsFound' ELSE '{}'::jsonb END) AS s(id, n)
-            WHERE " . str_replace(['user_id', 'universe_id', 'happened_at'], ['e.user_id', 'e.universe_id', 'e.happened_at'], $where) . " AND e.kind = 'anomaly' GROUP BY 1", $args) as $f) {
+            WHERE " . str_replace(['user_id', 'universe_id', 'happened_at', 'NOT (id = ANY'], ['e.user_id', 'e.universe_id', 'e.happened_at', 'NOT (e.id = ANY'], $where) . " AND e.kind = 'anomaly' GROUP BY 1", $args) as $f) {
             $orionShips[] = ['key' => (string) $f['id'], 'label' => self::UNITS[(int) $f['id']][0] ?? ('Unité ' . $f['id']), 'value' => self::shipsMsu([$f['id'] => $f['n']]), 'qty' => (int) $f['n']];
         }
         usort($orionShips, fn($x, $y) => $y['value'] <=> $x['value']);
