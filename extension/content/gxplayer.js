@@ -35,12 +35,12 @@
     .card { cursor: pointer; color: #6f9fc8; font-size: 10px; }
     .card:hover { color: #ff9600; }
     .l { max-height: 320px; overflow: auto; padding: 2px 0; }
-    .r { display: grid; grid-template-columns: 52px minmax(0, 1fr) 26px 14px 14px; gap: 3px; align-items: center; padding: 1px 4px 1px 6px; }
+    .r { display: grid; grid-template-columns: 52px minmax(0, 1fr) 28px 14px 34px 14px; gap: 3px; align-items: center; padding: 1px 4px 1px 6px; }
     .r:hover { background: #1a2430; } .r.here { background: rgba(255,150,0,.12); }
     a.go { display: contents; color: #c5cfda; text-decoration: none; }
     .r .c { color: #6f9fc8; } .r.here .c { color: #ff9600; } .r:hover .n { color: #fff; }
     .r .n { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .t { font-size: 10px; text-align: right; white-space: nowrap; } .t.hot { color: #ff6a5f; font-weight: 700; } .t.warm { color: #ffc266; } .t.cold { color: #5d6b7a; }
+    .t { font-size: 10px; text-align: right; white-space: nowrap; } .t.tm { font-style: italic; } .t.tm:not(:empty)::before { content: '☾'; font-style: normal; margin-right: 1px; opacity: .7; } .t.hot { color: #ff6a5f; font-weight: 700; } .t.warm { color: #ffc266; } .t.cold { color: #5d6b7a; }
     a.sp { display: block; width: 14px; height: 14px; border-radius: 3px; text-decoration: none; text-align: center; line-height: 14px; font-size: 9px; color: #fff; }
     a.sp:hover { outline: 1px solid #ff9600; }
     a.sp.p { background: #2b6a3a; } a.sp.m { background: radial-gradient(circle at 35% 35%, #e6e6e6, #6d6d6d); color: #111; }
@@ -157,15 +157,21 @@
     const list = el('div', { class: 'l' }, planets.map((p) => {
       const [g, s] = p.coords.split(':').map(Number);
       const here = g === c.g && s === c.s;
-      const lg = logs[p.coords], last = lg && lg.length ? lg[lg.length - 1] : null;
-      const at = last && !last.none ? last.t - (last.m ? last.m * 60000 : 0) : 0;
-      const t = el('span', { class: 't', 'data-at': at || '', 'data-seen': last ? last.t : '', 'data-star': last && !last.none && !last.m ? '1' : '', 'data-none': last && last.none && Date.now() - last.t < 6 * 3600e3 ? last.t : '' });
+      // Activité séparée : planète (colonne de gauche) et lune (colonne de droite, ☾)
+      const tOf = (key, cls) => {
+        const lg = logs[key], last = lg && lg.length ? lg[lg.length - 1] : null;
+        const at = last && !last.none ? last.t - (last.m ? last.m * 60000 : 0) : 0;
+        return el('span', { class: cls, 'data-at': at || '', 'data-seen': last ? last.t : '', 'data-star': last && !last.none && !last.m ? '1' : '', 'data-none': last && last.none && Date.now() - last.t < 6 * 3600e3 ? last.t : '' });
+      };
+      const t = tOf(p.coords, 't tp');
+      const tm = p.moon ? tOf(p.coords + 'L', 't tm') : el('span', { class: 't tm' });
       return el('div', { class: 'r' + (here ? ' here' : '') + (p.home ? ' home' : '') + (p.gone ? ' gone' : ''), 'data-c': p.coords },
         el('a', { class: 'go', href: sysUrl(g, s), 'data-g': g, 'data-s': s, onclick: goSystem, title: (p.home ? 'Planète mère · ' : '') + (p.name || '') + ' [' + p.coords + ']' + (p.fresh ? ' · vue maintenant en galaxie, pas encore sur la carte publique' : '') + (p.gone ? ' · plus en galaxie : planète détruite, abandonnée ou déménagée' : '') + (here ? ' · système affiché' : ' · ouvrir ce système') },
           el('span', { class: 'c' }, p.coords),
           el('span', { class: 'n' }, p.home ? el('span', { class: 'pm' }, 'PM') : null, p.name || '', p.fresh ? el('span', { class: 'nw' }, 'new') : null, p.gone ? el('span', { class: 'gn' }, 'disparue') : null)),
         t,
         p.gone ? el('span', { class: 'nm' }) : spyBtn('sp p', p.coords, false, probes, 'Espionner la planète (' + probeLabel(probes) + ')', '👁', spyUrl),
+        tm,
         p.moon ? spyBtn('sp m' + (p.freshMoon ? ' fresh' : ''), p.coords, true, probes, (p.freshMoon ? 'Nouvelle lune vue en galaxie · ' : '') + 'Espionner la lune' + (p.moon_size ? ' (' + p.moon_size.toLocaleString('fr-FR') + ' km)' : '') + ' (' + probeLabel(probes) + ')', '', spyUrl) : el('span', { class: 'nm' }));
     }));
     timers(list);
@@ -230,19 +236,20 @@
         const mBtn = row.querySelector('a.sp.m'), slot = row.lastElementChild;
         if (x.moonId && !mBtn) { slot.replaceWith(spyBtn('sp m fresh', p.coords, true, probes, 'Lune vue au relevé · espionner la lune (' + probeLabel(probes) + ')', '', spyUrl)); moonsNew++; }
         else if (!x.moonId && mBtn) { mBtn.replaceWith(el('span', { class: 'nm', title: 'Plus de lune au relevé' })); moonsGone++; }
-        // Activité : la plus récente entre planète et lune
-        const t = row.querySelector('.t');
+        // Activité : planète et lune chacune dans sa colonne
         const pa = x.act, ma = x.moonId ? x.moonAct : null;
         if (pa == null && ma == null) { unknownAct++; return; }
-        const vals = [pa, ma].filter((v) => v != null && v >= 0);
         const now = Date.now();
-        if (vals.length) {
-          const best = Math.min(...vals);
-          t.dataset.at = String(now - best * 60000); t.dataset.seen = String(now); t.dataset.star = best === 0 ? '1' : '';
-          t.dataset.moon = ma != null && ma >= 0 && (pa == null || pa < 0 || ma < pa) ? '1' : '';
-          delete t.dataset.none;
-          if (best < 15) active++;
-        } else { t.dataset.at = ''; t.dataset.none = String(now); }
+        const setT = (t, v) => {
+          if (!t) return;
+          if (v == null) { t.dataset.at = ''; delete t.dataset.none; t.dataset.seen = ''; return; }
+          t.dataset.seen = String(now);
+          if (v >= 0) { t.dataset.at = String(now - v * 60000); t.dataset.star = v === 0 ? '1' : ''; delete t.dataset.none; }
+          else { t.dataset.at = ''; t.dataset.star = ''; t.dataset.none = String(now); }
+        };
+        setT(row.querySelector('.t.tp'), pa);
+        setT(row.querySelector('.t.tm'), x.moonId ? ma : null);
+        if ([pa, ma].some((v) => v != null && v >= 0 && v < 15)) active++;
       });
       timers(list);
     }, () => seq === scanSeq && current === coords && list.isConnected);
@@ -307,13 +314,13 @@
   function timers(root) {
     const upd = () => root.querySelectorAll('.t').forEach((e) => {
       const at = +e.dataset.at;
-      if (!at && +e.dataset.none) { e.textContent = '>1 h'; e.className = 't cold'; e.title = 'Aucune activité depuis plus d\'1 h (relevé à ' + new Date(+e.dataset.none).toLocaleTimeString('fr-FR') + ')'; return; }
-      if (!at) { e.textContent = ''; e.className = 't'; e.title = 'Pas d\'activité relevée en galaxie'; return; }
+      if (!at && +e.dataset.none) { e.textContent = '>1h'; e.className = 't ' + (e.classList.contains('tm') ? 'tm' : 'tp') + ' cold'; e.title = (e.classList.contains('tm') ? 'Lune : a' : 'Planète : a') + 'ucune activité depuis plus d\'1 h (relevé à ' + new Date(+e.dataset.none).toLocaleTimeString('fr-FR') + ')'; return; }
+      if (!at) { e.textContent = ''; e.className = 't ' + (e.classList.contains('tm') ? 'tm' : 'tp'); e.title = e.classList.contains('tm') && !e.dataset.seen ? '' : 'Pas d\'activité relevée en galaxie'; return; }
       const m = Math.max(0, Math.floor((Date.now() - at) / 60000));
-      e.textContent = m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h' : Math.floor(m / 1440) + ' j';
-      e.className = 't ' + (m < 15 ? 'hot' : m < 60 ? 'warm' : 'cold');
+      e.textContent = m < 60 ? m + 'm' : m < 1440 ? Math.floor(m / 60) + 'h' : Math.floor(m / 1440) + 'j';
+      e.className = 't ' + (e.classList.contains('tm') ? 'tm' : 'tp') + ' ' + (m < 15 ? 'hot' : m < 60 ? 'warm' : 'cold');
       if (m < 15 && +e.dataset.star) e.textContent = '*';
-      e.title = (+e.dataset.star && m < 15 ? 'Active il y a moins de 15 min' : 'Dernière activité il y a ' + e.textContent) + (e.dataset.moon ? ' (sur la lune)' : '') + ' (relevée en galaxie le ' + new Date(+e.dataset.seen).toLocaleString('fr-FR') + ')';
+      e.title = (e.classList.contains('tm') ? 'Lune : ' : 'Planète : ') + (+e.dataset.star && m < 15 ? 'active il y a moins de 15 min' : 'dernière activité il y a ' + (m < 60 ? m + ' min' : m < 1440 ? Math.floor(m / 60) + ' h' : Math.floor(m / 1440) + ' j')) + ' (relevée en galaxie le ' + new Date(+e.dataset.seen).toLocaleString('fr-FR') + ')';
     });
     upd();
     clearInterval(timers.iv); timers.iv = setInterval(() => { if (root.isConnected) upd(); else clearInterval(timers.iv); }, 30000);
