@@ -8,6 +8,16 @@
   if (!P || window.__radarCompanion) return;
   window.__radarCompanion = true;
   const api = globalThis.browser || chrome;
+  // Navigateurs qui ignorent « world: MAIN » (Orion, WebKit) : le pont de page est chargé par une balise <script>
+  setTimeout(() => {
+    try {
+      if (document.documentElement.hasAttribute('data-radar-bridge') || !api.runtime || !api.runtime.getURL) return;
+      const s = document.createElement('script');
+      s.src = api.runtime.getURL('content/page-bridge.js');
+      s.onload = () => s.remove();
+      (document.head || document.documentElement).appendChild(s);
+    } catch (e) { /* page du jeu sans <head> */ }
+  }, 1500);
 
   const send = (type, payload, done) => {
     try { chrome.runtime.sendMessage({ type, payload }, (res) => { void chrome.runtime.lastError; if (done) done(res || { ok: false }); }); }

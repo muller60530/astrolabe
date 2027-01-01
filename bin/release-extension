@@ -6,7 +6,7 @@ cd "$(dirname "$0")/.."
 V=$(node -e 'console.log(require("./extension/manifest.json").version)')
 node extension/build.mjs >/dev/null
 rm -f releases/extension/*.zip
-for f in chrome firefox public-chrome public-firefox; do
+for f in chrome firefox public-chrome public-firefox public-orion; do
   (cd extension/dist/$f && zip -qr "../../../releases/extension/radar-galactique-companion-$V-$f.zip" .)
 done
 NOTES="$1" V="$V" node -e 'require("fs").writeFileSync("releases/extension/latest.json", JSON.stringify({ version: process.env.V, at: new Date().toISOString(), notes: process.env.NOTES || "" }, null, 2) + "\n")'

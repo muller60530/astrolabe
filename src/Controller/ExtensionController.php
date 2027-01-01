@@ -20,6 +20,7 @@ final class ExtensionController extends Base
         // Paquets proposés au téléchargement
         'public-chrome' => ['Chrome, Edge, Opera, Brave', 'Extension'],
         'public-firefox' => ['Firefox', 'Extension'],
+        'public-orion' => ['Orion (iPhone, iPad, Mac)', 'Extension'],
     ];
 
     public static function latest(): array
@@ -32,7 +33,7 @@ final class ExtensionController extends Base
     // ------------------------------------------------------------ Version complète (avec les alertes), hors examen ToolDev
     // Paquets dans releases/extension-full/ (bin/release-full-extension) ; téléchargeable par les administrateurs et les
     // comptes qu'ils ont autorisés (Admin › Comptes), jamais proposée aux autres.
-    public const FULL_FLAVORS = ['chrome' => 'Chrome, Edge, Opera, Brave', 'firefox' => 'Firefox'];
+    public const FULL_FLAVORS = ['chrome' => 'Chrome, Edge, Opera, Brave', 'firefox' => 'Firefox', 'orion' => 'Orion (iPhone, iPad, Mac)'];
 
     public static function latestFull(): array
     {

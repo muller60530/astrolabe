@@ -47,7 +47,7 @@ function strictify(dir, strict) {
     writeFileSync(p, txt);
   }
 }
-for (const [flavor, flags] of Object.entries(FLAVORS)) for (const target of ['chrome', 'firefox']) {
+for (const [flavor, flags] of Object.entries(FLAVORS)) for (const target of ['chrome', 'firefox', 'orion']) {
   const out = join(dist, flavor === 'full' ? target : flavor + '-' + target);
   mkdirSync(out, { recursive: true });
   for (const f of files) cpSync(join(here, f), join(out, f), { recursive: true });
@@ -82,6 +82,15 @@ for (const [flavor, flags] of Object.entries(FLAVORS)) for (const target of ['ch
     m.permissions = m.permissions.filter((p) => p !== 'sidePanel');
     m.sidebar_action = { default_panel: 'sidepanel/panel.html', default_title: 'Radar Galactique', default_icon: 'icons/icon.png' };
     m.browser_specific_settings = { gecko: { id: 'companion@radargalactique.com', strict_min_version: '128.0' } };
+  }
+  if (target === 'orion') {
+    // Orion (Kagi, WebKit) : script de fond classique, ni panneau latéral ni barre Firefox, pont de page chargeable par balise
+    m.background = { scripts: ['lib/ogame-request-guard.js', 'background.js'] };
+    delete m.side_panel;
+    m.permissions = m.permissions.filter((p) => p !== 'sidePanel');
+    m.browser_specific_settings = { gecko: { id: 'companion@radargalactique.com' } };
+    m.web_accessible_resources = [{ resources: ['content/page-bridge.js'], matches: ['https://*.ogame.gameforge.com/*'] }];
+    m.content_scripts = m.content_scripts.filter((cs) => cs.world !== 'MAIN');
   }
   writeFileSync(join(out, 'manifest.json'), JSON.stringify(m, null, 2));
   console.log('Extension prête :', out);

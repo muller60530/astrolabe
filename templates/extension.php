@@ -59,6 +59,14 @@ $kb = fn (int $b) => nf(round($b / 1024)) . ' Ko';
         <li>Recharge l'onglet du jeu (F5).</li>
       </ol>
     </details>
+    <details style="margin-top:8px"><summary><strong>Installer sur Orion (iPhone, iPad, Mac)</strong></summary>
+      <ol class="small" style="margin:8px 0 0 18px;line-height:1.7">
+        <li>Installe <a href="https://kagi.com/orion/" target="_blank" rel="noopener">Orion</a> (App Store ou Mac), télécharge ici le fichier <strong>Orion</strong> et garde-le dans Fichiers (ne le décompresse pas).</li>
+        <li>iPhone / iPad : Réglages d'Orion › Avancé › active <strong>Extensions Chrome</strong> et <strong>Firefox</strong>. Mac : Orion › Réglages › Avancé › « Autoriser l'installation d'extensions tierces ».</li>
+        <li>Menu ⋯ › <strong>Extensions</strong> › bouton <strong>+</strong> › <strong>Installer depuis un fichier</strong> (Mac : Outils › Extensions › Installer depuis un fichier) et choisis le .zip.</li>
+        <li>Ouvre le jeu : la pastille Radar apparaît en bas à droite. Prise en charge encore partielle chez Orion : les notifications et certaines relectures en arrière-plan peuvent manquer, surtout sur iPhone.</li>
+      </ol>
+    </details>
   <?php endif; ?>
 </section>
 <?php endif; ?>

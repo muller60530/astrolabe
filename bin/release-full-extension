@@ -9,7 +9,7 @@ V=$(node -e 'console.log(require("./extension/manifest.json").version)')
 node extension/build.mjs >/dev/null
 mkdir -p releases/extension-full
 rm -f releases/extension-full/*.zip
-for f in chrome firefox; do
+for f in chrome firefox orion; do
   (cd extension/dist/$f && zip -qr "../../../releases/extension-full/radar-galactique-companion-$V-$f.zip" .)
 done
 NOTES="$1" V="$V" node -e 'require("fs").writeFileSync("releases/extension-full/latest.json", JSON.stringify({ version: process.env.V, at: new Date().toISOString(), notes: process.env.NOTES || "" }, null, 2) + "\n")'

@@ -7,6 +7,13 @@
  */
 const DEFAULTS = { server: 'https://radargalactique.com', token: '', spaceId: null, consent: false, autoJournal: false };
 const api = globalThis.browser || chrome;
+// Navigateurs à prise en charge partielle (Orion sur iPhone/iPad/Mac) : alarmes ou notifications absentes → équivalents inertes,
+// pour que l'appel à une API manquante n'arrête pas tout le service de fond
+try {
+  const noop = () => {}, done = () => Promise.resolve();
+  if (!api.alarms) api.alarms = { create: noop, clear: done, get: done, onAlarm: { addListener: noop } };
+  if (!api.notifications) api.notifications = { create: noop, clear: noop, onClicked: { addListener: noop } };
+} catch (e) { /* objet de l'API non modifiable */ }
 
 async function settings() {
   const s = await api.storage.local.get(['server', 'token', 'spaceId', 'consent', 'autoJournal']);

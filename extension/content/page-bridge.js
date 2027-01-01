@@ -13,6 +13,7 @@
 // @strict-add  */
 (function () {
   'use strict';
+  try { document.documentElement.setAttribute('data-radar-bridge', '1'); } catch (e) { /* page sans racine */ }
   // @strict-remove
   if (window.__radarBridge) return;
   window.__radarBridge = true;
