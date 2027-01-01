@@ -619,7 +619,8 @@ final class ApiController extends Base
                 continue;
             }
             try {
-                Notifier::deliver((string) $c['type'], json_decode((string) $c['config'], true) ?: [], $msg);
+                $m2 = $c['type'] === 'email' ? ['title' => ltrim(str_replace('⚠ ', '', $msg['title'])), 'text' => ltrim(str_replace('⚠ ', '', $msg['text'])), 'url' => $msg['url']] : $msg;
+                Notifier::deliver((string) $c['type'], json_decode((string) $c['config'], true) ?: [], $m2);
                 $sent++;
             } catch (\Throwable $e) {
                 $errs[] = $c['type'] . ' : ' . $e->getMessage();

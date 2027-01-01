@@ -76,7 +76,11 @@ final class Mailer
             'To: <' . $to . '>',
             'Subject: =?UTF-8?B?' . base64_encode($subject) . '?=',
             'Date: ' . gmdate('D, d M Y H:i:s') . ' +0000',
-            'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . $ehloHost . '>',
+            // Identifiant au nom du domaine d'envoi (pas celui du conteneur) : un écart est un signal de spam
+            'Message-ID: <' . bin2hex(random_bytes(12)) . '@' . (substr(strrchr($from, '@'), 1) ?: $ehloHost) . '>',
+            'Reply-To: <' . $from . '>',
+            // Lien de désinscription (gérer ses alertes et e-mails) : attendu par Gmail et Outlook pour les envois automatiques
+            'List-Unsubscribe: <' . Config::appUrl() . '/compte#alertes>',
             'MIME-Version: 1.0',
         ];
         if ($html === null) {
