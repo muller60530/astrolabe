@@ -326,6 +326,7 @@ final class PublicController extends Base
             'u' => $u,
             'a' => $a,
             'members' => Stats::allianceMembers((int) $a['id']),
+            'movers' => Stats::allianceMovers((int) $a['id']),
             'share' => Stats::allianceGalaxyShare((int) $a['id']),
             'events' => Stats::events(['alliance_id' => (int) $a['id']], 20),
             'refs' => Stats::refs('alliance', (int) $a['id']),

@@ -222,6 +222,29 @@ final class Stats
      * (univers suivi depuis moins longtemps que la période).
      * @return array{top: array, flop: array, since: ?string}
      */
+    /**
+     * Top et flop des membres d'une alliance sur 24 h (points totaux, économie, recherche, militaire) :
+     * [catégorie => [{id, name, score, delta, pct}]] triés du plus fort gain à la plus forte baisse.
+     */
+    public static function allianceMovers(int $allianceId): array
+    {
+        return \Radar\Core\Cache::remember('al_movers_' . $allianceId, 600, function () use ($allianceId): array {
+            $out = [];
+            foreach (['total', 'economy', 'research', 'military'] as $cat) {
+                if (!isset(self::CATEGORIES[$cat])) {
+                    continue;
+                }
+                $out[$cat] = Db::all("SELECT e.id, e.name, c.{$cat} AS score, c.{$cat} - b.v AS delta,
+                        CASE WHEN b.v > 0 THEN round(100.0 * (c.{$cat} - b.v) / b.v, 1) END AS pct
+                    FROM player_current c JOIN player e ON e.id = c.player_id
+                    JOIN LATERAL (SELECT h.{$cat} AS v FROM score_hourly h WHERE h.player_id = c.player_id AND h.ts <= now() - interval '24 hours' ORDER BY h.ts DESC LIMIT 1) b ON TRUE
+                    WHERE e.alliance_id = ? AND e.deleted_at IS NULL AND c.{$cat} IS NOT NULL AND c.{$cat} <> b.v
+                    ORDER BY c.{$cat} - b.v DESC", [$allianceId]);
+            }
+            return $out;
+        });
+    }
+
     public static function movers(int $uid, string $kind, string $cat, string $period, int $n = 10): array
     {
         $cat = isset(self::CATEGORIES[$cat]) ? $cat : 'total';

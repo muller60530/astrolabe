@@ -20,7 +20,8 @@
 
   const CSS = `
     :host { all: initial; display: block; margin: 6px 0 0; }
-    .mk { display: flex; align-items: center; gap: 4px; padding: 4px 6px; border-top: 1px solid rgba(255,255,255,.08); }
+    .mk { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 4px 6px; border-top: 1px solid rgba(255,255,255,.08); }
+    .mk .mkn { flex-basis: 100%; width: 100%; box-sizing: border-box; margin-top: 4px; resize: vertical; font: 11px/1.35 Verdana, Arial, sans-serif; background: #0d1620; color: #cfe3f5; border: 1px solid #2c3b4b; border-radius: 3px; padding: 3px 5px; }
     .mkl { flex: 1; font-size: 10px; color: #8b9bb0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .mkb { width: 12px; height: 12px; padding: 0; border: 1px solid rgba(0,0,0,.4); border-radius: 50%; cursor: pointer; }
     .mkb.on { outline: 2px solid #fff; outline-offset: 1px; }

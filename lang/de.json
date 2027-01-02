@@ -2091,7 +2091,12 @@
 "Écarte les petites cibles : points d'économie du joueur divisés par ses planètes": "Blendet kleine Ziele aus: Wirtschaftspunkte des Spielers geteilt durch Planeten",
 "Toutes les cibles": "Alle Ziele",
 "Sans défense uniquement": "Nur unverteidigt",
-"Exporter (CSV)": "Exportieren (CSV)"
+"Exporter (CSV)": "Exportieren (CSV)",
+"Top et flop du jour": "Top und Flop des Tages",
+"Top et flop des membres sur 24 h": "Top und Flop der Mitglieder in 24 Std.",
+"Copie un résumé prêt à coller dans Discord": "Kopiert eine Zusammenfassung zum Einfügen in Discord",
+"Aucune progression": "Kein Fortschritt",
+"Points gagnés ou perdus depuis 24 h, d'après les classements du jeu (mis à jour toutes les heures).": "In 24 Std. gewonnene oder verlorene Punkte laut Spielrangliste (stündlich aktualisiert)."
 },
 "patterns": [
 [

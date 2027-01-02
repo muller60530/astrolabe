@@ -49,6 +49,35 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
     <?= \Radar\Core\View::partial('partials/hourly', ['rows' => $breakdown]) ?>
     <?= \Radar\Core\View::partial('partials/history', ['h' => $history]) ?>
     </div>
+  <?php $mv = $movers ?? []; if (array_filter($mv)): $CAT = \Radar\Repo\Stats::CATEGORIES;
+    // Texte prêt à coller dans Discord (gras et listes Markdown)
+    $dtxt = '**[' . $a['tag'] . '] Top & flop du jour** · ' . $u['name'] . "\n";
+    foreach ($mv as $ck => $rows) { if (!$rows) continue; $top = array_slice(array_filter($rows, fn ($r) => (float) $r['delta'] > 0), 0, 3); $flop = array_slice(array_reverse(array_filter($rows, fn ($r) => (float) $r['delta'] < 0)), 0, 3);
+      if (!$top && !$flop) continue; $dtxt .= "\n__" . ($CAT[$ck] ?? $ck) . "__\n";
+      foreach ($top as $r) $dtxt .= '🟢 ' . $r['name'] . ' +' . nf((float) $r['delta']) . "\n";
+      foreach ($flop as $r) $dtxt .= '🔴 ' . $r['name'] . ' −' . nf(abs((float) $r['delta'])) . "\n"; }
+    $dtxt .= "\n" . \Radar\Core\Config::appUrl() . strtok((string) ($_SERVER['REQUEST_URI'] ?? ''), '?#') . '#topflop'; ?>
+  <div data-tab="Top et flop du jour" data-tab-icon="chart" id="topflop">
+    <section class="card">
+      <div class="card-head"><h2>Top et flop des membres sur 24 h</h2><button type="button" class="btn small" data-copy="<?= e($dtxt) ?>" title="Copie un résumé prêt à coller dans Discord">Copier pour Discord</button></div>
+      <div class="al-tf">
+        <?php foreach ($mv as $ck => $rows): if (!$rows) continue; $top = array_slice(array_filter($rows, fn ($r) => (float) $r['delta'] > 0), 0, 5); $flop = array_slice(array_reverse(array_filter($rows, fn ($r) => (float) $r['delta'] < 0)), 0, 5); ?>
+        <div class="al-tf-col">
+          <h3><?= e($CAT[$ck] ?? $ck) ?></h3>
+          <ol class="al-tf-list">
+            <?php foreach ($top as $r): ?><li><a href="<?= $b ?>/joueur/<?= (int) $r['id'] ?>" translate="no"><?= e($r['name']) ?></a><span class="good">+<?= e(short((float) $r['delta'])) ?><?= $r['pct'] !== null ? ' <small>(' . e(nfs((float) $r['pct'])) . ' %)</small>' : '' ?></span></li><?php endforeach; ?>
+            <?php if (!$top): ?><li class="muted small">Aucune progression</li><?php endif; ?>
+          </ol>
+          <ol class="al-tf-list flop">
+            <?php foreach ($flop as $r): ?><li><a href="<?= $b ?>/joueur/<?= (int) $r['id'] ?>" translate="no"><?= e($r['name']) ?></a><span class="bad">−<?= e(short(abs((float) $r['delta']))) ?><?= $r['pct'] !== null ? ' <small>(' . e(nfs((float) $r['pct'])) . ' %)</small>' : '' ?></span></li><?php endforeach; ?>
+          </ol>
+        </div>
+        <?php endforeach; ?>
+      </div>
+      <p class="muted small">Points gagnés ou perdus depuis 24 h, d'après les classements du jeu (mis à jour toutes les heures).</p>
+    </section>
+  </div>
+  <?php endif; ?>
   <div data-tab="Membres" data-tab-icon="users" id="membres">
     <section class="card">
       <?php $tot = max(1, array_sum(array_map(fn ($m) => (int) $m['total'], $members)));

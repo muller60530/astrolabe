@@ -12,11 +12,11 @@
   const COLORS = [['red', '#ff4d4d', 'Ennemi'], ['orange', '#ff9a3c', 'À surveiller'], ['yellow', '#f2d23c', 'Cible'], ['green', '#4cd964', 'Ami'], ['blue', '#4ea3ff', 'Allié'], ['violet', '#b78cff', 'Autre']];
   const HEX = Object.fromEntries(COLORS.map(([k, c]) => [k, c]));
   let all = {}, UI = {};
-  const mine = () => all[host] || { p: {}, a: {} };
+  const mine = () => Object.assign({ p: {}, a: {}, n: {} }, all[host]);
   const on = () => UI['gx.colors'] !== false;
 
   const css = document.createElement('style');
-  css.textContent = COLORS.map(([k, c]) => `.radar-mk-${k}{color:${c}!important;font-weight:700}.radar-mkrow-${k}{box-shadow:inset 3px 0 0 ${c}}`).join('');
+  css.textContent = '.radar-mk-note{margin-left:3px;cursor:help;font-size:11px}.mk .mkn{flex-basis:100%;width:100%;margin-top:4px;resize:vertical;font:11px/1.35 Verdana,Arial,sans-serif;background:#0d1620;color:#cfe3f5;border:1px solid #2c3b4b;border-radius:3px;padding:3px 5px}' + COLORS.map(([k, c]) => `.radar-mk-${k}{color:${c}!important;font-weight:700}.radar-mkrow-${k}{box-shadow:inset 3px 0 0 ${c}}`).join('');
   (document.head || document.documentElement).appendChild(css);
 
   function apply() {
@@ -24,9 +24,15 @@
     document.querySelectorAll('[class*="radar-mk-"], [class*="radar-mkrow-"]').forEach((n) => {
       n.className = n.className.replace(/\s*radar-mk(row)?-\w+/g, '');
     });
+    document.querySelectorAll('.radar-mk-note').forEach((x) => x.remove());
     if (!on()) return;
     document.querySelectorAll('[rel^="player"]').forEach((n) => {
       const id = (/^player(\d+)$/.exec(n.getAttribute('rel')) || [])[1];
+      // Note sur le joueur : 📝 après son nom, le texte au survol
+      const note = id && m.n[id];
+      if (note && !(n.nextElementSibling && n.nextElementSibling.classList.contains('radar-mk-note'))) {
+        const s2 = document.createElement('span'); s2.className = 'radar-mk-note'; s2.textContent = '📝'; s2.title = note; n.after(s2);
+      }
       const c = id && m.p[id];
       if (!c) return;
       n.classList.add('radar-mk-' + c);
@@ -46,7 +52,7 @@
   }
 
   function save(kind, key, color) {
-    const m = Object.assign({ p: {}, a: {} }, all[host]);
+    const m = Object.assign({ p: {}, a: {}, n: {} }, all[host]);
     m[kind] = Object.assign({}, m[kind]);
     if (color) m[kind][key] = color; else delete m[kind][key];
     all = Object.assign({}, all, { [host]: m });
@@ -67,6 +73,14 @@
     const x = document.createElement('button'); x.type = 'button'; x.className = 'mkb none'; x.textContent = '✕'; x.title = 'Retirer la marque';
     x.addEventListener('click', () => { save(kind, kind === 'a' ? String(key).toLowerCase() : String(key), null); wrap.querySelectorAll('.mkb').forEach((y) => y.classList.remove('on')); });
     wrap.append(x);
+    // Note libre sur le joueur (flotte vue, horaires, diplomatie…), gardée dans ce navigateur
+    if (kind === 'p') {
+      const ta = document.createElement('textarea'); ta.className = 'mkn'; ta.rows = 2; ta.maxLength = 500;
+      ta.placeholder = 'Note sur ce joueur (gardée dans ton navigateur)'; ta.value = mine().n[String(key)] || '';
+      let tm = 0;
+      ta.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => save('n', String(key), ta.value.trim() || null), 400); });
+      wrap.append(ta);
+    }
     return wrap;
   }
   window.RadarMarks = { palette, colors: COLORS, hex: HEX, get: () => mine() };

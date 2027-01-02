@@ -1278,3 +1278,11 @@ EXACT.update({
     "Sans défense uniquement": ("Undefended only", "Nur unverteidigt", "Solo sin defensa"),
     "Exporter (CSV)": ("Export (CSV)", "Exportieren (CSV)", "Exportar (CSV)"),
 })
+EXACT.update({
+    "Top et flop du jour": ("Top and flop of the day", "Top und Flop des Tages", "Top y flop del día"),
+    "Top et flop des membres sur 24 h": ("Members' top and flop over 24 h", "Top und Flop der Mitglieder in 24 Std.", "Top y flop de los miembros en 24 h"),
+    "Copier pour Discord": ("Copy for Discord", "Für Discord kopieren", "Copiar para Discord"),
+    "Copie un résumé prêt à coller dans Discord": ("Copies a summary ready to paste into Discord", "Kopiert eine Zusammenfassung zum Einfügen in Discord", "Copia un resumen listo para pegar en Discord"),
+    "Aucune progression": ("No progress", "Kein Fortschritt", "Sin progreso"),
+    "Points gagnés ou perdus depuis 24 h, d'après les classements du jeu (mis à jour toutes les heures).": ("Points gained or lost over 24 h, from the game rankings (updated hourly).", "In 24 Std. gewonnene oder verlorene Punkte laut Spielrangliste (stündlich aktualisiert).", "Puntos ganados o perdidos en 24 h, según las clasificaciones del juego (actualizadas cada hora)."),
+})

@@ -1,5 +1,5 @@
 {
-  "version": "1.66.56",
-  "at": "2027-01-02T16:09:25.664Z",
-  "notes": "Empire : boutons « Amortissement » et « Planificateur » qui ouvrent les outils du site déjà remplis avec ton empire (mines, plasma, astrophysique, température, production)."
+  "version": "1.66.57",
+  "at": "2027-01-02T16:14:33.576Z",
+  "notes": "Notes sur les joueurs : un champ de note dans la fiche joueur (galaxie), et 📝 après son nom partout, avec la note au survol."
 }

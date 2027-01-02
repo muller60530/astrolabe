@@ -2091,7 +2091,12 @@
 "Écarte les petites cibles : points d'économie du joueur divisés par ses planètes": "Skips small targets: player's economy points divided by planets",
 "Toutes les cibles": "All targets",
 "Sans défense uniquement": "Undefended only",
-"Exporter (CSV)": "Export (CSV)"
+"Exporter (CSV)": "Export (CSV)",
+"Top et flop du jour": "Top and flop of the day",
+"Top et flop des membres sur 24 h": "Members' top and flop over 24 h",
+"Copie un résumé prêt à coller dans Discord": "Copies a summary ready to paste into Discord",
+"Aucune progression": "No progress",
+"Points gagnés ou perdus depuis 24 h, d'après les classements du jeu (mis à jour toutes les heures).": "Points gained or lost over 24 h, from the game rankings (updated hourly)."
 },
 "patterns": [
 [
