@@ -1,5 +1,5 @@
 {
-  "version": "1.66.53",
-  "at": "2027-01-02T15:10:13.952Z",
-  "notes": "Correction : la barre de tri des anomalies Orion ne se duplique plus quand un autre outil ajoute la sienne."
+  "version": "1.66.54",
+  "at": "2027-01-02T15:49:34.668Z",
+  "notes": "Orion : bouton « Simuler les vagues » sur les missions acceptées (ouvre le simulateur d'anomalie de Radar avec les vagues annoncées)."
 }

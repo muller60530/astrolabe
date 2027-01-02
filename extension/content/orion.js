@@ -314,10 +314,44 @@
       }
       sub = line;
       if (gs && on('orion.danger') && !sub.querySelector(':scope > .radar-orion-danger')) sub.appendChild(dangerBadge(gs));
+      if (on('orion.sim')) simButton(m, sub);
       if (gs) want.push(gs);
     });
     loadDanger([...new Set(want)]);
     return true;
+  }
+
+  // ---------- Simulation des vagues d'une mission acceptée ----------
+  // Le jeu donne, pour chaque vague annoncée, un export « API » (bouton clé) dans l'infobulle : on les lit tous et on
+  // ouvre le simulateur d'anomalie de Radar avec ces vagues. Un clic = une action (ouvrir l'onglet) ; rien n'est envoyé.
+  let SITE = 'https://radargalactique.com';
+  api.storage.local.get('settings', (st) => { if (st && st.settings && st.settings.server) SITE = String(st.settings.server).replace(/\/$/, ''); });
+  function waveApis(m) {
+    const out = [];
+    m.querySelectorAll('.waveApiButton').forEach((b) => {
+      const raw = b.getAttribute('data-tooltip-title') || b.getAttribute('title') || '';
+      const mm = /value=(['"])([\s\S]*?)\1/.exec(raw);
+      if (!mm) return;
+      const txt = mm[2].replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+      try { const o = JSON.parse(txt); if (o && o.ships) out.push(o); } catch (e) { /* export illisible */ }
+    });
+    return out;
+  }
+  function simButton(m, into) {
+    const apis = waveApis(m);
+    let b = into.querySelector(':scope > .radar-orion-sim');
+    if (!apis.length) { if (b) b.remove(); return; }
+    if (!b) {
+      b = document.createElement('button'); b.type = 'button'; b.className = 'radar-orion-sim';
+      b.addEventListener('click', (e) => {
+        e.preventDefault(); e.stopPropagation();
+        const list = waveApis(m).map((o) => ({ researches: o.researches, ships: o.ships, defenses: o.defenses }));
+        if (list.length) window.open(SITE + '/outils/anomalie#vagues=' + encodeURIComponent(JSON.stringify(list)), '_blank', 'noopener');
+      });
+      into.appendChild(b);
+    }
+    b.textContent = '⚔ Simuler ' + apis.length + ' vague' + (apis.length > 1 ? 's' : '');
+    b.title = 'Ouvre le simulateur d\'anomalie de Radar avec les vagues annoncées (compositions et technologies) ; ta flotte se règle sur le site.';
   }
 
   /** Mission avec beaucoup de boutons (rappels, renfort) : l'encadré quitte la barre et passe en bandeau au-dessus, sans rien pousser hors du cadre. */
@@ -356,7 +390,7 @@
   css.textContent = `
     .radar-orion-val,.radar-orion-danger{display:inline-block;margin-left:6px;padding:0 6px;border-radius:3px;font:700 11px/17px Verdana,Arial,sans-serif;white-space:nowrap;vertical-align:middle;cursor:help;border:1px solid #3a4a5c;background:#0d1620;color:#cfe3f5}
     .radar-orion-ok{color:#5fe08a;border-color:#2f7a48}.radar-orion-mid{color:#ffb84d;border-color:#8a6420}.radar-orion-low{color:#ff6b6b;border-color:#8a2f2f}
-    .radar-orion-danger{cursor:pointer}.radar-orion-safe{color:#5fe08a;border-color:#2f7a48}.radar-orion-warning{color:#ffb84d;border-color:#8a6420}.radar-orion-dangerous{color:#fff;background:#8a1f1f;border-color:#c43a3a}.radar-orion-unknown{color:#8aa0b5}
+    .radar-orion-sim{display:inline-block;margin-left:6px;padding:0 8px;border-radius:3px;font:700 11px/19px Verdana,Arial,sans-serif;white-space:nowrap;vertical-align:middle;cursor:pointer;border:1px solid #2f6fb0;background:#0f2742;color:#cfe3f5}.radar-orion-sim:hover{background:#17385e}.radar-orion-danger{cursor:pointer}.radar-orion-safe{color:#5fe08a;border-color:#2f7a48}.radar-orion-warning{color:#ffb84d;border-color:#8a6420}.radar-orion-dangerous{color:#fff;background:#8a1f1f;border-color:#c43a3a}.radar-orion-unknown{color:#8aa0b5}
     .radar-orion-box{white-space:pre-wrap;margin:6px 0;padding:6px 8px;background:#0d1620;border:1px solid #3a4a5c;border-radius:4px;color:#cfe3f5;font:11px/1.45 Verdana,Arial,sans-serif;text-align:left}
     .radar-orion-bar{position:relative;z-index:40;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0 10px;padding:8px 10px;background:#0f1922;border:1px solid #1f2e3e;border-radius:10px;color:#cfdbe7;font:12px Inter,"Segoe UI",system-ui,Arial,sans-serif}
     .radar-orion-bar strong{color:#6cb4ff;letter-spacing:.04em}

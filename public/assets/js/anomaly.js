@@ -177,7 +177,12 @@
     const h = new URLSearchParams(location.hash.slice(1)).get('vagues');
     if (h) {
       const w = JSON.parse(h);
-      if (Array.isArray(w) && w.length) {
+      if (Array.isArray(w) && w.length && w[0] && w[0].ships) {
+        // Exports API transmis par l'extension : un bloc JSON par vague
+        k('mode').value = 'known';
+        k('paste').value = w.map((o) => JSON.stringify(o)).join('\n\n');
+        modeSync(); showParsed(); save();
+      } else if (Array.isArray(w) && w.length) {
         k('mode').value = 'known';
         k('paste').value = w.map((x, i) => T('Vague') + ' ' + (i + 1) + '\n' + Object.entries(x).map(([id, n]) => (C.UNITS[id] ? C.UNITS[id][0] : id) + ' ' + n).join('\n')).join('\n');
         modeSync(); showParsed();
