@@ -19,6 +19,36 @@ use Radar\Service\WebPush;
  */
 final class AccountController extends Base
 {
+    /** Mes simulations : les simulations de combat enregistrées (extension ou site), à rouvrir, partager ou supprimer. */
+    public function simulations(Request $req): Response
+    {
+        $user = $this->requireUser() ?? throw new Unauthenticated();
+        $key = 'sims:' . (int) $user['id'];
+        $list = json_decode((string) \Radar\Core\Db::value('SELECT value FROM app_setting WHERE key = ?', [$key]), true);
+        $list = is_array($list) ? $list : [];
+        if ($req->method === 'POST') {
+            if ($r = $this->checkCsrf($req)) {
+                return $r;
+            }
+            $id = $req->str('id');
+            $act = $req->str('action');
+            if ($act === 'delete') {
+                $list = array_values(array_filter($list, fn ($x) => ($x['id'] ?? '') !== $id));
+            } elseif ($act === 'share' || $act === 'unshare') {
+                foreach ($list as &$x) {
+                    if (($x['id'] ?? '') === $id) {
+                        $x['shared'] = $act === 'share';
+                    }
+                }
+                unset($x);
+            }
+            \Radar\Core\Db::run('INSERT INTO app_setting (key, value) VALUES (?, CAST(? AS jsonb)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [$key, json_encode($list, JSON_UNESCAPED_UNICODE)]);
+            \Radar\Core\Session::flash('ok', $act === 'delete' ? 'Simulation supprimée.' : ($act === 'share' ? 'Lien de partage activé.' : 'Partage arrêté.'));
+            return Response::redirect('/compte/simulations');
+        }
+        return $this->page('account/simulations', ['title' => 'Mes simulations', 'user' => $user, 'sims' => $list, 'uid' => (int) $user['id']]);
+    }
+
     public function show(Request $req): Response
     {
         $user = $this->requireUser() ?? throw new Unauthenticated();

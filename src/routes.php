@@ -78,6 +78,8 @@ $r->post('/deconnexion', [Auth::class, 'logout']);
 
 // Compte
 $r->get('/compte', [Acc::class, 'show']);
+$r->get('/compte/simulations', [Acc::class, 'simulations']);
+$r->post('/compte/simulations', [Acc::class, 'simulations']);
 $r->get('/compte/suivi', [Track::class, 'show']);
 $r->post('/compte/suivi/partage', [\Radar\Controller\TrackingController::class, 'share']);
 $r->post('/compte/suivi/orion-lien', [\Radar\Controller\TrackingController::class, 'orionLink']);

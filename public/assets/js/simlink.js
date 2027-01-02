@@ -31,5 +31,10 @@
       .then((r) => r.json().then((d) => ({ ok: r.ok, d })))
       .then(({ ok, d }) => { if (ok) start({ snap: d.data, sharedBy: d.by || 'un joueur', noAuto: false }); else { start({}); alert(d.error || 'Simulation introuvable.'); } })
       .catch(() => start({}));
+  } else if (h.get('mienne')) {
+    // Simulation enregistrée sur mon compte (page Mes simulations)
+    fetch('/api/v1/me/sims', { credentials: 'same-origin', headers: { Accept: 'application/json' } })
+      .then((r) => r.json()).then((d) => { const x = ((d && d.sims) || []).find((y) => y.id === h.get('mienne')); start(x ? { snap: x.data } : {}); })
+      .catch(() => start({}));
   } else start({ noAuto: true });
 })();

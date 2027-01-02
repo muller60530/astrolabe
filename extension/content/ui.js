@@ -153,6 +153,7 @@
   .dlogo { width: 22px; height: 22px; border-radius: 6px; flex: none; background: radial-gradient(circle at 50% 50%, transparent 4px, #f5b544 4.5px, #f5b544 5.5px, transparent 6px), radial-gradient(circle at 50% 50%, transparent 8px, rgba(245,181,68,.6) 8.5px, rgba(245,181,68,.6) 9.5px, transparent 10px), linear-gradient(145deg, #1d2a3d, #0c1420); border: 1px solid #2e3f58; }
   .dchip { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; border: 1px solid var(--line, #2a3442); color: var(--muted); white-space: nowrap; } .dchip.gold { color: #f5b544; border-color: rgba(245,181,68,.5); }
   .dq { width: 32px; height: 30px !important; padding: 0; display: grid; place-items: center; border-radius: 8px; font-size: 15px; } .dq.x { font-size: 14px; }
+  .hsp { display: flex; align-items: center; gap: 8px; margin: 16px 2px 8px; font-weight: 700; font-size: 13px; } .hti.sm { width: 26px; height: 26px; font-size: 14px; border-radius: 8px; }
   .hgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
   .htile { display: grid !important; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 14px !important; min-height: 76px; height: auto !important; line-height: 1.3; white-space: normal; border-radius: 14px; border: 1px solid var(--line, #2a3442); background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); color: inherit; text-align: left; cursor: pointer; text-decoration: none; height: auto; transition: transform .15s ease, border-color .15s, box-shadow .15s; font: inherit; }
   .htile:hover { transform: translateY(-2px); border-color: rgba(245,181,68,.55); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
@@ -1718,31 +1719,53 @@
   }
   // ---------- Accueil de la fenêtre Radar : les outils en grandes tuiles, l'état du compte, puis les réglages par groupe ----------
   const NAV_GROUP = { home: '', alerts: 'Alertes et compte', online: 'Alertes et compte', account: 'Alertes et compte', design: 'Préférences', update: 'Préférences', data: 'Préférences' };
+  // Même plan que le site (Radar\Service\Catalog) : Univers, Outils par thème, Mon espace, Réglages
   function homeView() {
+    const SITE_B = ((state.settings && state.settings.server) || 'https://radargalactique.com').replace(/\/$/, '');
     const go = (fn) => () => { open = false; renderAll(); fn(); };
-    const tile = (ic, title, desc, key, fn, tone) => h('button', { type: 'button', class: 'htile' + (tone ? ' ' + tone : ''), onclick: fn },
-      h('span', { class: 'hti' }, ic), h('span', { class: 'htt' }, h('b', {}, title), h('small', {}, desc)), key ? h('span', { class: 'htk' }, key) : '');
+    const web = (path) => () => window.open(SITE_B + path, '_blank', 'noopener');
+    const game = (comp) => () => { location.href = location.origin + '/game/index.php?page=ingame&component=' + comp; };
+    const tile = (ic, title, desc, fn, opts) => h('button', { type: 'button', class: 'htile' + (opts && opts.gold ? ' gold' : ''), onclick: fn, title: opts && opts.web ? 'Sur radargalactique.com' : '' },
+      h('span', { class: 'hti' }, ic), h('span', { class: 'htt' }, h('b', {}, title), h('small', {}, desc)),
+      opts && opts.key ? h('span', { class: 'htk' }, opts.key) : opts && opts.web ? h('span', { class: 'htk' }, 'site ↗') : '');
+    const space = (ic, title, ...tiles) => [h('div', { class: 'hsp' }, h('span', { class: 'hti sm' }, ic), title), h('div', { class: 'hgrid' }, tiles.filter(Boolean))];
+    const sumE = empireSummary();
     const nRep = Object.keys(state.spyTable || {}).filter((k) => (state.spyTable[k] || {}).host === host || !state.spyTable[k].host).length;
     const nAnom = Object.keys((state.anoms || {})[host] || {}).length;
     const e = state.empire[host] || {};
     const stat = (l, v, tone) => h('div', { class: 'hstat' + (tone ? ' ' + tone : '') }, h('b', {}, v), h('span', {}, l));
+    const uniPath = '/univers?host=' + encodeURIComponent(host);
     return [
-      h('div', { class: 'hgrid' },
-        tile('📊', 'Synthèse du compte', 'Gains du jour, production, plan de développement, flotte', 'Alt + C', go(openSynth), 'gold'),
-        window.RadarCombatSim ? tile('⚔', 'Simulateur de combat', 'Ta flotte de la planète contre une cible, attaques groupées', '', go(() => window.RadarCombatSim.open({}))) : '',
-        window.RadarScrap ? tile('♻', 'Ferrailleur', 'Vendre vaisseaux et défenses au meilleur rendement', 'Alt + F', go(() => window.RadarScrap.open())) : '',
-        tile('📈', 'Mes statistiques', 'Ton suivi en ligne : raids, expéditions, Orion', 'Alt + S', go(openStats)),
-        tile('🛰', 'Orion', 'Missions, scanner et simulateur d\'anomalie', '', () => { location.href = location.origin + '/game/index.php?page=ingame&component=orion'; }),
-        tile('🧭', 'Guide', 'Revoir la présentation et les réglages essentiels', '', go(openWelcome)),
-        h('a', { class: 'htile', href: bugUrl(), target: '_blank', rel: 'noopener' }, h('span', { class: 'hti' }, '🐞'), h('span', { class: 'htt' }, h('b', {}, 'Signaler un bug'), h('small', {}, 'Ou proposer une idée (page préremplie)')))),
       h('div', { class: 'hstats' },
         stat('rapports d\'espionnage', String(nRep)),
         stat('anomalies connues', String(nAnom)),
         stat('planètes relevées', String(Object.keys(e.levels || {}).filter((k) => !/L$/.test(k)).length) + ((e.planets || []).length ? ' / ' + e.planets.length : '')),
         stat('version', (api.runtime.getManifest ? api.runtime.getManifest().version : '') + (state.update && state.update.newer ? ' → ' + state.update.version : ''), state.update && state.update.newer ? 'gold' : '')),
-      h('p', { class: 'muted small' }, 'Les réglages sont rangés à gauche, page du jeu par page du jeu. Tape un mot dans la recherche pour trouver un réglage.')
+      ...space('🌌', 'Univers',
+        tile('🪐', 'Galaxie', 'Systèmes, activité, lunes et champs de débris', game('galaxy')),
+        tile('🏆', 'Classements', 'Points, progression, top et flop', web(uniPath + '&p=classement'), { web: 1 }),
+        tile('🎯', 'Radar de cibles', 'Joueurs inactifs et rentables autour de toi', web(uniPath + '&p=radar'), { web: 1 })),
+      ...space('🧰', 'Outils',
+        window.RadarCombatSim ? tile('⚔', 'Simulateur de combat', 'Ta flotte de la planète contre une cible, attaques groupées', go(() => window.RadarCombatSim.open({})), { gold: 1 }) : '',
+        tile('🛰', 'Simulateur d\'anomalie', 'Depuis une mission acceptée, page Orion', game('orion')),
+        window.RadarScrap ? tile('♻', 'Ferrailleur', 'Vendre vaisseaux et défenses au meilleur rendement', go(() => window.RadarScrap.open()), { key: 'Alt + F' }) : '',
+        sumE ? tile('📈', 'Amortissement', 'Mines, plasma, colonies : ce qui rapporte le plus vite', () => window.open(siteTool('/outils/amortissement', sumE), '_blank', 'noopener'), { web: 1 }) : '',
+        sumE ? tile('🧮', 'Planificateur de coûts', 'Un panier de constructions et le temps pour le réunir', () => window.open(siteTool('/outils/planificateur', sumE), '_blank', 'noopener'), { web: 1 }) : '',
+        tile('⏱', 'Temps de vol', 'Durée, arrivée, retour et deutérium', web('/outils/temps-de-vol'), { web: 1 })),
+      ...space('👤', 'Mon espace',
+        tile('📊', 'Synthèse du compte', 'Gains du jour, production, plan de développement, flotte', go(openSynth), { key: 'Alt + C', gold: 1 }),
+        tile('📈', 'Suivi du compte', 'Raids, expéditions, Orion : gains et pertes', go(openStats), { key: 'Alt + S' }),
+        tile('💾', 'Mes simulations', 'Simulations de combat enregistrées et partagées', web('/compte/simulations'), { web: 1 }),
+        tile('👥', 'Espaces d\'alliance', 'Cibles, anomalies et rapports partagés', web('/espaces'), { web: 1 })),
+      ...space('⚙', 'Réglages',
+        tile('🔗', 'Relier mon compte', 'Jeton et accord d\'envoi vers le site', () => { openSec = 'online'; renderAll(); }),
+        tile('🎨', 'Apparence', 'Thème, menu du jeu, animations, langue', () => { openSec = 'design'; renderAll(); }),
+        tile('🧭', 'Guide', 'Revoir la présentation et les réglages essentiels', go(openWelcome)),
+        h('a', { class: 'htile', href: bugUrl(), target: '_blank', rel: 'noopener' }, h('span', { class: 'hti' }, '🐞'), h('span', { class: 'htt' }, h('b', {}, 'Signaler un bug'), h('small', {}, 'Ou proposer une idée (page préremplie)')))),
+      h('p', { class: 'muted small' }, 'Même plan que le site : Univers, Outils, Mon espace, Réglages. Les réglages page par page sont à gauche ; la recherche trouve un réglage par un mot.')
     ];
   }
+
   function renderDrawer() {
     navEntry();
     launch.textContent = '';

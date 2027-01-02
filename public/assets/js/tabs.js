@@ -40,11 +40,15 @@
     if (panels.length < 2) return;
     var mode = box.getAttribute('data-tabs');
     var pills = mode === 'pills';
+    // data-tabs="side" : menu vertical à gauche (réglages), groupes par data-tab-group
+    var side = mode === 'side';
     // data-tabs="external" : pas de barre générée ; un menu existant (data-tabs-menu="id du conteneur") pilote les panneaux
     var ext = mode === 'external';
     var menu = ext && box.id ? document.querySelector('[data-tabs-menu="' + box.id + '"]') : null;
     var nav = document.createElement('nav');
-    nav.className = pills ? 'tabs-pills' : 'tabs-nav';
+    nav.className = pills ? 'tabs-pills' : side ? 'tabs-side' : 'tabs-nav';
+    if (side) box.classList.add('tabs-side-box');
+    var lastGroup = null;
     nav.setAttribute('role', 'tablist');
     nav.setAttribute('aria-label', box.getAttribute('aria-label') || 'Sections');
     var ids = {};
@@ -61,6 +65,8 @@
       var n = p.getAttribute('data-tab-count');
       if (n) { var b = document.createElement('b'); b.className = 'tab-count'; b.textContent = n; a.appendChild(b); }
       p.setAttribute('aria-labelledby', a.id);
+      var grp = side ? p.getAttribute('data-tab-group') : null;
+      if (grp && grp !== lastGroup) { var gh = document.createElement('div'); gh.className = 'tabs-side-g'; gh.textContent = grp; nav.appendChild(gh); lastGroup = grp; }
       nav.appendChild(a);
     });
     if (!ext) box.insertBefore(nav, panels[0]);

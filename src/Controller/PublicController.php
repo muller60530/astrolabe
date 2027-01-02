@@ -50,6 +50,14 @@ final class PublicController extends Base
      */
     public function universes(Request $req): Response
     {
+        // Lien de l'extension : /univers?host=s285-fr.ogame.gameforge.com&p=classement → la page de cet univers
+        if ($req->str('host') !== '') {
+            $uid = (int) Db::value('SELECT id FROM universe WHERE host = ?', [$req->str('host')]);
+            $p = $req->str('p');
+            if ($uid) {
+                return Response::redirect(ub($uid, in_array($p, ['classement', 'radar', 'galaxie', 'comparer', 'territoires'], true) ? '/' . $p : ''));
+            }
+        }
         $cards = Stats::universeCards();
         $byCountry = [];
         foreach ($cards as $c) {

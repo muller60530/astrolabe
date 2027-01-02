@@ -318,3 +318,21 @@ document.addEventListener('click', (e) => {
     b.addEventListener('click', () => { navigator.share({ title: b.dataset.shareTitle || document.title, url: b.dataset.shareUrl }).catch(() => {}); });
   });
 })();
+
+// Menu principal : un seul panneau ouvert à la fois ; clic ailleurs ou Échap pour fermer
+(function () {
+  var ds = document.querySelectorAll('.mm-d');
+  if (!ds.length) return;
+  ds.forEach(function (d) { d.addEventListener('toggle', function () {
+    if (!d.open) return;
+    ds.forEach(function (o) { if (o !== d) o.open = false; });
+    // Panneau gardé dans l'écran : décalé vers la gauche s'il dépasse à droite
+    var p = d.querySelector('.mm-panel'); if (!p || getComputedStyle(p).position !== 'absolute') return;
+    p.style.left = ''; p.style.right = '';
+    var r = p.getBoundingClientRect(), over = r.right - (window.innerWidth - 12);
+    if (over > 0) { p.style.left = (p.offsetLeft - over) + 'px'; p.style.right = 'auto'; }
+    r = p.getBoundingClientRect(); if (r.left < 12) { p.style.left = (p.offsetLeft + 12 - r.left) + 'px'; }
+  }); });
+  document.addEventListener('click', function (e) { ds.forEach(function (d) { if (d.open && !d.contains(e.target)) d.open = false; }); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape') ds.forEach(function (d) { if (d.open) { d.open = false; d.querySelector('summary').focus(); } }); });
+})();

@@ -68,22 +68,10 @@ $universe = $universe ?? null;
             return '<a href="' . e($href) . '"' . $extra . ($on ? '' : ' class="menu-off" title="Masqué pour les visiteurs (Admin › Menus du site)"') . '>' . e($label) . '</a>';
         };
       ?>
-      <?php if ($universe): $b = ub($universe); ?>
-        <?= $mn('classement', $b . '/classement', 'Classements') ?>
-        <?= $mn('galaxie', $b . '/galaxie', 'Galaxie') ?>
-        <?= $mn('territoires', $b . '/territoires', 'Territoires') ?>
-        <?= $mn('radar', $b . '/radar', 'Radar') ?>
-        <?= $mn('actualites', $b . '#mouvements', 'Actualités') ?>
-        <?= $mn('comparer', $b . '/comparer', 'Comparer') ?>
-      <?php endif; ?>
-      <?= $mn('univers', '/univers', 'Univers') ?>
-      <?= $mn('outils', '/outils' . ($universe ? '?u=' . (int) $universe['id'] : ''), 'Outils') ?>
+      <?= \Radar\Core\View::partial('partials/megamenu', ['user' => $user, 'universe' => $universe]) ?>
       <?= $mn('toolkit', '/toolkit', 'Extension') ?>
       <?php if (\Radar\Service\Menus::on('installer')): ?><a href="#" class="install-btn" data-install hidden>Installer l'appli</a><?php endif; ?>
       <?php if ($user): ?>
-        <?= $mn('espaces', '/espaces', 'Espaces') ?>
-        <?php if (\Radar\Controller\BetaController::allowed($user)): ?><a href="/beta">Bêta</a><?php endif; ?>
-        <?php if ($user['is_admin']): ?><a href="/admin">Admin</a><?php endif; ?>
         <a href="/compte" class="btn small">Mon compte</a>
       <?php else: ?>
         <a href="/connexion" class="btn small primary">Se connecter</a>

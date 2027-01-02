@@ -38,7 +38,8 @@ final class ToolsController extends Base
         // Outils désactivés (Admin › Menus du site) : absents pour les visiteurs, marqués pour les administrateurs
         $admin = self::isAdmin();
         $tools = array_filter(self::TOOLS, fn ($slug) => $admin || \Radar\Service\Menus::toolOn($slug), ARRAY_FILTER_USE_KEY);
-        return $this->page('tools/index', ['tools' => $tools, 'title' => 'Outils']);
+        $u = $req->int('u');
+        return $this->page('tools/index', ['tools' => $tools, 'themes' => \Radar\Service\Catalog::tools($u ?: null, $admin), 'title' => 'Outils']);
     }
 
     public function tool(Request $req): Response
