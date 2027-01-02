@@ -1,5 +1,5 @@
 {
-  "version": "1.66.17",
-  "at": "2027-01-02T16:00:05.773Z",
-  "notes": "Orion : bouton « ⚔ N vagues » plus compact, l'encadré Radar passe au-dessus quand il chevauche un bouton du jeu ; mouvements de flotte : bandeau « En vol » (ressources et vaisseaux de toutes tes flottes)."
+  "version": "1.66.18",
+  "at": "2027-01-02T16:09:25.318Z",
+  "notes": "Empire : boutons « Amortissement » et « Planificateur » qui ouvrent les outils du site déjà remplis avec ton empire (mines, plasma, astrophysique, température, production)."
 }

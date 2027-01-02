@@ -1142,9 +1142,37 @@
     if (all > 0 && prod.crystal / prod.metal < 0.4) tips.push('Ton cristal est faible par rapport au métal (' + Math.round(prod.crystal / prod.metal * 100) + ' %) : les recherches en consomment beaucoup.');
     return { items: items.sort((a, b) => a.days - b.days), tips };
   }
+  /** Empire résumé pour les outils du site (amortissement, planificateur) : moyennes des planètes relevées. */
+  function empireSummary() {
+    const e = state.empire[host];
+    if (!e || !e.planets || !e.levels) return null;
+    const pl = e.planets.filter((p) => !p.moon || e.levels[p.coords]).map((p) => p.coords).filter((c) => e.levels[c]);
+    if (!pl.length) return null;
+    const avg = (f) => { const v = pl.map(f).filter((x) => x != null && !isNaN(x)); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+    // Températures : relevé de la page Empire, sinon infobulles de la liste des planètes
+    const tips = {};
+    document.querySelectorAll('#planetList .planetlink').forEach((a) => { const t = a.getAttribute('data-tooltip-title') || a.getAttribute('title') || ''; const c = /\[(\d+:\d+:\d+)\]/.exec(t); const m = t.match(/(-?\d+)\s*°C/g); if (c && m) tips[c[1]] = parseInt(m[m.length - 1], 10); });
+    const prod = { metal: 0, crystal: 0, deuterium: 0 };
+    pl.forEach((c) => { const d = e.seen && e.seen[c] && e.seen[c].prod; if (d) for (const k in prod) prod[k] += d[k] || 0; });
+    const cls = document.querySelector('meta[name="ogame-player-characterclass-id"]');
+    return {
+      planets: pl.length, metal: Math.round(avg((c) => e.levels[c][1])), crystal: Math.round(avg((c) => e.levels[c][2])), deut: Math.round(avg((c) => e.levels[c][3])),
+      pos: Math.round(avg((c) => +c.split(':')[2])), temp: Math.round(avg((c) => (e.seen[c] && e.seen[c].tmax != null ? e.seen[c].tmax : tips[c]))),
+      plasma: techLevel(122), astro: techLevel(124), cls: cls && cls.getAttribute('content') === '1' ? 'collector' : '',
+      pM: Math.round(prod.metal * 24), pC: Math.round(prod.crystal * 24), pD: Math.round(prod.deuterium * 24),
+    };
+  }
+  function siteTool(path, data) {
+    const site = ((state.settings && state.settings.server) || 'https://radargalactique.com').replace(/\/$/, '');
+    return site + path + '#empire=' + encodeURIComponent(JSON.stringify(data));
+  }
   function empireTab() {
     const e = state.empire[host];
     const open = h('a', { class: 'btnlike', href: location.origin + '/game/index.php?page=standalone&component=empire', target: '_blank', title: 'La page Empire du jeu : toutes tes planètes sont relevées d\'un coup' }, 'Relever avec la page Empire');
+    const sumE = empireSummary();
+    const tools = sumE ? h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
+      h('a', { class: 'btnlike', href: siteTool('/outils/amortissement', sumE), target: '_blank', rel: 'noopener', title: 'Ouvre l\'outil Amortissement du site rempli avec ton empire (planètes, mines, plasma, astrophysique, température, classe)' }, '📈 Amortissement'),
+      h('a', { class: 'btnlike', href: siteTool('/outils/planificateur', sumE), target: '_blank', rel: 'noopener', title: 'Ouvre le planificateur de coûts avec ta production par jour et ton nombre de planètes' }, '🧮 Planificateur')) : null;
     if (!e || !e.planets.length) return h('div', { style: 'display:grid;gap:6px' }, h('span', { class: 'hint' }, 'Ouvre la page Empire du jeu : toutes tes planètes sont relevées d\'un coup.'), h('div', {}, open));
     const tot = { metal: 0, crystal: 0, deuterium: 0 }, prod = { metal: 0, crystal: 0, deuterium: 0 };
     const body = h('tbody');
@@ -1167,7 +1195,7 @@
     return h('div', { style: 'display:grid;gap:6px' },
       h('div', { style: 'display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap' },
         h('span', {}, h('b', {}, short(all)), ' à quai', day ? [' · ', h('b', { class: 'up' }, '+' + short(day)), ' par jour'] : '', ' · métal ' + short(tot.metal) + ' · cristal ' + short(tot.crystal) + ' · deut. ' + short(tot.deuterium)),
-        open),
+        h('span', { class: 'row', style: 'gap:6px;flex-wrap:wrap' }, tools, open)),
       h('div', { class: 'scroll' }, h('table', {}, h('thead', {}, h('tr', {}, h('th', {}, 'Planète'), h('th', { class: 'num' }, 'Métal'), h('th', { class: 'num' }, 'Cristal'), h('th', { class: 'num' }, 'Deut.'),
         viewOn('empire.full') ? h('th', { class: 'num', title: 'Temps avant que le premier entrepôt soit plein, à la production actuelle' }, 'Plein dans') : null, h('th', { class: 'num' }, 'Relevé'))), body)),
       roi.length ? h('div', { style: 'display:grid;gap:4px' },

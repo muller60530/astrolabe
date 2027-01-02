@@ -150,6 +150,16 @@
     if (uniSel && o.uni != null && !uniSel.querySelector('option[selected]')) uniSel.value = o.uni;
   }
   load();
+  // Empire transmis par l'extension (#empire=…) : planètes, niveaux moyens des mines, plasma, astrophysique, température, classe
+  try {
+    const h = new URLSearchParams(location.hash.slice(1)).get('empire');
+    if (h) {
+      const d = JSON.parse(h);
+      ['planets', 'metal', 'crystal', 'deut', 'pos', 'temp', 'plasma', 'astro'].forEach((x) => { if (d[x] != null && !isNaN(d[x]) && k(x)) k(x).value = String(d[x]); });
+      if (d.cls != null && k('cls')) k('cls').value = d.cls;
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  } catch (e) { /* lien illisible */ }
   const custom = () => { $('[data-custom]').hidden = k('rate').value !== 'custom'; };
   custom();
   root.addEventListener('input', () => { custom(); render(); });

@@ -790,7 +790,9 @@
       const key = coords + (moon ? 'L' : '');
       const h = (p.production && p.production.hourly) || {};
       seen[key] = { coords, type: moon ? 'moon' : 'planet', metal: n(p.metal), crystal: n(p.crystal), deuterium: n(p.deuterium),
-        prod: { metal: n(h[0]) || 0, crystal: n(h[1]) || 0, deuterium: n(h[2]) || 0 }, at: Date.now(), src: 'empire' };
+        prod: { metal: n(h[0]) || 0, crystal: n(h[1]) || 0, deuterium: n(h[2]) || 0 }, at: Date.now(), src: 'empire',
+        // Température maximale (« 13 °C à 53 °C ») : production de deutérium et des satellites
+        tmax: (() => { const t = String(p.temperature || p.temperatureText || '').match(/-?\d+/g); return t && t.length ? +t[t.length - 1] : null; })() };
       const lv = {};
       for (const k in p) if (/^\d+$/.test(k) && n(p[k]) != null) lv[k] = n(p[k]);
       levels[key] = lv;

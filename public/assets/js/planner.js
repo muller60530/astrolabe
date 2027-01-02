@@ -108,6 +108,15 @@
     const o = JSON.parse(localStorage.getItem(STORE) || 'null');
     if (o) { cart = Array.isArray(o.cart) ? o.cart.filter((x) => ITEMS[x.id]) : []; root.querySelectorAll('[data-k]').forEach((i) => { if (o[i.dataset.k] != null) i.value = o[i.dataset.k]; }); }
   } catch (e) { cart = []; }
+  // Empire transmis par l'extension : planètes et production par jour
+  try {
+    const h = new URLSearchParams(location.hash.slice(1)).get('empire');
+    if (h) {
+      const d = JSON.parse(h);
+      ['planets', 'pM', 'pC', 'pD'].forEach((x) => { if (d[x] != null && !isNaN(d[x]) && k(x)) k(x).value = String(d[x]); });
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  } catch (e) { /* lien illisible */ }
   $('[data-add]').addEventListener('click', () => add(num('times')));
   $('[data-add-all]').addEventListener('click', () => add(num('planets')));
   $('[data-clear]').addEventListener('click', () => { cart = []; render(); });
