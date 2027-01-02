@@ -17,7 +17,23 @@
   const inGame = /ogame\.gameforge\.com$/.test(host);
   const C = () => globalThis.RadarCalc;
   const LOC = document.documentElement.lang || 'fr';
-  const fmt = (n) => Math.round(n || 0).toLocaleString(LOC);
+  const fmt = (n) => Math.round(n || 0).toLocaleString('de-DE');
+  // Nombres saisis avec le séparateur de milliers du jeu (50.000.000) : champ texte reformaté à la frappe, curseur gardé
+  const grp = (n) => { const v = Math.max(0, Math.floor(+n || 0)); return v ? String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''; };
+  const num = (t) => +String(t == null ? '' : t).replace(/[^\d]/g, '') || 0;
+  function dotted(i) {
+    i.type = 'text'; i.inputMode = 'numeric'; i.autocomplete = 'off';
+    if (i.value) i.value = grp(num(i.value));
+    i.addEventListener('input', () => {
+      const pos = i.selectionStart || 0, before = i.value.slice(0, pos).replace(/[^\d]/g, '').length;
+      const f = grp(num(i.value)); if (f === i.value) return;
+      i.value = f;
+      let p = 0, d = 0; while (p < f.length && d < before) { if (/\d/.test(f[p])) d++; p++; }
+      try { i.setSelectionRange(p, p); } catch (e) { /* champ sans sélection */ }
+    });
+    return i;
+  }
+
   const short = (n) => { const a = Math.abs(n); return a >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + ' G' : a >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : a >= 1e4 ? Math.round(n / 1e3) + ' k' : fmt(n); };
   const SHIPS = [204, 205, 206, 207, 215, 211, 213, 214, 218, 219, 202, 203, 208, 209, 210, 212, 217];
   const DEFS = [401, 402, 403, 404, 405, 406, 407, 408];
@@ -55,6 +71,7 @@
 
   const CSS = `
   :host { all: initial; } *, *::before, *::after { box-sizing: border-box; }
+  .tips { margin-bottom: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(245,181,68,.35); background: linear-gradient(180deg, rgba(245,181,68,.1), rgba(245,181,68,.03)); } .tips-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #ffd58a; } .tips ul { margin: 6px 0 0; padding-left: 18px; color: #c9d6e6; font-size: 12px; display: grid; gap: 3px; }
   .ov { position: fixed; inset: 0; z-index: 2147483000; background: rgba(4,8,14,.72); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; font: 13px/1.4 Inter, "Segoe UI", Roboto, Arial, sans-serif; color: #dfe7f2; }
   .win { width: min(1180px, 96vw); max-height: 92vh; display: grid; grid-template-rows: auto 1fr auto; background: linear-gradient(180deg, #121a28, #0b111b); border: 1px solid #2a3850; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(245,181,68,.08) inset; overflow: hidden; animation: pop .18s ease-out; }
   @keyframes pop { from { transform: translateY(8px) scale(.985); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -115,6 +132,19 @@
   `;
   const INLINE_CSS = `.ov { position: static; inset: auto; background: none; backdrop-filter: none; display: block; z-index: auto; } .win { width: 100%; max-height: none; animation: none; } .x, .cls-btn { display: none; } .ic.none { display: none; }`;
   function el(tag, cls, txt) { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
+
+  // Premiers pas : trois astuces à la première ouverture de l'outil, masquées d'un clic (« Compris »)
+  let tipsSeen = null;
+  api.storage.local.get('tipsSeen', (o) => { tipsSeen = (o && o.tipsSeen) || {}; });
+  function tipsBox(key, lines, rerender) {
+    if (!tipsSeen || tipsSeen[key]) return null;
+    const b = el('div', 'tips');
+    const head = el('div', 'tips-h'); head.append(el('b', '', '💡 Premiers pas'));
+    const ok = el('button', 'btn', 'Compris'); ok.addEventListener('click', () => { tipsSeen[key] = Date.now(); api.storage.local.set({ tipsSeen }); rerender(); });
+    head.append(ok); b.append(head);
+    const ul = el('ul'); lines.forEach((t) => ul.append(el('li', '', t))); b.append(ul);
+    return b;
+  }
 
   let root = null, shadow = null, state = null, inlineMode = false;
 
@@ -192,6 +222,7 @@
     const body = el('div', 'body');
     const left = el('div', 'card');
     left.append(el('h3', '', 'Où vendre'));
+    { const tb = tipsBox('scrap', ["Choisis la planète : ce qui est à quai et ses hangars viennent de la page Empire du jeu.", "Règle le taux affiché par le ferrailleur, indique ce qu'il te faut, puis « Choisir ».", "Vérifie les hangars à droite : au-delà de leur capacité, le surplus serait perdu."], render); if (tb) left.append(tb); }
     const pls = el('div', 'planets');
     s.planets.forEach((q, i) => {
       const n = Object.values(q.units).reduce((a, b) => a + b, 0);
@@ -214,8 +245,8 @@
     left.append(el('p', 'small', 'Le taux que le ferrailleur t\'affiche dans le jeu (il monte quand tu marchandes).'));
     const goal = el('div', 'goal');
     goal.append(el('label', '', 'Il me faut'));
-    const ni = el('input'); ni.type = 'number'; ni.min = '0'; ni.step = '1000000'; ni.value = s.need || ''; ni.placeholder = 'ex. 50000000';
-    ni.addEventListener('input', () => { s.need = Math.max(0, +ni.value || 0); });
+    const ni = dotted(el('input')); ni.value = grp(s.need); ni.placeholder = 'ex. 50.000.000';
+    ni.addEventListener('input', () => { s.need = num(ni.value); });
     const rs = el('select'); [['metal', 'de métal'], ['crystal', 'de cristal'], ['deuterium', 'de deutérium'], ['msu', 'MSU (tout)']].forEach(([v, l]) => { const o = el('option', '', l); o.value = v; if (s.res === v) o.selected = true; rs.append(o); });
     rs.addEventListener('change', () => { s.res = rs.value; saveCfg(); });
     const ob = el('button', 'go', 'Choisir'); ob.title = 'Les unités qui rendent le plus de cette ressource pour la plus petite valeur sacrifiée';
@@ -233,10 +264,10 @@
         const top = el('div', 'top'); top.append(icon(id, 30), el('span', 'nm', U[id][0])); c.append(top);
         c.append(el('div', 'av', max != null ? 'à quai ' + fmt(max) : 'coût ' + short(msu(U[id])) + ' MSU'));
         const rw = el('div', 'row');
-        const i = el('input'); i.type = 'number'; i.min = '0'; if (max != null) i.max = String(max); i.value = s.want[id] || ''; i.placeholder = '0';
-        i.addEventListener('input', () => { let n = Math.max(0, Math.floor(+i.value || 0)); if (max != null) n = Math.min(n, max); if (n) s.want[id] = n; else delete s.want[id]; c.classList.toggle('has', !!n); results(); });
+        const i = dotted(el('input')); i.value = grp(s.want[id]); i.placeholder = '0';
+        i.addEventListener('input', () => { let n = num(i.value); if (max != null && n > max) { n = max; i.value = grp(n); } if (n) s.want[id] = n; else delete s.want[id]; c.classList.toggle('has', !!n); results(); });
         rw.append(i);
-        if (max != null) { const all = el('button', 'btn', 'Tout'); all.addEventListener('click', () => { s.want[id] = max; i.value = max; c.classList.add('has'); results(); }); rw.append(all); }
+        if (max != null) { const all = el('button', 'btn', 'Tout'); all.addEventListener('click', () => { s.want[id] = max; i.value = grp(max); c.classList.add('has'); results(); }); rw.append(all); }
         const z = el('button', 'btn', '0'); z.addEventListener('click', () => { delete s.want[id]; i.value = ''; c.classList.remove('has'); results(); }); rw.append(z);
         c.append(rw); g.append(c);
       });

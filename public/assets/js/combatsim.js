@@ -16,7 +16,23 @@
   const host = location.host;
   const C = () => globalThis.RadarCalc;
   const LOC = document.documentElement.lang || 'fr';
-  const fmt = (n) => Math.round(n || 0).toLocaleString(LOC);
+  const fmt = (n) => Math.round(n || 0).toLocaleString('de-DE');
+  // Nombres saisis avec le séparateur de milliers du jeu (50.000.000) : champ texte reformaté à la frappe, curseur gardé
+  const grp = (n) => { const v = Math.max(0, Math.floor(+n || 0)); return v ? String(v).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : ''; };
+  const num = (t) => +String(t == null ? '' : t).replace(/[^\d]/g, '') || 0;
+  function dotted(i) {
+    i.type = 'text'; i.inputMode = 'numeric'; i.autocomplete = 'off';
+    if (i.value) i.value = grp(num(i.value));
+    i.addEventListener('input', () => {
+      const pos = i.selectionStart || 0, before = i.value.slice(0, pos).replace(/[^\d]/g, '').length;
+      const f = grp(num(i.value)); if (f === i.value) return;
+      i.value = f;
+      let p = 0, d = 0; while (p < f.length && d < before) { if (/\d/.test(f[p])) d++; p++; }
+      try { i.setSelectionRange(p, p); } catch (e) { /* champ sans sélection */ }
+    });
+    return i;
+  }
+
   const short = (n) => { const a = Math.abs(n); return a >= 1e9 ? (n / 1e9).toFixed(2).replace('.', ',') + ' G' : a >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' M' : a >= 1e4 ? Math.round(n / 1e3) + ' k' : fmt(n); };
   const SHIPS = [204, 205, 206, 207, 215, 211, 213, 214, 218, 219, 202, 203, 209, 210, 208];
   const DEFS = [401, 402, 403, 404, 405, 406, 407, 408, 212, 217];
@@ -55,6 +71,7 @@
 
   const CSS = `
   :host { all: initial; } *, *::before, *::after { box-sizing: border-box; }
+  .tips { margin-bottom: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid rgba(245,181,68,.35); background: linear-gradient(180deg, rgba(245,181,68,.1), rgba(245,181,68,.03)); } .tips-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; color: #ffd58a; } .tips ul { margin: 6px 0 0; padding-left: 18px; color: #c9d6e6; font-size: 12px; display: grid; gap: 3px; }
   .ov { position: fixed; inset: 0; z-index: 2147483000; background: rgba(4,8,14,.72); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; font: 13px/1.4 Inter, "Segoe UI", Roboto, Arial, sans-serif; color: #dfe7f2; }
   .win { width: min(1220px, 96vw); max-height: 92vh; display: grid; grid-template-rows: auto 1fr auto; background: linear-gradient(180deg, #121a28, #0b111b); border: 1px solid #2a3850; border-radius: 14px; box-shadow: 0 20px 60px rgba(0,0,0,.6), 0 0 0 1px rgba(245,181,68,.08) inset; overflow: hidden; animation: pop .18s ease-out; }
   @keyframes pop { from { transform: translateY(8px) scale(.985); opacity: 0; } to { transform: none; opacity: 1; } }
@@ -141,6 +158,19 @@
   const INLINE_CSS = `.ov { position: static; inset: auto; background: none; backdrop-filter: none; display: block; z-index: auto; } .win { width: 100%; max-height: none; animation: none; } .x, .cls-btn, .site-btn { display: none; } .ic.none { display: none; }`;
 
   function el(tag, cls, txt) { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
+
+  // Premiers pas : trois astuces à la première ouverture de l'outil, masquées d'un clic (« Compris »)
+  let tipsSeen = null;
+  api.storage.local.get('tipsSeen', (o) => { tipsSeen = (o && o.tipsSeen) || {}; });
+  function tipsBox(key, lines, rerender) {
+    if (!tipsSeen || tipsSeen[key]) return null;
+    const b = el('div', 'tips');
+    const head = el('div', 'tips-h'); head.append(el('b', '', '💡 Premiers pas'));
+    const ok = el('button', 'btn', 'Compris'); ok.addEventListener('click', () => { tipsSeen[key] = Date.now(); api.storage.local.set({ tipsSeen }); rerender(); });
+    head.append(ok); b.append(head);
+    const ul = el('ul'); lines.forEach((t) => ul.append(el('li', '', t))); b.append(ul);
+    return b;
+  }
 
   let root = null, shadow = null, state = null, inlineMode = false;
   const CLS = [['', 'Sans classe'], ['collector', 'Collecteur'], ['general', 'Général'], ['discoverer', 'Explorateur']];
@@ -328,6 +358,7 @@
     const isDef = s.tab === 'd';
     const left = el('div', 'card' + (isDef ? ' defside' : ''));
     if (s.msg) { const m = el('div', 'msg', s.msg); left.append(m); }
+    { const tb = tipsBox('combat', ["La cible vient du rapport d'espionnage ; ta flotte, de la planète où tu ouvres le simulateur.", "« ＋ Attaquant » ajoute un allié : colle son export API (ou une clé sr-…) pour remplir sa flotte.", "« 🚀 Envoyer la flotte » ouvre la page d'envoi du jeu déjà remplie ; « 🔗 Partager » donne un lien à ton alliance."], render); if (tb) left.append(tb); }
     if (s.savedOpen) {
       const box = el('div', 'saved');
       box.append(el('div', 'grp', 'Simulations enregistrées'));
@@ -386,11 +417,11 @@
         const c = el('div', 'ship' + (side.units[id] ? ' has' : ''));
         const top = el('div', 'top'); top.append(icon(id, 32), el('span', 'nm', name(id))); c.append(top);
         const rw = el('div', 'row');
-        const i = el('input'); i.type = 'number'; i.min = '0'; i.value = side.units[id] || ''; i.placeholder = '0'; i.inputMode = 'numeric';
-        i.addEventListener('input', () => { const n = Math.max(0, Math.floor(+i.value || 0)); if (n) side.units[id] = n; else delete side.units[id]; c.classList.toggle('has', !!n); foot(); });
+        const i = dotted(el('input')); i.value = grp(side.units[id]); i.placeholder = '0';
+        i.addEventListener('input', () => { const n = num(i.value); if (n) side.units[id] = n; else delete side.units[id]; c.classList.toggle('has', !!n); foot(); });
         const step = id >= 400 || id === 212 ? 100 : 1000;
         const p = el('button', '', '+' + (step >= 1000 ? step / 1000 + 'k' : step)); p.title = 'Ajouter ' + fmt(step);
-        p.addEventListener('click', () => { side.units[id] = (side.units[id] || 0) + step; i.value = side.units[id]; c.classList.add('has'); foot(); });
+        p.addEventListener('click', () => { side.units[id] = (side.units[id] || 0) + step; i.value = grp(side.units[id]); c.classList.add('has'); foot(); });
         const z = el('button', '', '0'); z.title = 'Vider'; z.addEventListener('click', () => { delete side.units[id]; i.value = ''; c.classList.remove('has'); foot(); });
         rw.append(i, p, z); c.append(rw); g.append(c);
       });
@@ -417,7 +448,7 @@
     left.append(lfr);
     if (isDef) {
       const rs = el('div', 'res');
-      [['metal', 'Métal'], ['crystal', 'Cristal'], ['deuterium', 'Deutérium']].forEach(([k, l]) => { const lb = el('label', '', l); const i = el('input'); i.type = 'number'; i.min = '0'; i.value = s.res[k] || ''; i.addEventListener('input', () => { s.res[k] = Math.max(0, +i.value || 0); }); lb.append(i); rs.append(lb); });
+      [['metal', 'Métal'], ['crystal', 'Cristal'], ['deuterium', 'Deutérium']].forEach(([k, l]) => { const lb = el('label', '', l); const i = dotted(el('input')); i.value = grp(s.res[k]); i.addEventListener('input', () => { s.res[k] = num(i.value); }); lb.append(i); rs.append(lb); });
       const lb = el('label', '', 'Pillable (%)'); const i = el('input'); i.type = 'number'; i.min = '0'; i.max = '100'; i.value = s.loot; i.addEventListener('input', () => { s.loot = Math.max(0, Math.min(100, +i.value || 0)); }); lb.append(i); rs.append(lb);
       left.append(rs);
     }

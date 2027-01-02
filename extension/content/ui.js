@@ -149,6 +149,20 @@
   .mnav { overflow-y: auto; overflow-x: hidden; padding: 8px; border-right: 1px solid var(--line); display: grid; gap: 2px; align-content: start; }
   .mnav-i { display: flex; align-items: center; gap: 8px; width: 100%; height: auto; min-height: 32px; padding: 6px 8px; border: 0; border-radius: 8px; background: none; color: var(--muted); text-align: left; cursor: pointer; font-weight: 600; }
   .mnav-i:hover { background: var(--card); color: inherit; }
+  .mnav-g { margin: 10px 8px 2px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); opacity: .75; font-weight: 700; }
+  .dlogo { width: 22px; height: 22px; border-radius: 6px; flex: none; background: radial-gradient(circle at 50% 50%, transparent 4px, #f5b544 4.5px, #f5b544 5.5px, transparent 6px), radial-gradient(circle at 50% 50%, transparent 8px, rgba(245,181,68,.6) 8.5px, rgba(245,181,68,.6) 9.5px, transparent 10px), linear-gradient(145deg, #1d2a3d, #0c1420); border: 1px solid #2e3f58; }
+  .dchip { padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; border: 1px solid var(--line, #2a3442); color: var(--muted); white-space: nowrap; } .dchip.gold { color: #f5b544; border-color: rgba(245,181,68,.5); }
+  .dq { width: 32px; height: 30px !important; padding: 0; display: grid; place-items: center; border-radius: 8px; font-size: 15px; } .dq.x { font-size: 14px; }
+  .hgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 10px; }
+  .htile { display: grid !important; grid-template-columns: auto 1fr auto; align-items: center; gap: 12px; padding: 14px !important; min-height: 76px; height: auto !important; line-height: 1.3; white-space: normal; border-radius: 14px; border: 1px solid var(--line, #2a3442); background: linear-gradient(180deg, rgba(255,255,255,.035), rgba(255,255,255,.01)); color: inherit; text-align: left; cursor: pointer; text-decoration: none; height: auto; transition: transform .15s ease, border-color .15s, box-shadow .15s; font: inherit; }
+  .htile:hover { transform: translateY(-2px); border-color: rgba(245,181,68,.55); box-shadow: 0 8px 24px rgba(0,0,0,.35); }
+  .htile.gold { border-color: rgba(245,181,68,.45); background: linear-gradient(180deg, rgba(245,181,68,.12), rgba(245,181,68,.02)); }
+  .hti { width: 40px; height: 40px; display: grid; place-items: center; font-size: 20px; border-radius: 11px; background: rgba(255,255,255,.05); border: 1px solid var(--line, #2a3442); }
+  .htt { display: grid; gap: 2px; min-width: 0; } .htt b { font-size: 14px; } .htt small { color: var(--muted); font-size: 11px; line-height: 1.35; }
+  .htk { font-size: 10px; font-weight: 700; color: var(--muted); border: 1px solid var(--line, #2a3442); border-radius: 5px; padding: 1px 6px; white-space: nowrap; align-self: start; }
+  .hstats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 14px 0 8px; }
+  .hstat { padding: 10px; border-radius: 12px; border: 1px solid var(--line, #2a3442); background: rgba(255,255,255,.02); display: grid; gap: 2px; } .hstat b { font-size: 18px; } .hstat span { font-size: 11px; color: var(--muted); } .hstat.gold b { color: #f5b544; }
+  @media (max-width: 700px) { .hstats { grid-template-columns: repeat(2, 1fr); } }
   .mnav-i.on { background: rgba(255,150,0,.13); color: var(--amber); box-shadow: inset 3px 0 0 var(--amber); }
   .mnav-i .mt { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .mi { width: 18px; text-align: center; flex: none; }
@@ -611,9 +625,9 @@
     sel.addEventListener('change', () => setUI(k, sel.value));
     return h('label', { class: 'row pickrow' }, h('span', {}, label), sel);
   };
-  let openSec = 'spy', query = '';
+  let openSec = 'home', query = '';
   // Rubrique de la fenêtre de réglages : navigation à gauche, contenu à droite (ou toutes, filtrées, pendant une recherche)
-  const ICONS = { spy: '🔍', combat: '⚔', galaxy: '🪐', orion: '🛰', fleet: '🚀', dispatch: '🚀', planets: '🌍', costs: '🧮', events: '⏱', phalanx: '📡', movement: '↗', misc: '⌨', anomaly: '🌀', empire: '🏛', alerts: '🔔', online: '🔗', account: '👤', design: '🎨', update: '⬆', data: '💾' };
+  const ICONS = { home: '🏠', spy: '🔍', combat: '⚔', galaxy: '🪐', orion: '🛰', fleet: '🚀', dispatch: '🚀', planets: '🌍', costs: '🧮', events: '⏱', phalanx: '📡', movement: '↗', misc: '⌨', anomaly: '🌀', empire: '🏛', alerts: '🔔', online: '🔗', account: '👤', design: '🎨', update: '⬆', data: '💾' };
   function section(id, title, body, count) {
     return { id, title, body, count };
   }
@@ -1702,6 +1716,33 @@
     const base = ((state.settings && state.settings.server) || 'https://radargalactique.com').replace(/\/$/, '');
     return base + '/beta/nouveau?' + new URLSearchParams({ v, nav, page: c, zone }).toString();
   }
+  // ---------- Accueil de la fenêtre Radar : les outils en grandes tuiles, l'état du compte, puis les réglages par groupe ----------
+  const NAV_GROUP = { home: '', alerts: 'Alertes et compte', online: 'Alertes et compte', account: 'Alertes et compte', design: 'Préférences', update: 'Préférences', data: 'Préférences' };
+  function homeView() {
+    const go = (fn) => () => { open = false; renderAll(); fn(); };
+    const tile = (ic, title, desc, key, fn, tone) => h('button', { type: 'button', class: 'htile' + (tone ? ' ' + tone : ''), onclick: fn },
+      h('span', { class: 'hti' }, ic), h('span', { class: 'htt' }, h('b', {}, title), h('small', {}, desc)), key ? h('span', { class: 'htk' }, key) : '');
+    const nRep = Object.keys(state.spyTable || {}).filter((k) => (state.spyTable[k] || {}).host === host || !state.spyTable[k].host).length;
+    const nAnom = Object.keys((state.anoms || {})[host] || {}).length;
+    const e = state.empire[host] || {};
+    const stat = (l, v, tone) => h('div', { class: 'hstat' + (tone ? ' ' + tone : '') }, h('b', {}, v), h('span', {}, l));
+    return [
+      h('div', { class: 'hgrid' },
+        tile('📊', 'Synthèse du compte', 'Gains du jour, production, plan de développement, flotte', 'Alt + C', go(openSynth), 'gold'),
+        window.RadarCombatSim ? tile('⚔', 'Simulateur de combat', 'Ta flotte de la planète contre une cible, attaques groupées', '', go(() => window.RadarCombatSim.open({}))) : '',
+        window.RadarScrap ? tile('♻', 'Ferrailleur', 'Vendre vaisseaux et défenses au meilleur rendement', 'Alt + F', go(() => window.RadarScrap.open())) : '',
+        tile('📈', 'Mes statistiques', 'Ton suivi en ligne : raids, expéditions, Orion', 'Alt + S', go(openStats)),
+        tile('🛰', 'Orion', 'Missions, scanner et simulateur d\'anomalie', '', () => { location.href = location.origin + '/game/index.php?page=ingame&component=orion'; }),
+        tile('🧭', 'Guide', 'Revoir la présentation et les réglages essentiels', '', go(openWelcome)),
+        h('a', { class: 'htile', href: bugUrl(), target: '_blank', rel: 'noopener' }, h('span', { class: 'hti' }, '🐞'), h('span', { class: 'htt' }, h('b', {}, 'Signaler un bug'), h('small', {}, 'Ou proposer une idée (page préremplie)')))),
+      h('div', { class: 'hstats' },
+        stat('rapports d\'espionnage', String(nRep)),
+        stat('anomalies connues', String(nAnom)),
+        stat('planètes relevées', String(Object.keys(e.levels || {}).filter((k) => !/L$/.test(k)).length) + ((e.planets || []).length ? ' / ' + e.planets.length : '')),
+        stat('version', (api.runtime.getManifest ? api.runtime.getManifest().version : '') + (state.update && state.update.newer ? ' → ' + state.update.version : ''), state.update && state.update.newer ? 'gold' : '')),
+      h('p', { class: 'muted small' }, 'Les réglages sont rangés à gauche, page du jeu par page du jeu. Tape un mot dans la recherche pour trouver un réglage.')
+    ];
+  }
   function renderDrawer() {
     navEntry();
     launch.textContent = '';
@@ -1713,10 +1754,17 @@
     // Position de lecture gardée d'un affichage à l'autre (sinon chaque mise à jour remontait en haut)
     const paneOld = drawer.querySelector('.mpane'), navOld = drawer.querySelector('.mnav');
     const keep = { pane: paneOld ? paneOld.scrollTop : 0, nav: navOld ? navOld.scrollTop : 0, focus: drawer.querySelector('.msearch') === (drawer.getRootNode().activeElement) };
-    const secs = settingsView().flat().filter(Boolean);
-    if (!secs.some((x) => x.id === openSec)) openSec = secs[0] && secs[0].id;
-    const nav = h('nav', { class: 'mnav' }, secs.map((x) => h('button', { type: 'button', class: 'mnav-i' + (x.id === openSec && !query ? ' on' : ''), onclick: () => { openSec = x.id; query = ''; renderAll(); drawer.querySelector('.mpane').scrollTop = 0; } },
-      h('span', { class: 'mi' }, ICONS[x.id] || '•'), h('span', { class: 'mt' }, x.title), x.count ? h('span', { class: 'cnt' }, x.count) : '')));
+    const secs = [section('home', 'Accueil', homeView())].concat(settingsView().flat().filter(Boolean));
+    if (!secs.some((x) => x.id === openSec)) openSec = 'home';
+    let lastG = null;
+    const navItems = [];
+    secs.forEach((x) => {
+      const g = x.id in NAV_GROUP ? NAV_GROUP[x.id] : 'Dans les pages du jeu';
+      if (g !== lastG) { if (g) navItems.push(h('div', { class: 'mnav-g' }, g)); lastG = g; }
+      navItems.push(h('button', { type: 'button', class: 'mnav-i' + (x.id === openSec && !query ? ' on' : ''), onclick: () => { openSec = x.id; query = ''; renderAll(); drawer.querySelector('.mpane').scrollTop = 0; } },
+        h('span', { class: 'mi' }, ICONS[x.id] || '•'), h('span', { class: 'mt' }, x.title), x.count ? h('span', { class: 'cnt' }, x.count) : ''));
+    });
+    const nav = h('nav', { class: 'mnav' }, navItems);
     const pane = h('div', { class: 'mpane' });
     if (!query) {
       const cur = secs.find((x) => x.id === openSec) || secs[0];
@@ -1725,7 +1773,7 @@
       // Recherche : toutes les rubriques, seulement les lignes qui contiennent le texte
       const q = query.toLowerCase();
       let found = 0;
-      secs.forEach((x) => {
+      secs.filter((x) => x.id !== 'home').forEach((x) => {
         const body = h('div', { class: 'accb' }, x.body);
         const rows = [...body.querySelectorAll('label.row, .row, p')];
         let any = x.title.toLowerCase().includes(q);
@@ -1737,13 +1785,14 @@
     const search = h('input', { type: 'search', class: 'msearch', placeholder: 'Rechercher un réglage…', value: query, 'aria-label': 'Rechercher un réglage' });
     search.addEventListener('input', () => { query = search.value.trim(); renderAll(); const n = drawer.querySelector('.msearch'); if (n) { n.focus(); n.setSelectionRange(n.value.length, n.value.length); } });
     const card = h('div', { class: 'mcard', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Réglages Radar Galactique' },
-      h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique'), h('span', { class: 'muted small', style: 'color:var(--muted);font-weight:400' }, ' · réglages')),
-        h('button', { title: 'Revoir la présentation et les réglages essentiels', onclick: () => { open = false; renderAll(); openWelcome(); }, style: 'margin-left:auto;margin-right:6px;white-space:nowrap' }, 'Guide'),
-        h('button', { class: 'sy-open', title: 'Synthèse du compte (Alt + C)', onclick: () => openSynth(), style: 'margin-right:6px;white-space:nowrap' }, 'Compte'),
-        window.RadarScrap ? h('button', { class: 'sy-open', title: 'Ferrailleur (Alt + F)', onclick: () => window.RadarScrap.open(), style: 'margin-right:6px;white-space:nowrap' }, '♻ Ferrailleur') : null,
-        h('button', { class: 'st-open', title: 'Mes statistiques en ligne, par-dessus le jeu (Alt + S, ou clic sur ton pseudo)', onclick: () => { open = false; renderAll(); openStats(); }, style: 'margin-right:6px;white-space:nowrap' }, '📊 Stats'),
-        h('a', { href: bugUrl(), target: '_blank', rel: 'noopener', class: 'bug', title: 'Bêta-test : signaler un bug ou proposer une idée (page du site, version et navigateur préremplis)', style: 'margin-right:8px;font-size:11px;color:var(--muted);text-decoration:none;border:1px solid var(--line, #2a3442);border-radius:6px;padding:2px 8px;white-space:nowrap' }, '🐞 Bug'),
-        h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
+      h('div', { class: 'dh' }, h('span', { class: 'dlogo', 'aria-hidden': 'true' }), h('strong', {}, 'Radar ', h('span', {}, 'Galactique')),
+        h('span', { class: 'dchip' }, (meta('ogame-universe-name') || host.split('.')[0]) + (meta('ogame-player-name') ? ' · ' + meta('ogame-player-name') : '')),
+        state.update && state.update.newer ? h('span', { class: 'dchip gold' }, 'Mise à jour ' + state.update.version) : '',
+        h('span', { style: 'flex:1' }),
+        h('button', { class: 'dq', title: 'Synthèse du compte (Alt + C)', onclick: () => openSynth() }, '📊'),
+        window.RadarScrap ? h('button', { class: 'dq', title: 'Ferrailleur (Alt + F)', onclick: () => window.RadarScrap.open() }, '♻') : '',
+        h('button', { class: 'dq', title: 'Mes statistiques en ligne (Alt + S)', onclick: () => { open = false; renderAll(); openStats(); } }, '📈'),
+        h('button', { class: 'dq x', title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),
       h('div', { class: 'mbar' }, search),
       state.update && state.update.newer ? updateBanner() : '',
       h('div', { class: 'mbody' }, nav, pane));
