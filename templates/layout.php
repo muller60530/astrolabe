@@ -7,7 +7,7 @@ $universe = $universe ?? null;
 <html lang="<?= e($lang ?? 'fr') ?>"<?= Session::embedded() ? ' class="rg-embed"' : '' ?>>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <?php if (!empty($noindex)): ?><meta name="robots" content="noindex, nofollow"><?php endif; ?>
 <title><?= e(($title ?? '') !== '' ? \Radar\Core\I18n::t($title) . ' · ' . $appName : $appName) ?></title>
 <meta name="description" content="<?= e(\Radar\Core\I18n::t('Statistiques, historique et outils pour les joueurs d\'OGame. Site de fans non officiel.')) ?>">
@@ -110,15 +110,18 @@ $ico = [
     'user' => '<circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-6 8-6s6.5 2 8 6"/>',
 ];
 $M = fn (string $k) => \Radar\Service\Menus::on($k);
-$items = $universe ? array_values(array_filter([
-    [ub($universe), 'Accueil', 'home'], $M('classement') ? [ub($universe, '/classement'), 'Classement', 'rank'] : null, $M('galaxie') ? [ub($universe, '/galaxie'), 'Galaxie', 'galaxy'] : null,
-    $M('radar') ? [ub($universe, '/radar'), 'Radar', 'radar'] : null, $M('comparer') ? [ub($universe, '/comparer'), 'Comparer', 'compare'] : null,
-    [$user ? '/compte' : '/connexion', $user ? 'Compte' : 'Connexion', 'user'],
-])) : array_values(array_filter([$M('univers') ? ['/univers', 'Univers', 'list'] : null, $M('outils') ? ['/outils', 'Outils', 'tools'] : null, [$user ? '/compte' : '/connexion', $user ? 'Compte' : 'Connexion', 'user']]));
+$uniHref = $universe ? ub($universe) : '/univers';
+$items = array_values(array_filter([
+    [$uniHref, $universe ? 'Univers' : 'Univers', 'home'],
+    $universe && $M('classement') ? [ub($universe, '/classement'), 'Classement', 'rank'] : null,
+    $universe && $M('galaxie') ? [ub($universe, '/galaxie'), 'Galaxie', 'galaxy'] : null,
+    $M('outils') || ($user && !empty($user['is_admin'])) ? ['/outils' . ($universe ? '?u=' . (int) $universe['id'] : ''), 'Outils', 'tools'] : null,
+    [$user ? '/compte' : '/connexion', $user ? 'Mon espace' : 'Connexion', 'user'],
+]));
 ?>
 <nav class="bottom-bar" aria-label="Navigation rapide" style="grid-template-columns: repeat(<?= count($items) ?>, 1fr)">
   <?php foreach ($items as $i => [$href, $label, $k]):
-      $on = $i === 0 ? $path === $href : str_starts_with($path, $href); ?>
+      $hp = (string) strtok($href, "?#"); $on = $i === 0 ? $path === $hp : str_starts_with($path, $hp); ?>
     <a href="<?= e($href) ?>" class="<?= $on ? 'on' : '' ?>"<?= $on ? ' aria-current="page"' : '' ?>><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><?= $ico[$k] ?></svg><?= e($label) ?></a>
   <?php endforeach; ?>
 </nav>

@@ -89,7 +89,7 @@
       current = p;
       panels.forEach(function (x) { x.hidden = x !== p; });
       lazyIn(p);
-      links.forEach(function (a) { var on = a.getAttribute('aria-controls') === p.id; a.classList.toggle('on', on); a.setAttribute('aria-selected', String(on)); a.tabIndex = on ? 0 : -1; if (on && a.scrollIntoView && nav.scrollWidth > nav.clientWidth) a.scrollIntoView({ block: 'nearest', inline: 'nearest' }); });
+      links.forEach(function (a) { var on = a.getAttribute('aria-controls') === p.id; a.classList.toggle('on', on); a.setAttribute('aria-selected', String(on)); a.tabIndex = on ? 0 : -1; if (on && nav.scrollWidth > nav.clientWidth) { var l = a.offsetLeft - nav.offsetLeft, r = l + a.offsetWidth; if (l < nav.scrollLeft) nav.scrollLeft = l - 12; else if (r > nav.scrollLeft + nav.clientWidth) nav.scrollLeft = r - nav.clientWidth + 12; } });
       var on = nav.querySelector('a[aria-controls="' + p.id + '"]');
       moveInd(on, !dir);
       if (!reduce && dir) {

@@ -168,6 +168,24 @@
   .go { border: 0; background: linear-gradient(180deg, #ffc65c, #f0a62f); color: #1a1405; font: 800 13px Inter, Arial; padding: 9px 18px; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 14px rgba(245,181,68,.25); }
   .go:disabled { opacity: .6; cursor: progress; }
   .bar { height: 4px; border-radius: 2px; background: #1a2638; overflow: hidden; width: 160px; } .bar i { display: block; height: 100%; width: 0; background: #f5b544; transition: width .15s; }
+
+  @media (max-width: 640px) {
+    .ov { align-items: stretch; }
+    .win { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0; }
+    header { padding: 10px 12px; gap: 6px; } header h2 { font-size: 15px; width: 100%; }
+    .body { padding: 10px; gap: 10px; }
+    .card { padding: 10px; }
+    .ships, .units { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .goal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .goal input, .goal select { width: 100%; min-width: 0; } .goal label { grid-column: 1 / -1; } .goal .go { grid-column: 1 / -1; }
+    .sides .side { flex: 1 1 100%; }
+    .tech { gap: 6px; } .tech .tl { min-width: 0; width: 100%; } .tech input { width: 52px; }
+    .res { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    footer { padding: 8px 10px; gap: 6px; } footer .sum { width: 100%; } footer .sp { display: none; }
+    .go, .btn.send { flex: 1 1 auto; text-align: center; justify-content: center; }
+    table { font-size: 11px; } td, th { padding: 3px 4px; }
+    .sl { grid-template-columns: 80px 1fr; } .sl > span:last-child { grid-column: 1 / -1; }
+  }
   `;
 
   function el(tag, cls, txt) { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
@@ -245,7 +263,7 @@
   }
   function onKey(e) { if (e.key === 'Escape') close(); }
   // Sur le site : la fenêtre devient un bloc de la page (pas de fond assombri, pas de bouton Fermer)
-  const INLINE_CSS = `.ov { position: static; inset: auto; background: none; backdrop-filter: none; display: block; z-index: auto; } .win { width: 100%; max-height: none; } .x, .cls-btn, .site-btn, .st { display: none; } .ic.none { display: none; }`;
+  const INLINE_CSS = `.ov { position: static; inset: auto; background: none; backdrop-filter: none; display: block; z-index: auto; } .win { width: 100%; max-height: none; height: auto; } .x, .cls-btn, .site-btn, .st { display: none; } .ic.none { display: none; }`;
   function close() { if (root) root.remove(); root = null; shadow = null; document.removeEventListener('keydown', onKey); }
 
   function render() {

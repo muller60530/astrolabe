@@ -154,8 +154,26 @@
   .saved { margin-bottom: 10px; padding: 10px; border-radius: 10px; border: 1px solid #26364d; background: #0b121c; max-height: 220px; overflow: auto; }
   .sv { display: flex; gap: 6px; align-items: center; margin-top: 4px; } .sv-n { flex: 1; display: flex; justify-content: space-between; gap: 8px; text-align: left; background: #111b29; border: 1px solid #22324a; border-radius: 8px; padding: 6px 9px; color: #dfe7f2; cursor: pointer; font: inherit; }
   .sv-n:hover { border-color: rgba(245,181,68,.5); } .sv-n small { color: #7b8fa8; white-space: nowrap; }
+
+  @media (max-width: 640px) {
+    .ov { align-items: stretch; }
+    .win { width: 100vw; max-height: 100dvh; height: 100dvh; border-radius: 0; border: 0; }
+    header { padding: 10px 12px; gap: 6px; } header h2 { font-size: 15px; width: 100%; }
+    .body { padding: 10px; gap: 10px; }
+    .card { padding: 10px; }
+    .ships, .units { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+    .goal { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } .goal input, .goal select { width: 100%; min-width: 0; } .goal label { grid-column: 1 / -1; } .goal .go { grid-column: 1 / -1; }
+    .sides .side { flex: 1 1 100%; }
+    .tech { gap: 6px; } .tech .tl { min-width: 0; width: 100%; } .tech input { width: 52px; }
+    .res { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    footer { padding: 8px 10px; gap: 6px; } footer .sum { width: 100%; } footer .sp { display: none; }
+    .go, .btn.send { flex: 1 1 auto; text-align: center; justify-content: center; }
+    table { font-size: 11px; } td, th { padding: 3px 4px; }
+    .sl { grid-template-columns: 80px 1fr; } .sl > span:last-child { grid-column: 1 / -1; }
+  }
   `;
-  const INLINE_CSS = `.ov { position: static; inset: auto; background: none; backdrop-filter: none; display: block; z-index: auto; } .win { width: 100%; max-height: none; animation: none; } .x, .cls-btn, .site-btn { display: none; } .ic.none { display: none; }`;
+  const INLINE_CSS = `.ov { position: static; inset: auto; background: none; backdrop-filter: none; display: block; z-index: auto; } .win { width: 100%; max-height: none; height: auto; animation: none; } .x, .cls-btn, .site-btn { display: none; } .ic.none { display: none; }`;
 
   function el(tag, cls, txt) { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
 

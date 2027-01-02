@@ -272,9 +272,25 @@ document.querySelectorAll('[data-toggle]').forEach(function (b) {
   }
   var deferred = null;
   var btns = document.querySelectorAll('[data-install]');
+  var standalone0 = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+  if (standalone0) document.documentElement.classList.add('is-app');
   window.addEventListener('beforeinstallprompt', function (e) {
     e.preventDefault(); deferred = e;
     btns.forEach(function (b) { b.hidden = false; });
+    // Téléphone : petite barre « Installer l'appli » au-dessus de la barre du bas (le bouton du menu est caché dans ☰)
+    var later = 0; try { later = +localStorage.getItem('rg_install_later') || 0; } catch (x) {}
+    if (window.matchMedia('(max-width: 860px)').matches && Date.now() - later > 14 * 864e5 && !document.querySelector('.install-bar')) {
+      var T = window.T || function (t) { return t; };
+      var bar = document.createElement('div'); bar.className = 'install-bar'; bar.setAttribute('role', 'dialog');
+      bar.innerHTML = '<img src="/assets/img/icon-192.png" alt="" width="36" height="36"><span><strong></strong><small></small></span><button type="button" class="primary small"></button><button type="button" class="ghost small" aria-label="Plus tard">✕</button>';
+      bar.querySelector('strong').textContent = T('Installer Radar Galactique');
+      bar.querySelector('small').textContent = T('Une appli sur ton écran d\'accueil, plein écran, alertes comprises.');
+      var bs = bar.querySelectorAll('button');
+      bs[0].textContent = T('Installer');
+      bs[0].addEventListener('click', function () { if (deferred) { deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; bar.remove(); }); } });
+      bs[1].addEventListener('click', function () { bar.remove(); try { localStorage.setItem('rg_install_later', String(Date.now())); } catch (x) {} });
+      setTimeout(function () { document.body.appendChild(bar); }, 2500);
+    }
   });
   btns.forEach(function (b) {
     b.addEventListener('click', function (e) {
@@ -282,7 +298,7 @@ document.querySelectorAll('[data-toggle]').forEach(function (b) {
       if (deferred) { deferred.prompt(); deferred.userChoice.finally(function () { deferred = null; btns.forEach(function (x) { x.hidden = true; }); }); }
     });
   });
-  window.addEventListener('appinstalled', function () { btns.forEach(function (x) { x.hidden = true; }); });
+  window.addEventListener('appinstalled', function () { btns.forEach(function (x) { x.hidden = true; }); var ib = document.querySelector('.install-bar'); if (ib) ib.remove(); });
   // iPhone / iPad : pas d'invite automatique, on explique une seule fois comment faire.
   var ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !window.MSStream;
   var standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;

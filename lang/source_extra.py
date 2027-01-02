@@ -1408,3 +1408,7 @@ EXACT.update({
     "Arrêter le partage": ("Stop sharing", "Teilen beenden", "Dejar de compartir"),
     "Supprimer": ("Delete", "Löschen", "Eliminar"),
 })
+EXACT.update({
+    "Une appli sur ton écran d'accueil, plein écran, alertes comprises.": ("An app on your home screen, full screen, alerts included.", "Eine App auf deinem Startbildschirm, Vollbild, mit Warnungen.", "Una app en tu pantalla de inicio, a pantalla completa, con alertas."),
+    "Installer": ("Install", "Installieren", "Instalar"),
+})
