@@ -1,5 +1,5 @@
 {
-  "version": "1.66.52",
-  "at": "2027-01-02T08:10:37.669Z",
-  "notes": "Correction de fausses alertes « Flotte hostile en approche » : les flottes amicales du résumé et l'icône d'attaque toujours visible ne déclenchent plus d'alerte"
+  "version": "1.66.53",
+  "at": "2027-01-02T15:10:13.952Z",
+  "notes": "Correction : la barre de tri des anomalies Orion ne se duplique plus quand un autre outil ajoute la sienne."
 }

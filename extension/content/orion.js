@@ -217,7 +217,12 @@
     });
   }
   function sortBar(parent) {
-    if (!parent || parent.previousElementSibling && parent.previousElementSibling.classList.contains('radar-orion-bar')) return;
+    if (!parent) return;
+    // Barre déjà posée au-dessus des cartes : on la cherche parmi les voisins, pas seulement juste avant (un autre outil
+    // peut insérer sa propre barre entre les deux, et on en ajoutait alors une nouvelle à chaque rafraîchissement)
+    const host = parent.parentElement;
+    const bars = host ? host.querySelectorAll(':scope > .radar-orion-bar') : [];
+    if (bars.length) { for (let i = 1; i < bars.length; i++) bars[i].remove(); return; }
     const bar = document.createElement('div');
     bar.className = 'radar-orion-bar';
     const sel = (opts, val, cb) => { const s = document.createElement('select'); opts.forEach(([v, l]) => s.add(new Option(l, v, false, v === val))); s.onchange = () => cb(s.value); return s; };
