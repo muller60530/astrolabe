@@ -570,7 +570,7 @@
       ['phal.auto', 'Rafraîchissement automatique : bouton ⏯ dans la fenêtre de phalange (requêtes sans clic de ta part, à tes risques ; arrêt seul au bout d\'une heure)', 'phal.journal'],
       ['phal.every', 'Intervalle du rafraîchissement automatique', 'phal.auto', [['1', '1 s'], ['2', '2 s'], ['3', '3 s'], ['5', '5 s'], ['10', '10 s'], ['15', '15 s'], ['30', '30 s'], ['60', '1 min']], '10']]],/*@strict-end*/
     ['movement', 'Mouvements de flotte', [
-      ['mv.details', 'Vaisseaux et chargement à la place de la piste animée'], ['mv.abbr', 'Abréviations des vaisseaux', 'mv.details'], ['mv.colors', 'Couleur par mission, retours assombris'],
+      ['mv.summary', 'Bandeau « En vol » : ressources et vaisseaux de toutes tes flottes'], ['mv.details', 'Vaisseaux et chargement à la place de la piste animée'], ['mv.abbr', 'Abréviations des vaisseaux', 'mv.details'], ['mv.colors', 'Couleur par mission, retours assombris'],
       ['mv.target', 'Nom de la cible après la mission'], ['mv.reversal', 'Heure de retour si rappel maintenant']/*@strict-remove*/, ['mv.recallLast', 'Bouton « Rappeler la dernière » (actif après 0,8 s de survol)']/*@strict-end*/]],
     ['misc', 'Raccourcis et fiches', [
       ['keys.planets', 'Touches F1 à F11 (sauf F5) : planètes de la liste, Maj : lune'], ['title.next', 'Titre de l\'onglet : prochain événement'],

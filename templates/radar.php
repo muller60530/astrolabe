@@ -30,6 +30,8 @@ $pt = function (array $r) use ($C, $Rmax, $range, $maxDur) {
       </select></label>
     <label class="field">Vitesse de flotte<select name="pct"><?php for ($i = 100; $i >= 10; $i -= 10): ?><option value="<?= $i ?>" <?= $pct === $i ? 'selected' : '' ?>><?= $i ?> %</option><?php endfor; ?></select></label>
     <label class="field">Inactifs de longue durée<select name="longue"><option value="1" <?= $long ? 'selected' : '' ?>>Inclus</option><option value="0" <?= !$long ? 'selected' : '' ?>>Exclus</option></select></label>
+    <label class="field">Pts éco / planète au minimum<input type="number" name="eco" value="<?= (int) ($minEco ?? 0) ?>" min="0" step="1000" title="Écarte les petites cibles : points d'économie du joueur divisés par ses planètes"></label>
+    <label class="field">Défense<select name="defense"><option value="1" <?= empty($undef) ? 'selected' : '' ?>>Toutes les cibles</option><option value="0" <?= !empty($undef) ? 'selected' : '' ?>>Sans défense uniquement</option></select></label>
     <button class="primary" type="submit">Lancer le radar</button>
   </form>
   <div class="rd-recent" id="rd-recent" data-from="<?= e($from ? implode(':', $from) : '') ?>" hidden><span class="muted small">Tes dernières planètes :</span></div>
@@ -78,7 +80,8 @@ $pt = function (array $r) use ($C, $Rmax, $range, $maxDur) {
   </section>
 
   <section class="card rd-list" aria-labelledby="h-list">
-    <h2 id="h-list"><?= count($rows) ?> cible<?= count($rows) > 1 ? 's' : '' ?>, de la plus rentable à la moins rentable</h2>
+    <h2 id="h-list"><?= count($rows) ?> cible<?= count($rows) > 1 ? 's' : '' ?>, de la plus rentable à la moins rentable
+      <?php if ($rows): $qs = $_GET; $qs['format'] = 'csv'; ?><a class="btn ghost small rd-csv" href="?<?= e(http_build_query($qs)) ?>" download>Exporter (CSV)</a><?php endif; ?></h2>
     <?php if (!$rows): ?><p class="muted">Aucun inactif dans cette zone. Élargis la portée.</p><?php endif; ?>
     <ol class="rd-cards">
       <?php foreach ($rows as $i => $r): [$sl, $sc] = status_label($r['status']); $coords = $r['galaxy'] . ':' . $r['system'] . ':' . $r['position']; ?>

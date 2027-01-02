@@ -168,7 +168,7 @@ final class PublicController extends Base
     }
 
     /** Réglages du radar par défaut : absents de l'adresse. */
-    private const RADAR_DEFAULTS = ['portee' => '30', 'vitesse' => '12000', 'pct' => '100', 'longue' => '1'];
+    private const RADAR_DEFAULTS = ['portee' => '30', 'vitesse' => '12000', 'pct' => '100', 'longue' => '1', 'eco' => '0', 'defense' => '1'];
 
     private function radarRedirect(array $u, array $q): Response
     {
@@ -362,19 +362,36 @@ final class PublicController extends Base
         $speed = max(100, min(1_000_000, $req->int('vitesse', 12000)));
         $pct = max(10, min(100, $req->int('pct', 100)));
         $long = $req->get('longue') !== '0';
+        $minEco = max(0, $req->int('eco', 0));          // points d'économie par planète au minimum
+        $undef = $req->get('defense') === '0';          // sans défense uniquement
         $rows = [];
         if ($from) {
             if ($r = $this->limit($req, 'radar', 30, 60)) {
                 return $r;
             }
             $rows = Stats::radar($u, $from, $range, $speed, $pct, $long);
+            if ($minEco > 0 || $undef) {
+                $rows = array_values(array_filter($rows, fn ($r) => (float) $r['potential'] >= $minEco && (!$undef || (int) $r['military'] === 0)));
+            }
+            // Export CSV des cibles (liste de farm)
+            if ($req->get('format') === 'csv') {
+                $out = fopen('php://temp', 'w+');
+                fputcsv($out, ['coords', 'joueur', 'alliance', 'statut', 'lune', 'pts_eco_planete', 'pts_militaires', 'duree_s', 'inactif_depuis'], ';');
+                foreach ($rows as $r) {
+                    fputcsv($out, [$r['galaxy'] . ':' . $r['system'] . ':' . $r['position'], $r['player'], $r['tag'] ?? '', $r['status'], $r['moon'] ? 'oui' : 'non',
+                        (int) $r['potential'], (int) $r['military'], (int) $r['duration'], $r['inactive_since'] ?? ''], ';');
+                }
+                rewind($out);
+                return new Response("\xEF\xBB\xBF" . stream_get_contents($out), 200, ['Content-Type' => 'text/csv; charset=utf-8',
+                    'Content-Disposition' => 'attachment; filename="cibles-' . implode('-', $from) . '.csv"', 'Cache-Control' => 'no-store']);
+            }
             $best = max(1e-9, max(array_column($rows, 'score') ?: [0]));
             foreach ($rows as &$r) {
                 $r['rel'] = (int) round(100 * $r['score'] / $best);
             }
             unset($r);
         }
-        return $this->page('radar', ['u' => $u, 'from' => $from, 'range' => $range, 'speed' => $speed, 'pct' => $pct, 'long' => $long, 'rows' => $rows, 'title' => 'Radar de cibles']);
+        return $this->page('radar', ['u' => $u, 'from' => $from, 'range' => $range, 'speed' => $speed, 'pct' => $pct, 'long' => $long, 'minEco' => $minEco, 'undef' => $undef, 'rows' => $rows, 'title' => 'Radar de cibles']);
     }
 
     /** Groupes de la page Actualités : onglet => [titre, types d'événements]. */

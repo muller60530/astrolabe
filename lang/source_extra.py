@@ -1270,3 +1270,11 @@ EXACT.update({
     "Aucune vague reconnue : colle les exports API ou le texte de la mission.": ("No wave recognised: paste the API exports or the mission text.", "Keine Welle erkannt: füge die API-Exporte oder den Missionstext ein.", "Ninguna oleada reconocida: pega las exportaciones API o el texto de la misión."),
     "V": ("W", "W", "O"),
 })
+EXACT.update({
+    "Pts éco / planète au minimum": ("Min. economy pts / planet", "Min. Wirtschaftspunkte / Planet", "Pts economía / planeta mínimo"),
+    "Écarte les petites cibles : points d'économie du joueur divisés par ses planètes": ("Skips small targets: player's economy points divided by planets", "Blendet kleine Ziele aus: Wirtschaftspunkte des Spielers geteilt durch Planeten", "Descarta objetivos pequeños: puntos de economía del jugador divididos por sus planetas"),
+    "Défense": ("Defence", "Verteidigung", "Defensa"),
+    "Toutes les cibles": ("All targets", "Alle Ziele", "Todos los objetivos"),
+    "Sans défense uniquement": ("Undefended only", "Nur unverteidigt", "Solo sin defensa"),
+    "Exporter (CSV)": ("Export (CSV)", "Exportieren (CSV)", "Exportar (CSV)"),
+})

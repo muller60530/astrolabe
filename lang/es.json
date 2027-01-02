@@ -2086,7 +2086,12 @@
 "Normale · 30 missions": "Normal · 30 misiones",
 "Fine · 80 missions": "Fina · 80 misiones",
 "Aucune vague reconnue : colle les exports API ou le texte de la mission.": "Ninguna oleada reconocida: pega las exportaciones API o el texto de la misión.",
-"V": "O"
+"V": "O",
+"Pts éco / planète au minimum": "Pts economía / planeta mínimo",
+"Écarte les petites cibles : points d'économie du joueur divisés par ses planètes": "Descarta objetivos pequeños: puntos de economía del jugador divididos por sus planetas",
+"Toutes les cibles": "Todos los objetivos",
+"Sans défense uniquement": "Solo sin defensa",
+"Exporter (CSV)": "Exportar (CSV)"
 },
 "patterns": [
 [

@@ -1423,3 +1423,4 @@ caption.sr-only { caption-side: top; }
 .anom-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
 .anom-kpis > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 12px; background: rgba(255,255,255,.02); }
 .anom-kpis .l { font-size: 12px; color: var(--muted); } .anom-kpis .v { font-size: 22px; font-weight: 700; font-family: var(--display); } .anom-kpis .s { font-size: 12px; }
+.rd-csv { float: right; font-size: 12px; font-weight: 500; }

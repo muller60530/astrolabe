@@ -192,3 +192,8 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 .radar-dfw { display: inline-block; margin-left: 2px; font-size: 11px; line-height: 1; color: #7f93a8; cursor: pointer; vertical-align: middle; }
 .radar-dfw:hover { color: #ffb547; }
 .radar-dfw.on { color: #ffb547; text-shadow: 0 0 4px rgba(255,181,71,.6); }
+/* Mouvements de flotte : bandeau « En vol » (ressources et vaisseaux de toutes les flottes) */
+#radar-mv-sum { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 6px 0 8px; padding: 7px 12px; font: 11px/16px Verdana, Arial, sans-serif; color: #9fb3c6; background: linear-gradient(90deg, rgba(20,34,52,.95), rgba(13,20,30,.92)); border: 1px solid #2a3d54; border-radius: 4px; }
+#radar-mv-sum strong { color: #f5b544; text-transform: uppercase; letter-spacing: .06em; font-size: 10px; }
+#radar-mv-sum b { color: #e6eef6; font-weight: 700; }
+#radar-mv-sum .rg-m b { color: #c8c8d0; } #radar-mv-sum .rg-c b { color: #8fd8ff; } #radar-mv-sum .rg-d b { color: #7ee6a6; } #radar-mv-sum .rg-t b { color: #f5b544; }

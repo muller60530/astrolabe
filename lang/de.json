@@ -2086,7 +2086,12 @@
 "Normale · 30 missions": "Normal · 30 Missionen",
 "Fine · 80 missions": "Fein · 80 Missionen",
 "Aucune vague reconnue : colle les exports API ou le texte de la mission.": "Keine Welle erkannt: füge die API-Exporte oder den Missionstext ein.",
-"V": "W"
+"V": "W",
+"Pts éco / planète au minimum": "Min. Wirtschaftspunkte / Planet",
+"Écarte les petites cibles : points d'économie du joueur divisés par ses planètes": "Blendet kleine Ziele aus: Wirtschaftspunkte des Spielers geteilt durch Planeten",
+"Toutes les cibles": "Alle Ziele",
+"Sans défense uniquement": "Nur unverteidigt",
+"Exporter (CSV)": "Exportieren (CSV)"
 },
 "patterns": [
 [
