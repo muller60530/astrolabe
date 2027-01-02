@@ -1047,3 +1047,10 @@ EXACT.update({
 EXACT.update({
 "Plusieurs liens ont déjà été envoyés à cette adresse : utilise le dernier reçu, ou réessaie dans un quart d'heure.": ("Several links have already been sent to this address: use the latest one, or try again in a quarter of an hour.", "An diese Adresse wurden bereits mehrere Links gesendet: Nutze den zuletzt erhaltenen oder versuche es in einer Viertelstunde erneut.", "Ya se han enviado varios enlaces a esta dirección: usa el último recibido o vuelve a intentarlo dentro de un cuarto de hora."),
 })
+EXACT.update({
+    "Univers du rapport choisi.": ("Report's universe selected.", "Universum des Berichts gewählt.", "Universo del informe elegido."),
+    "Choisis son univers (vitesse des flottes).": ("Pick their universe (fleet speed).", "Wähle sein Universum (Flottengeschwindigkeit).", "Elige su universo (velocidad de flota)."),
+    "Étoile de la mort laissée de côté (elle ralentirait toute la flotte) : ajoute-la si elle vole avec.": ("Deathstar left out (it would slow the whole fleet): add it if it flies along.", "Todesstern weggelassen (er würde die ganze Flotte bremsen): füge ihn hinzu, wenn er mitfliegt.", "Estrella de la muerte omitida (frenaría toda la flota): añádela si vuela con ella."),
+    "Sondes laissées de côté.": ("Probes left out.", "Sonden weggelassen.", "Sondas omitidas."),
+    "Le rapport ne donne ni les bonus de formes de vie ni la classe d'alliance : renseigne-les si tu les connais.": ("The report shows neither lifeform bonuses nor alliance class: fill them in if you know them.", "Der Bericht zeigt weder Lebensform-Boni noch Allianzklasse: trage sie ein, wenn du sie kennst.", "El informe no muestra ni los bonus de formas de vida ni la clase de alianza: rellénalos si los conoces."),
+})

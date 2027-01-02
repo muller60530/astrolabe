@@ -1902,7 +1902,12 @@
 "Clique sur le bouton pour te connecter à Radar Galactique.": "Klicke auf die Schaltfläche, um dich bei Radar Galactique anzumelden.",
 "Me connecter": "Anmelden",
 "Lien valable 30 minutes, une seule fois.": "Link 30 Minuten gültig, einmalig.",
-"Plusieurs liens ont déjà été envoyés à cette adresse : utilise le dernier reçu, ou réessaie dans un quart d'heure.": "An diese Adresse wurden bereits mehrere Links gesendet: Nutze den zuletzt erhaltenen oder versuche es in einer Viertelstunde erneut."
+"Plusieurs liens ont déjà été envoyés à cette adresse : utilise le dernier reçu, ou réessaie dans un quart d'heure.": "An diese Adresse wurden bereits mehrere Links gesendet: Nutze den zuletzt erhaltenen oder versuche es in einer Viertelstunde erneut.",
+"Univers du rapport choisi.": "Universum des Berichts gewählt.",
+"Choisis son univers (vitesse des flottes).": "Wähle sein Universum (Flottengeschwindigkeit).",
+"Étoile de la mort laissée de côté (elle ralentirait toute la flotte) : ajoute-la si elle vole avec.": "Todesstern weggelassen (er würde die ganze Flotte bremsen): füge ihn hinzu, wenn er mitfliegt.",
+"Sondes laissées de côté.": "Sonden weggelassen.",
+"Le rapport ne donne ni les bonus de formes de vie ni la classe d'alliance : renseigne-les si tu les connais.": "Der Bericht zeigt weder Lebensform-Boni noch Allianzklasse: trage sie ein, wenn du sie kennst."
 },
 "patterns": [
 [

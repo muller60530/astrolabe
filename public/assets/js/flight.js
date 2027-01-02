@@ -341,7 +341,7 @@
   const spyOut = $('[data-spy-out]');
   async function readSpy() {
     const txt = $('[data-spy-text]').value;
-    let sp = null;
+    let sp = null, spUni = 0;
     const key = /\bsr-[a-z]{2,3}-\d{1,4}-[a-f0-9]{40}\b/i.exec(txt);
     spyOut.className = 'small muted'; spyOut.textContent = '…';
     if (key) {
@@ -349,7 +349,7 @@
         const r = await fetch('/api/v1/cles-rapport?cles=' + encodeURIComponent(key[0]), { headers: { Accept: 'application/json' } });
         const j = await r.json();
         const it = (j.items || [])[0];
-        if (it && it.spy) sp = it.spy;
+        if (it && it.spy) { sp = it.spy; spUni = +it.universe_id || 0; }
         else { spyOut.className = 'small bad'; spyOut.textContent = T('Clé non lue') + ' (' + ((j.errors && j.errors[key[0].toLowerCase()]) || r.status) + ')'; return; }
         if (sp.class) sp.cls = { 1: 'collector', 2: 'general', 3: 'discoverer' }[+sp.class] || '';
       } catch (e) { spyOut.className = 'small bad'; spyOut.textContent = T('Site injoignable, réessaie.'); return; }
@@ -362,15 +362,28 @@
     const t = sp.tech || {}, got = [];
     [['combustion', 'combustion'], ['impulse', 'impulse'], ['hyperspace', 'hyperspace'], ['hypertech', 'hyperTech']].forEach(([f, x]) => { if (t[x] != null) { k(f).value = t[x]; got.push(f); } });
     if (sp.cls) k('cls').value = sp.cls === 'discoverer' ? '' : sp.cls;
+    // Univers du rapport : ses vitesses de flotte (sinon ×1 et des durées bien trop longues)
+    let uniSet = false;
+    if (spUni && uniSel && uniSel.querySelector('option[value="' + spUni + '"]') && uniSel.value !== String(spUni)) {
+      uniSel.value = String(spUni); uniSel.dispatchEvent(new Event('change', { bubbles: true })); uniSet = true;
+    }
+    // L'étoile de la mort (vitesse 100) ralentirait toute la flotte : laissée de côté s'il y a d'autres vaisseaux
+    let rip = 0;
     if ($('[data-spy-ships]').checked && sp.units) {
-      root.querySelectorAll('[data-ship]').forEach((i) => { i.value = sp.units[i.dataset.ship] > 0 ? sp.units[i.dataset.ship] : ''; });
+      const others = Object.keys(sp.units).some((id) => +id !== 214 && +id !== 210 && +id !== 212 && sp.units[id] > 0 && +id < 400);
+      if (others && sp.units[214] > 0) rip = sp.units[214];
+      root.querySelectorAll('[data-ship]').forEach((i) => { const id = +i.dataset.ship; i.value = sp.units[id] > 0 && !(rip && id === 214) && id !== 210 ? sp.units[id] : ''; });
     }
     enemyName = sp.name || '';
     setProf('enemy', true);
     const miss = !got.includes('combustion') || !got.includes('impulse') || !got.includes('hyperspace');
     spyOut.className = 'small ' + (miss ? 'warn' : 'good');
     spyOut.textContent = (miss ? T('Profil Ennemi rempli, mais le rapport ne montrait pas toutes ses propulsions : complète-les.') : T('Profil Ennemi rempli.'))
-      + (sp.cls ? '' : ' ' + T('Classe non lue : choisis-la.'));
+      + (sp.cls ? '' : ' ' + T('Classe non lue : choisis-la.'))
+      + (uniSet ? ' ' + T('Univers du rapport choisi.') : (!uniSel || uniSel.value ? '' : ' ' + T('Choisis son univers (vitesse des flottes).')))
+      + (rip ? ' ' + T('Étoile de la mort laissée de côté (elle ralentirait toute la flotte) : ajoute-la si elle vole avec.') : '')
+      + (sp.units && sp.units[210] > 0 && $('[data-spy-ships]').checked ? ' ' + T('Sondes laissées de côté.') : '')
+      + ' ' + T('Le rapport ne donne ni les bonus de formes de vie ni la classe d\'alliance : renseigne-les si tu les connais.');
     tab('enemy'); update();
   }
   $('[data-spy-read]').addEventListener('click', readSpy);
