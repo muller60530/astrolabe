@@ -8,7 +8,9 @@ final class Response
     public function __construct(
         public string $body = '',
         public int $status = 200,
-        public array $headers = []
+        public array $headers = [],
+        /** Corps envoyé au fil de l'eau (gros exports) : appelé à la place de l'écho du corps. */
+        public ?\Closure $stream = null
     ) {
     }
 
@@ -62,6 +64,10 @@ final class Response
         }
         foreach ($this->headers + $defaults as $k => $v) {
             header($k . ': ' . $v);
+        }
+        if ($this->stream) {
+            ($this->stream)();
+            return;
         }
         echo $this->body;
     }

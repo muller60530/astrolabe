@@ -83,6 +83,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     <p><a class="btn primary" href="/compte">Créer un jeton</a></p>
   </div>
 </section>
+<?= \Radar\Core\View::partial('account/_backup', ['uni' => 0]) ?>
 <?php else: ?>
 
 <?php if ((int) $tot['n'] === 0): ?>
@@ -99,6 +100,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   <?php if (!empty($orx)): ?><a href="#orion"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg><span>Orion</span></a><?php endif; ?>
   <a href="#infocompte"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg><span>Compte</span></a>
   <?php if (!$share && $uni): ?><a href="#partage"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="m8.2 10.8 7.6-4.6M8.2 13.2l7.6 4.6"/></svg><span>Partager</span></a><?php endif; ?>
+  <?php if (!$share): ?><a href="#sauvegarde"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg><span>Sauvegarde</span></a><?php endif; ?>
   <?php if (!$share): ?><a href="#journal"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg><span>Journal</span><b class="tr-badge"><?= nf((int) $tot['n']) ?></b></a><?php endif; ?>
 </nav>
 <?php endif; ?>
@@ -843,6 +845,11 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   <?php endif; ?>
   <?php endif; ?>
 </section>
+<?php endif; ?>
+
+<?php if (!$share): ?>
+<h2 class="tr-chapter reveal"><span>·</span>Sauvegarde</h2>
+<?= \Radar\Core\View::partial('account/_backup', ['uni' => (int) $uni]) ?>
 <?php endif; ?>
 
 <!-- Fenêtre modale du détail d'un rapport (remplie par tracking.js) -->

@@ -156,6 +156,8 @@
     const w = parseWaves(k('paste').value);
     const p = $('[data-parsed]');
     p.className = 'anom-parsed' + (k('paste').value.trim() ? (w.length ? ' ok' : ' ko') : '');
+    // Exports API : chaque vague porte ses technologies, le bloc des technologies ennemies ne sert plus
+    const et = $('[data-etech]'); if (et) et.hidden = k('mode').value === 'known' && w.length > 0 && w.every((x) => x._tech);
     p.textContent = k('paste').value.trim() ? (w.length ? '✓ ' + w.length + ' ' + T('vague(s) lue(s)') + ' · ' + w.map((x, i) => T('V') + (i + 1) + ' ' + short(Object.entries(x).filter(([id]) => id !== '_tech').reduce((t, [id, n]) => t + (C.UNITS[id] ? (C.UNITS[id][1] + C.UNITS[id][2] + C.UNITS[id][3]) * n : 0), 0))).join(' · ') : T('Aucune vague reconnue : colle les exports API ou le texte de la mission.')) : '';
     return w;
   };
@@ -204,6 +206,14 @@
   syncShips();
   let pasteT = 0;
   k('paste').addEventListener('input', () => { showParsed(); clearTimeout(pasteT); pasteT = setTimeout(() => { if (k('mode').value === 'known') openInline(); }, 350); });
+  // Vagues reçues de l'extension : le bloc de collage est replié en une ligne (« Modifier » le rouvre)
+  function extFold(w) {
+    const card = k('paste').closest('.anom-card'), bar = $('[data-extbar]');
+    if (!card || !bar || !w || !w.length) return;
+    card.classList.add('from-ext'); bar.hidden = false;
+    $('[data-extsum]').textContent = w.length + ' ' + T('vague(s) reprise(s) de la mission dans le jeu');
+    $('[data-extedit]').addEventListener('click', () => { card.classList.remove('from-ext'); bar.hidden = true; k('paste').focus(); }, { once: true });
+  }
   // Composition transmise par l'extension : #vagues=<JSON [{id: n}, …]>
   try {
     const h = new URLSearchParams(location.hash.slice(1)).get('vagues');
@@ -213,7 +223,8 @@
         // Exports API transmis par l'extension : un bloc JSON par vague
         k('mode').value = 'known';
         k('paste').value = w.map((o) => JSON.stringify(o)).join('\n\n');
-        modeSync(); showParsed(); save();
+        modeSync(); const pw = showParsed(); save();
+        extFold(pw);
       } else if (Array.isArray(w) && w.length) {
         k('mode').value = 'known';
         k('paste').value = w.map((x, i) => T('Vague') + ' ' + (i + 1) + '\n' + Object.entries(x).map(([id, n]) => (C.UNITS[id] ? C.UNITS[id][0] : id) + ' ' + n).join('\n')).join('\n');

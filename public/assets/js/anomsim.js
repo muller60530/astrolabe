@@ -58,6 +58,7 @@
     const sp = document.createElement('span'); sp.className = 'ic';
     sp.style.width = sp.style.height = size + 'px';
     if (c) { sp.style.backgroundImage = c.img; sp.style.backgroundSize = c.size; sp.style.backgroundPosition = c.pos; }
+    else if (window.RadarShipIcons && window.RadarShipIcons.has(id)) { sp.style.backgroundImage = window.RadarShipIcons.url(id); sp.style.backgroundSize = '100% 100%'; sp.classList.add('own'); }
     else sp.classList.add('none');
     return sp;
   }
@@ -184,7 +185,7 @@
   }
   function onKey(e) { if (e.key === 'Escape') close(); }
   // Sur le site : la fenêtre devient un bloc de la page (pas de fond assombri, pas de bouton Fermer)
-  const INLINE_CSS = `.ov { position: static; inset: auto; background: none; backdrop-filter: none; display: block; z-index: auto; } .win { width: 100%; max-height: none; } .x, .cls-btn, .site-btn, .ic.none, .st { display: none; }`;
+  const INLINE_CSS = `.ov { position: static; inset: auto; background: none; backdrop-filter: none; display: block; z-index: auto; } .win { width: 100%; max-height: none; } .x, .cls-btn, .site-btn, .st { display: none; } .ic.none { display: none; }`;
   function close() { if (root) root.remove(); root = null; shadow = null; document.removeEventListener('keydown', onKey); }
 
   function render() {

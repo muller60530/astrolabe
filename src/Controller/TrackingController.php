@@ -188,6 +188,41 @@ final class TrackingController extends Base
         ]);
     }
 
+    /**
+     * Sauvegarde complète du suivi (tous les rapports, tous les univers ou un seul), au format que la reprise
+     * de sauvegarde relit : envoyée au fil de l'eau, par paquets de 500, pour ne pas charger tout l'historique en mémoire.
+     */
+    public function backupExport(Request $req): Response
+    {
+        $user = $this->requireUser() ?? throw new Unauthenticated();
+        $uid = (int) $user['id'];
+        $uni = (int) $req->str('univers');
+        $stream = function () use ($uid, $uni): void {
+            echo '{"type":"radar-galactique-backup","version":1,"exported_at":' . json_encode(gmdate('c')) . ',"entries":[';
+            $last = PHP_INT_MAX;
+            $first = true;
+            do {
+                $rows = Db::all('SELECT j.id, j.client_id, j.kind, extract(epoch FROM j.happened_at)::bigint AS at, u.host, j.game_player_id, j.data, j.raw
+                    FROM journal_entry j LEFT JOIN universe u ON u.id = j.universe_id
+                    WHERE j.user_id = ? AND j.id < ?' . ($uni ? ' AND j.universe_id = ?' : '') . ' ORDER BY j.id DESC LIMIT 500', $uni ? [$uid, $last, $uni] : [$uid, $last]);
+                foreach ($rows as $r) {
+                    $last = (int) $r['id'];
+                    echo ($first ? '' : ',') . json_encode(['id' => $r['client_id'], 'kind' => $r['kind'], 'at' => (int) $r['at'], 'host' => $r['host'],
+                        'pid' => $r['game_player_id'] !== null ? (int) $r['game_player_id'] : null,
+                        'data' => json_decode((string) $r['data'], true), 'raw' => json_decode((string) ($r['raw'] ?? 'null'), true)], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+                    $first = false;
+                }
+                flush();
+            } while (count($rows) === 500);
+            echo ']}';
+        };
+        return new Response('', 200, [
+            'Content-Type' => 'application/json; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="radar-galactique-sauvegarde' . ($uni ? '-' . $uni : '') . '-' . gmdate('Y-m-d') . '.json"',
+            'Cache-Control' => 'private, no-store',
+        ], $stream);
+    }
+
     public function orionImage(Request $req): Response
     {
         $link = \Radar\Service\OrionShare::find((string) ($req->params['token'] ?? '')) ?? throw new NotFound('Bilan introuvable');

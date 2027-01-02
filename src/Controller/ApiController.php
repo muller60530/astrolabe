@@ -246,9 +246,9 @@ final class ApiController extends Base
             foreach (['shipsFound', 'shipsLost'] as $k) {
                 if (isset($d[$k])) {
                     $m = [];
-                    foreach ((array) $d[$k] as $id => $n) {
-                        if (ctype_digit((string) $id) && (int) $id >= 200 && (int) $id < 600 && is_numeric($n) && (int) $n > 0) {
-                            $m[(string) (int) $id] = (int) $n;
+                    foreach ((array) $d[$k] as $id => $cnt) {
+                        if (ctype_digit((string) $id) && (int) $id >= 200 && (int) $id < 600 && is_numeric($cnt) && (int) $cnt > 0) {
+                            $m[(string) (int) $id] = (int) $cnt;
                         }
                     }
                     $d[$k] = $m;
@@ -256,9 +256,9 @@ final class ApiController extends Base
             }
             if (isset($d['lfExpBy'])) {
                 $m = [];
-                foreach ((array) $d['lfExpBy'] as $lf => $n) {
-                    if (preg_match('/^(humans|rocktal|mechas|kaelesh|lf[1-4])$/', (string) $lf) && is_numeric($n) && $n > 0) {
-                        $m[(string) $lf] = (int) $n;
+                foreach ((array) $d['lfExpBy'] as $lf => $cnt) {
+                    if (preg_match('/^(humans|rocktal|mechas|kaelesh|lf[1-4])$/', (string) $lf) && is_numeric($cnt) && $cnt > 0) {
+                        $m[(string) $lf] = (int) $cnt;
                     }
                 }
                 $d['lfExpBy'] = $m;
@@ -311,6 +311,16 @@ final class ApiController extends Base
             // Rapport d'espionnage pris pour une expédition ou une récolte (anciennes versions de l'extension) : refusé
             if (in_array($e['kind'], ['expedition', 'debris'], true) && is_array($e['raw'] ?? null)
                 && (isset($e['raw']['counterespionagechance']) || isset($e['raw']['fleetvalue']) || isset($e['raw']['loot']))) {
+                continue;
+            }
+            // Récompense Orion reprise d'une sauvegarde OGame Nexus (identifiant « nx- ») : ignorée si Radar a déjà
+            // la récompense de cette anomalie (mêmes coordonnées, à 15 min près), pour ne pas la compter deux fois.
+            if ($e['kind'] === 'anomaly' && str_contains($cid, ':nx-') && ($d['coords'] ?? '') !== '' && Db::value(
+                "SELECT 1 FROM journal_entry WHERE user_id = ? AND kind = 'anomaly' AND client_id NOT LIKE '%:nx-%' AND data->>'coords' = ?
+                   AND happened_at BETWEEN to_timestamp(?) - interval '15 minutes' AND to_timestamp(?) + interval '15 minutes' LIMIT 1",
+                [(int) $u['id'], (string) $d['coords'], $at, $at]
+            )) {
+                $dup++;
                 continue;
             }
             // Doublon : le même événement déjà reçu sous un autre identifiant (autre message du jeu, autre navigateur…)

@@ -543,6 +543,7 @@
     api.storage.local.get('fleetHistory', (x) => { const all = (x && x.fleetHistory) || {}; all[host] = st.history; api.storage.local.set({ fleetHistory: all }); });
   }, true);
   function sim(spy, chosen) {
+    if (window.RadarCombatSim) { window.RadarCombatSim.simulate(Object.assign({}, spy, { attackerUnits: chosen })); return; }
     try { api.runtime.sendMessage({ type: 'simulate', payload: Object.assign({}, spy, { el: undefined, attackerUnits: chosen }) }, () => void api.runtime.lastError); } catch (e) { /* extension rechargée */ }
   }
 

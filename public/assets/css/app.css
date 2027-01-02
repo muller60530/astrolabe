@@ -1432,3 +1432,9 @@ caption.sr-only { caption-side: top; }
 .al-tf-list.flop li { background: rgba(255,156,143,.06); }
 .al-tf-list li span { white-space: nowrap; font-weight: 600; }
 .anom-layout.one { grid-template-columns: minmax(0, 1fr) !important; } .anom-inline { margin-bottom: 14px; }
+
+/* Simulateur d'anomalie : vagues reçues de l'extension, bloc de collage replié */
+.anom-extbar { display: flex; align-items: center; gap: .6rem; padding: .7rem .9rem; border-radius: 12px; background: rgba(80, 200, 140, .08); border: 1px solid rgba(80, 200, 140, .25); }
+.anom-extbar [data-extsum] { flex: 1; font-weight: 600; }
+.anom-extok { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: rgba(80, 200, 140, .2); color: #6ee7a8; font-weight: 700; }
+.anom-card.from-ext .anom-paste, .anom-card.from-ext .anom-parsed, .anom-card.from-ext .anom-mode, .anom-card.from-ext .anom-step, .anom-card.from-ext [data-status]:empty { display: none; }

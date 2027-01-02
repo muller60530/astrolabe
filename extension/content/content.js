@@ -126,6 +126,7 @@
         b.type = 'button'; b.textContent = text; b.className = 'radar-btn';
         b.addEventListener('click', (ev) => {
           ev.preventDefault(); ev.stopPropagation();
+          if (action === 'simulate' && window.RadarCombatSim) { window.RadarCombatSim.simulate(r); return; }
           send(action, Object.assign({}, r, { el: undefined }), (res) => {
             b.textContent = res.ok ? '✓' : text;
             b.classList.toggle('done', !!res.ok);

@@ -82,6 +82,7 @@ $r->get('/compte/suivi', [Track::class, 'show']);
 $r->post('/compte/suivi/partage', [\Radar\Controller\TrackingController::class, 'share']);
 $r->post('/compte/suivi/orion-lien', [\Radar\Controller\TrackingController::class, 'orionLink']);
 $r->get('/compte/suivi/combats-orion.json', [\Radar\Controller\TrackingController::class, 'orionCombatsExport']);
+$r->get('/compte/suivi/sauvegarde.json', [\Radar\Controller\TrackingController::class, 'backupExport']);
 $r->get('/orion/{token:[a-f0-9]+}', [\Radar\Controller\TrackingController::class, 'orionPage']);
 $r->get('/orion/{token:[a-f0-9]+}/image.png', [\Radar\Controller\TrackingController::class, 'orionImage']);
 $r->get('/partage/{token}', [\Radar\Controller\TrackingController::class, 'shared']);

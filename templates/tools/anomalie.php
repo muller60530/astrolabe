@@ -33,6 +33,11 @@
       </header>
 
       <div data-known>
+        <div class="anom-extbar" data-extbar hidden>
+          <span class="anom-extok" aria-hidden="true">✓</span>
+          <span data-extsum></span>
+          <button type="button" class="btn ghost small" data-extedit>Modifier</button>
+        </div>
         <label class="anom-f anom-paste"><span>Exports API des vagues (un bloc par vague), ou le texte de la mission acceptée</span>
           <textarea data-k="paste" rows="7" spellcheck="false" placeholder="{&quot;coords&quot;:&quot;5:65:11&quot;,&quot;researches&quot;:{…},&quot;ships&quot;:{…}}&#10;&#10;{…}&#10;&#10;ou : Vague 1 · Chasseur léger 6.373 · Croiseur 1.601 …"></textarea></label>
         <p class="anom-parsed" data-parsed aria-live="polite"></p>
@@ -46,7 +51,7 @@
         <label class="anom-f"><span>Force d'une vague</span><span class="anom-pct"><input type="number" data-k="ratio" value="2.9" min="0.1" max="50" step="0.1"><i>% de ta flotte</i></span></label>
       </div>
 
-      <div class="anom-sub">
+      <div class="anom-sub" data-etech>
         <span class="anom-subt">Technologies ennemies <small class="muted" data-etech-note></small></span>
         <div class="anom-row3">
           <label class="anom-f"><span>Armes</span><span class="anom-pct"><input type="number" data-k="ew" value="250" min="0" max="600" step="10"><i>%</i></span></label>
@@ -78,5 +83,6 @@
   <p class="muted small">Une fois la mission acceptée, le jeu montre la composition de chaque vague : colle-la pour simuler exactement ta mission. Avant, le mode « Estimées » s'appuie sur un modèle tiré de vrais combats d'anomalie : une vague vaut un pourcentage fixe de la flotte envoyée, sa formation est tirée parmi celles observées, et tes pertes restent d'une vague à l'autre. Moteur de combat du simulateur du site, vérifié sur 282 combats réels (pertes totales à 2 % près). Rien n'est envoyé au serveur.</p>
 </div>
 <script src="<?= asset('js/calc.js') ?>" defer></script>
+<script src="<?= asset('js/shipicons.js') ?>" defer></script>
 <script src="<?= asset('js/anomsim.js') ?>" defer></script>
 <script src="<?= asset('js/anomaly.js') ?>" defer></script>

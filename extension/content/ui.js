@@ -342,7 +342,7 @@
         h('td', { class: 'num ' + (clean ? 'up' : risky ? 'down' : 'muted'), title: 'Flotte / défense' }, clean ? 'à nu' : fd(r)),
         h('td', { class: 'acts' },
           window.RadarRaid ? h('button', { class: 'go', title: window.RadarRaid.label(r) + ' : page d\'envoi du jeu préremplie, tu cliques sur « Envoyer »', onclick: (e) => { e.stopPropagation(); attack(r); } }, '🚀') : null,
-          h('button', { title: 'Simuler', onclick: (e) => { e.stopPropagation(); send('simulate', r); } }, '⚔'),
+          h('button', { title: 'Simuler', onclick: (e) => { e.stopPropagation(); (window.RadarCombatSim ? window.RadarCombatSim.simulate(r) : send('simulate', r)); } }, '⚔'),
           h('button', { title: r.attacked ? 'Remettre dans la liste' : 'Marquer comme attaquée', onclick: (e) => { e.stopPropagation(); patch(r, { attacked: !r.attacked }); } }, r.attacked ? '↺' : '✓'),
           h('button', { title: 'Retirer du tableau (ne revient pas, même si le rapport reste dans la messagerie)', onclick: (e) => { e.stopPropagation(); patch(r, { hidden: true }); } }, '✕')));
       tr.addEventListener('click', () => { selected = key(r) === selected ? null : key(r); renderAll(); });
@@ -362,7 +362,7 @@
       planetsBox(r),
       h('div', { style: 'display:flex;flex-wrap:wrap;gap:6px' },
         window.RadarRaid ? h('button', { class: 'primary', onclick: () => attack(r) }, window.RadarRaid.label(r)) : null,
-        h('button', { onclick: () => send('simulate', r) }, '⚔ Simuler'), h('button', { onclick: () => send('addTarget', r) }, 'Ajouter aux cibles d\'alliance')));
+        h('button', { onclick: () => (window.RadarCombatSim ? window.RadarCombatSim.simulate(r) : send('simulate', r)) }, '⚔ Simuler'), h('button', { onclick: () => send('addTarget', r) }, 'Ajouter aux cibles d\'alliance')));
   }
   /** Ouvre la page d'envoi de flotte du jeu préremplie et marque la cible comme attaquée (dans le tableau seulement). */
   function attack(r) {
@@ -532,7 +532,7 @@
   const SECTIONS = [
     ['spy', 'Espionnage', [
       ['spybar', 'Bandeau sous chaque rapport d\'espionnage'], ['spybar.cargo', 'Transporteurs nécessaires (GT / PT)', 'spybar'], ['spybar.fd', 'Flotte et défense, « à nu »', 'spybar'],
-      ['spybar.attack', 'Bouton 🚀 Attaquer', 'spybar'], ['spybar.wave2', 'Bouton 2e vague (ce qu\'il reste après le premier raid)', 'spybar'], ['spybar.sim', 'Bouton ⚔ Simuler', 'spybar'], ['spybar.target', 'Bouton ＋ Ajouter aux cibles', 'spybar'],
+      ['spybar.attack', 'Bouton 🚀 Attaquer', 'spybar'], ['spybar.wave2', 'Bouton 2e vague (ce qu\'il reste après le premier raid)', 'spybar'], ['spybar.sim', 'Bouton ⚔ Simuler', 'spybar'], ['sim.ingame', '⚔ Simuler ouvre le simulateur de combat dans le jeu (sinon le simulateur du site, dans un onglet)'], ['spybar.target', 'Bouton ＋ Ajouter aux cibles', 'spybar'],
       ['keys.spy', 'Raccourcis A (attaquer) et S (simuler) au survol d\'un rapport'], ['spy.rows', 'Vue compacte : butin, transporteurs, flotte/défense et actions dans les lignes du jeu, barre de tri et filtres'], ['inline', 'Ancien tableau « Cibles » au-dessus des rapports (désactivé par défaut)']]],
     ['combat', 'Combats', [
       ['combat', 'Bandeau sous chaque rapport de combat'], ['combat.lootIf', 'Butin contre une cible honorable (75 %) ou un bandit (100 %)', 'combat'],
@@ -1482,7 +1482,7 @@
         h('td', { class: 'acts' },
           viewOn('card.spy') === false ? null : h('a', { class: 'spy', onclick: (e) => { const ns = noSpyOf(P.game_id, P.name); if (ns && !window.confirm(P.name + ' est dans « Ne pas sonder »' + (ns.reason ? ' (' + ns.reason + ')' : '') + '. Sonder quand même ?')) e.preventDefault(); }, href: spyUrl(p.coords, false), title: 'Espionner la planète (page d\'envoi du jeu préremplie : ' + probes() + ' sonde(s), tu cliques sur « Envoyer »)' }, '👁'),
           p.moon && viewOn('card.spy') ? h('a', { class: 'spy', href: spyUrl(p.coords, true), title: 'Espionner la lune' }, '👁L') : null,
-          sp && window.RadarRaid ? h('button', { class: 'go', title: window.RadarRaid.label(sp), onclick: () => attack(sp) }, '🚀') : null, sp ? h('button', { title: 'Simuler', onclick: () => send('simulate', sp) }, '⚔') : null)));
+          sp && window.RadarRaid ? h('button', { class: 'go', title: window.RadarRaid.label(sp), onclick: () => attack(sp) }, '🚀') : null, sp ? h('button', { title: 'Simuler', onclick: () => (window.RadarCombatSim ? window.RadarCombatSim.simulate(sp) : send('simulate', sp)) }, '⚔') : null)));
     }
     const spyAstro = spies.filter((x) => x.player && x.player.toLowerCase() === P.name.toLowerCase() && x.tech && x.tech.astrophysics != null).sort((a, b) => b.at - a.at)[0];
     const max = spyAstro ? maxPlanets(spyAstro.tech.astrophysics) : null;
