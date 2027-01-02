@@ -1,0 +1,122 @@
+/*
+ * Radar Galactique — simulateur de mission d'anomalie (Orion), vague après vague. La page prépare les réglages,
+ * le calcul tourne dans anomaly-worker.js pour ne pas figer l'écran. Réglages gardés dans le navigateur.
+ */
+(function () {
+  'use strict';
+  const root = document.querySelector('[data-anom]');
+  const C = window.RadarCalc;
+  if (!root || !C) return;
+  const T = window.T || ((x) => x);
+  const LOC = document.documentElement.lang || 'fr';
+  const fmt = (n) => Math.round(n || 0).toLocaleString(LOC);
+  const short = (n) => { const a = Math.abs(n); return a >= 1e9 ? (n / 1e9).toFixed(2) + ' G' : a >= 1e6 ? (n / 1e6).toFixed(1) + ' M' : a >= 1e4 ? Math.round(n / 1e3) + ' k' : fmt(n); };
+  const $ = (s) => root.querySelector(s);
+  const k = (n) => root.querySelector('[data-k="' + n + '"]');
+  const num = (n) => { const v = parseFloat(k(n) && k(n).value); return isNaN(v) ? 0 : v; };
+  const STORE = 'radar.anomaly.v1';
+  const SHIPS = [204, 205, 206, 207, 215, 211, 213, 218, 219, 214, 202, 203, 209];
+  // Force habituelle d'une vague (médiane observée), en % de la flotte envoyée
+  const MISSIONS = [
+    ['Rencontre d\'extraterrestres', 2.9], ['Rencontre mineure d\'extraterrestres', 1.8], ['Rencontre intermédiaire d\'extraterrestres', 2.0],
+    ['Rencontre intermédiaire de pirates', 2.4], ['Escadron de chasseurs', 1.9], ['Patrouille de chasseurs', 7.1], ['Anomalie', 3.0],
+    ['Ressource : métal', 1.8], ['Ressource : cristal', 1.7], ['Ressource : deutérium', 1.1], ['Épave égarée', 1.9], ['Sauvetage', 3.0],
+    ['Sauvetage de forme de vie', 2.1], ['Défense', 4.6], ['Mission chaotique', 8.2], ['Planque de pirates', 3.8],
+  ];
+  // Formations ennemies observées (part de la valeur de la vague par vaisseau) et leur fréquence
+  const ARCH = [
+    { n: 31, mix: { 202: 0.0031, 204: 0.0412, 205: 0.078, 206: 0.1104, 207: 0.126, 213: 0.1619, 215: 0.2603, 218: 0.2191 } },
+    { n: 26, mix: { 202: 0.0088, 204: 0.0681, 205: 0.1859, 206: 0.2615, 207: 0.1385, 211: 0.01, 213: 0.1377, 215: 0.1895 } },
+    { n: 22, mix: { 204: 0.6887, 206: 0.3113 } },
+    { n: 20, mix: { 204: 0.1085, 205: 0.1355, 206: 0.2012, 207: 0.1445, 213: 0.0961, 215: 0.193, 218: 0.1212 } },
+    { n: 17, mix: { 202: 0.2584, 204: 0.7416 } },
+    { n: 17, mix: { 204: 0.1219, 205: 0.0642, 206: 0.1796, 207: 0.1188, 215: 0.1767, 218: 0.3387 } },
+    { n: 15, mix: { 204: 0.118, 206: 0.286, 213: 0.1236, 215: 0.4159, 219: 0.0566 } },
+    { n: 15, mix: { 205: 1 } },
+    { n: 14, mix: { 204: 0.1191, 206: 0.2981, 207: 0.1906, 209: 0.1193, 215: 0.2729 } },
+    { n: 14, mix: { 204: 0.111, 205: 0.2586, 206: 0.4162, 213: 0.2143 } },
+    { n: 13, mix: { 204: 0.0972, 206: 0.4408, 207: 0.4621 } },
+    { n: 12, mix: { 202: 0.0826, 204: 0.1636, 205: 0.4363, 206: 0.3175 } },
+    { n: 11, mix: { 204: 0.1309, 205: 0.2118, 206: 0.316, 207: 0.1419, 215: 0.1994 } },
+    { n: 10, mix: { 202: 0.0773, 203: 0.0737, 204: 0.1269, 205: 0.3307, 206: 0.3914 } },
+    { n: 9, mix: { 204: 0.151, 205: 0.2897, 206: 0.2673, 207: 0.292 } },
+    { n: 9, mix: { 204: 0.3164, 205: 0.4353, 214: 0.2484 } },
+    { n: 9, mix: { 204: 1 } },
+    { n: 6, mix: { 202: 0.1183, 204: 0.339, 205: 0.5427 } },
+    { n: 4, mix: { 204: 0.1737, 206: 0.2355, 207: 0.2581, 213: 0.1077, 214: 0.1543, 215: 0.0708 } },
+    { n: 3, mix: { 202: 0.0038, 204: 0.0727, 206: 0.1979, 207: 0.1234, 213: 0.1092, 214: 0.0657, 215: 0.18, 218: 0.2473 } },
+    { n: 3, mix: { 214: 1 } },
+  ];
+
+  const box = $('[data-ships]');
+  SHIPS.forEach((id) => {
+    const l = document.createElement('label'); l.className = 'field';
+    l.append(T(C.UNITS[id][0]));
+    const i = document.createElement('input'); i.type = 'number'; i.min = '0'; i.step = '1'; i.dataset.ship = String(id); i.placeholder = '0';
+    l.appendChild(i); box.appendChild(l);
+  });
+  const ms = k('mission');
+  MISSIONS.forEach(([name, r]) => ms.add(new Option(T(name) + ' · ' + String(r).replace('.', ',') + ' %', String(r))));
+  ms.addEventListener('change', () => { k('ratio').value = ms.value; save(); });
+
+  function fleet() { const o = {}; root.querySelectorAll('[data-ship]').forEach((i) => { const n = Math.floor(+i.value || 0); if (n > 0) o[i.dataset.ship] = n; }); return o; }
+  function save() {
+    const o = { ships: fleet() };
+    root.querySelectorAll('[data-k]').forEach((i) => { o[i.dataset.k] = i.value; });
+    try { localStorage.setItem(STORE, JSON.stringify(o)); } catch (e) { /* stockage indisponible */ }
+  }
+  try {
+    const o = JSON.parse(localStorage.getItem(STORE) || 'null');
+    if (o) {
+      root.querySelectorAll('[data-k]').forEach((i) => { if (o[i.dataset.k] != null) i.value = o[i.dataset.k]; });
+      root.querySelectorAll('[data-ship]').forEach((i) => { i.value = o.ships && o.ships[i.dataset.ship] ? o.ships[i.dataset.ship] : ''; });
+    }
+  } catch (e) { /* réglages illisibles */ }
+  if (!Object.keys(fleet()).length) root.querySelector('[data-ship="215"]').value = '100000';
+  root.addEventListener('change', save);
+
+  let worker = null;
+  const tp = (w, s, a) => ({ weapons: w / 10, shield: s / 10, armor: a / 10 });
+  const unitsLine = (u) => Object.entries(u).filter(([, v]) => v >= 0.5).sort((a, b) => b[1] - a[1]).map(([id, v]) => fmt(v) + ' ' + T(C.UNITS[id][0])).join(', ');
+  $('[data-run]').addEventListener('click', () => {
+    const f = fleet();
+    if (!Object.keys(f).length) { $('[data-status]').textContent = T('Saisis ta flotte.'); return; }
+    if (worker) worker.terminate();
+    worker = new Worker(root.dataset.worker);
+    $('[data-status]').textContent = T('Calcul en cours…');
+    $('[data-run]').disabled = true;
+    worker.onmessage = (e) => {
+      $('[data-run]').disabled = false;
+      if (e.data.error) { $('[data-status]').textContent = e.data.error; return; }
+      $('[data-status]').textContent = '';
+      show(e.data.result, f);
+    };
+    worker.postMessage({ calcUrl: new URL(root.dataset.calc, location.href).href, opts: {
+      fleet: f, myTech: tp(num('mw'), num('ms'), num('ma')), enemyTech: tp(num('ew'), num('es'), num('ea')),
+      ratio: num('ratio'), waves: Math.max(1, Math.min(20, Math.round(num('waves')))), trials: Math.round(num('trials')) || 30,
+      archetypes: ARCH, seed: Date.now() & 0x7fffffff } });
+  });
+
+  function show(r, f) {
+    $('[data-out]').hidden = false;
+    const pct = r.v0 ? r.avgLoss / r.v0 * 100 : 0;
+    const kp = $('[data-kpis]'); kp.textContent = '';
+    const card = (l, v, s, cls) => { const d = document.createElement('div'); const a = document.createElement('span'); a.className = 'l'; a.textContent = l; const b = document.createElement('span'); b.className = 'v' + (cls ? ' ' + cls : ''); b.textContent = v; d.append(a, b); if (s) { const c = document.createElement('span'); c.className = 's muted'; c.textContent = s; d.appendChild(c); } kp.appendChild(d); };
+    card(T('Pertes moyennes'), short(r.avgLoss), pct.toFixed(2).replace('.', ',') + ' % ' + T('de la flotte'), r.avgLoss > 0 ? 'bad' : 'good');
+    card(T('Mission sans aucune perte'), r.zeroPct + ' %', T('des missions simulées'), r.zeroPct >= 80 ? 'good' : '');
+    card(T('Au pire'), short(r.worst), T('9 fois sur 10 sous') + ' ' + short(r.p90));
+    card(T('Vague ennemie'), short(r.wave), T('flotte envoyée') + ' ' + short(r.v0));
+    card(T('Débris par mission'), short(r.debris), T('métal et cristal'));
+    if (r.wipedPct) card(T('Flotte détruite'), r.wipedPct + ' %', T('avant la dernière vague'), 'bad');
+    const tb = $('[data-waves]'); tb.textContent = '';
+    r.waves.forEach((w, i) => {
+      const tr = document.createElement('tr');
+      const th = document.createElement('th'); th.scope = 'row'; th.textContent = String(i + 1);
+      const td = (t, c) => { const x = document.createElement('td'); x.className = c || 'num'; x.textContent = t; return x; };
+      tr.append(th, td(short(w.enemy)), td(w.loss ? short(w.loss) : '0', 'num ' + (w.loss ? 'bad' : 'good')), td(w.zeroPct + ' %'), td(unitsLine(w.lossUnits) || '—', 'small'));
+      tb.appendChild(tr);
+    });
+    const left = unitsLine(r.final);
+    $('[data-final]').textContent = T('Flotte au retour (moyenne)') + ' : ' + (left || T('rien')) + ' · ' + r.trials + ' ' + T('missions simulées');
+  }
+})();
