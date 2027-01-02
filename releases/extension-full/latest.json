@@ -1,5 +1,5 @@
 {
-  "version": "1.66.54",
-  "at": "2027-01-02T15:49:34.668Z",
-  "notes": "Orion : bouton « Simuler les vagues » sur les missions acceptées (ouvre le simulateur d'anomalie de Radar avec les vagues annoncées)."
+  "version": "1.66.55",
+  "at": "2027-01-02T16:00:06.120Z",
+  "notes": "Orion : bouton « ⚔ N vagues » plus compact, l'encadré Radar passe au-dessus quand il chevauche un bouton du jeu ; mouvements de flotte : bandeau « En vol » (ressources et vaisseaux de toutes tes flottes)."
 }

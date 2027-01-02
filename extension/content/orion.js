@@ -314,7 +314,7 @@
       }
       sub = line;
       if (gs && on('orion.danger') && !sub.querySelector(':scope > .radar-orion-danger')) sub.appendChild(dangerBadge(gs));
-      if (on('orion.sim')) simButton(m, sub);
+      if (on('orion.sim')) { simButton(m, sub); fitPanel(m, sub); }
       if (gs) want.push(gs);
     });
     loadDanger([...new Set(want)]);
@@ -350,8 +350,8 @@
       });
       into.appendChild(b);
     }
-    b.textContent = '⚔ Simuler ' + apis.length + ' vague' + (apis.length > 1 ? 's' : '');
-    b.title = 'Ouvre le simulateur d\'anomalie de Radar avec les vagues annoncées (compositions et technologies) ; ta flotte se règle sur le site.';
+    b.textContent = '⚔ ' + apis.length + ' vague' + (apis.length > 1 ? 's' : '');
+    b.title = 'Simuler les ' + apis.length + ' vague' + (apis.length > 1 ? 's' : '') + ' annoncée' + (apis.length > 1 ? 's' : '') + ' : ouvre le simulateur d\'anomalie de Radar avec les vagues annoncées (compositions et technologies) ; ta flotte se règle sur le site.';
   }
 
   /** Mission avec beaucoup de boutons (rappels, renfort) : l'encadré quitte la barre et passe en bandeau au-dessus, sans rien pousser hors du cadre. */
@@ -361,7 +361,14 @@
       if (!bar || !line.isConnected) return;
       if (line.classList.contains('radar-orion-wide')) return;
       const right = bar.getBoundingClientRect().right;
-      const over = bar.scrollWidth > bar.clientWidth + 2 || [...bar.querySelectorAll('a, button, .btn_blue, .btnSub')].some((x) => x.getBoundingClientRect().right > right + 1);
+      // Trop de boutons, ou l'encadré chevauche un bouton du jeu (« Récupérer les récompenses », rappels…)
+      const lr = line.getBoundingClientRect();
+      const clash = [...bar.querySelectorAll('a, button, .btn_blue, .btnSub, .collectRewards')].some((x) => {
+        if (line.contains(x)) return false;
+        const r = x.getBoundingClientRect();
+        return r.width > 0 && r.left < lr.right - 1 && r.right > lr.left + 1 && r.top < lr.bottom - 1 && r.bottom > lr.top + 1;
+      });
+      const over = clash || bar.scrollWidth > bar.clientWidth + 2 || [...bar.querySelectorAll('a, button, .btn_blue, .btnSub')].some((x) => x.getBoundingClientRect().right > right + 1);
       if (over) { line.classList.add('radar-orion-wide'); bar.before(line); }
     });
   }
