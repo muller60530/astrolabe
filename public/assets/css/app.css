@@ -1393,3 +1393,4 @@ caption.sr-only { caption-side: top; }
 .anom-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
 .anom-kpis > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line, #2a3550); border-radius: 10px; }
 .anom-kpis .l { font-size: 12px; color: var(--muted, #8a97b3); } .anom-kpis .v { font-size: 20px; font-weight: 700; } .anom-kpis .s { font-size: 12px; }
+.anom-api { margin: 0 0 8px; } .anom-api textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 12px; }

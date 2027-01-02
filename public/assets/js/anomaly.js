@@ -66,8 +66,47 @@
   NAMES.sort((x, y) => y[0].length - x[0].length);   // le nom le plus long d'abord
   const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const NAME_RX = new RegExp('(' + NAMES.map((n) => esc(n[0])).join('|') + ')\\s*[:x×]?\\s*([0-9][0-9.,\\s\u00a0\u202f]*)', 'gi');
-  /** Texte collé → liste de vagues {id: nombre}. Une vague commence à « Vague N » / « Wave N » / « Welle N » / « Oleada N ». */
+  /** Objets JSON successifs dans un texte (export « API » du simulateur du jeu), lus en comptant les accolades. */
+  function jsonObjects(text) {
+    const out = [];
+    let depth = 0, start = -1, inStr = false, escp = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inStr) { if (escp) escp = false; else if (c === '\\') escp = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true;
+      else if (c === '{') { if (depth++ === 0) start = i; }
+      else if (c === '}' && depth > 0 && --depth === 0) { try { out.push(JSON.parse(text.slice(start, i + 1))); } catch (e) { /* bloc illisible */ } }
+    }
+    return out;
+  }
+  /** Un export API → {units, tech} : vaisseaux et défenses, technologies (niveaux) + bonus par vaisseau ramenés en niveaux. */
+  function fromApi(o) {
+    const units = {};
+    let bw = 0, bs = 0, ba = 0, tv = 0;
+    const addList = (list) => {
+      if (!list) return;
+      const entries = Array.isArray(list) ? list.map((x) => [x.id || x.type || x.technologyId, x]) : Object.entries(list);
+      for (const [id, x] of entries) {
+        const n = +(x && typeof x === 'object' ? x.amount : x) || 0;
+        if (!n || !C.UNITS[id]) continue;
+        units[id] = (units[id] || 0) + n;
+        const v = n * (C.UNITS[id][1] + C.UNITS[id][2] + C.UNITS[id][3]);
+        if (x && typeof x === 'object') { bw += (+x.weapon || 0) * v; bs += (+x.shield || 0) * v; ba += (+x.armor || 0) * v; }
+        tv += v;
+      }
+    };
+    addList(o.ships); addList(o.defenses);
+    const r = o.researches || {};
+    const tech = { weapons: (+r[109] || 0) + (tv ? bw / tv / 10 : 0), shield: (+r[110] || 0) + (tv ? bs / tv / 10 : 0), armor: (+r[111] || 0) + (tv ? ba / tv / 10 : 0) };
+    return { units, tech };
+  }
+  /** Texte collé → liste de vagues. Exports API du jeu (un objet JSON par vague, avec leurs technologies),
+   *  ou texte : une vague commence à « Vague N » / « Wave N » / « Welle N » / « Oleada N ». */
   function parseWaves(text) {
+    if (/\{\s*"/.test(text || '')) {
+      const api = jsonObjects(String(text)).filter((o) => o && (o.ships || o.defenses)).map(fromApi).filter((x) => Object.keys(x.units).length);
+      if (api.length) return api.map((x) => Object.assign(x.units, { _tech: x.tech }));
+    }
     const parts = String(text || '').split(/(?:vague|wave|welle|oleada)\s*\d+/i);
     const waves = [];
     for (const p of parts) {
@@ -120,6 +159,17 @@
   } catch (e) { /* réglages illisibles */ }
   if (!Object.keys(fleet()).length) root.querySelector('[data-ship="215"]').value = '100000';
   modeSync(); showParsed();
+  // Export API de ta propre flotte : vaisseaux et pourcentages (niveau × 10 + bonus)
+  const myApi = $('[data-myapi]');
+  if (myApi) myApi.addEventListener('input', () => {
+    const o = jsonObjects(myApi.value).find((x) => x && x.ships);
+    const out = $('[data-myapi-out]');
+    if (!o) { out.textContent = myApi.value.trim() ? T('Export API non reconnu.') : ''; return; }
+    const x = fromApi(o);
+    root.querySelectorAll('[data-ship]').forEach((i) => { i.value = x.units[i.dataset.ship] || ''; });
+    k('mw').value = String(Math.round(x.tech.weapons * 10)); k('ms').value = String(Math.round(x.tech.shield * 10)); k('ma').value = String(Math.round(x.tech.armor * 10));
+    out.textContent = T('Flotte et technologies remplies.'); save();
+  });
   k('mode').addEventListener('change', modeSync);
   k('paste').addEventListener('input', showParsed);
   // Composition transmise par l'extension : #vagues=<JSON [{id: n}, …]>

@@ -35,9 +35,10 @@ function run(o) {
     for (let w = 0; w < o.waves; w++) {
       if (val(fleet) <= 0) { wiped++; break; }
       let enemy = {};
-      if (o.known && o.known[w]) enemy = o.known[w];
+      let etech = o.enemyTech;
+      if (o.known && o.known[w]) { enemy = Object.assign({}, o.known[w]); if (enemy._tech) etech = enemy._tech; delete enemy._tech; }
       else { const a = pick(); for (const id in a.mix) { const n = Math.floor(wave * a.mix[id] / (U[id][1] + U[id][2] + U[id][3])); if (n > 0) enemy[id] = n; } }
-      const r = RadarCalc.simulate({ attacker: { units: enemy, tech: o.enemyTech }, defender: { units: fleet, tech: o.myTech }, runs: 1, seed: Math.floor(rnd() * 4294967295) + 1, defRebuild: 0 });
+      const r = RadarCalc.simulate({ attacker: { units: enemy, tech: etech }, defender: { units: fleet, tech: o.myTech }, runs: 1, seed: Math.floor(rnd() * 4294967295) + 1, defRebuild: 0 });
       const after = {};
       let lw = 0;
       for (const id in fleet) {
@@ -59,7 +60,7 @@ function run(o) {
   const final = {};
   finals.forEach((f) => { for (const id in f) final[id] = (final[id] || 0) + f[id] / n; });
   return {
-    v0, wave: o.known && o.known.length ? o.known.reduce((t, k) => t + val(k), 0) / o.known.length : wave, trials: n,
+    v0, wave: o.known && o.known.length ? o.known.reduce((t, k) => { const u = Object.assign({}, k); delete u._tech; return t + val(u); }, 0) / o.known.length : wave, trials: n,
     avgLoss: totals.reduce((x, y) => x + y, 0) / n, p10: sorted[Math.floor(n * 0.1)], p90: sorted[Math.min(n - 1, Math.floor(n * 0.9))], worst: sorted[n - 1],
     zeroPct: Math.round(zeroMissions / n * 100), wipedPct: Math.round(wiped / n * 100), debris: debris / n,
     waves: waves.map((w) => ({ loss: w.loss / n, zeroPct: Math.round(w.zero / n * 100), enemy: w.enemy / n,

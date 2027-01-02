@@ -2065,7 +2065,12 @@
 "vague(s) lue(s)": "Welle(n) gelesen",
 "Aucune vague reconnue : colle le texte de la mission, avec les noms des vaisseaux et leur nombre.": "Keine Welle erkannt: füge den Missionstext mit Schiffsnamen und Anzahl ein.",
 "Colle la composition des vagues, ou choisis « Estimées ».": "Füge die Wellenzusammensetzung ein oder wähle „Geschätzt“.",
-"Une fois la mission acceptée, le jeu montre la composition de chaque vague : colle-la pour simuler exactement ta mission. Avant, le mode « Estimées » s'appuie sur un modèle tiré de vrais combats d'anomalie : une vague vaut un pourcentage fixe de la flotte envoyée, sa formation est tirée parmi celles observées, et tes pertes restent d'une vague à l'autre. Comme l'ennemi grandit avec ta flotte, c'est la composition et les technologies qui évitent les pertes, pas le nombre. Moteur de combat du simulateur du site, vérifié sur 282 combats réels (pertes totales à 2 % près). Rien n'est envoyé au serveur.": "Nach Annahme der Mission zeigt das Spiel die Zusammensetzung jeder Welle: füge sie ein, um genau deine Mission zu simulieren. Davor nutzt der Modus „Geschätzt“ ein Modell aus echten Anomalie-Kämpfen. Kampfmotor des Seitensimulators, geprüft an 282 echten Kämpfen (Gesamtverluste auf 2 % genau). Nichts wird an den Server gesendet."
+"Une fois la mission acceptée, le jeu montre la composition de chaque vague : colle-la pour simuler exactement ta mission. Avant, le mode « Estimées » s'appuie sur un modèle tiré de vrais combats d'anomalie : une vague vaut un pourcentage fixe de la flotte envoyée, sa formation est tirée parmi celles observées, et tes pertes restent d'une vague à l'autre. Comme l'ennemi grandit avec ta flotte, c'est la composition et les technologies qui évitent les pertes, pas le nombre. Moteur de combat du simulateur du site, vérifié sur 282 combats réels (pertes totales à 2 % près). Rien n'est envoyé au serveur.": "Nach Annahme der Mission zeigt das Spiel die Zusammensetzung jeder Welle: füge sie ein, um genau deine Mission zu simulieren. Davor nutzt der Modus „Geschätzt“ ein Modell aus echten Anomalie-Kämpfen. Kampfmotor des Seitensimulators, geprüft an 282 echten Kämpfen (Gesamtverluste auf 2 % genau). Nichts wird an den Server gesendet.",
+"Coller l'API de ta flotte": "API deiner Flotte einfügen",
+"Export API de ta flotte": "API-Export deiner Flotte",
+"Export API non reconnu.": "API-Export nicht erkannt.",
+"Flotte et technologies remplies.": "Flotte und Technologien ausgefüllt.",
+"Composition des vagues (API ou texte copié depuis la mission)": "Wellenzusammensetzung (API oder aus der Mission kopierter Text)"
 },
 "patterns": [
 [

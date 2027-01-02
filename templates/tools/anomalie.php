@@ -4,6 +4,9 @@
   <div class="anom-grid">
     <section class="card">
       <h2>Ta flotte envoyée</h2>
+      <details class="anom-api"><summary>Coller l'API de ta flotte</summary>
+        <textarea data-myapi rows="3" spellcheck="false" placeholder='{"coords":"…","researches":{"109":…},"ships":{…}}' aria-label="Export API de ta flotte"></textarea>
+        <span class="muted small" data-myapi-out aria-live="polite"></span></details>
       <div class="anom-ships" data-ships></div>
       <div class="fields anom-tech">
         <label class="field">Armes %<input type="number" data-k="mw" value="240" min="0" max="600" step="10" title="Pourcentage affiché dans le rapport de combat (technologie + bonus)"></label>
@@ -15,8 +18,8 @@
       <h2>La mission</h2>
       <label class="field">Vagues ennemies
         <select data-k="mode"><option value="known">Connues : je colle la mission acceptée</option><option value="est">Estimées : mission pas encore acceptée</option></select></label>
-      <label class="field" data-known>Composition des vagues (copiée depuis la mission dans le jeu)
-        <textarea data-k="paste" rows="6" spellcheck="false" placeholder="Vague 1&#10;Chasseur léger 6.373&#10;Croiseur 1.601&#10;…&#10;Vague 2&#10;…"></textarea>
+      <label class="field" data-known>Composition des vagues (API ou texte copié depuis la mission)
+        <textarea data-k="paste" rows="6" spellcheck="false" placeholder="Exports API des vagues (un bloc {…} par vague), ou le texte : Vague 1&#10;Chasseur léger 6.373&#10;…"></textarea>
         <span class="muted small" data-parsed aria-live="polite"></span></label>
       <label class="field" data-est>Type de mission<select data-k="mission"></select></label>
       <label class="field" data-est>Force d'une vague (% de ta flotte)<input type="number" data-k="ratio" value="2.9" min="0.1" max="50" step="0.1" title="Valeur d'une vague ennemie, en pourcentage de la valeur de la flotte envoyée. Le type de mission propose la valeur habituelle ; lis-la dans tes rapports pour être précis."></label>

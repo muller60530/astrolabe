@@ -2065,7 +2065,12 @@
 "vague(s) lue(s)": "oleada(s) leída(s)",
 "Aucune vague reconnue : colle le texte de la mission, avec les noms des vaisseaux et leur nombre.": "Ninguna oleada reconocida: pega el texto de la misión, con los nombres de las naves y su número.",
 "Colle la composition des vagues, ou choisis « Estimées ».": "Pega la composición de las oleadas o elige «Estimadas».",
-"Une fois la mission acceptée, le jeu montre la composition de chaque vague : colle-la pour simuler exactement ta mission. Avant, le mode « Estimées » s'appuie sur un modèle tiré de vrais combats d'anomalie : une vague vaut un pourcentage fixe de la flotte envoyée, sa formation est tirée parmi celles observées, et tes pertes restent d'une vague à l'autre. Comme l'ennemi grandit avec ta flotte, c'est la composition et les technologies qui évitent les pertes, pas le nombre. Moteur de combat du simulateur du site, vérifié sur 282 combats réels (pertes totales à 2 % près). Rien n'est envoyé au serveur.": "Una vez aceptada la misión, el juego muestra la composición de cada oleada: pégala para simular exactamente tu misión. Antes, el modo «Estimadas» usa un modelo a partir de combates reales de anomalía. Motor de combate del simulador del sitio, verificado con 282 combates reales (pérdidas totales con un 2 % de diferencia). No se envía nada al servidor."
+"Une fois la mission acceptée, le jeu montre la composition de chaque vague : colle-la pour simuler exactement ta mission. Avant, le mode « Estimées » s'appuie sur un modèle tiré de vrais combats d'anomalie : une vague vaut un pourcentage fixe de la flotte envoyée, sa formation est tirée parmi celles observées, et tes pertes restent d'une vague à l'autre. Comme l'ennemi grandit avec ta flotte, c'est la composition et les technologies qui évitent les pertes, pas le nombre. Moteur de combat du simulateur du site, vérifié sur 282 combats réels (pertes totales à 2 % près). Rien n'est envoyé au serveur.": "Una vez aceptada la misión, el juego muestra la composición de cada oleada: pégala para simular exactamente tu misión. Antes, el modo «Estimadas» usa un modelo a partir de combates reales de anomalía. Motor de combate del simulador del sitio, verificado con 282 combates reales (pérdidas totales con un 2 % de diferencia). No se envía nada al servidor.",
+"Coller l'API de ta flotte": "Pegar la API de tu flota",
+"Export API de ta flotte": "Exportación API de tu flota",
+"Export API non reconnu.": "Exportación API no reconocida.",
+"Flotte et technologies remplies.": "Flota y tecnologías rellenadas.",
+"Composition des vagues (API ou texte copié depuis la mission)": "Composición de las oleadas (API o texto copiado de la misión)"
 },
 "patterns": [
 [
