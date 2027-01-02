@@ -2070,7 +2070,23 @@
 "Export API de ta flotte": "API-Export deiner Flotte",
 "Export API non reconnu.": "API-Export nicht erkannt.",
 "Flotte et technologies remplies.": "Flotte und Technologien ausgefüllt.",
-"Composition des vagues (API ou texte copié depuis la mission)": "Wellenzusammensetzung (API oder aus der Mission kopierter Text)"
+"Composition des vagues (API ou texte copié depuis la mission)": "Wellenzusammensetzung (API oder aus der Mission kopierter Text)",
+"Coller l'API": "API einfügen",
+"Export API de ta flotte : {\"coords\":\"…\",\"researches\":{…},\"ships\":{…}}": "API-Export deiner Flotte: {\"coords\":\"…\",\"researches\":{…},\"ships\":{…}}",
+"Pourcentages du rapport de combat (technologies + bonus).": "Prozentwerte aus dem Kampfbericht (Technologien + Boni).",
+"Les vagues ennemies": "Die Gegnerwellen",
+"Connues": "Bekannt",
+"Estimées": "Geschätzt",
+"Exports API des vagues (un bloc par vague), ou le texte de la mission acceptée": "API-Exporte der Wellen (ein Block pro Welle) oder der Text der angenommenen Mission",
+"Force d'une vague": "Wellenstärke",
+"% de ta flotte": "% deiner Flotte",
+"Technologies ennemies": "Gegnertechnologien",
+"(utilisées seulement pour un collage en texte : les exports API donnent les leurs)": "(nur für eingefügten Text: API-Exporte bringen ihre eigenen mit)",
+"Rapide · 10 missions": "Schnell · 10 Missionen",
+"Normale · 30 missions": "Normal · 30 Missionen",
+"Fine · 80 missions": "Fein · 80 Missionen",
+"Aucune vague reconnue : colle les exports API ou le texte de la mission.": "Keine Welle erkannt: füge die API-Exporte oder den Missionstext ein.",
+"V": "W"
 },
 "patterns": [
 [

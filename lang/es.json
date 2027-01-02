@@ -2070,7 +2070,23 @@
 "Export API de ta flotte": "Exportación API de tu flota",
 "Export API non reconnu.": "Exportación API no reconocida.",
 "Flotte et technologies remplies.": "Flota y tecnologías rellenadas.",
-"Composition des vagues (API ou texte copié depuis la mission)": "Composición de las oleadas (API o texto copiado de la misión)"
+"Composition des vagues (API ou texte copié depuis la mission)": "Composición de las oleadas (API o texto copiado de la misión)",
+"Coller l'API": "Pegar API",
+"Export API de ta flotte : {\"coords\":\"…\",\"researches\":{…},\"ships\":{…}}": "Exportación API de tu flota: {\"coords\":\"…\",\"researches\":{…},\"ships\":{…}}",
+"Pourcentages du rapport de combat (technologies + bonus).": "Porcentajes del informe de combate (tecnologías + bonus).",
+"Les vagues ennemies": "Las oleadas enemigas",
+"Connues": "Conocidas",
+"Estimées": "Estimadas",
+"Exports API des vagues (un bloc par vague), ou le texte de la mission acceptée": "Exportaciones API de las oleadas (un bloque por oleada) o el texto de la misión aceptada",
+"Force d'une vague": "Fuerza de una oleada",
+"% de ta flotte": "% de tu flota",
+"Technologies ennemies": "Tecnologías enemigas",
+"(utilisées seulement pour un collage en texte : les exports API donnent les leurs)": "(solo para texto pegado: las exportaciones API traen las suyas)",
+"Rapide · 10 missions": "Rápida · 10 misiones",
+"Normale · 30 missions": "Normal · 30 misiones",
+"Fine · 80 missions": "Fina · 80 misiones",
+"Aucune vague reconnue : colle les exports API ou le texte de la mission.": "Ninguna oleada reconocida: pega las exportaciones API o el texto de la misión.",
+"V": "O"
 },
 "patterns": [
 [

@@ -126,20 +126,31 @@
     const known = k('mode').value === 'known';
     root.querySelectorAll('[data-known]').forEach((x) => { x.hidden = !known; });
     root.querySelectorAll('[data-est]').forEach((x) => { x.hidden = known; });
+    root.querySelectorAll('[data-mode]').forEach((b) => { b.classList.toggle('on', b.dataset.mode === k('mode').value); b.setAttribute('aria-pressed', String(b.dataset.mode === k('mode').value)); });
+    const note = $('[data-etech-note]');
+    if (note) note.textContent = known ? T('(utilisées seulement pour un collage en texte : les exports API donnent les leurs)') : '';
   };
+  root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { k('mode').value = b.dataset.mode; modeSync(); save(); }));
+  const apiT = $('[data-api-toggle]'), apiB = $('[data-api-box]');
+  if (apiT && apiB) apiT.addEventListener('click', () => { apiB.hidden = !apiB.hidden; apiT.setAttribute('aria-expanded', String(!apiB.hidden)); if (!apiB.hidden) apiB.querySelector('textarea').focus(); });
   const showParsed = () => {
     const w = parseWaves(k('paste').value);
-    $('[data-parsed]').textContent = k('paste').value.trim() ? (w.length ? w.length + ' ' + T('vague(s) lue(s)') : T('Aucune vague reconnue : colle le texte de la mission, avec les noms des vaisseaux et leur nombre.')) : '';
+    const p = $('[data-parsed]');
+    p.className = 'anom-parsed' + (k('paste').value.trim() ? (w.length ? ' ok' : ' ko') : '');
+    p.textContent = k('paste').value.trim() ? (w.length ? '✓ ' + w.length + ' ' + T('vague(s) lue(s)') + ' · ' + w.map((x, i) => T('V') + (i + 1) + ' ' + short(Object.entries(x).filter(([id]) => id !== '_tech').reduce((t, [id, n]) => t + (C.UNITS[id] ? (C.UNITS[id][1] + C.UNITS[id][2] + C.UNITS[id][3]) * n : 0), 0))).join(' · ') : T('Aucune vague reconnue : colle les exports API ou le texte de la mission.')) : '';
     return w;
   };
 
   const box = $('[data-ships]');
   SHIPS.forEach((id) => {
-    const l = document.createElement('label'); l.className = 'field';
-    l.append(T(C.UNITS[id][0]));
-    const i = document.createElement('input'); i.type = 'number'; i.min = '0'; i.step = '1'; i.dataset.ship = String(id); i.placeholder = '0';
-    l.appendChild(i); box.appendChild(l);
+    const l = document.createElement('label'); l.className = 'anom-ship';
+    const n = document.createElement('span'); n.textContent = T(C.UNITS[id][0]);
+    const i = document.createElement('input'); i.type = 'number'; i.min = '0'; i.step = '1'; i.dataset.ship = String(id); i.placeholder = '0'; i.inputMode = 'numeric';
+    const sync = () => l.classList.toggle('has', (+i.value || 0) > 0);
+    i.addEventListener('input', sync); l._sync = sync;
+    l.append(n, i); box.appendChild(l);
   });
+  const syncShips = () => box.querySelectorAll('.anom-ship').forEach((l) => l._sync && l._sync());
   const ms = k('mission');
   MISSIONS.forEach(([name, r]) => ms.add(new Option(T(name) + ' · ' + String(r).replace('.', ',') + ' %', String(r))));
   ms.addEventListener('change', () => { k('ratio').value = ms.value; save(); });
@@ -167,10 +178,11 @@
     if (!o) { out.textContent = myApi.value.trim() ? T('Export API non reconnu.') : ''; return; }
     const x = fromApi(o);
     root.querySelectorAll('[data-ship]').forEach((i) => { i.value = x.units[i.dataset.ship] || ''; });
+    syncShips();
     k('mw').value = String(Math.round(x.tech.weapons * 10)); k('ms').value = String(Math.round(x.tech.shield * 10)); k('ma').value = String(Math.round(x.tech.armor * 10));
     out.textContent = T('Flotte et technologies remplies.'); save();
   });
-  k('mode').addEventListener('change', modeSync);
+  syncShips();
   k('paste').addEventListener('input', showParsed);
   // Composition transmise par l'extension : #vagues=<JSON [{id: n}, …]>
   try {

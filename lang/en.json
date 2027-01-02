@@ -2070,7 +2070,23 @@
 "Export API de ta flotte": "Your fleet's API export",
 "Export API non reconnu.": "API export not recognised.",
 "Flotte et technologies remplies.": "Fleet and technologies filled in.",
-"Composition des vagues (API ou texte copié depuis la mission)": "Wave composition (API or text copied from the mission)"
+"Composition des vagues (API ou texte copié depuis la mission)": "Wave composition (API or text copied from the mission)",
+"Coller l'API": "Paste API",
+"Export API de ta flotte : {\"coords\":\"…\",\"researches\":{…},\"ships\":{…}}": "Your fleet's API export: {\"coords\":\"…\",\"researches\":{…},\"ships\":{…}}",
+"Pourcentages du rapport de combat (technologies + bonus).": "Percentages from the combat report (technologies + bonuses).",
+"Les vagues ennemies": "Enemy waves",
+"Connues": "Known",
+"Estimées": "Estimated",
+"Exports API des vagues (un bloc par vague), ou le texte de la mission acceptée": "Wave API exports (one block per wave), or the accepted mission's text",
+"Force d'une vague": "Wave strength",
+"% de ta flotte": "% of your fleet",
+"Technologies ennemies": "Enemy technologies",
+"(utilisées seulement pour un collage en texte : les exports API donnent les leurs)": "(only used for pasted text: API exports carry their own)",
+"Rapide · 10 missions": "Fast · 10 missions",
+"Normale · 30 missions": "Normal · 30 missions",
+"Fine · 80 missions": "Fine · 80 missions",
+"Aucune vague reconnue : colle les exports API ou le texte de la mission.": "No wave recognised: paste the API exports or the mission text.",
+"V": "W"
 },
 "patterns": [
 [

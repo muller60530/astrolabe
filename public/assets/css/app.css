@@ -1385,12 +1385,41 @@ html.rg-embed main#contenu { padding-top: 14px; }
 /* Texte réservé aux lecteurs d'écran */
 .sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 caption.sr-only { caption-side: top; }
+
 /* Simulateur d'anomalie */
-.anom-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; margin-bottom: 12px; }
-.anom h2 { font-size: 14px; margin: 0 0 6px; }
-.anom-ships { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 6px 10px; }
-.anom-tech { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 8px; }
+.anom-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-bottom: 14px; }
+@media (min-width: 980px) { .anom-layout { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); align-items: start; } }
+.anom-card { display: grid; gap: 14px; padding: 18px; }
+.anom-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.anom-head h2 { display: flex; align-items: center; gap: 10px; font-size: 17px; margin: 0; }
+.anom-step { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--amber); color: var(--on-amber); font: 700 13px/1 var(--font); }
+.anom-mode button { border: 0; background: transparent; color: var(--ink2); font: 600 13px/1 var(--font); padding: 7px 14px; border-radius: 999px; cursor: pointer; }
+.anom-mode button.on { background: var(--amber); color: var(--on-amber); }
+.anom-apibox { display: grid; gap: 4px; }
+.anom-apibox textarea, .anom-paste textarea { width: 100%; resize: vertical; font: 12px/1.45 ui-monospace, SFMono-Regular, Menlo, monospace; }
+.anom-ships { display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 8px; }
+.anom-ship { display: grid; gap: 4px; padding: 8px 10px 10px; border: 1px solid var(--line2); border-radius: 10px; background: rgba(255,255,255,.02); transition: border-color .15s, background .15s; }
+.anom-ship span { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.anom-ship input { width: 100%; padding: 6px 8px; font-size: 15px; font-weight: 600; background: transparent; border: 0; border-bottom: 1px solid var(--line2); border-radius: 0; color: var(--ink); }
+.anom-ship input:focus { outline: none; border-bottom-color: var(--amber); }
+.anom-ship.has { border-color: rgba(245,181,68,.55); background: rgba(245,181,68,.06); }
+.anom-ship.has span { color: var(--amber2); }
+.anom-row3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.anom-span2 { grid-column: span 2; }
+.anom-f { display: grid; gap: 5px; font-size: 12px; color: var(--muted); min-width: 0; }
+.anom-f > span:first-child { font-weight: 600; }
+.anom-f select, .anom-f > input { width: 100%; }
+.anom-pct { display: flex; align-items: center; gap: 6px; }
+.anom-pct input { width: 100%; min-width: 0; }
+.anom-pct i { font-style: normal; color: var(--muted); font-size: 12px; white-space: nowrap; }
+.anom-hint { margin: -6px 0 0; }
+.anom-parsed { margin: -4px 0 0; font-size: 13px; color: var(--muted); }
+.anom-parsed.ok { color: var(--good); } .anom-parsed.ko { color: var(--bad); }
+.anom-sub { display: grid; gap: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+.anom-subt { font-size: 13px; font-weight: 600; color: var(--ink2); } .anom-subt small { font-weight: 400; }
+.anom-foot { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: end; padding-top: 12px; border-top: 1px solid var(--line); }
+.anom-go { height: 42px; padding: 0 22px; font-weight: 700; }
+@media (max-width: 520px) { .anom-row3 { gap: 6px; } .anom-pct i { display: none; } .anom-foot { grid-template-columns: 1fr; } .anom-go { width: 100%; } }
 .anom-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 12px; }
-.anom-kpis > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line, #2a3550); border-radius: 10px; }
-.anom-kpis .l { font-size: 12px; color: var(--muted, #8a97b3); } .anom-kpis .v { font-size: 20px; font-weight: 700; } .anom-kpis .s { font-size: 12px; }
-.anom-api { margin: 0 0 8px; } .anom-api textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 12px; }
+.anom-kpis > div { display: grid; gap: 2px; padding: 12px 14px; border: 1px solid var(--line2); border-radius: 12px; background: rgba(255,255,255,.02); }
+.anom-kpis .l { font-size: 12px; color: var(--muted); } .anom-kpis .v { font-size: 22px; font-weight: 700; font-family: var(--display); } .anom-kpis .s { font-size: 12px; }
