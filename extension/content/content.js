@@ -233,6 +233,8 @@
           const head = el.querySelector('.msgHead, .msg_head, .msgHeadContent, .msgTitle') || el;
           head.append(b);
         }
+        // Rapport tout juste compté : des étoiles filent vers Radar
+        if (state === 'ok' && b.dataset.state && b.dataset.state !== 'ok' && window.RadarFx) window.RadarFx.stars(b);
         b.dataset.state = state;
         b.querySelector('.rs-i').textContent = { ok: '✓ Radar', wait: '⏳ Radar', err: '✗ Radar', local: '• Radar' }[state];
         b.querySelector('.rs-i').title = { ok: 'Envoyé à Radar Galactique (suivi du compte)', wait: 'En attente d\'envoi vers Radar Galactique', err: 'Envoi échoué : ' + ((st.journalAuto || {}).error || ''), local: active ? 'Gardé dans le navigateur : envoi automatique coupé (Alt+R › Radar Galactique en ligne)' : 'Gardé dans le navigateur : pas de jeton ou envoi non autorisé' }[state];

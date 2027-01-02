@@ -318,7 +318,55 @@
       if (gs) want.push(gs);
     });
     loadDanger([...new Set(want)]);
+    if (on('orion.claim')) claimBar(ms); else { const o = document.getElementById('radar-orion-claim'); if (o) o.remove(); }
     return true;
+  }
+
+  // ---------- Lithium à payer pour récupérer toutes les missions ----------
+  // Par mission : le coût de récompense total (budget en lithium) réparti sur ses vagues, plus ce qui attend déjà
+  // d'être récupéré (bouton « Récupérer »). Comparé à ton stock de lithium et à ta production.
+  function claimBar(ms) {
+    const bar = document.querySelector('.orionLithiumBar');
+    if (!bar || !bar.parentElement) return;
+    const amountEl = bar.querySelector('.orionLithiumAmount');
+    const stock = amountEl ? (parseFloat(amountEl.getAttribute('data-value')) || num(amountEl.textContent)) : 0;
+    const capEl = bar.querySelector('.orionLithiumStorageCapacity');
+    const cap = capEl ? num((capEl.textContent || '').replace(/^\s*\/\s*/, '')) : 0;
+    const prod = liProd > 0 ? liProd : (cap > 0 ? cap / 168 : 0);   // le réservoir vaut une semaine de production
+    let total = 0, waves = 0;
+    const lines = [];
+    ms.forEach((m) => {
+      const wv = /(\d+)\s*\/\s*(\d+)/.exec((m.querySelector('.nodeWave') || {}).textContent || '');
+      const all = wv ? +wv[2] : 0, cur = wv ? +wv[1] : 0;
+      const budgetEl = m.querySelector('.rewardCostsValue');
+      const budget = budgetEl ? (num(budgetEl.getAttribute('data-tooltip-title')) || num(budgetEl.textContent)) : 0;
+      const btn = m.querySelector('.collectRewards .btnSub');
+      const pending = btn ? num((btn.textContent.split(':').pop() || '')) : 0;
+      const per = all > 0 && budget > 0 ? budget / all : 0;
+      const left = all > 0 ? Math.max(0, all - cur + 1) : 0;
+      const need = pending + left * per;
+      if (need <= 0) return;
+      total += need; waves += left;
+      const name = ((m.querySelector('.missionNameText') || {}).textContent || 'Mission').trim();
+      const lvl = ((m.querySelector('.missionLevel') || {}).textContent || '').replace(/\D/g, '');
+      lines.push(name + (lvl ? ' (niv. ' + lvl + ')' : '') + ' · ' + left + '/' + all + ' vague' + (left > 1 ? 's' : '') + (pending ? ' · ' + fmt(pending) + ' à récupérer' : '') + ' : ' + fmt(need) + ' Li');
+    });
+    let el = document.getElementById('radar-orion-claim');
+    if (total <= 0) { if (el) el.remove(); return; }
+    const short = stock - total;
+    const key = [Math.round(total), Math.round(stock / 1e5), waves, Math.round(prod)].join('|');
+    if (!el) { el = document.createElement('div'); el.id = 'radar-orion-claim'; bar.parentElement.insertBefore(el, bar.nextSibling); }
+    if (el.dataset.k === key) return;
+    el.dataset.k = key;
+    el.className = short < 0 ? 'is-short' : 'is-ok';
+    el.textContent = '';
+    const sp = (cls, txt) => { const x = document.createElement('span'); x.className = cls; x.textContent = txt; return x; };
+    el.append(sp('lb', 'Lithium pour tout récupérer (' + waves + ' vague' + (waves > 1 ? 's' : '') + ')'), sp('v', fmt(total)));
+    el.append(sp('sep', '·'));
+    if (short < 0) el.append(sp('st', 'Il manque ' + fmt(-short) + (prod > 0 ? ' (' + hours(-short / prod) + ' de production)' : '')));
+    else el.append(sp('st ok', '✓ Couvert (+' + fmt(short) + ')'));
+    el.title = lines.join('\n') + '\n\nTotal : ' + fmt(total) + ' Li · stock ' + fmt(stock) + ' Li' + (prod > 0 ? ' · production ' + fmt(prod) + ' Li/h' + (liProd > 0 ? '' : ' (estimée : réservoir ÷ 168 h)') : '')
+      + '\nPar mission : coût de récompense réparti sur ses vagues, plus ce qui attend d\'être récupéré.';
   }
 
   // ---------- Simulation des vagues d'une mission acceptée ----------
@@ -405,7 +453,7 @@
   css.textContent = `
     .radar-orion-val,.radar-orion-danger{display:inline-block;margin-left:6px;padding:0 6px;border-radius:3px;font:700 11px/17px Verdana,Arial,sans-serif;white-space:nowrap;vertical-align:middle;cursor:help;border:1px solid #3a4a5c;background:#0d1620;color:#cfe3f5}
     .radar-orion-ok{color:#5fe08a;border-color:#2f7a48}.radar-orion-mid{color:#ffb84d;border-color:#8a6420}.radar-orion-low{color:#ff6b6b;border-color:#8a2f2f}
-    .radar-orion-sim{display:inline-block;margin-left:6px;padding:0 8px;border-radius:3px;font:700 11px/19px Verdana,Arial,sans-serif;white-space:nowrap;vertical-align:middle;cursor:pointer;border:1px solid #2f6fb0;background:#0f2742;color:#cfe3f5}.radar-orion-sim:hover{background:#17385e}.radar-orion-danger{cursor:pointer}.radar-orion-safe{color:#5fe08a;border-color:#2f7a48}.radar-orion-warning{color:#ffb84d;border-color:#8a6420}.radar-orion-dangerous{color:#fff;background:#8a1f1f;border-color:#c43a3a}.radar-orion-unknown{color:#8aa0b5}
+    #radar-orion-claim{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:6px 12px 8px;padding:6px 14px;border-radius:6px;font:700 12px/18px Verdana,Arial,sans-serif;color:#dfe7f2;background:linear-gradient(90deg,rgba(40,28,8,.9),rgba(22,16,6,.9));border:1px solid #c98a1e;box-shadow:0 0 10px rgba(245,181,68,.15);cursor:help}#radar-orion-claim .v{color:#7fc8ff}#radar-orion-claim .st{color:#ffb84d}#radar-orion-claim .st.ok{color:#5fe08a}#radar-orion-claim.is-ok{border-color:#2f7a48;background:linear-gradient(90deg,rgba(10,32,20,.9),rgba(8,20,14,.9))}#radar-orion-claim .sep{color:#6b7a8c}.radar-orion-sim{display:inline-block;margin-left:6px;padding:0 8px;border-radius:3px;font:700 11px/19px Verdana,Arial,sans-serif;white-space:nowrap;vertical-align:middle;cursor:pointer;border:1px solid #2f6fb0;background:#0f2742;color:#cfe3f5}.radar-orion-sim:hover{background:#17385e}.radar-orion-danger{cursor:pointer}.radar-orion-safe{color:#5fe08a;border-color:#2f7a48}.radar-orion-warning{color:#ffb84d;border-color:#8a6420}.radar-orion-dangerous{color:#fff;background:#8a1f1f;border-color:#c43a3a}.radar-orion-unknown{color:#8aa0b5}
     .radar-orion-box{white-space:pre-wrap;margin:6px 0;padding:6px 8px;background:#0d1620;border:1px solid #3a4a5c;border-radius:4px;color:#cfe3f5;font:11px/1.45 Verdana,Arial,sans-serif;text-align:left}
     .radar-orion-bar{position:relative;z-index:40;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:8px 0 10px;padding:8px 10px;background:#0f1922;border:1px solid #1f2e3e;border-radius:10px;color:#cfdbe7;font:12px Inter,"Segoe UI",system-ui,Arial,sans-serif}
     .radar-orion-bar strong{color:#6cb4ff;letter-spacing:.04em}

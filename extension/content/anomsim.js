@@ -30,6 +30,33 @@
 
   let root = null, shadow = null, state = null;
 
+  // Icônes des vaisseaux et défenses : celles du jeu (élément technology-icon), recopiées dans la fenêtre
+  const ICON = { 202: 'transportersmall', 203: 'transporterlarge', 204: 'fighterlight', 205: 'fighterheavy', 206: 'cruiser', 207: 'battleship', 215: 'interceptor',
+    211: 'bomber', 213: 'destroyer', 214: 'deathstar', 218: 'reaper', 219: 'explorer', 209: 'recycler', 210: 'espionageprobe', 208: 'colonyship',
+    401: 'rocketlauncher', 402: 'lasercannonlight', 403: 'lasercannonheavy', 404: 'gausscannon', 405: 'ioncannon', 406: 'plasmacannon', 407: 'shielddomesmall', 408: 'shielddomelarge' };
+  const iconCache = {};
+  function icon(id, size) {
+    const k = id + '@' + size;
+    if (!(k in iconCache)) {
+      iconCache[k] = null;
+      if (ICON[id]) {
+        const t = document.createElement('technology-icon');
+        t.setAttribute('regular', ''); t.setAttribute(ICON[id], '');
+        t.style.cssText = 'position:absolute;left:-9999px;top:0;width:' + size + 'px;height:' + size + 'px;--var-width:' + size + ';--var-height:' + size;
+        document.body.appendChild(t);
+        const cs = getComputedStyle(t);
+        if (cs.backgroundImage && cs.backgroundImage !== 'none') iconCache[k] = { img: cs.backgroundImage, size: cs.backgroundSize, pos: cs.backgroundPosition };
+        t.remove();
+      }
+    }
+    const c = iconCache[k];
+    const sp = document.createElement('span'); sp.className = 'ic';
+    sp.style.width = sp.style.height = size + 'px';
+    if (c) { sp.style.backgroundImage = c.img; sp.style.backgroundSize = c.size; sp.style.backgroundPosition = c.pos; }
+    else sp.classList.add('none');
+    return sp;
+  }
+
   /** Flotte déjà sur place (lignes « Flottes » de la mission qui ne sont pas des vagues) */
   function stationed(m) {
     const out = {};
@@ -86,6 +113,10 @@
   .ships { display: grid; grid-template-columns: repeat(auto-fill, minmax(168px, 1fr)); gap: 8px; }
   .ship { display: grid; gap: 4px; padding: 8px 10px; border-radius: 10px; border: 1px solid #22324a; background: linear-gradient(180deg, #131d2c, #0e1622); }
   .ship.has { border-color: rgba(245,181,68,.6); box-shadow: 0 0 0 1px rgba(245,181,68,.15) inset; }
+  .ic { display: inline-block; flex: none; border-radius: 6px; background-repeat: no-repeat; border: 1px solid #2a3a52; box-shadow: 0 2px 6px rgba(0,0,0,.4); }
+  .ic.none { background: linear-gradient(135deg, #1b2a40, #0c1420); }
+  .ship .top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .unit { display: inline-flex; align-items: center; gap: 5px; }
   .ship .nm { font-size: 11px; color: #9fb0c6; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ship.has .nm { color: #ffd58a; }
   .ship .row { display: flex; gap: 4px; }
   .ship input { flex: 1 1 auto; width: 100%; min-width: 0; background: #080d15; border: 1px solid #243449; border-radius: 6px; color: #fff; font: 700 13px Inter, Arial; padding: 5px 7px; text-align: right; }
@@ -163,7 +194,7 @@
     const grid = el('div', 'ships');
     SHIPS.forEach((id) => {
       const c = el('div', 'ship' + (s.fleet[id] ? ' has' : ''));
-      c.append(el('span', 'nm', name(id)));
+      const top = el('div', 'top'); top.append(icon(id, 34), el('span', 'nm', name(id))); c.append(top);
       const r = el('div', 'row');
       const i = el('input'); i.type = 'number'; i.min = '0'; i.value = s.fleet[id] || ''; i.placeholder = '0';
       i.addEventListener('input', () => { const n = Math.max(0, Math.floor(+i.value || 0)); if (n) s.fleet[id] = n; else delete s.fleet[id]; c.classList.toggle('has', !!n); foot(); });
@@ -211,7 +242,7 @@
       h.addEventListener('click', () => box.classList.toggle('open'));
       const dt = el('div', 'dt');
       const un = el('div', 'units');
-      Object.entries(w.units).sort((a, b) => b[1] * uval(b[0]) - a[1] * uval(a[0])).forEach(([id, n]) => { const u = el('span', 'unit'); const b = el('b', '', fmt(n)); u.append(b, ' ' + name(id)); un.append(u); });
+      Object.entries(w.units).sort((a, b) => b[1] * uval(b[0]) - a[1] * uval(a[0])).forEach(([id, n]) => { const u = el('span', 'unit'); u.title = name(id); const b = el('b', '', fmt(n)); u.append(icon(id, 20), b, ' ' + name(id)); un.append(u); });
       dt.append(un, el('div', 'small', 'Technologies ennemies : armes ' + Math.round(w.tech.weapons * 10) + ' % · bouclier ' + Math.round(w.tech.shield * 10) + ' % · coque ' + Math.round(w.tech.armor * 10) + ' %'
         + (wr && Object.keys(wr.lost).length ? ' · tu perds en moyenne ' + Object.entries(wr.lost).filter(([, v]) => v >= 0.5).map(([id, v]) => fmt(v) + ' ' + name(id)).join(', ') : '')));
       box.append(h, dt); right.append(box);
