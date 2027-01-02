@@ -59,7 +59,7 @@ $totalPlanets = array_sum(array_column($share, 'n')) ?: 1;
     $dtxt .= "\n" . \Radar\Core\Config::appUrl() . strtok((string) ($_SERVER['REQUEST_URI'] ?? ''), '?#') . '#topflop'; ?>
   <div data-tab="Top et flop du jour" data-tab-icon="chart" id="topflop">
     <section class="card">
-      <div class="card-head"><h2>Top et flop des membres sur 24 h</h2><button type="button" class="btn small" data-copy="<?= e($dtxt) ?>" title="Copie un résumé prêt à coller dans Discord">Copier pour Discord</button></div>
+      <div class="card-head"><h2>Top et flop des membres sur 24 h</h2><span class="row" style="gap:6px"><a class="btn small" href="<?= $b ?>/alliance/<?= (int) $a['id'] ?>/top-flop.png" target="_blank" rel="noopener" title="Image du top et flop, à partager sur Discord ou un forum">Image</a><button type="button" class="btn small" data-copy="<?= e(\Radar\Core\Config::appUrl() . $b . '/alliance/' . (int) $a['id'] . '/top-flop.png') ?>" title="Copie le lien de l'image : Discord l'affiche directement">Copier le lien de l'image</button><button type="button" class="btn small" data-copy="<?= e($dtxt) ?>" title="Copie un résumé prêt à coller dans Discord">Copier pour Discord</button></span></div>
       <div class="al-tf">
         <?php foreach ($mv as $ck => $rows): if (!$rows) continue; $top = array_slice(array_filter($rows, fn ($r) => (float) $r['delta'] > 0), 0, 5); $flop = array_slice(array_reverse(array_filter($rows, fn ($r) => (float) $r['delta'] < 0)), 0, 5); ?>
         <div class="al-tf-col">

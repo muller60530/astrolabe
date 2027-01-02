@@ -75,6 +75,7 @@
   .sy-gv { position: absolute; left: 0; right: 0; bottom: 2px; text-align: center; display: grid; } .sy-gv b { font-size: 24px; color: #f2f7fc; } .sy-gv span { font-size: 10px; color: var(--muted); }
   .sy-leg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; } .sy-leg div { display: flex; align-items: center; gap: 6px; } .sy-leg i { width: 9px; height: 9px; border-radius: 3px; } .sy-leg b { margin-left: auto; color: #e8f1fa; }
   .sy-sep { height: 1px; background: #1f2e3e; }
+  .sy-ic.img { background-size: 100% 100%; color: transparent; border: 0; width: 26px; height: 26px; border-radius: 6px; }
   .sy-kv { display: flex; justify-content: space-between; gap: 8px; } .sy-kv span { color: #9fb2c4; } .sy-kv b { color: #e8f1fa; font-weight: 600; }
   .sy-big { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 8px; flex-wrap: wrap; } .sy-big b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; } .sy-big span { color: #9fb2c4; font-size: 12px; } .sy-big small { font-size: 11px; }
   .sy-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin-bottom: 8px; }
@@ -1171,6 +1172,21 @@
       pM: Math.round(prod.metal * 24), pC: Math.round(prod.crystal * 24), pD: Math.round(prod.deuterium * 24),
     };
   }
+  /** Ferrailleur du site : vaisseaux, défenses, hangars et ressources de chaque planète et lune (page Empire) */
+  function scrapData() {
+    const e = state.empire[host];
+    if (!e || !e.levels) return null;
+    const list = [];
+    (e.planets || []).forEach((p) => {
+      [['', false], ['L', true]].forEach(([suf, moon]) => {
+        const lv = e.levels[p.coords + suf]; if (!lv) return;
+        const units = {}; for (const id in lv) if (((+id >= 202 && +id <= 219) || (+id >= 401 && +id <= 408)) && +lv[id] > 0) units[id] = +lv[id];
+        const sn = (e.seen || {})[p.coords + suf] || {};
+        list.push({ coords: p.coords, moon, name: moon ? 'Lune' : p.name || '', units, store: { 22: +lv[22] || 0, 23: +lv[23] || 0, 24: +lv[24] || 0 }, res: { metal: sn.metal || 0, crystal: sn.crystal || 0, deuterium: sn.deuterium || 0 } });
+      });
+    });
+    return list.length ? { planets: list } : null;
+  }
   function siteTool(path, data) {
     const site = ((state.settings && state.settings.server) || 'https://radargalactique.com').replace(/\/$/, '');
     return site + path + '#empire=' + encodeURIComponent(JSON.stringify(data));
@@ -1181,7 +1197,8 @@
     const sumE = empireSummary();
     const tools = sumE ? h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
       h('a', { class: 'btnlike', href: siteTool('/outils/amortissement', sumE), target: '_blank', rel: 'noopener', title: 'Ouvre l\'outil Amortissement du site rempli avec ton empire (planètes, mines, plasma, astrophysique, température, classe)' }, '📈 Amortissement'),
-      h('a', { class: 'btnlike', href: siteTool('/outils/planificateur', sumE), target: '_blank', rel: 'noopener', title: 'Ouvre le planificateur de coûts avec ta production par jour et ton nombre de planètes' }, '🧮 Planificateur')) : null;
+      h('a', { class: 'btnlike', href: siteTool('/outils/planificateur', sumE), target: '_blank', rel: 'noopener', title: 'Ouvre le planificateur de coûts avec ta production par jour et ton nombre de planètes' }, '🧮 Planificateur'),
+      scrapData() ? h('a', { class: 'btnlike', href: siteTool('/outils/ferrailleur', scrapData()), target: '_blank', rel: 'noopener', title: 'Ouvre le ferrailleur du site avec les vaisseaux, défenses et hangars de chaque planète' }, '♻ Ferrailleur') : null) : null;
     if (!e || !e.planets.length) return h('div', { style: 'display:grid;gap:6px' }, h('span', { class: 'hint' }, 'Ouvre la page Empire du jeu : toutes tes planètes sont relevées d\'un coup.'), h('div', {}, open));
     const tot = { metal: 0, crystal: 0, deuterium: 0 }, prod = { metal: 0, crystal: 0, deuterium: 0 };
     const body = h('tbody');
@@ -1342,6 +1359,20 @@
       : h('p', { class: 'muted small' }, 'Ouvre la page Empire pour calculer le plan.'));
     // Technologies clés
     const TECH = [[109, 'Armes'], [110, 'Bouclier'], [111, 'Coque'], [115, 'Combustion'], [117, 'Impulsion'], [118, 'Hyperespace'], [114, 'Hyperespace (tech.)'], [124, 'Astrophysique'], [120, 'Laser']].filter(([id]) => techLevel(id) != null).slice(0, 6);
+    // Recherche : planète de départ qui donne le plus haut niveau de laboratoire avec le réseau de recherche intergalactique
+    // (son propre laboratoire + les N meilleurs des autres planètes, N = niveau du réseau) : le temps de recherche est
+    // proportionnel à 1 / (1 + niveau effectif).
+    const labs = (e.planets || []).map((p) => ({ p, lab: +(((e.levels || {})[p.coords] || {})[31] || 0) })).filter((x) => x.lab > 0);
+    const irn = techLevel(123) || 0;
+    const effOf = (x) => x.lab + labs.filter((y) => y !== x).map((y) => y.lab).sort((a, b) => b - a).slice(0, irn).reduce((a, b) => a + b, 0);
+    const ranked = labs.map((x) => ({ ...x, eff: effOf(x) })).sort((a, b) => b.eff - a.eff || b.lab - a.lab);
+    const worst = ranked.length ? ranked[ranked.length - 1].eff : 0;
+    const labCard = ranked.length ? card('Recherche', 'réseau niveau ' + irn,
+      kv('Lance tes recherches depuis', '[' + ranked[0].p.coords + '] ' + (ranked[0].p.name || ''), 'var(--good)'),
+      kv('Laboratoire effectif', 'niveau ' + ranked[0].eff + ' (' + ranked[0].lab + ' + ' + (ranked[0].eff - ranked[0].lab) + ' relié' + (irn > 1 ? 's' : '') + ')'),
+      ranked.length > 1 && worst < ranked[0].eff ? kv('Gain de temps', '−' + Math.round(100 * (1 - (1 + worst) / (1 + ranked[0].eff))) + ' % par rapport à [' + ranked[ranked.length - 1].p.coords + ']') : null,
+      h('p', { class: 'muted small' }, 'Avec le réseau de recherche, ton laboratoire s\'ajoute aux ' + irn + ' meilleurs des autres planètes (chacun doit avoir le niveau demandé par la recherche).'))
+      : null;
     const techCard = card('Technologies clés', null, TECH.length ? h('div', { class: 'sy-techs' }, TECH.map(([id, l]) => h('div', {}, h('span', {}, l), h('b', {}, String(techLevel(id)))))) : h('p', { class: 'muted small' }, 'Ouvre la page Recherche ou Empire du jeu.'));
     // Flotte à quai
     const ships = {};
@@ -1350,7 +1381,7 @@
     const CIV = [202, 203, 208, 209, 210, 212, 217, 219];
     const nShips = Object.values(ships).reduce((a, b) => a + b, 0);
     const value = Object.entries(ships).reduce((a, [id, n]) => a + n * unitCost(+id), 0);
-    const fleetCard = card('Flotte à quai', nShips ? nShips.toLocaleString('fr-FR') + ' vaisseaux' : null, nShips ? h('div', { class: 'sy-ships' }, Object.keys(ships).sort((a, b) => a - b).map((id) => h('div', { title: AB[id] || id }, h('span', { class: 'sy-ic' + (CIV.includes(+id) ? '' : ' mil') }, AB[id] || id), h('b', {}, ships[id].toLocaleString('fr-FR')))))
+    const fleetCard = card('Flotte à quai', nShips ? nShips.toLocaleString('fr-FR') + ' vaisseaux' : null, nShips ? h('div', { class: 'sy-ships' }, Object.keys(ships).sort((a, b) => a - b).map((id) => h('div', { title: AB[id] || id }, (window.RadarShipIcons && window.RadarShipIcons.has(id) ? h('span', { class: 'sy-ic img', title: AB[id] || id, style: 'background-image:' + window.RadarShipIcons.url(id) }) : h('span', { class: 'sy-ic' + (CIV.includes(+id) ? '' : ' mil') }, AB[id] || id)), h('b', {}, ships[id].toLocaleString('fr-FR')))))
       : h('p', { class: 'muted small' }, 'Ouvre la page Empire du jeu pour compter tes vaisseaux.'), nShips ? h('div', { class: 'sy-foot' }, h('span', {}, 'Valeur (coût de construction)'), h('b', {}, short(value))) : null);
     // Orion
     // Tes planètes observables par une phalange ennemie connue (rapports d'espionnage de lunes)
@@ -1399,7 +1430,7 @@
       h('div', { class: 'sy-grid' },
         h('div', { class: 'sy-col' }, todayCard, pointsCard, rankCard, orionCard),
         h('div', { class: 'sy-col' }, prodCard, planCard),
-        h('div', { class: 'sy-col' }, techCard, fleetCard, phxCard)),
+        h('div', { class: 'sy-col' }, techCard, labCard, fleetCard, phxCard)),
       h('div', { class: 'sy-note muted small' }, 'Données relevées dans tes pages (Empire, vue générale, Orion). Alt + C pour ouvrir ou fermer.'));
   }
   function closeSynth() { if (synthEl) { synthEl.remove(); synthEl = null; } }

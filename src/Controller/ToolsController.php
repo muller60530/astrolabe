@@ -23,6 +23,7 @@ final class ToolsController extends Base
         'expedition' => ['Calculateur d\'expédition', 'Gain maximal selon le meilleur score et la flotte envoyée.'],
         'anomalie' => ['Simulateur d\'anomalie', 'Mission Orion vague après vague : pertes attendues, chances de n\'avoir aucune perte, débris, flotte au retour.'],
         'planificateur' => ['Planificateur de coûts', 'Un panier de bâtiments et de recherches : coût total niveau par niveau, et quand tout sera réuni avec ta production.'],
+        'ferrailleur' => ['Ferrailleur', 'Vendre vaisseaux et défenses au ferrailleur : les unités qui rendent le plus de la ressource voulue, et la place dans les hangars.'],
         'amortissement' => ['Amortissement', 'Les améliorations qui rapportent le plus vite : mines, plasma, nouvelle colonie, avec un plan des prochains niveaux.'],
     ];
 

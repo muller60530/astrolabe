@@ -174,6 +174,7 @@ $r->get("$U/recherche", [Pub::class, 'search']);
 $r->get("$U/classement", [Pub::class, 'ranking']);
 $r->get("$U/joueur/$id", [Pub::class, 'player']);
 $r->get("$U/alliance/$id", [Pub::class, 'alliance']);
+$r->get("$U/alliance/$id/top-flop.png", [Pub::class, 'allianceTopFlop']);
 $r->get("$U/galaxie", [Pub::class, 'galaxy']);
 $r->get("$U/galaxie/{g:\d+}", [Pub::class, 'galaxy']);
 $r->get("$U/galaxie/{g:\d+}/{s:\d+}", [Pub::class, 'galaxy']);

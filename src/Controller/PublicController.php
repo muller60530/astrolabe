@@ -337,6 +337,28 @@ final class PublicController extends Base
         ]);
     }
 
+    /** Top et flop du jour de l'alliance, en image PNG (Discord, forum), mise en cache 10 minutes. */
+    public function allianceTopFlop(Request $req): Response
+    {
+        $u = $this->universeOr404($req) ?? throw new NotFound();
+        $a = Stats::alliance((int) $u['id'], (int) $req->params['id']) ?? throw new NotFound('Alliance introuvable');
+        if (!\Radar\Service\TopFlopCard::available()) {
+            return Response::notFound('Images indisponibles sur ce serveur');
+        }
+        $lang = \Radar\Core\I18n::locale();
+        $png = \Radar\Core\Cache::remember('al_topflop_' . (int) $a['id'] . '_' . $lang, 600, function () use ($a, $u, $lang): string {
+            $cats = [];
+            foreach (Stats::allianceMovers((int) $a['id']) as $ck => $rows) {
+                $up = array_values(array_filter($rows, fn ($r) => (float) $r['delta'] > 0));
+                $down = array_reverse(array_values(array_filter($rows, fn ($r) => (float) $r['delta'] < 0)));
+                $cats[] = ['label' => Stats::CATEGORIES[$ck] ?? $ck, 'top' => array_slice($up, 0, 3), 'flop' => array_slice($down, 0, 3)];
+            }
+            return base64_encode((new \Radar\Service\TopFlopCard())->render(['lang' => $lang, 'tag' => $a['tag'], 'name' => $a['name'], 'universe' => $u['name'],
+                'date' => (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->format('d/m/Y H:i'), 'cats' => $cats]));
+        });
+        return new Response((string) base64_decode($png), 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=600']);
+    }
+
     public function galaxy(Request $req): Response
     {
         $u = $this->universeOr404($req) ?? throw new NotFound();

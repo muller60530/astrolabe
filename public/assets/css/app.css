@@ -1442,3 +1442,29 @@ caption.sr-only { caption-side: top; }
 /* Simulateur du site : bascule entre le simulateur Radar (celui de l'extension) et l'ancien */
 .sim-switch { margin: -.4rem 0 .8rem; text-align: right; font-size: .85rem; }
 .sim-radar { margin-bottom: 1rem; }
+
+/* Ferrailleur */
+.scrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.scrap-units, .scrap-out { grid-column: 1 / -1; }
+@media (max-width: 800px) { .scrap { grid-template-columns: 1fr; } }
+.scrap-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: .6rem; }
+.scrap-u { display: grid; gap: .3rem; padding: .6rem .7rem; border-radius: 12px; border: 1px solid rgba(255,255,255,.08); background: rgba(255,255,255,.02); }
+.scrap-u.has { border-color: rgba(245,181,68,.6); }
+.scrap-top { display: flex; align-items: center; gap: .5rem; min-width: 0; }
+.scrap-ic { flex: none; width: 30px; height: 30px; border-radius: 7px; background-size: 100% 100%; }
+.scrap-n { font-size: .85rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scrap-u small { color: var(--muted, #8a97ab); font-size: .75rem; }
+.scrap-u input { width: 100%; text-align: right; }
+.scrap-kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .6rem; }
+@media (max-width: 800px) { .scrap-kpis { grid-template-columns: repeat(2, 1fr); } }
+.scrap-kpi { display: grid; gap: .15rem; padding: .7rem; border-radius: 12px; background: rgba(255,255,255,.03); border: 1px solid rgba(255,255,255,.07); }
+.scrap-kpi span { font-size: .72rem; text-transform: uppercase; letter-spacing: .06em; color: var(--muted, #8a97ab); }
+.scrap-kpi b { font-size: 1.2rem; } .scrap-kpi b.gold { color: #f5b544; } .scrap-kpi b.bad { color: #ff9c8f; } .scrap-kpi small { color: var(--muted, #8a97ab); }
+.scrap-store { margin-top: .8rem; padding: .7rem .9rem; border-radius: 12px; border: 1px solid rgba(110,214,150,.3); background: rgba(110,214,150,.06); display: grid; gap: .25rem; font-size: .9rem; }
+.scrap-store.over { border-color: rgba(255,156,143,.4); background: rgba(255,156,143,.06); } .scrap-sl.bad { color: #ff9c8f; }
+.scrap-box { display: grid; gap: .7rem; align-content: start; }
+.scrap-box h2 { margin: 0; }
+.scrap-box .field { display: grid; gap: .3rem; }
+.scrap-box .row { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+.scrap-box .row input, .scrap-box .row select { flex: 1 1 140px; }
+.scrap-box p { margin: 0; }
