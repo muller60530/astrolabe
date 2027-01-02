@@ -3,7 +3,7 @@
 <div class="anom" data-anom data-calc="<?= asset('js/calc.js') ?>" data-worker="<?= asset('js/anomaly-worker.js') ?>">
   <div class="anom-layout">
     <!-- Ta flotte -->
-    <section class="card anom-card">
+    <section class="card anom-card" data-fleet-card>
       <header class="anom-head">
         <h2><span class="anom-step">1</span>Ta flotte envoyée</h2>
         <button type="button" class="btn ghost small" data-api-toggle aria-expanded="false">Coller l'API</button>
@@ -55,7 +55,7 @@
         </div>
       </div>
 
-      <footer class="anom-foot">
+      <footer class="anom-foot" data-est>
         <label class="anom-f"><span>Précision</span>
           <select data-k="trials"><option value="10">Rapide · 10 missions</option><option value="30" selected>Normale · 30 missions</option><option value="80">Fine · 80 missions</option></select></label>
         <button type="button" class="primary anom-go" data-run>Simuler la mission</button>
@@ -64,6 +64,8 @@
     </section>
   </div>
 
+  <!-- Vagues connues : le même simulateur que dans le jeu -->
+  <div class="anom-inline" data-inline-sim hidden></div>
   <section class="card anom-out" data-out hidden>
     <div class="anom-kpis" data-kpis></div>
     <div class="table-wrap"><table class="t">
@@ -76,4 +78,5 @@
   <p class="muted small">Une fois la mission acceptée, le jeu montre la composition de chaque vague : colle-la pour simuler exactement ta mission. Avant, le mode « Estimées » s'appuie sur un modèle tiré de vrais combats d'anomalie : une vague vaut un pourcentage fixe de la flotte envoyée, sa formation est tirée parmi celles observées, et tes pertes restent d'une vague à l'autre. Moteur de combat du simulateur du site, vérifié sur 282 combats réels (pertes totales à 2 % près). Rien n'est envoyé au serveur.</p>
 </div>
 <script src="<?= asset('js/calc.js') ?>" defer></script>
+<script src="<?= asset('js/anomsim.js') ?>" defer></script>
 <script src="<?= asset('js/anomaly.js') ?>" defer></script>

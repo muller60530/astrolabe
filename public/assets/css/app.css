@@ -1431,3 +1431,4 @@ caption.sr-only { caption-side: top; }
 .al-tf-list li { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; padding: 4px 8px; border-radius: 8px; background: rgba(126,230,166,.06); }
 .al-tf-list.flop li { background: rgba(255,156,143,.06); }
 .al-tf-list li span { white-space: nowrap; font-weight: 600; }
+.anom-layout.one { grid-template-columns: minmax(0, 1fr) !important; } .anom-inline { margin-bottom: 14px; }

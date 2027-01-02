@@ -129,7 +129,26 @@
     root.querySelectorAll('[data-mode]').forEach((b) => { b.classList.toggle('on', b.dataset.mode === k('mode').value); b.setAttribute('aria-pressed', String(b.dataset.mode === k('mode').value)); });
     const note = $('[data-etech-note]');
     if (note) note.textContent = known ? T('(utilisées seulement pour un collage en texte : les exports API donnent les leurs)') : '';
+    // Vagues connues : le simulateur du jeu remplace le formulaire (flotte, résultats)
+    const fc = $('[data-fleet-card]'); if (fc) fc.hidden = known;
+    $('[data-out]').hidden = known || !$('[data-kpis]').children.length;
+    const lay = root.querySelector('.anom-layout'); if (lay) lay.classList.toggle('one', known);
+    if (known) openInline(); else { const box = $('[data-inline-sim]'); if (box) { box.hidden = true; box.textContent = ''; } }
   };
+  let inlineKey = '';
+  function openInline() {
+    const box = $('[data-inline-sim]');
+    if (!box || !window.RadarAnomSim || !window.RadarAnomSim.openData) return;
+    const w = parseWaves(k('paste').value);
+    if (!w.length) { box.hidden = true; box.textContent = ''; inlineKey = ''; return; }
+    const key = JSON.stringify(w) + '|' + JSON.stringify(w.map((x) => x._tech || null));
+    if (key === inlineKey && box.children.length) { box.hidden = false; return; }
+    inlineKey = key;
+    const et = { weapons: num('ew') / 10, shield: num('es') / 10, armor: num('ea') / 10 };
+    const W = w.map((x, i) => { const units = Object.assign({}, x); delete units._tech; return { label: T('Vague') + ' ' + (i + 1), eta: '', clock: '', units, tech: x._tech || et }; });
+    box.hidden = false;
+    window.RadarAnomSim.openData(W, {}, { title: T('Mission d\'anomalie'), coords: '' }, { inline: box, fleet: fleet(), tech: { w: num('mw'), s: num('ms'), a: num('ma') } });
+  }
   root.querySelectorAll('[data-mode]').forEach((b) => b.addEventListener('click', () => { k('mode').value = b.dataset.mode; modeSync(); save(); }));
   const apiT = $('[data-api-toggle]'), apiB = $('[data-api-box]');
   if (apiT && apiB) apiT.addEventListener('click', () => { apiB.hidden = !apiB.hidden; apiT.setAttribute('aria-expanded', String(!apiB.hidden)); if (!apiB.hidden) apiB.querySelector('textarea').focus(); });
@@ -183,7 +202,8 @@
     out.textContent = T('Flotte et technologies remplies.'); save();
   });
   syncShips();
-  k('paste').addEventListener('input', showParsed);
+  let pasteT = 0;
+  k('paste').addEventListener('input', () => { showParsed(); clearTimeout(pasteT); pasteT = setTimeout(() => { if (k('mode').value === 'known') openInline(); }, 350); });
   // Composition transmise par l'extension : #vagues=<JSON [{id: n}, …]>
   try {
     const h = new URLSearchParams(location.hash.slice(1)).get('vagues');

@@ -9,7 +9,12 @@
 (function () {
   'use strict';
   if (window.RadarAnomSim) return;
-  const api = globalThis.browser || chrome;
+  // Dans l'extension : stockage de l'extension ; sur le site : stockage du navigateur (même fichier des deux côtés)
+  const ext = globalThis.browser || globalThis.chrome;
+  const api = ext && ext.storage && ext.storage.local ? ext : { storage: { local: {
+    get: (keys, cb) => { const o = {}; [].concat(keys).forEach((k) => { try { const v = localStorage.getItem('radar.' + k); if (v) o[k] = JSON.parse(v); } catch (e) { /* illisible */ } }); cb(o); },
+    set: (o) => { for (const k in o) { try { localStorage.setItem('radar.' + k, JSON.stringify(o[k])); } catch (e) { /* plein */ } } },
+  } } };
   const host = location.host;
   const C = () => globalThis.RadarCalc;
   const LOC = document.documentElement.lang || 'fr';
@@ -149,30 +154,42 @@
   function el(tag, cls, txt) { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
 
   function open(m, info) {
+    const W = waves(m);
+    if (W.length) openData(W, stationed(m), info);
+  }
+  /**
+   * Ouvre le simulateur avec des vagues déjà lues : [{label, eta, clock, units, tech}] (technologies en niveaux).
+   * opts.inline : élément où l'afficher dans la page (site), au lieu d'une fenêtre par-dessus le jeu.
+   */
+  let inlineMode = false;
+  function openData(W, st0, info, opts) {
     if (!C()) { alert('Moteur de simulation indisponible : recharge la page.'); return; }
     close();
-    const W = waves(m);
-    if (!W.length) return;
-    state = { m, info, waves: W, runs: 50, fleet: {}, tech: { w: 0, s: 0, a: 0 }, st: stationed(m), result: null };
+    if (!W || !W.length) return;
+    W.forEach((w) => { if (w.on == null) w.on = true; });
+    inlineMode = !!(opts && opts.inline);
+    state = { m: null, info: info || {}, waves: W, runs: 50, fleet: {}, tech: { w: 0, s: 0, a: 0 }, st: st0 || {}, result: null };
     root = document.createElement('div'); root.id = 'radar-anomsim';
     shadow = root.attachShadow({ mode: 'open' });
-    const st = document.createElement('style'); st.textContent = CSS; shadow.appendChild(st);
-    document.documentElement.appendChild(root);
+    const st = document.createElement('style'); st.textContent = CSS + (inlineMode ? INLINE_CSS : ''); shadow.appendChild(st);
+    if (inlineMode) { opts.inline.textContent = ''; opts.inline.appendChild(root); } else document.documentElement.appendChild(root);
     api.storage.local.get(['myAccount', 'anomSimFleet'], (s) => {
       const t = (((s && s.myAccount) || {})[host] || {}).tech || {};
-      state.tech = { w: (t.weapons || 0) * 10, s: (t.shield || 0) * 10, a: (t.armor || 0) * 10 };
+      state.tech = opts && opts.tech ? Object.assign({}, opts.tech) : { w: (t.weapons || 0) * 10, s: (t.shield || 0) * 10, a: (t.armor || 0) * 10 };
       const last = ((s && s.anomSimFleet) || {})[host];
-      state.fleet = Object.keys(state.st).length ? Object.assign({}, state.st) : (last || {});
+      state.fleet = opts && opts.fleet && Object.keys(opts.fleet).length ? Object.assign({}, opts.fleet) : Object.keys(state.st).length ? Object.assign({}, state.st) : (last || {});
       render();
     });
-    document.addEventListener('keydown', onKey);
+    if (!inlineMode) document.addEventListener('keydown', onKey);
   }
   function onKey(e) { if (e.key === 'Escape') close(); }
+  // Sur le site : la fenêtre devient un bloc de la page (pas de fond assombri, pas de bouton Fermer)
+  const INLINE_CSS = `.ov { position: static; inset: auto; background: none; backdrop-filter: none; display: block; z-index: auto; } .win { width: 100%; max-height: none; } .x, .cls-btn, .site-btn, .ic.none, .st { display: none; }`;
   function close() { if (root) root.remove(); root = null; shadow = null; document.removeEventListener('keydown', onKey); }
 
   function render() {
     const s = state;
-    const ov = el('div', 'ov'); ov.addEventListener('click', (e) => { if (e.target === ov) close(); });
+    const ov = el('div', 'ov'); ov.addEventListener('click', (e) => { if (!inlineMode && e.target === ov) close(); });
     const win = el('div', 'win'); ov.appendChild(win);
     // En-tête
     const hd = el('header');
@@ -187,6 +204,7 @@
     [20, 50, 100].forEach((n) => { const b = el('button', s.runs === n ? 'on' : '', n + '×'); b.addEventListener('click', () => { s.runs = n; render(); }); seg.append(b); });
     hd.append(seg);
     const x = el('button', 'x', '×'); x.title = 'Fermer (Échap)'; x.addEventListener('click', close); hd.append(x);
+    hd.querySelectorAll('.chip').forEach((c) => { if (!c.textContent.trim()) c.remove(); });
     // Corps
     const body = el('div', 'body');
     const left = el('div', 'card');
@@ -253,9 +271,9 @@
     const sum = el('span', 'sum'); ft.append(sum);
     const prog = el('div', 'bar'); prog.append(el('i')); prog.style.visibility = 'hidden'; ft.append(prog);
     ft.append(el('span', 'sp'));
-    const site = el('button', 'btn', 'Ouvrir sur le site'); site.title = 'Le simulateur d\'anomalie de radargalactique.com, avec ces vagues';
+    const site = el('button', 'btn site-btn', 'Ouvrir sur le site'); site.title = 'Le simulateur d\'anomalie de radargalactique.com, avec ces vagues';
     site.addEventListener('click', () => { const list = s.waves.filter((w) => w.on).map((w) => ({ researches: { 109: w.tech.weapons, 110: w.tech.shield, 111: w.tech.armor }, ships: Object.fromEntries(Object.entries(w.units).map(([id, n]) => [id, { amount: n }])) })); window.open((s.info.site || 'https://radargalactique.com') + '/outils/anomalie#vagues=' + encodeURIComponent(JSON.stringify(list)), '_blank', 'noopener'); });
-    const cls = el('button', 'btn', 'Fermer'); cls.addEventListener('click', close);
+    const cls = el('button', 'btn cls-btn', 'Fermer'); cls.addEventListener('click', close);
     const go = el('button', 'go', '▶ Simuler ' + sel.length + ' vague' + (sel.length > 1 ? 's' : '') + ' (' + s.runs + '×)'); go.disabled = !sel.length;
     go.addEventListener('click', () => run(go, prog));
     ft.append(site, cls, go);
@@ -325,5 +343,5 @@
     setTimeout(step, 0);
   }
 
-  window.RadarAnomSim = { open };
+  window.RadarAnomSim = { open, openData };
 })();

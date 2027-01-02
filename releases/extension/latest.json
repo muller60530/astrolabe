@@ -1,5 +1,5 @@
 {
-  "version": "1.66.22",
-  "at": "2027-01-02T16:47:07.452Z",
-  "notes": "Rapports de combat : barre de totaux (butin, débris, pertes, bilan) et badge ORION ; recycleurs qui décollent quand tu les envoies ; icône du menu assortie au jeu ; la pastille en bas à droite est masquée quand l'entrée du menu existe (réactivable)."
+  "version": "1.66.23",
+  "at": "2027-01-02T16:49:14.529Z",
+  "notes": "Simulateur d'anomalie : le même écran dans le jeu et sur le site."
 }

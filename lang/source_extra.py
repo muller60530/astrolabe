@@ -1286,3 +1286,6 @@ EXACT.update({
     "Aucune progression": ("No progress", "Kein Fortschritt", "Sin progreso"),
     "Points gagnés ou perdus depuis 24 h, d'après les classements du jeu (mis à jour toutes les heures).": ("Points gained or lost over 24 h, from the game rankings (updated hourly).", "In 24 Std. gewonnene oder verlorene Punkte laut Spielrangliste (stündlich aktualisiert).", "Puntos ganados o perdidos en 24 h, según las clasificaciones del juego (actualizadas cada hora)."),
 })
+EXACT.update({
+    "Mission d'anomalie": ("Anomaly mission", "Anomalie-Mission", "Misión de anomalía"),
+})
