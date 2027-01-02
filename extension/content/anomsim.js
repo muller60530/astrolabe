@@ -66,7 +66,7 @@
   /** Flotte déjà sur place (lignes « Flottes » de la mission qui ne sont pas des vagues) */
   function stationed(m) {
     const out = {};
-    m.querySelectorAll('.missionFleetEvents .fleetEventRow:not(.npc)').forEach((r) => {
+    m.querySelectorAll('.missionFleetEvents .fleetEventRow.own:not(.returning), .missionFleetEvents .fleetEventRow:not(.npc):not(.own):not(.returning):not(.flying):not(.holding)').forEach((r) => {
       r.querySelectorAll('.fleetTooltipRow').forEach((t) => {
         const id = idOf((t.querySelector('.fleetTooltipName') || {}).textContent);
         const n = +String((t.querySelector('.fleetTooltipCount') || {}).textContent || '').replace(/\D/g, '') || 0;
@@ -196,12 +196,19 @@
     shadow = root.attachShadow({ mode: 'open' });
     const st = document.createElement('style'); st.textContent = CSS + (inlineMode ? INLINE_CSS : ''); shadow.appendChild(st);
     if (inlineMode) { opts.inline.textContent = ''; opts.inline.appendChild(root); } else document.documentElement.appendChild(root);
-    api.storage.local.get(['myAccount', 'anomSimFleet'], (s) => {
+    api.storage.local.get(['myAccount', 'anomSimFleet', 'empire'], (s) => {
       const t = (((s && s.myAccount) || {})[host] || {}).tech || {};
       state.drives = { combustion: +t.combustion || 0, impulse: +t.impulse || 0, hyperspace: +t.hyperspace || 0 };
+      // Vaisseaux à quai sur la planète (ou la lune) de départ de la mission, relevés sur la page Empire
+      const emp = ((s && s.empire) || {})[host] || {};
+      const o = state.info.origin || '';
+      const lvA = (emp.levels || {})[o] || {}, lvL = (emp.levels || {})[o + 'L'] || {};
+      const pick = (lv) => { const u = {}; for (const id in lv) if (+id >= 202 && +id <= 219 && +id !== 212 && +id !== 217 && +lv[id] > 0) u[id] = +lv[id]; return u; };
+      state.home = Object.keys(pick(lvL)).length ? { units: pick(lvL), label: 'Lune ' + o } : Object.keys(pick(lvA)).length ? { units: pick(lvA), label: o } : null;
       state.tech = opts && opts.tech ? Object.assign({}, opts.tech) : { w: (t.weapons || 0) * 10, s: (t.shield || 0) * 10, a: (t.armor || 0) * 10 };
-      const last = ((s && s.anomSimFleet) || {})[host];
-      state.fleet = opts && opts.fleet && Object.keys(opts.fleet).length ? Object.assign({}, opts.fleet) : Object.keys(state.st).length ? Object.assign({}, state.st) : (last || {});
+      // Flotte vide par défaut : la flotte sur place, la dernière simulée ou celle de la planète de départ se chargent d'un clic
+      state.last = ((s && s.anomSimFleet) || {})[host] || null;
+      state.fleet = opts && opts.fleet && Object.keys(opts.fleet).length ? Object.assign({}, opts.fleet) : {};
       render();
     });
     if (!inlineMode) document.addEventListener('keydown', onKey);
@@ -252,6 +259,8 @@
     const stb = el('div', 'st');
     stb.append(el('span', '', stv ? 'Flotte déjà sur place : ' + short(stv) + ' (' + fmt(Object.values(s.st).reduce((a, b) => a + b, 0)) + ' vaisseaux)' : 'Aucune flotte sur place relevée'));
     const la = el('button', 'btn', 'Charger la flotte sur place'); la.disabled = !stv; la.addEventListener('click', () => { s.fleet = Object.assign({}, s.st); render(); });
+    if (s.home) { const hb = el('button', 'btn', 'Flotte à quai ' + s.home.label); hb.title = 'Vaisseaux de la planète de départ (page Empire du jeu)'; hb.addEventListener('click', () => { s.fleet = Object.assign({}, s.home.units); render(); }); stb.append(hb); }
+    if (s.last && Object.keys(s.last).length) { const lb = el('button', 'btn', 'Dernière flotte simulée'); lb.addEventListener('click', () => { s.fleet = Object.assign({}, s.last); render(); }); stb.append(lb); }
     const cl = el('button', 'btn', 'Tout vider'); cl.addEventListener('click', () => { s.fleet = {}; render(); });
     stb.append(el('span', 'sp'), la, cl); left.append(stb);
     // Droite : résultats et vagues

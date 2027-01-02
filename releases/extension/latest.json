@@ -1,5 +1,5 @@
 {
-  "version": "1.66.29",
-  "at": "2027-01-02T18:03:50.424Z",
-  "notes": "Ferrailleur, recherche : meilleure planète, icônes dans la synthèse"
+  "version": "1.66.30",
+  "at": "2027-01-02T18:05:16.410Z",
+  "notes": "Simulateur d'anomalie : flotte vide par défaut, flotte sur place sans les retours"
 }
