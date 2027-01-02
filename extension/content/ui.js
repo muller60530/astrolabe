@@ -1198,7 +1198,7 @@
     const tools = sumE ? h('div', { class: 'row', style: 'gap:6px;flex-wrap:wrap' },
       h('a', { class: 'btnlike', href: siteTool('/outils/amortissement', sumE), target: '_blank', rel: 'noopener', title: 'Ouvre l\'outil Amortissement du site rempli avec ton empire (planètes, mines, plasma, astrophysique, température, classe)' }, '📈 Amortissement'),
       h('a', { class: 'btnlike', href: siteTool('/outils/planificateur', sumE), target: '_blank', rel: 'noopener', title: 'Ouvre le planificateur de coûts avec ta production par jour et ton nombre de planètes' }, '🧮 Planificateur'),
-      scrapData() ? h('a', { class: 'btnlike', href: siteTool('/outils/ferrailleur', scrapData()), target: '_blank', rel: 'noopener', title: 'Ouvre le ferrailleur du site avec les vaisseaux, défenses et hangars de chaque planète' }, '♻ Ferrailleur') : null) : null;
+      window.RadarScrap ? h('button', { class: 'btnlike', title: 'Vendre vaisseaux et défenses au ferrailleur : les unités qui rendent le plus de la ressource voulue, et la place dans les hangars', onclick: () => window.RadarScrap.open() }, '♻ Ferrailleur') : null) : null;
     if (!e || !e.planets.length) return h('div', { style: 'display:grid;gap:6px' }, h('span', { class: 'hint' }, 'Ouvre la page Empire du jeu : toutes tes planètes sont relevées d\'un coup.'), h('div', {}, open));
     const tot = { metal: 0, crystal: 0, deuterium: 0 }, prod = { metal: 0, crystal: 0, deuterium: 0 };
     const body = h('tbody');
@@ -1494,6 +1494,7 @@
   });
   document.addEventListener('keydown', (ev) => {
     if (ev.altKey && (ev.key === 'c' || ev.key === 'C') && !/^(input|textarea|select)$/i.test(((ev.composedPath ? ev.composedPath()[0] : ev.target) || {}).tagName || '')) { openSynth(); ev.preventDefault(); }
+    if (ev.altKey && (ev.key === 'f' || ev.key === 'F') && window.RadarScrap && !/^(input|textarea|select)$/i.test(((ev.composedPath ? ev.composedPath()[0] : ev.target) || {}).tagName || '')) { window.RadarScrap.open(); ev.preventDefault(); }
     if (ev.key === 'Escape' && synthEl) closeSynth();
   });
 
@@ -1739,6 +1740,7 @@
       h('div', { class: 'dh' }, h('strong', {}, 'Radar ', h('span', {}, 'Galactique'), h('span', { class: 'muted small', style: 'color:var(--muted);font-weight:400' }, ' · réglages')),
         h('button', { title: 'Revoir la présentation et les réglages essentiels', onclick: () => { open = false; renderAll(); openWelcome(); }, style: 'margin-left:auto;margin-right:6px;white-space:nowrap' }, 'Guide'),
         h('button', { class: 'sy-open', title: 'Synthèse du compte (Alt + C)', onclick: () => openSynth(), style: 'margin-right:6px;white-space:nowrap' }, 'Compte'),
+        window.RadarScrap ? h('button', { class: 'sy-open', title: 'Ferrailleur (Alt + F)', onclick: () => window.RadarScrap.open(), style: 'margin-right:6px;white-space:nowrap' }, '♻ Ferrailleur') : null,
         h('button', { class: 'st-open', title: 'Mes statistiques en ligne, par-dessus le jeu (Alt + S, ou clic sur ton pseudo)', onclick: () => { open = false; renderAll(); openStats(); }, style: 'margin-right:6px;white-space:nowrap' }, '📊 Stats'),
         h('a', { href: bugUrl(), target: '_blank', rel: 'noopener', class: 'bug', title: 'Bêta-test : signaler un bug ou proposer une idée (page du site, version et navigateur préremplis)', style: 'margin-right:8px;font-size:11px;color:var(--muted);text-decoration:none;border:1px solid var(--line, #2a3442);border-radius:6px;padding:2px 8px;white-space:nowrap' }, '🐞 Bug'),
         h('button', { title: 'Fermer (Échap)', onclick: () => { open = false; renderAll(); } }, '✕')),

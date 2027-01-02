@@ -1,5 +1,5 @@
 {
-  "version": "1.66.68",
-  "at": "2027-01-02T18:05:16.719Z",
-  "notes": "Simulateur d'anomalie : flotte vide par défaut, flotte sur place sans les retours"
+  "version": "1.66.69",
+  "at": "2027-01-02T18:09:00.625Z",
+  "notes": "Ferrailleur dans le jeu (Alt + F) : flotte, défenses et hangars de chaque planète"
 }
