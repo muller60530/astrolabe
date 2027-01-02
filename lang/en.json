@@ -2122,7 +2122,10 @@
 "déjà présent(s) ou ignoré(s)": "already there or skipped",
 "Recharge la page pour voir ton suivi complété.": "Reload the page to see your completed tracking.",
 "Envoi interrompu": "Upload interrupted",
-"Relance la reprise : les rapports déjà repris ne seront pas doublés.": "Run the import again: reports already imported won't be duplicated."
+"Relance la reprise : les rapports déjà repris ne seront pas doublés.": "Run the import again: reports already imported won't be duplicated.",
+"Cartes de chaleur des combats": "Combat heatmaps",
+"Quand tu combats": "When you fight",
+"Où tu combats": "Where you fight"
 },
 "patterns": [
 [

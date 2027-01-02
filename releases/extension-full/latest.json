@@ -1,5 +1,5 @@
 {
-  "version": "1.66.63",
-  "at": "2027-01-02T17:11:33.958Z",
-  "notes": "Simulateur de combat dans le jeu, icônes des vaisseaux, reprise de sauvegarde Nexus"
+  "version": "1.66.64",
+  "at": "2027-01-02T17:28:58.469Z",
+  "notes": "Simulateur de combat : attaque groupée, classes, bonus FDV, flotte de la planète, envoi prérempli, simulations enregistrées ; recycleurs en route ; Orion : récompenses, deutérium, gain net, seuil ; synthèse du jour"
 }

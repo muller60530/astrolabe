@@ -181,7 +181,7 @@
       if (gs && on('orion.danger') && !strip.querySelector('.radar-orion-danger')) strip.appendChild(dangerBadge(gs));
       if (gs) want.push(gs);
     });
-    if (on('orion.value')) { sortBar(cards[0].parentElement); sortCards(cards[0].parentElement); }
+    if (on('orion.value')) { sortBar(cards[0].parentElement); sortCards(cards[0].parentElement); learnScans(cards); }
     loadDanger([...new Set(want)]);
     rememberScanned(cards);
     return true;
@@ -215,6 +215,67 @@
       }
       if (changed) { all[host] = mine; api.storage.local.set({ anomalyDir: all }); }
     });
+  }
+  /**
+   * Seuil conseillé du scanner : chaque résultat vu (coordonnées + coût) est retenu avec son MSU par lithium (400 derniers,
+   * dans le navigateur). Le seuil est le meilleur quart de tes scans : au-dessus, l'anomalie fait partie de tes meilleures
+   * trouvailles ; en dessous, un nouveau scan a trois chances sur quatre de ne pas faire mieux… ni pire que la moyenne.
+   * Chaque carte reçoit son rang parmi tes scans (« top 10 % »).
+   */
+  let scanHist = null, histKey = '';
+  function learnScans(cards) {
+    const fresh = cards.map((c) => {
+      const link = c.querySelector('.scannerResultRow:not(.header) a[href*="component=galaxy"]');
+      const m = link && /(\d+:\d+:\d+)/.exec(link.textContent);
+      return m && +c.dataset.radarRatio > 0 ? { k: m[1] + '|' + Math.round(+c.dataset.radarMsu), r: +c.dataset.radarRatio, c } : null;
+    }).filter(Boolean);
+    const key = fresh.map((x) => x.k).join(',');
+    const apply = () => {
+      const rs = scanHist.map((x) => x.r).sort((a, b) => a - b);
+      const q = (p) => rs.length ? rs[Math.min(rs.length - 1, Math.floor(rs.length * p))] : 0;
+      THR = rs.length >= 8 ? { p75: q(0.75), p50: q(0.5), p90: q(0.9), n: rs.length } : null;
+      fresh.forEach((x) => {
+        const strip = x.c.querySelector('.radar-orion-strip'); if (!strip) return;
+        let b = strip.querySelector('.radar-orion-rank');
+        if (!THR) { if (b) b.remove(); return; }
+        const below = rs.filter((v) => v < x.r).length, top = Math.max(1, Math.round(100 * (1 - below / rs.length)));
+        if (!b) { b = document.createElement('span'); b.className = 'radar-orion-sub radar-orion-rank'; const big = strip.querySelector('.radar-orion-big'); if (big && big.nextSibling) big.nextSibling.after(b); else strip.appendChild(b); }
+        b.textContent = top <= 50 ? 'top ' + top + ' %' : 'sous la médiane';
+        b.classList.toggle('good', x.r >= THR.p75);
+        b.title = 'Parmi tes ' + rs.length + ' derniers résultats de scan : ' + (top <= 50 ? 'dans les ' + top + ' % meilleurs' : 'moins bon que la moitié') + ' (MSU par lithium). Seuil conseillé : ' + THR.p75.toFixed(1).replace('.', ',') + '.';
+      });
+      paintThreshold();
+    };
+    if (scanHist && key === histKey) { apply(); return; }
+    histKey = key;
+    api.storage.local.get('orionScanHist').then((o) => {
+      const all = o.orionScanHist || {};
+      const list = (all[host] || []).filter((x) => x && x.k);
+      const seen = new Set(list.map((x) => x.k));
+      let added = 0;
+      fresh.forEach((x) => { if (!seen.has(x.k)) { list.push({ k: x.k, r: Math.round(x.r * 100) / 100, t: Date.now() }); seen.add(x.k); added++; } });
+      scanHist = list.slice(-400);
+      if (added) { all[host] = scanHist; api.storage.local.set({ orionScanHist: all }); }
+      apply();
+    });
+  }
+  let THR = null;
+  function paintThreshold() {
+    const bar = document.querySelector('.radar-orion-bar'); if (!bar) return;
+    let t = bar.querySelector('.radar-orion-thr');
+    if (!THR) { if (t) t.remove(); return; }
+    if (!t) { t = document.createElement('span'); t.className = 'radar-orion-thr'; const opts = bar.querySelector('.radar-orion-opts'); if (opts) opts.before(t); else bar.appendChild(t); }
+    const v = THR.p75.toFixed(1).replace('.', ',');
+    t.textContent = '';
+    const lb = document.createElement('span'); lb.textContent = 'Seuil conseillé '; const b = document.createElement('b'); b.textContent = v + ' MSU/Li';
+    t.append(lb, b);
+    t.title = 'Meilleur quart de tes ' + THR.n + ' derniers résultats de scan (médiane ' + THR.p50.toFixed(1).replace('.', ',') + ', top 10 % à ' + THR.p90.toFixed(1).replace('.', ',') + '). Accepte au-dessus, rescanne en dessous si ton lithium le permet.';
+    if (Math.abs((CFG.target || 0) - THR.p75) > 0.05) {
+      const use = document.createElement('button'); use.type = 'button'; use.className = 'radar-orion-chip'; use.textContent = 'Utiliser';
+      use.title = 'Colorer les résultats avec ce seuil (vert au-dessus)';
+      use.onclick = () => { CFG.target = Math.round(THR.p75 * 10) / 10; save(); const i = bar.querySelector('.radar-orion-opts input'); if (i) i.value = CFG.target; run(true); };
+      t.append(' ', use);
+    }
   }
   function sortBar(parent) {
     if (!parent) return;
@@ -309,7 +370,14 @@
           + '\nRécompenses possibles en fin de mission : ' + fmt(rw.msu) + ' MSU' + (rw.other.length ? ' + ' + rw.other.join(', ') : '')
           + '\nValeur : métal 1, cristal 1,5, deutérium 3 ; vaisseaux à leur coût de construction.'
           + (CFG.target > 0 ? '\nCouleur : vert à partir de ' + CFG.target + ' MSU/Li, orange à partir de ' + CFG.target / 2 + ', rouge en dessous (seuil réglable dans le scanner).' : '');
-        line.prepend(big, sub2);
+        // Avancement : vagues passées et part des récompenses déjà reçue
+        const wv = /(\d+)\s*\/\s*(\d+)/.exec((m.querySelector('.nodeWave') || {}).textContent || '');
+        const pct = rw.msu > 0 && won.msu > 0 ? Math.min(100, Math.round(100 * won.msu / rw.msu)) : 0;
+        const prog = document.createElement('div'); prog.className = 'radar-orion-sub radar-orion-prog';
+        const track = document.createElement('i'); const fill = document.createElement('b'); fill.style.width = pct + '%'; track.appendChild(fill);
+        prog.append(track, (wv ? 'vague ' + wv[1] + '/' + wv[2] + ' · ' : '') + pct + ' % reçu');
+        prog.title = 'Reçu ' + fmt(won.msu) + ' MSU sur ' + fmt(rw.msu) + ' MSU annoncés' + (wv ? ' · vague ' + wv[1] + ' sur ' + wv[2] : '');
+        line.prepend(big, sub2, prog);
         line.dataset.radarKey = key;
       }
       sub = line;
@@ -462,6 +530,9 @@
     .radar-orion-seg button:hover,.radar-orion-chip:hover{color:#fff}
     .radar-orion-seg button[aria-pressed="true"]{background:#ff9600;color:#16100a}
     .radar-orion-chip{border:1px solid #2a3b4e;background:#152230}.radar-orion-chip[aria-pressed="true"]{border-color:#ff9600;background:#2a2312;color:#ffd08a}
+    .radar-orion-thr{display:inline-flex;align-items:center;gap:4px;padding:0 10px;height:26px;border-radius:6px;background:rgba(70,212,131,.08);border:1px solid rgba(70,212,131,.3);color:#9fb2c4;font:600 12px Inter,"Segoe UI",system-ui,Arial,sans-serif}.radar-orion-thr b{color:#6fe09a}.radar-orion-thr .radar-orion-chip{height:20px;padding:0 8px;font-size:11px}
+    .radar-orion-prog{display:inline-flex;align-items:center;gap:6px}.radar-orion-prog i{display:inline-block;width:54px;height:5px;border-radius:3px;background:#1b2838;overflow:hidden}.radar-orion-prog b{display:block;height:100%;background:linear-gradient(90deg,#ff9600,#ffc65c)}
+    .radar-orion-rank{padding:1px 7px;border-radius:6px;background:#152230;border:1px solid #2a3b4e}.radar-orion-rank.good{color:#6fe09a;border-color:rgba(70,212,131,.45);background:rgba(70,212,131,.08)}
     .radar-orion-opts{margin-left:auto;position:relative}.radar-orion-opts summary{cursor:pointer;list-style:none;color:#9fb2c4;padding:4px 8px;border-radius:6px}.radar-orion-opts summary:hover{color:#fff;background:#152230}.radar-orion-opts summary::-webkit-details-marker{display:none}
     .radar-orion-opts > div{position:absolute;right:0;top:calc(100% + 6px);z-index:30;display:grid;gap:8px;padding:10px 12px;background:#0f1922;border:1px solid #2a3b4e;border-radius:10px;box-shadow:0 12px 30px rgba(0,0,0,.5);white-space:nowrap}
     .radar-orion-opts label{display:flex;justify-content:space-between;gap:12px;align-items:center}

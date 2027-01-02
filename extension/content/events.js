@@ -49,10 +49,25 @@
     return { ships, cargo };
   }
 
+
+  // Recycleurs en route (mission 8, aller) : retenus pour les rapports de combat (« En route · arrivée dans … »)
+  function saveHarvest(list) {
+    if (!list.length) return;
+    const key = list.map((x) => x.c + '@' + x.at).join(',');
+    if (key === window.__radarHarvKey) return;
+    window.__radarHarvKey = key;
+    api.storage.local.get('harvestRoute', (o) => {
+      const all = (o && o.harvestRoute) || {}; const mine = all[location.host] || {};
+      for (const k in mine) if (mine[k].at < Date.now() - 60e3) delete mine[k];
+      list.forEach((x) => { if (!mine[x.c] || mine[x.c].src === 'estimate' || mine[x.c].at < x.at || Math.abs(mine[x.c].at - x.at) < 5000) mine[x.c] = { at: x.at, n: x.n, src: 'events' }; });
+      all[location.host] = mine; api.storage.local.set({ harvestRoute: all });
+    });
+  }
   function decorate() {
     const table = document.getElementById('eventContent');
     if (!table) return;
     const rows = [...table.querySelectorAll('tr.eventFleet, tr.allianceAttack')];
+    const harv = [];
     const total = { fleets: 0, ships: 0, metal: 0, crystal: 0, deuterium: 0, back: 0 };
     rows.forEach((tr) => {
       const m = +tr.getAttribute('data-mission-type') || 0, back = tr.getAttribute('data-return-flight') === 'true';
@@ -62,6 +77,11 @@
       tr.classList.toggle('radar-ev-col', on('ev.colors') && !!COL[m]);
       if (!tr.classList.contains('eventFleet')) return;
       enemyLink(tr, back);
+      if (m === 8 && !back) {
+        const dc = /(\d+:\d+:\d+)/.exec((tr.querySelector('td.destCoords') || {}).textContent || ''), at = (+tr.getAttribute('data-arrival-time') || 0) * 1000;
+        const dd = details(tr); const n = dd ? dd.ships.filter(([nm]) => /recycl/i.test(nm)).reduce((a, [, v]) => a + v, 0) : 0;
+        if (dc && at > Date.now()) harv.push({ c: dc[1], at, n });
+      }
       const d = details(tr);
       const own = !!tr.querySelector('td.countDown .friendly') || /propre|own|eigene/i.test(((tr.querySelector('td.missionFleet img') || {}).getAttribute ? tr.querySelector('td.missionFleet img').getAttribute('data-tooltip-title') : '') || '');
       if (d && own) {
@@ -85,6 +105,8 @@
       const b = document.createElement('span'); b.className = 'rg-cargo'; b.textContent = res;
       td.append(a, b); sub.replaceChildren(td);
     });
+    saveHarvest(harv);
+
     summary(table, total);
     recallLast(table);
   }

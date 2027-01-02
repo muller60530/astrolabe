@@ -2122,7 +2122,10 @@
 "déjà présent(s) ou ignoré(s)": "bereits vorhanden oder übersprungen",
 "Recharge la page pour voir ton suivi complété.": "Lade die Seite neu, um dein ergänztes Tracking zu sehen.",
 "Envoi interrompu": "Übertragung unterbrochen",
-"Relance la reprise : les rapports déjà repris ne seront pas doublés.": "Starte die Übernahme erneut: bereits übernommene Berichte werden nicht doppelt gezählt."
+"Relance la reprise : les rapports déjà repris ne seront pas doublés.": "Starte die Übernahme erneut: bereits übernommene Berichte werden nicht doppelt gezählt.",
+"Cartes de chaleur des combats": "Kampf-Heatmaps",
+"Quand tu combats": "Wann du kämpfst",
+"Où tu combats": "Wo du kämpfst"
 },
 "patterns": [
 [

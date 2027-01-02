@@ -467,3 +467,15 @@ td .tr-oitem { margin-top: 4px; }
 .tr-backup .ok { color: #6ee7a8; }
 .tr-backup p { margin: 0; overflow-wrap: anywhere; }
 @media (max-width: 720px) { .tr-backup-grid { grid-template-columns: 1fr; } }
+
+/* Cartes de chaleur des combats */
+.hm-grid { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1.5rem; }
+@media (max-width: 900px) { .hm-grid { grid-template-columns: 1fr; } }
+.hm { display: grid; gap: 3px; align-items: center; }
+.hm-when { grid-template-columns: 2.4rem repeat(24, minmax(0, 1fr)); }
+.hm-where { grid-template-columns: 2.4rem repeat(10, minmax(0, 1fr)); }
+.hm-where .hm-c { aspect-ratio: 1.6; }
+.hm-c { display: block; aspect-ratio: 1; border-radius: 4px; background: rgba(255, 255, 255, .04); transition: transform .15s; }
+.hm-c.on:hover { transform: scale(1.25); box-shadow: 0 0 0 1px rgba(255, 255, 255, .4); position: relative; z-index: 1; }
+.hm-x { font-size: .65rem; color: var(--muted, #8a97ab); text-align: center; }
+.hm-y { font-size: .72rem; color: var(--muted, #8a97ab); }

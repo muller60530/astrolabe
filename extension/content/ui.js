@@ -76,6 +76,15 @@
   .sy-leg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 12px; } .sy-leg div { display: flex; align-items: center; gap: 6px; } .sy-leg i { width: 9px; height: 9px; border-radius: 3px; } .sy-leg b { margin-left: auto; color: #e8f1fa; }
   .sy-sep { height: 1px; background: #1f2e3e; }
   .sy-kv { display: flex; justify-content: space-between; gap: 8px; } .sy-kv span { color: #9fb2c4; } .sy-kv b { color: #e8f1fa; font-weight: 600; }
+  .sy-big { display: flex; align-items: baseline; gap: 10px; margin: 2px 0 8px; flex-wrap: wrap; } .sy-big b { font-size: 26px; font-weight: 800; letter-spacing: -.02em; } .sy-big span { color: #9fb2c4; font-size: 12px; } .sy-big small { font-size: 11px; }
+  .sy-mini { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; margin-bottom: 8px; }
+  .sy-acts { display: grid; gap: 5px; } .sy-act { display: grid; grid-template-columns: 8px 1fr auto; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 8px; background: rgba(255,255,255,.03); }
+  .sy-act i { width: 8px; height: 8px; border-radius: 50%; } .sy-act small { color: #7f93a8; } .sy-act b { font-weight: 700; }
+  .sy-sub { margin: 8px 0 4px; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: #7f93a8; font-weight: 700; }
+  .sy-spark { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; align-items: end; height: 62px; }
+  .sy-spark > div { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 3px; height: 100%; } .sy-spark i { width: 100%; max-width: 22px; border-radius: 4px 4px 2px 2px; transition: height .4s ease; } .sy-spark span { font-size: 10px; color: #7f93a8; }
+  .sy-outc { display: flex; flex-wrap: wrap; gap: 4px; } .sy-outc span { padding: 2px 7px; border-radius: 6px; background: rgba(111,184,255,.08); border: 1px solid rgba(111,184,255,.2); font-size: 11px; color: #b9c8d8; } .sy-outc b { color: #fff; }
+  .sy-tl { display: grid; grid-template-columns: 38px 14px 1fr auto; gap: 6px; align-items: center; font-size: 12px; padding: 2px 0; } .sy-tlt { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; color: #c8d4e4; }
   .sy-t { width: 100%; border-collapse: collapse; } .sy-t th { text-align: right; font-size: 11px; text-transform: none; letter-spacing: 0; padding: 4px 6px; position: static; background: none; border-bottom: 1px solid #1f2e3e; }
   .sy-t td { text-align: right; padding: 6px; border-top: 1px solid #1f2e3e; color: #e8f1fa; font-variant-numeric: tabular-nums; } .sy-t td:first-child { text-align: left; }
   .sy-tip { padding: 7px 9px; border-radius: 8px; background: #2a2312; color: #ffc56b; }
@@ -1354,11 +1363,41 @@
           : h('p', { class: 'small', style: 'color:#46d483' }, 'Aucune de tes planètes n\'est à portée d\'une phalange ennemie connue.'),
       exposed.length ? h('p', { class: 'muted small' }, 'Tes flottes en vol vers ou depuis ces planètes peuvent être vues : pour un fleetsave, pars d\'une lune ou d\'une planète hors portée.') : null);
     const orionCard = li ? card('Orion', null, kv('Production de lithium', short(li) + ' / h', '#c7a6ff'), kv('Par jour', short(li * 24))) : null;
+    // Aujourd'hui : le suivi du site (gains, pertes, activités, 7 derniers jours, derniers rapports)
+    const D = state.dash;
+    const sign = (v) => (v >= 0 ? '+' : '−') + short(Math.abs(v));
+    const KIND = { combat: ['Combats', '#ff8f86'], debris: ['Recyclages', '#4fd1a5'], expedition: ['Expéditions', '#6fb8ff'], anomaly: ['Orion', '#c7a6ff'], discovery: ['Découvertes', '#e8d14a'], wreck: ['Épaves', '#b9c4cf'] };
+    let todayCard;
+    if (!D) todayCard = card('Aujourd\'hui', null, h('p', { class: 'muted small' }, 'Chargement du suivi…'));
+    else if (D.need) todayCard = card('Aujourd\'hui', null, h('p', { class: 'muted small' }, 'Ajoute ton jeton et coche « J\'autorise ces envois » dans les réglages : tes gains du jour, tes combats et tes expéditions s\'affichent ici, repris de ton suivi sur le site.'));
+    else if (D.error) todayCard = card('Aujourd\'hui', null, h('p', { class: 'muted small' }, 'Suivi indisponible : ' + D.error));
+    else {
+      const T = D.today.tot, diff = T.net - D.yesterdayNet;
+      const maxS = Math.max(1, ...D.series.map((x) => Math.abs(x.net)));
+      const spark = h('div', { class: 'sy-spark' }, D.series.map((x, i) => h('div', { title: x.d.slice(8) + '/' + x.d.slice(5, 7) + ' : ' + sign(x.net) + ' (' + x.n + ' rapports)' },
+        h('i', { style: 'height:' + Math.max(3, Math.round(44 * Math.abs(x.net) / maxS)) + 'px;background:' + (x.net >= 0 ? (i === 6 ? 'var(--amber)' : '#4fd1a5') : '#ff8f86') }), h('span', {}, ['D', 'L', 'M', 'M', 'J', 'V', 'S'][new Date(x.d + 'T12:00:00').getDay()]))));
+      const rows = Object.keys(KIND).filter((k) => D.today.by[k]).map((k) => { const b = D.today.by[k];
+        return h('div', { class: 'sy-act' }, h('i', { style: 'background:' + KIND[k][1] }), h('span', {}, KIND[k][0], h('small', {}, ' ' + b.n + (k === 'combat' && b.wins + b.notwins ? ' · ' + Math.round(100 * b.wins / (b.wins + b.notwins)) + ' % gagnés' : ''))), h('b', { style: 'color:' + (b.net >= 0 ? 'var(--good)' : '#ff8f86') }, sign(b.net))); });
+      const out = (D.outcomes || []).slice(0, 5);
+      const nE = out.reduce((a, x) => a + x.n, 0);
+      const TK = { combat: '⚔', debris: '♻', expedition: '✦', anomaly: '◈', discovery: '✧', wreck: '⚓' };
+      const recent = (D.recent || []).slice(0, 6).map((x) => { const d = new Date(x.at * 1000);
+        return h('div', { class: 'sy-tl' }, h('span', { class: 'muted' }, String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')), h('span', { style: 'color:' + ((KIND[x.kind] || [])[1] || '#fff') }, TK[x.kind] || '•'),
+          h('span', { class: 'sy-tlt' }, (x.result || (KIND[x.kind] || [x.kind])[0]) + (x.coords ? ' [' + x.coords + ']' : '') + (x.note ? ' · ' + x.note : '')), h('b', { style: 'color:' + (x.net >= 0 ? 'var(--good)' : '#ff8f86') }, x.net ? sign(x.net) : '')); });
+      todayCard = card('Aujourd\'hui', h('a', { href: D.site, target: '_blank', rel: 'noopener', style: 'color:var(--amber)' }, 'Suivi complet →'),
+        h('div', { class: 'sy-big' }, h('b', { style: 'color:' + (T.net >= 0 ? 'var(--good)' : '#ff8f86') }, sign(T.net)), h('span', {}, 'gain net du jour', h('small', { style: 'color:' + (diff >= 0 ? 'var(--good)' : '#ff8f86') }, ' ' + sign(diff) + ' vs hier à la même heure'))),
+        h('div', { class: 'sy-mini' }, kv('Gains', short(T.gain), 'var(--good)'), kv('Pertes', short(T.loss), '#ff8f86'), T.darkmatter ? kv('Antimatière', short(T.darkmatter)) : null, T.lfexp ? kv('Expérience FDV', short(T.lfexp)) : null),
+        rows.length ? h('div', { class: 'sy-acts' }, rows) : h('p', { class: 'muted small' }, 'Aucun rapport aujourd\'hui pour l\'instant.'),
+        h('div', { class: 'sy-sep' }), h('div', { class: 'sy-sub' }, '7 derniers jours · ' + sign(D.week.tot.net)), spark,
+        nE ? h('div', { class: 'sy-sub' }, 'Expéditions du jour') : null,
+        nE ? h('div', { class: 'sy-outc' }, out.map((x) => h('span', { title: x.n + ' × ' + x.label }, x.label + ' ', h('b', {}, Math.round(100 * x.n / nE) + ' %')))) : null,
+        recent.length ? h('div', { class: 'sy-sub' }, 'Derniers rapports') : null, ...recent);
+    }
     return h('div', { class: 'sy' },
       h('div', { class: 'sy-top' }, h('strong', {}, 'RADAR'), h('span', { class: 'muted' }, 'Synthèse du compte'), h('span', { class: 'sy-who' }, h('i', {}), h('b', {}, meta('ogame-player-name') || ''), ' · ' + (meta('ogame-universe-name') || host)),
         h('button', { class: 'sy-x', 'aria-label': 'Fermer', onclick: closeSynth }, '×')),
       h('div', { class: 'sy-grid' },
-        h('div', { class: 'sy-col' }, pointsCard, rankCard, orionCard),
+        h('div', { class: 'sy-col' }, todayCard, pointsCard, rankCard, orionCard),
         h('div', { class: 'sy-col' }, prodCard, planCard),
         h('div', { class: 'sy-col' }, techCard, fleetCard, phxCard)),
       h('div', { class: 'sy-note muted small' }, 'Données relevées dans tes pages (Empire, vue générale, Orion). Alt + C pour ouvrir ou fermer.'));
@@ -1368,8 +1407,11 @@
     if (synthEl) { closeSynth(); return; }
     api.storage.local.get('orionLiProd', (o) => {
       state.liProd = (((o && o.orionLiProd) || {})[host] || {}).v || 0;
-      synthEl = h('div', { class: 'card-back', onclick: (ev) => { if (ev.target === synthEl) closeSynth(); } }, synthView());
-      wrap.appendChild(synthEl);
+      state.dash = null;
+      const draw = () => { const n = h('div', { class: 'card-back', onclick: (ev) => { if (ev.target === n) closeSynth(); } }, synthView()); if (synthEl) synthEl.replaceWith(n); else wrap.appendChild(n); synthEl = n; };
+      draw();
+      // Suivi du jour lu sur le site : un seul appel, à l'ouverture de la synthèse (clic du joueur)
+      ask({ type: 'dashboard', host }).then((r) => { if (!synthEl) return; state.dash = r && r.ok ? r.data : r && r.need ? { need: true } : { error: (r && (r.error || r.noReply)) || 'sans réponse' }; draw(); });
     });
   }
   // ------------------------------------------------------------ Stats : le suivi du compte du site, dans une fenêtre par-dessus le jeu

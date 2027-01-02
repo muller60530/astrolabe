@@ -4,6 +4,8 @@
 .radar-chip b { color: #ffb347; font-weight: 700; }
 .radar-chip.good { background: rgba(70,212,131,.1); border-color: rgba(70,212,131,.35); color: #7fe0a3; } .radar-chip.bad { background: rgba(224,82,74,.1); border-color: rgba(224,82,74,.35); color: #f08a82; } .radar-chip.amber { background: rgba(255,179,71,.1); border-color: rgba(255,179,71,.35); color: #e9b46a; }
 .radar-chip.win { background: rgba(70,212,131,.14); border-color: #46d483; color: #a8f0c4; font-weight: 700; } .radar-chip.loss { background: rgba(224,82,74,.14); border-color: #e0524a; color: #ffc0bb; font-weight: 700; } .radar-chip.draw { font-weight: 700; }
+.radar-chip.radar-harvest { background: rgba(79,209,165,.1); border-color: rgba(79,209,165,.4); color: #8ff0cf; font-weight: 700; animation: radarHarvPulse 2.4s ease-in-out infinite; }
+@keyframes radarHarvPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(79,209,165,0); } 50% { box-shadow: 0 0 0 3px rgba(79,209,165,.18); } }
 .radar-label { color: #e9b46a; font-size: 11px; } .radar-label:empty { display: none; }
 .radar-btn { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 12px; border-radius: 7px; background: #152230; color: #e8f1fa; border: 1px solid #2a3b4e; cursor: pointer; font: 600 12px/1 Inter, "Segoe UI", system-ui, Arial, sans-serif; text-decoration: none !important; white-space: nowrap; transition: background .12s, border-color .12s, transform .08s; }
 .radar-btn:hover { background: #1b2b3c; border-color: #ff9600; color: #fff !important; } .radar-btn:active { transform: scale(.96); }

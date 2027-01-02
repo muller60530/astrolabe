@@ -49,18 +49,38 @@
     return { ships, cargo };
   }
 
+
+  // Recycleurs en route (mission 8, aller) : retenus pour les rapports de combat (« En route · arrivée dans … »)
+  function saveHarvest(list) {
+    if (!list.length) return;
+    const key = list.map((x) => x.c + '@' + x.at).join(',');
+    if (key === window.__radarHarvKey) return;
+    window.__radarHarvKey = key;
+    api.storage.local.get('harvestRoute', (o) => {
+      const all = (o && o.harvestRoute) || {}; const mine = all[location.host] || {};
+      for (const k in mine) if (mine[k].at < Date.now() - 60e3) delete mine[k];
+      list.forEach((x) => { if (!mine[x.c] || mine[x.c].src === 'estimate' || mine[x.c].at < x.at || Math.abs(mine[x.c].at - x.at) < 5000) mine[x.c] = { at: x.at, n: x.n, src: 'events' }; });
+      all[location.host] = mine; api.storage.local.set({ harvestRoute: all });
+    });
+  }
   function decorate() {
     const fleets = [...document.querySelectorAll('.fleetDetails[id^="fleet"]')];
     if (!fleets.length) return;
     let lastId = 0, lastEl = null;
     // Totaux en vol (chaque flotte n'apparaît qu'une fois sur cette page, aller ou retour)
     const tot = { M: 0, C: 0, D: 0, N: 0, ships: 0, n: 0, back: 0 };
+    const harv = [];
     fleets.forEach((f) => {
       const id = num(f.id), m = +f.getAttribute('data-mission-type') || 0;
       const back = f.getAttribute('data-return-flight') === '1' || f.getAttribute('data-return-flight') === 'true';
       if (on('mv.colors')) { f.style.setProperty('--rg-mv', COL[m] || '#6f9fc8'); f.classList.add('radar-mv-col'); } else f.classList.remove('radar-mv-col');
       f.classList.toggle('radar-mv-back', on('mv.colors') && back);
       if (!back && id > lastId && f.querySelector('.reversal .icon_link, .reversal a')) { lastId = id; lastEl = f; }
+      if (m === 8 && !back) {
+        const dc = /(\d+:\d+:\d+)/.exec((f.querySelector('.destinationCoords') || {}).textContent || ''), at = (+f.getAttribute('data-arrival-time') || 0) * 1000;
+        const dd = details(f, id); const n = dd ? dd.ships.filter(([nm]) => /recycl/i.test(nm)).reduce((a, [, v]) => a + v, 0) : 0;
+        if (dc && at > Date.now()) harv.push({ c: dc[1], at, n });
+      }
       // Détail des vaisseaux et du chargement
       let box = f.querySelector('.radar-mv-detail');
       const d0 = details(f, id);
@@ -89,6 +109,8 @@
         if (dep) { const sp = document.createElement('span'); sp.className = 'radar-mv-rev'; sp.dataset.dep = String(dep.getTime()); sp.title = 'Heure de retour si tu rappelles la flotte maintenant'; f.append(sp); }
       }
     });
+    saveHarvest(harv);
+
     // Bandeau « En vol » : ressources transportées et vaisseaux, toutes flottes confondues
     let sum = document.getElementById('radar-mv-sum');
     if (!on('mv.summary') || !tot.n) { if (sum) sum.remove(); }

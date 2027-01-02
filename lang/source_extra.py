@@ -1318,3 +1318,8 @@ EXACT.update({
     "Envoi interrompu": ("Upload interrupted", "Übertragung unterbrochen", "Envío interrumpido"),
     "Relance la reprise : les rapports déjà repris ne seront pas doublés.": ("Run the import again: reports already imported won't be duplicated.", "Starte die Übernahme erneut: bereits übernommene Berichte werden nicht doppelt gezählt.", "Vuelve a lanzar la importación: los informes ya importados no se duplicarán."),
 })
+EXACT.update({
+    "Cartes de chaleur des combats": ("Combat heatmaps", "Kampf-Heatmaps", "Mapas de calor de combates"),
+    "Quand tu combats": ("When you fight", "Wann du kämpfst", "Cuándo combates"),
+    "Où tu combats": ("Where you fight", "Wo du kämpfst", "Dónde combates"),
+})

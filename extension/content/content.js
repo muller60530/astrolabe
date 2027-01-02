@@ -61,14 +61,31 @@
   const redoCombats = window.__radarRedo = () => { document.querySelectorAll('.radar-bar.radar-combat').forEach((b) => b.remove()); if (typeof decorate === 'function') decorate(); };
   let CARGO = {};   // fret réel par vaisseau, lu sur la page d'envoi de flotte (tous bonus compris)
   let RECCAP = {};  // fret d'un recycleur déduit des champs de débris de la galaxie (nombre de recycleurs donné par le jeu)
+  // Recycleurs en route : { "g:s:p": { at: arrivée (ms), n: recycleurs, src } }, relevés dans la liste des événements,
+  // la page Mouvements de flotte, ou estimés au clic sur « Recycler » (durée selon tes propulsions et la vitesse de l'univers)
+  let HARV = {};
+  const harvestOf = (c) => { const h = HARV[c]; return h && h.at > Date.now() - 60e3 ? h : null; };
+  const inTime = (ms) => { const m = Math.max(0, Math.round((ms - Date.now()) / 60000)); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + String(m % 60).padStart(2, '0'); };
+  const clock = (ms) => { const d = new Date(ms); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  setInterval(() => { if (document.querySelector('.radar-chip.radar-harvest')) redoCombats(); }, 60e3);
+  function noteHarvest(c, n) {
+    const meta2 = (k) => (document.querySelector('meta[name="' + k + '"]') || {}).content;
+    const from = RadarCalc.parseCoords(meta2('ogame-planet-coordinates')), to = RadarCalc.parseCoords(c);
+    if (!from || !to) return;
+    const t = ACC.techV === 2 ? (ACC.tech || {}) : {};
+    const dist = RadarCalc.distance(from, to, { donutGalaxy: meta2('ogame-donut-galaxy') !== '0', donutSystem: meta2('ogame-donut-system') !== '0' });
+    const dur = RadarCalc.duration(dist, RadarCalc.shipSpeed(209, t), 100, +meta2('ogame-universe-speed-fleet-peaceful') || 1);
+    chrome.storage.local.get('harvestRoute', (o) => { const all = (o && o.harvestRoute) || {}; const mine = all[location.host] || {}; mine[c] = { at: Date.now() + dur * 1000, n, src: 'estimate' }; all[location.host] = mine; chrome.storage.local.set({ harvestRoute: all }); });
+  }
   let DSEEN = {};   // champs de débris vus en galaxie : { "g:s:p": { t: total, r: recycleurs selon le jeu, at } }
-  chrome.storage.local.get(['myAccount', 'shipCargo', 'recyclerCap', 'debrisSeen'], (s) => { ACC = ((s && s.myAccount) || {})[location.host] || {}; CARGO = ((s && s.shipCargo) || {})[location.host] || {}; RECCAP = ((s && s.recyclerCap) || {})[location.host] || {}; DSEEN = ((s && s.debrisSeen) || {})[location.host] || {}; RadarCalc.setRealCargo(CARGO); redoCombats(); });
+  chrome.storage.local.get(['myAccount', 'shipCargo', 'recyclerCap', 'debrisSeen', 'harvestRoute'], (s) => { HARV = ((s && s.harvestRoute) || {})[location.host] || {}; ACC = ((s && s.myAccount) || {})[location.host] || {}; CARGO = ((s && s.shipCargo) || {})[location.host] || {}; RECCAP = ((s && s.recyclerCap) || {})[location.host] || {}; DSEEN = ((s && s.debrisSeen) || {})[location.host] || {}; RadarCalc.setRealCargo(CARGO); redoCombats(); });
   chrome.storage.onChanged.addListener((ch) => {
     if (ch.myAccount) ACC = (ch.myAccount.newValue || {})[location.host] || {};
     if (ch.shipCargo) { CARGO = (ch.shipCargo.newValue || {})[location.host] || {}; RadarCalc.setRealCargo(CARGO); }
     if (ch.recyclerCap) RECCAP = (ch.recyclerCap.newValue || {})[location.host] || {};
     if (ch.debrisSeen) DSEEN = (ch.debrisSeen.newValue || {})[location.host] || {};
-    if (ch.myAccount || ch.shipCargo || ch.recyclerCap || ch.debrisSeen) redoCombats();
+    if (ch.harvestRoute) HARV = (ch.harvestRoute.newValue || {})[location.host] || {};
+    if (ch.myAccount || ch.shipCargo || ch.recyclerCap || ch.debrisSeen || ch.harvestRoute) redoCombats();
   });
   const accCargo = () => {
     const t = ACC.techV === 2 ? (ACC.tech || {}) : {}, lf = ACC.lfShips || {};
@@ -360,7 +377,14 @@
         send('convertCombat', { hash: b64url(JSON.stringify(d)) });
       });
       if (opt('combat.convert')) bar.appendChild(b);
-      if (debris && coords && recNeeded) {
+      const enRoute = debris && coords ? harvestOf(coords) : null;
+      if (enRoute) {
+        // Recycleurs déjà en route vers ce champ : l'arrivée à la place du bouton
+        const arr = chip('♻ En route · ' + (enRoute.at > Date.now() ? 'arrivée dans ' + (enRoute.src === 'estimate' ? '≈ ' : '') + inTime(enRoute.at) + ' (' + clock(enRoute.at) + ')' : 'arrivés'), 'radar-harvest',
+          (enRoute.n ? enRoute.n.toLocaleString('fr-FR') + ' recycleurs' : 'Recycleurs') + ' en route vers [' + coords + ']' + (enRoute.src === 'estimate' ? ' (heure estimée depuis ta planète, à 100 %)' : ' (liste des événements du jeu)'));
+        bar.appendChild(arr);
+      }
+      if (debris && coords && recNeeded && !enRoute) {
         const c = coords.split(':');
         const rec = document.createElement('a');
         rec.className = 'radar-btn';
@@ -386,6 +410,7 @@
             document.removeEventListener('radar:recycle:done', done);
             if (!r.ok) { debrisWindow(c, recNeeded, debris, dispatchUrl); return; }
             rec.textContent = '♻ Envoyé'; rec.style.opacity = '.6'; rec.style.pointerEvents = 'none';
+            noteHarvest(coords, recNeeded);
             if (window.RadarFx) window.RadarFx.launch(rec, 'recycler', Math.ceil(recNeeded / 10));
           };
           document.addEventListener('radar:recycle:done', done);

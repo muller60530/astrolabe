@@ -387,6 +387,21 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         try { reply({ ok: true, data: await checkUpdate(true) }); } catch (e) { reply({ ok: false, error: String(e.message || e) }); }
         return;
       }
+      // Tableau de bord (synthèse Alt + C) : le résumé du suivi de cet univers, lu sur le site (jeton et accord requis)
+      case 'dashboard': {
+        const s = await settings();
+        if (!s.consent || !s.token) { reply({ ok: false, need: true }); return; }
+        try { reply({ ok: true, data: await call('/api/v1/me/dashboard?host=' + encodeURIComponent(String(msg.host || ''))) }); } catch (e) { reply({ ok: false, error: String(e.message || e) }); }
+        return;
+      }
+      // Simulations de combat enregistrées sur le site (clic du joueur ; jeton et accord requis)
+      case 'sims': {
+        const s = await settings();
+        if (!s.consent || !s.token) { reply({ ok: false, need: true }); return; }
+        const p = msg.payload || {};
+        try { reply({ ok: true, data: await call('/api/v1/me/sims', p.save || p.delete ? { method: 'POST', body: p.save || { delete: p.delete } } : undefined) }); } catch (e) { reply({ ok: false, error: String(e.message || e) }); }
+        return;
+      }
       case 'journal': {
         const { journal = [], journalQueue = [] } = await api.storage.local.get(['journal', 'journalQueue']);
         // Déjà connu mais envoyé sans les données complètes (versions < 1.33) : renvoyé une fois avec elles

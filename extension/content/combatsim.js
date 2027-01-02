@@ -120,12 +120,29 @@
   .go { border: 0; background: linear-gradient(180deg, #ffc65c, #f0a62f); color: #1a1405; font: 800 13px Inter, Arial; padding: 9px 18px; border-radius: 8px; cursor: pointer; box-shadow: 0 4px 14px rgba(245,181,68,.25); }
   .go:disabled { opacity: .6; cursor: progress; }
   .bar { height: 4px; border-radius: 2px; background: #1a2638; overflow: hidden; width: 160px; } .bar i { display: block; height: 100%; width: 0; background: #f5b544; transition: width .15s; }
+  .side.add { justify-content: center; color: #f5b544; border-style: dashed; font-weight: 700; }
+  .sides { display: flex; flex-wrap: wrap; } .sides .side { flex: 1 1 180px; }
+  .tools { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; margin: 2px 0 4px; }
+  .tech .tl { min-width: 150px; color: #c9d6e6; font-weight: 700; }
+  .tech select { background: #080d15; border: 1px solid #243449; border-radius: 6px; color: #fff; padding: 4px 6px; font: 700 12px Inter, Arial; }
+  .lfok { display: inline-flex; align-items: center; gap: 6px; color: #7ee6a6; } .lfok input { accent-color: #7ee6a6; width: auto; }
+  .btn.on { border-color: rgba(245,181,68,.6); color: #ffd58a; }
+  .btn.send { text-decoration: none; display: inline-flex; align-items: center; border-color: rgba(126,230,166,.55); color: #9ff0c0; background: rgba(126,230,166,.08); padding: 6px 12px; }
+  .btn.send:hover { background: rgba(126,230,166,.16); color: #fff; }
+  .msg { margin-bottom: 8px; padding: 7px 10px; border-radius: 8px; background: rgba(245,181,68,.08); border: 1px solid rgba(245,181,68,.3); color: #ffd58a; font-size: 12px; }
+  .saved { margin-bottom: 10px; padding: 10px; border-radius: 10px; border: 1px solid #26364d; background: #0b121c; max-height: 220px; overflow: auto; }
+  .sv { display: flex; gap: 6px; align-items: center; margin-top: 4px; } .sv-n { flex: 1; display: flex; justify-content: space-between; gap: 8px; text-align: left; background: #111b29; border: 1px solid #22324a; border-radius: 8px; padding: 6px 9px; color: #dfe7f2; cursor: pointer; font: inherit; }
+  .sv-n:hover { border-color: rgba(245,181,68,.5); } .sv-n small { color: #7b8fa8; white-space: nowrap; }
   `;
   const INLINE_CSS = `.ov { position: static; inset: auto; background: none; backdrop-filter: none; display: block; z-index: auto; } .win { width: 100%; max-height: none; animation: none; } .x, .cls-btn, .site-btn { display: none; } .ic.none { display: none; }`;
 
   function el(tag, cls, txt) { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
 
   let root = null, shadow = null, state = null, inlineMode = false;
+  const CLS = [['', 'Sans classe'], ['collector', 'Collecteur'], ['general', 'Général'], ['discoverer', 'Explorateur']];
+  const metaOf = (n) => (document.querySelector('meta[name="' + n + '"]') || {}).content || '';
+  const inGame = /ogame\.gameforge\.com$/.test(host);
+  const blank = (name) => ({ name, units: {}, tech: { w: 0, s: 0, a: 0 }, cls: '', lf: { w: 0, s: 0, a: 0 }, perShip: null, useLf: true });
 
   /**
    * r : rapport d'espionnage de l'extension ({ships, defs, tech:{weapons,shield,armor}, metal, crystal, deuterium, lootPct, coords, player, moon})
@@ -138,33 +155,62 @@
     opts = opts || {};
     inlineMode = !!opts.inline;
     const dt = r.defender && r.defender.tech || r.tech || {};
+    const def = blank(r.player || 'Défenseur');
+    def.units = Object.assign({}, r.ships || {}, r.defs || {}, (r.defender && r.defender.units) || {});
+    def.tech = { w: Math.round((+dt.weapons || 0) * 10), s: Math.round((+dt.shield || 0) * 10), a: Math.round((+dt.armor || 0) * 10) };
     state = {
       info: { title: r.player ? 'Attaque sur ' + r.player : 'Simulateur de combat', coords: r.coords || '', moon: !!r.moon, site: opts.site },
-      runs: 50, tab: 'att', result: null, rebuild: 70, debrisPct: +opts.debrisPct || 30, defDebris: +opts.defDebris || 0,
-      att: { units: Object.assign({}, r.attackerUnits || (r.attacker && r.attacker.units) || {}), tech: { w: 0, s: 0, a: 0 } },
-      def: { units: Object.assign({}, r.ships || {}, r.defs || {}, (r.defender && r.defender.units) || {}), tech: { w: Math.round((+dt.weapons || 0) * 10), s: Math.round((+dt.shield || 0) * 10), a: Math.round((+dt.armor || 0) * 10) } },
-      res: { metal: +r.metal || 0, crystal: +r.crystal || 0, deuterium: +r.deuterium || 0 }, loot: +r.lootPct || 50, hyper: 0,
+      runs: 50, tab: 0, result: null, rebuild: 70, debrisPct: +opts.debrisPct || 30, defDebris: +opts.defDebris || 0,
+      atts: [blank('Toi')], def, res: { metal: +r.metal || 0, crystal: +r.crystal || 0, deuterium: +r.deuterium || 0 }, loot: +r.lootPct || 50, hyper: 0,
+      planet: { coords: metaOf('ogame-planet-coordinates'), moon: metaOf('ogame-planet-type') === 'moon', units: {} }, saved: null, savedOpen: false, msg: '',
     };
     root = document.createElement('div'); root.id = 'radar-combatsim';
     shadow = root.attachShadow({ mode: 'open' });
     const st = document.createElement('style'); st.textContent = CSS + (inlineMode ? INLINE_CSS : ''); shadow.appendChild(st);
     if (inlineMode) { opts.inline.textContent = ''; opts.inline.appendChild(root); } else document.documentElement.appendChild(root);
-    api.storage.local.get(['myAccount', 'combatSimFleet'], (s) => {
+    api.storage.local.get(['myAccount', 'combatSimFleet', 'empire'], (s) => {
       const me = ((s && s.myAccount) || {})[host] || {};
-      const t = me.techV === 2 || !('techV' in me) ? (me.tech || {}) : {};
+      const emp = ((s && s.empire) || {})[host] || {};
+      const lv = (id) => { for (const k in (emp.levels || {})) if (emp.levels[k][id] != null) return +emp.levels[k][id]; return null; };
+      const t = me.techV === 2 ? (me.tech || {}) : {};
+      const level = (k, id) => (t[k] != null ? +t[k] : lv(id) || 0);
+      const A = state.atts[0];
       const at = r.attacker && r.attacker.tech;
-      state.att.tech = at ? { w: Math.round((+at.weapons || 0) * 10), s: Math.round((+at.shield || 0) * 10), a: Math.round((+at.armor || 0) * 10) }
-        : { w: Math.round((+t.weapons || 0) * 10 + (me.lf && +me.lf.weapons || 0)), s: Math.round((+t.shield || 0) * 10 + (me.lf && +me.lf.shield || 0)), a: Math.round((+t.armor || 0) * 10 + (me.lf && +me.lf.armor || 0)) };
-      state.hyper = +t.hyperTech || 0;
-      if (!Object.keys(state.att.units).length) state.att.units = Object.assign({}, ((s && s.combatSimFleet) || {})[host] || {});
-      if (!Object.keys(state.att.units).length) state.tab = 'att';
+      A.tech = at ? { w: Math.round((+at.weapons || 0) * 10), s: Math.round((+at.shield || 0) * 10), a: Math.round((+at.armor || 0) * 10) }
+        : { w: level('weapons', 109) * 10, s: level('shield', 110) * 10, a: level('armor', 111) * 10 };
+      A.cls = me.cls || { 1: 'collector', 2: 'general', 3: 'discoverer' }[metaOf('ogame-player-characterclass-id')] || '';
+      if (me.lfShips && Object.keys(me.lfShips).length) A.perShip = me.lfShips;
+      else if (me.lf) A.lf = { w: +me.lf.weapons || 0, s: +me.lf.shield || 0, a: +me.lf.armor || 0 };
+      state.hyper = t.hyperTech != null ? +t.hyperTech : lv(114) || 0;
+      // Flotte de la planète ou de la lune où le simulateur est ouvert (page Empire du jeu)
+      const pl = state.planet;
+      const here = (emp.levels || {})[pl.coords + (pl.moon ? 'L' : '')] || {};
+      for (const id in here) if (+id >= 202 && +id <= 219 && +id !== 212 && +id !== 217 && +here[id] > 0) pl.units[id] = +here[id];
+      A.units = Object.assign({}, r.attackerUnits || (r.attacker && r.attacker.units) || (Object.keys(pl.units).length ? pl.units : ((s && s.combatSimFleet) || {})[host]) || {});
       render();
-      if (Object.keys(state.att.units).length && Object.keys(state.def.units).length && !opts.noAuto) run();
+      if (cnt(A.units) && cnt(state.def.units) && !opts.noAuto) run();
     });
     if (!inlineMode) document.addEventListener('keydown', onKey);
   }
   function onKey(e) { if (e.key === 'Escape') close(); }
   function close() { if (root) root.remove(); root = null; shadow = null; document.removeEventListener('keydown', onKey); }
+
+  /** Simulations enregistrées sur le site : par l'extension (jeton), ou directement sur le site (session) */
+  function simsCall(payload) {
+    const ext2 = globalThis.browser || globalThis.chrome;
+    if (ext2 && ext2.runtime && ext2.runtime.id) return new Promise((ok) => { try { ext2.runtime.sendMessage({ type: 'sims', payload }, (r) => ok(r || { ok: false, error: 'sans réponse' })); } catch (e) { ok({ ok: false, error: String(e) }); } });
+    const csrf = (document.querySelector('input[name=_csrf]') || {}).value || '';
+    const post = payload.save || payload.delete;
+    return fetch('/api/v1/me/sims', { method: post ? 'POST' : 'GET', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: post ? JSON.stringify(payload.save || { delete: payload.delete }) : undefined })
+      .then((r) => r.json().then((d) => (r.ok ? { ok: true, data: d } : { ok: false, need: r.status === 401, error: d.error || 'HTTP ' + r.status }))).catch((e) => ({ ok: false, error: String(e) }));
+  }
+  const snapshot = () => { const s = state; return { v: 1, info: s.info, atts: s.atts, def: s.def, res: s.res, loot: s.loot, runs: s.runs, rebuild: s.rebuild, debrisPct: s.debrisPct, defDebris: s.defDebris }; };
+  function loadSnap(d) {
+    const s = state;
+    ['info', 'atts', 'def', 'res', 'loot', 'runs', 'rebuild', 'debrisPct', 'defDebris'].forEach((k) => { if (d[k] != null) s[k] = JSON.parse(JSON.stringify(d[k])); });
+    s.info.site = s.info.site || undefined; s.tab = 0; s.result = null; s.savedOpen = false; render();
+  }
+  const needMsg = inlineMode ? 'Connecte-toi au site pour enregistrer tes simulations.' : 'Ajoute ton jeton et coche « J\'autorise ces envois » dans les réglages pour enregistrer tes simulations sur le site.';
 
   let goBtn = null, progBar = null;
   function render() {
@@ -175,25 +221,64 @@
     hd.append(el('h2', '', s.info.title));
     if (s.info.coords) hd.append(el('span', 'chip', s.info.coords + (s.info.moon ? ' ☾' : '')));
     if (s.res.metal + s.res.crystal + s.res.deuterium) hd.append(el('span', 'chip gold', 'Ressources ' + short(s.res.metal + s.res.crystal + s.res.deuterium)));
-    hd.append(el('span', 'sp'), el('span', 'small', 'Simulations'));
+    hd.append(el('span', 'sp'));
+    const sv = el('button', 'btn', '💾 Enregistrer'); sv.title = 'Enregistrer cette simulation sur le site (retrouvée dans l\'extension et sur le site)';
+    sv.addEventListener('click', async () => {
+      const name = prompt('Nom de la simulation', s.info.title + (s.info.coords ? ' [' + s.info.coords + ']' : ''));
+      if (name == null) return;
+      const r = await simsCall({ save: { name, host, data: snapshot() } });
+      s.saved = r.ok ? r.data.sims : s.saved; s.msg = r.ok ? '✓ Simulation enregistrée.' : r.need ? needMsg : 'Enregistrement impossible : ' + r.error; render();
+    });
+    const ld = el('button', 'btn' + (s.savedOpen ? ' on' : ''), '📂 Mes simulations');
+    ld.addEventListener('click', async () => { s.savedOpen = !s.savedOpen; if (s.savedOpen && !s.saved) { const r = await simsCall({}); s.saved = r.ok ? r.data.sims : []; s.msg = r.ok ? '' : r.need ? needMsg : 'Liste indisponible : ' + r.error; } render(); });
+    hd.append(sv, ld, el('span', 'small', 'Simulations'));
     const seg = el('div', 'seg');
     [20, 50, 200].forEach((n) => { const b = el('button', s.runs === n ? 'on' : '', n + '×'); b.addEventListener('click', () => { s.runs = n; render(); }); seg.append(b); });
     hd.append(seg);
     const x = el('button', 'x', '×'); x.title = 'Fermer (Échap)'; x.addEventListener('click', close); hd.append(x);
 
     const body = el('div', 'body');
-    // Gauche : les deux camps
-    const left = el('div', 'card' + (s.tab === 'def' ? ' defside' : ''));
+    const isDef = s.tab === 'd';
+    const left = el('div', 'card' + (isDef ? ' defside' : ''));
+    if (s.msg) { const m = el('div', 'msg', s.msg); left.append(m); }
+    if (s.savedOpen) {
+      const box = el('div', 'saved');
+      box.append(el('div', 'grp', 'Simulations enregistrées'));
+      if (!s.saved || !s.saved.length) box.append(el('p', 'small', s.saved ? 'Aucune simulation enregistrée.' : 'Chargement…'));
+      (s.saved || []).forEach((x2) => {
+        const row = el('div', 'sv');
+        const op = el('button', 'sv-n'); op.append(el('b', '', x2.name), el('small', '', new Date(x2.at * 1000).toLocaleString(LOC, { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) + (x2.host && x2.host !== host ? ' · ' + x2.host.split('.')[0] : '')));
+        op.addEventListener('click', () => loadSnap(x2.data));
+        const del = el('button', 'btn', '✕'); del.title = 'Supprimer';
+        del.addEventListener('click', async () => { if (!confirm('Supprimer « ' + x2.name + ' » ?')) return; const r = await simsCall({ delete: x2.id }); if (r.ok) s.saved = r.data.sims; render(); });
+        row.append(op, del); box.append(row);
+      });
+      left.append(box);
+    }
+    // Camps : attaquants (jusqu'à 4) et défenseur
     const sides = el('div', 'sides');
-    [['att', 'Attaquant', 'toi'], ['def', 'Défenseur', s.info.coords || 'la cible']].forEach(([k, l, sub]) => {
-      const side = s[k];
-      const b = el('button', 'side ' + k + (s.tab === k ? ' on' : ''));
+    s.atts.forEach((p, i) => {
+      const b = el('button', 'side att' + (s.tab === i ? ' on' : ''));
       b.append(el('span', 'dot'));
-      const tx = el('span'); tx.append(el('b', '', l + ' · ' + sub), el('small', '', fmt(cnt(side.units)) + ' unités · ' + short(val(side.units))));
-      b.append(tx); b.addEventListener('click', () => { s.tab = k; render(); }); sides.append(b);
+      const tx = el('span'); tx.append(el('b', '', (s.atts.length > 1 ? 'Attaquant ' + (i + 1) : 'Attaquant') + (i === 0 ? ' · toi' : p.name && p.name !== 'Allié' ? ' · ' + p.name : '')), el('small', '', fmt(cnt(p.units)) + ' unités · ' + short(val(p.units))));
+      b.append(tx); b.addEventListener('click', () => { s.tab = i; render(); }); sides.append(b);
     });
+    if (s.atts.length < 4) { const add = el('button', 'side add', '＋ Attaquant'); add.title = 'Ajouter un attaquant (attaque groupée)'; add.addEventListener('click', () => { s.atts.push(blank('Allié')); s.tab = s.atts.length - 1; s.result = null; render(); }); sides.append(add); }
+    const db = el('button', 'side def' + (isDef ? ' on' : ''));
+    db.append(el('span', 'dot')); const dtx = el('span'); dtx.append(el('b', '', 'Défenseur · ' + (s.info.coords || 'la cible')), el('small', '', fmt(cnt(s.def.units)) + ' unités · ' + short(val(s.def.units)))); db.append(dtx);
+    db.addEventListener('click', () => { s.tab = 'd'; render(); }); sides.append(db);
     left.append(sides);
-    const side = s[s.tab];
+    const side = isDef ? s.def : s.atts[s.tab] || s.atts[0];
+    // Outils du camp
+    const tools = el('div', 'tools');
+    if (!isDef && s.tab === 0 && cnt(s.planet.units)) {
+      const pb = el('button', 'btn', (s.planet.moon ? '☾ Flotte de la lune ' : '🪐 Flotte de la planète ') + s.planet.coords + ' (' + fmt(cnt(s.planet.units)) + ')');
+      pb.title = 'Vaisseaux à quai sur la planète ou la lune affichée (relevés sur la page Empire du jeu)';
+      pb.addEventListener('click', () => { side.units = Object.assign({}, s.planet.units); s.result = null; render(); }); tools.append(pb);
+    }
+    if (!isDef && s.tab > 0) { const rm = el('button', 'btn', '✕ Retirer cet attaquant'); rm.addEventListener('click', () => { s.atts.splice(s.tab, 1); s.tab = 0; s.result = null; render(); }); tools.append(rm); }
+    const clr = el('button', 'btn', 'Tout vider'); clr.addEventListener('click', () => { side.units = {}; s.result = null; render(); }); tools.append(el('span', 'sp'), clr);
+    left.append(tools);
     const grid = (ids, title) => {
       left.append(el('div', 'grp', title));
       const g = el('div', 'ships');
@@ -212,45 +297,57 @@
       left.append(g);
     };
     grid(SHIPS, 'Vaisseaux');
-    if (s.tab === 'def') grid(DEFS, 'Défenses');
-    const tech = el('div', 'tech'); tech.append(el('span', '', 'Technologies de combat (%)'));
-    [['w', 'Armes'], ['s', 'Bouclier'], ['a', 'Coque']].forEach(([k, l]) => { const lb = el('label', '', l + ' '); const i = el('input'); i.type = 'number'; i.step = '10'; i.min = '0'; i.value = side.tech[k]; i.addEventListener('input', () => { side.tech[k] = +i.value || 0; }); lb.append(i); tech.append(lb); });
-    const clr = el('button', 'btn', 'Tout vider'); clr.addEventListener('click', () => { side.units = {}; s.result = null; render(); });
-    tech.append(el('span', 'sp'), clr);
+    if (isDef) grid(DEFS, 'Défenses');
+    // Technologies, classe et bonus des formes de vie
+    const tech = el('div', 'tech'); tech.append(el('span', 'tl', 'Technologies (%)'));
+    const numIn = (obj, k, l, step) => { const lb = el('label', '', l + ' '); const i = el('input'); i.type = 'number'; i.step = String(step || 10); i.min = '0'; i.value = obj[k]; i.addEventListener('input', () => { obj[k] = +i.value || 0; s.result = null; }); lb.append(i); return lb; };
+    tech.append(numIn(side.tech, 'w', 'Armes'), numIn(side.tech, 's', 'Bouclier'), numIn(side.tech, 'a', 'Coque'));
+    const cl = el('select'); CLS.forEach(([v, l]) => { const o = el('option', '', l); o.value = v; if (side.cls === v) o.selected = true; cl.append(o); });
+    cl.addEventListener('change', () => { side.cls = cl.value; s.result = null; });
+    const cll = el('label', '', 'Classe '); cll.append(cl); tech.append(cll);
     left.append(tech);
-    if (s.tab === 'def') {
+    const lfr = el('div', 'tech'); lfr.append(el('span', 'tl', 'Bonus formes de vie (%)'));
+    if (side.perShip) {
+      const ck = el('input'); ck.type = 'checkbox'; ck.checked = side.useLf !== false; ck.addEventListener('change', () => { side.useLf = ck.checked; s.result = null; });
+      const lb = el('label', 'lfok'); lb.append(ck, ' Bonus par vaisseau lus dans le jeu');
+      const ex = side.perShip[215] || side.perShip[207] || Object.values(side.perShip)[0] || {};
+      lb.title = 'Exemple : armes +' + (+ex.weapons || 0) + ' %, bouclier +' + (+ex.shield || 0) + ' %, coque +' + (+ex.armor || 0) + ' % (page des bonus des formes de vie)';
+      lfr.append(lb);
+    } else lfr.append(numIn(side.lf, 'w', 'Armes', 0.1), numIn(side.lf, 's', 'Bouclier', 0.1), numIn(side.lf, 'a', 'Coque', 0.1));
+    left.append(lfr);
+    if (isDef) {
       const rs = el('div', 'res');
       [['metal', 'Métal'], ['crystal', 'Cristal'], ['deuterium', 'Deutérium']].forEach(([k, l]) => { const lb = el('label', '', l); const i = el('input'); i.type = 'number'; i.min = '0'; i.value = s.res[k] || ''; i.addEventListener('input', () => { s.res[k] = Math.max(0, +i.value || 0); }); lb.append(i); rs.append(lb); });
       const lb = el('label', '', 'Pillable (%)'); const i = el('input'); i.type = 'number'; i.min = '0'; i.max = '100'; i.value = s.loot; i.addEventListener('input', () => { s.loot = Math.max(0, Math.min(100, +i.value || 0)); }); lb.append(i); rs.append(lb);
       left.append(rs);
     }
-    // Droite : résultats
+    // Résultats
     const right = el('div', 'card');
     const r = s.result;
     if (!r) {
       const e = el('div', 'empty');
-      const tx = el('div'); tx.append(el('b', '', 'Prêt à simuler'), el('span', '', !cnt(s.att.units) ? 'Saisis ta flotte dans l\'onglet Attaquant.' : !cnt(s.def.units) ? 'La cible n\'a ni flotte ni défense : le butin est sans combat.' : 'Lance la simulation pour voir les chances, les pertes et le gain.'));
+      const tx = el('div'); tx.append(el('b', '', 'Prêt à simuler'), el('span', '', !cnt(s.atts[0].units) ? 'Saisis ta flotte dans l\'onglet Attaquant.' : !cnt(s.def.units) ? 'La cible n\'a ni flotte ni défense : le butin est sans combat.' : 'Lance la simulation pour voir les chances, les pertes et le gain.'));
       e.append(tx); right.append(e);
     } else {
       const kp = el('div', 'kpis');
       const kpi = (l, v, cls, sub) => { const d = el('div', 'kpi'); d.append(el('div', 'l', l), el('div', 'v' + (cls ? ' ' + cls : ''), v)); if (sub) d.append(el('div', 's', sub)); kp.append(d); };
       kpi('Victoire', r.winPct.attacker + ' %', r.winPct.attacker >= 90 ? 'good' : r.winPct.attacker >= 50 ? 'gold' : 'bad', r.rounds.toFixed(1).replace('.', ',') + ' tours en moyenne');
-      kpi('Tes pertes', short(r.costA), r.costA > 0 ? 'bad' : 'good', 'de ' + short(r.rangeA.min) + ' à ' + short(r.rangeA.max));
+      kpi(s.atts.length > 1 ? 'Pertes des attaquants' : 'Tes pertes', short(r.costA), r.costA > 0 ? 'bad' : 'good', 'de ' + short(r.rangeA.min) + ' à ' + short(r.rangeA.max));
       kpi('Pertes ennemies', short(r.costD), 'gold', 'de ' + short(r.rangeD.min) + ' à ' + short(r.rangeD.max));
       kpi('Débris', short(r.debris), '', fmt(r.recyclers) + ' recycleurs');
-      kpi('Butin', short(r.loot.total), r.loot.total ? 'gold' : '', r.loot.total < r.loot.available ? 'fret insuffisant : ' + short(r.loot.available) + ' à prendre' : 'sur ' + short(r.loot.available) + ' pillables');
+      kpi('Butin', short(r.loot.total), r.loot.total ? 'gold' : '', r.loot.total < r.loot.available * r.winPct.attacker / 100 - 1 ? 'fret insuffisant : ' + short(r.loot.available) + ' à prendre' : 'sur ' + short(r.loot.available) + ' pillables');
       const net = r.loot.total + r.debris - r.costA;
-      kpi('Gain net', (net >= 0 ? '+' : '−') + short(Math.abs(net)), net >= 0 ? 'good' : 'bad', 'butin + débris − tes pertes');
+      kpi('Gain net', (net >= 0 ? '+' : '−') + short(Math.abs(net)), net >= 0 ? 'good' : 'bad', 'butin + débris − pertes');
       right.append(kp);
       const wb = el('div', 'wbar');
       [['a', r.winPct.attacker], ['n', r.winPct.draw], ['d', r.winPct.defender]].forEach(([k, p]) => { const i = el('i', k, p >= 8 ? p + ' %' : ''); i.style.width = p + '%'; wb.append(i); });
       const lg = el('div', 'legend'); lg.append(el('span', 'a', 'Attaquant ' + r.winPct.attacker + ' %'), el('span', 'n', 'Nul ' + r.winPct.draw + ' %'), el('span', 'd', 'Défenseur ' + r.winPct.defender + ' %'));
       right.append(wb, lg);
-      const table = (title, color, start, lost, min, max) => {
+      const table = (title, color, start, lost, min, max, extra) => {
         const ids = Object.keys(start).filter((id) => start[id] > 0).sort((a, b) => start[b] * uval(b) - start[a] * uval(a));
         if (!ids.length) return;
-        const h = el('div', 'tblh'); const d = el('span', 'dot'); d.style.background = color; h.append(d, title); right.append(h);
-        const t = el('table'); const tr = el('tr'); ['Unité', 'Avant', 'Perdus', 'Min – max', 'Restent'].forEach((x) => tr.append(el('th', '', x))); t.append(tr);
+        const h = el('div', 'tblh'); const d = el('span', 'dot'); d.style.background = color; h.append(d, title); if (extra) h.append(el('span', 'small', extra)); right.append(h);
+        const t = el('table'); const tr = el('tr'); ['Unité', 'Avant', 'Perdus', 'Min – max', 'Restent'].forEach((x2) => tr.append(el('th', '', x2))); t.append(tr);
         ids.forEach((id) => {
           const row = el('tr'); const c = el('td'); const u = el('span', 'u'); u.append(icon(id, 18), name(id)); c.append(u);
           const l = lost[id] || 0;
@@ -259,12 +356,12 @@
         });
         right.append(t);
       };
-      table('Attaquant', '#f5b544', r.startA, r.lossA, r.minA, r.maxA);
-      table('Défenseur', '#6fb6ff', r.startD, r.lossD, r.minD, r.maxD);
+      r.atts.forEach((p, i) => table(r.atts.length > 1 ? 'Attaquant ' + (i + 1) + (i === 0 ? ' · toi' : '') : 'Attaquant', '#f5b544', p.start, p.loss, p.min, p.max, p.cls ? ' · ' + (CLS.find((c) => c[0] === p.cls) || ['', ''])[1] : ''));
+      table('Défenseur', '#6fb6ff', r.def.start, r.def.loss, r.def.min, r.def.max);
       const nt = el('div', 'notes');
-      const note = (html) => { const n = el('div', 'note'); n.append(...html); nt.append(n); };
+      const note = (parts) => { const n = el('div', 'note'); n.append(...parts); nt.append(n); };
       note(['Chance de lune ', el('b', '', r.moon + ' %')]);
-      const need = r.loot.available ? Math.ceil(r.loot.available / Math.max(1, C().cargo({ 203: 1 }, s.hyper))) : 0;
+      const need = r.loot.available ? Math.ceil(r.loot.available / Math.max(1, cargoOf({ 203: 1 }, s.atts[0]))) : 0;
       note(['Pour tout piller : ', el('b', '', fmt(need) + ' grands transporteurs')]);
       right.append(nt);
       right.append(el('p', 'small', 'Défenses reconstruites à ' + s.rebuild + ' % · débris ' + s.debrisPct + ' % des vaisseaux' + (s.defDebris ? ', ' + s.defDebris + ' % des défenses' : '') + ' · ' + r.runs + ' combats simulés.'));
@@ -274,13 +371,25 @@
     const sum = el('span', 'sum'); ft.append(sum);
     progBar = el('div', 'bar'); progBar.append(el('i')); progBar.style.visibility = 'hidden'; ft.append(progBar);
     ft.append(el('span', 'sp'));
-    const swap = el('button', 'btn', '⇄ Inverser'); swap.title = 'Échanger attaquant et défenseur'; swap.addEventListener('click', () => { const a = s.att; s.att = s.def; s.def = a; s.result = null; render(); });
+    const swap = el('button', 'btn', '⇄ Inverser'); swap.title = 'Échanger ton camp (attaquant 1) et le défenseur'; swap.addEventListener('click', () => { const a = s.atts[0]; s.atts[0] = s.def; s.def = a; s.result = null; render(); });
     const site = el('button', 'btn site-btn', 'Ouvrir sur le site'); site.title = 'Le simulateur de combat de radargalactique.com, avec ces flottes';
     site.addEventListener('click', () => {
       const enc = (o) => Object.keys(o).filter((id) => o[id] > 0).map((id) => id + ':' + o[id]).join(',');
-      const q = new URLSearchParams({ a: enc(s.att.units), d: enc(s.def.units), r: [s.res.metal, s.res.crystal, s.res.deuterium].join(','), ta: [s.att.tech.w / 10, s.att.tech.s / 10, s.att.tech.a / 10].join(','), td: [s.def.tech.w / 10, s.def.tech.s / 10, s.def.tech.a / 10].join(','), to: s.info.coords, lp: s.loot });
+      const a = s.atts[0];
+      const q = new URLSearchParams({ a: enc(a.units), d: enc(s.def.units), r: [s.res.metal, s.res.crystal, s.res.deuterium].join(','), ta: [a.tech.w / 10, a.tech.s / 10, a.tech.a / 10].join(','), td: [s.def.tech.w / 10, s.def.tech.s / 10, s.def.tech.a / 10].join(','), to: s.info.coords, lp: s.loot });
+      if (a.cls) q.set('tc', a.cls);
       window.open((s.info.site || 'https://radargalactique.com') + '/outils/simulateur#' + q.toString(), '_blank', 'noopener');
     });
+    // Envoyer la flotte : page d'envoi du jeu, préremplie avec la flotte de l'attaquant 1 (c'est toi qui cliques sur « Envoyer »)
+    const cs = C().parseCoords(s.info.coords);
+    const mine = Object.entries(s.atts[0].units).filter(([id, n]) => n > 0 && +id >= 202 && +id <= 219 && +id !== 212 && +id !== 217);
+    if (inGame && cs && mine.length) {
+      const q = new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: cs[0], system: cs[1], position: cs[2], type: s.info.moon ? 3 : 1, mission: 1 });
+      mine.forEach(([id, n]) => q.set('am' + id, n));
+      const send = el('a', 'btn send', '🚀 Envoyer la flotte'); send.href = location.origin + '/game/index.php?' + q.toString();
+      send.title = 'Ouvre la page d\'envoi du jeu vers ' + s.info.coords + ' avec ta flotte de la simulation (' + fmt(cnt(Object.fromEntries(mine))) + ' vaisseaux). Tu vérifies et tu cliques toi-même sur « Envoyer la flotte ».';
+      ft.append(send);
+    }
     const cls = el('button', 'btn cls-btn', 'Fermer'); cls.addEventListener('click', close);
     goBtn = el('button', 'go', '▶ Simuler (' + s.runs + '×)');
     goBtn.addEventListener('click', run);
@@ -288,46 +397,60 @@
     win.append(hd, body, ft);
     [...shadow.childNodes].forEach((n) => { if (n.tagName !== 'STYLE') n.remove(); });
     shadow.append(ov);
-    function foot() { sum.textContent = fmt(cnt(s.att.units)) + ' contre ' + fmt(cnt(s.def.units)) + ' · ' + short(val(s.att.units)) + ' vs ' + short(val(s.def.units)); }
+    function foot() { const ua = s.atts.reduce((t, p) => t + cnt(p.units), 0), va = s.atts.reduce((t, p) => t + val(p.units), 0); sum.textContent = fmt(ua) + ' contre ' + fmt(cnt(s.def.units)) + ' · ' + short(va) + ' vs ' + short(val(s.def.units)); }
     foot();
+  }
+
+  /** Fret d'une flotte : hyperespace (+5 %/niveau), Collecteur (+25 % sur les transporteurs), bonus de fret des formes de vie */
+  function cargoOf(units, p) {
+    const U = C().UNITS; let c = 0;
+    for (const id in units) {
+      const u = U[id]; if (!u) continue;
+      const lf = p && p.perShip && p.useLf !== false && p.perShip[id] ? +p.perShip[id].cargo || 0 : 0;
+      c += (+units[id] || 0) * u[8] * (1 + 0.05 * (state.hyper || 0) + lf / 100 + (p && p.cls === 'collector' && (+id === 202 || +id === 203) ? 0.25 : 0));
+    }
+    return Math.floor(c);
   }
 
   /** Simule par paquets de 10 combats, pour montrer l'avancement sans figer la page */
   function run() {
     const s = state;
-    if (!cnt(s.att.units)) { s.tab = 'att'; render(); return; }
-    api.storage.local.get('combatSimFleet', (o) => { const all = (o && o.combatSimFleet) || {}; all[host] = s.att.units; api.storage.local.set({ combatSimFleet: all }); });
-    const tp = (t) => ({ weapons: t.w / 10, shield: t.s / 10, armor: t.a / 10 });
+    const A = s.atts.filter((p) => cnt(p.units));
+    if (!A.length) { s.tab = 0; render(); return; }
+    api.storage.local.get('combatSimFleet', (o) => { const all = (o && o.combatSimFleet) || {}; all[host] = s.atts[0].units; api.storage.local.set({ combatSimFleet: all }); });
+    const part = (p) => ({ units: p.units, cls: p.cls, tech: { weapons: p.tech.w / 10, shield: p.tech.s / 10, armor: p.tech.a / 10 },
+      bonus: p.perShip && p.useLf !== false ? { perShip: p.perShip } : { ships: { weapons: p.lf.w, shield: p.lf.s, armor: p.lf.a }, defense: { weapons: p.lf.w, shield: p.lf.s, armor: p.lf.a } } });
     const total = s.runs; let done = 0;
-    const acc = { wins: { attacker: 0, defender: 0, draw: 0 }, rounds: 0, lossA: {}, lossD: {}, minA: {}, maxA: {}, minD: {}, maxD: {}, debris: 0, costA: [], costD: [] };
-    const merge = (o, src, n) => { for (const id in src) o[id] = (o[id] || 0) + src[id] * n; };
-    const mm = (min, max, smin, smax) => { for (const id in smin) { min[id] = min[id] == null ? smin[id] : Math.min(min[id], smin[id]); max[id] = max[id] == null ? smax[id] : Math.max(max[id], smax[id]); } };
+    const acc = { wins: { attacker: 0, defender: 0, draw: 0 }, rounds: 0, debris: 0, costA: [], costD: [],
+      atts: A.map(() => ({ loss: {}, min: {}, max: {} })), def: { loss: {}, min: {}, max: {} } };
+    const fold = (o, p, n) => { for (const id in p.loss) o.loss[id] = (o.loss[id] || 0) + p.loss[id] * n; for (const id in p.min) { o.min[id] = o.min[id] == null ? p.min[id] : Math.min(o.min[id], p.min[id]); o.max[id] = o.max[id] == null ? p.max[id] : Math.max(o.max[id], p.max[id]); } };
     if (goBtn) goBtn.disabled = true; if (progBar) progBar.style.visibility = 'visible';
     let seed = (Date.now() & 0x7fffffff) || 7;
     const step = () => {
       const n = Math.min(10, total - done);
-      const r = C().simulate({ attacker: { units: s.att.units, tech: tp(s.att.tech) }, defender: { units: cnt(s.def.units) ? s.def.units : {}, tech: tp(s.def.tech) }, runs: n, seed: seed += 7919,
+      const r = C().simulateMulti({ attackers: A.map(part), defenders: [part(s.def)], runs: n, seed: seed += 7919,
         debrisFactor: s.debrisPct / 100, debrisFactorDef: s.defDebris / 100, defRebuild: s.rebuild / 100 });
       for (const k in acc.wins) acc.wins[k] += r.wins[k];
-      acc.rounds += r.rounds * n; merge(acc.lossA, r.lossA, n); merge(acc.lossD, r.lossD, n);
-      mm(acc.minA, acc.maxA, r.minA, r.maxA); mm(acc.minD, acc.maxD, r.minD, r.maxD);
-      acc.debris += (r.debris.metal + r.debris.crystal) * n;
+      acc.rounds += r.rounds * n;
+      r.attackers.forEach((p, i) => fold(acc.atts[i], p, n)); fold(acc.def, r.defenders[0], n);
+      acc.debris += (r.debris.metal + r.debris.crystal + r.debris.deuterium) * n;
       acc.costA.push(r.costRangeA.min, r.costRangeA.max); acc.costD.push(r.costRangeD.min, r.costRangeD.max);
       done += n;
       if (progBar) progBar.firstChild.style.width = Math.round(100 * done / total) + '%';
       if (done < total) { setTimeout(step, 0); return; }
-      const avg = (o) => { const x = {}; for (const k in o) x[k] = o[k] / total; return x; };
-      const lossA = avg(acc.lossA), lossD = avg(acc.lossD);
+      const avg = (o) => { const x2 = {}; for (const k in o) x2[k] = o[k] / total; return x2; };
       const cost = (l) => { let c = 0; for (const id in l) c += l[id] * uval(id); return c; };
-      // Butin : fret des vaisseaux qui reviennent, en moyenne
-      const back = {}; for (const id in s.att.units) back[id] = Math.max(0, s.att.units[id] - (lossA[id] || 0));
+      const atts = A.map((p, i) => ({ start: Object.assign({}, p.units), loss: avg(acc.atts[i].loss), min: acc.atts[i].min, max: acc.atts[i].max, cls: p.cls }));
+      const def = { start: Object.assign({}, s.def.units), loss: avg(acc.def.loss), min: acc.def.min, max: acc.def.max };
+      // Butin : fret des vaisseaux qui reviennent (tous les attaquants), en moyenne, pondéré par les chances de victoire
+      let cap = 0;
+      atts.forEach((p, i) => { const back = {}; for (const id in p.start) back[id] = Math.max(0, p.start[id] - (p.loss[id] || 0)); cap += cargoOf(back, A[i]); });
       const win = acc.wins.attacker / total;
-      const lootFull = C().plunder(s.res, C().cargo(back, s.hyper), s.loot / 100);
+      const lootFull = C().plunder(s.res, cap, s.loot / 100);
       const debris = acc.debris / total;
       s.result = { runs: total, winPct: { attacker: Math.round(100 * acc.wins.attacker / total), defender: Math.round(100 * acc.wins.defender / total), draw: Math.round(100 * acc.wins.draw / total) },
-        rounds: acc.rounds / total, lossA, lossD, minA: acc.minA, maxA: acc.maxA, minD: acc.minD, maxD: acc.maxD,
-        startA: Object.assign({}, s.att.units), startD: Object.assign({}, s.def.units),
-        costA: cost(lossA), costD: cost(lossD), rangeA: { min: Math.min(...acc.costA), max: Math.max(...acc.costA) }, rangeD: { min: Math.min(...acc.costD), max: Math.max(...acc.costD) },
+        rounds: acc.rounds / total, atts, def, costA: atts.reduce((t, p) => t + cost(p.loss), 0), costD: cost(def.loss),
+        rangeA: { min: Math.min(...acc.costA), max: Math.max(...acc.costA) }, rangeD: { min: Math.min(...acc.costD), max: Math.max(...acc.costD) },
         debris, recyclers: Math.ceil(debris / 20000), moon: Math.min(20, Math.floor(debris / 100000)),
         loot: { total: Math.round(lootFull.total * win), available: lootFull.available } };
       render();

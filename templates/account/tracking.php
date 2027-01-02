@@ -382,6 +382,35 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   </section>
 </div>
 
+<?php $heat = $heat ?? ['n' => 0]; if ((int) $heat['n'] >= 3): $DN = ['', 'Lun', 'Mar', 'Mer', 'Jeu', 'Ven', 'Sam', 'Dim'];
+  $hmax = 1; foreach ($heat['when'] as $row) { foreach ($row as $c) { $hmax = max($hmax, $c['n']); } }
+  $gmax = 1; $gals = array_keys($heat['where']); sort($gals); foreach ($heat['where'] as $row) { foreach ($row as $c) { $gmax = max($gmax, $c['n']); } }
+  $cell = function (?array $c, int $max, string $title) { if (!$c) { return '<i class="hm-c" title="' . e($title) . ' : aucun combat"></i>'; }
+    $a = 0.18 + 0.82 * $c['n'] / $max; $col = $c['net'] >= 0 ? '245,181,68' : '255,120,110';
+    return '<i class="hm-c on" style="background:rgba(' . $col . ',' . round($a, 2) . ')" title="' . e($title . ' : ' . $c['n'] . ' combat' . ($c['n'] > 1 ? 's' : '') . ' · net ' . ($c['net'] >= 0 ? '+' : '−') . short(abs($c['net']))) . '"></i>'; }; ?>
+<section class="card tr-heat reveal">
+  <div class="tr-card-head"><h2>Cartes de chaleur des combats</h2><span class="muted small"><?= nf((int) $heat['n']) ?> combats <?= str_starts_with((string) $heat['since'], '1970') ? 'sur tout l\'historique' : 'depuis le ' . e(dt($heat['since'], 'd/m/Y')) ?> · doré : gagnant, rouge : perdant</span></div>
+  <div class="hm-grid">
+    <div>
+      <h3 class="tr-sub">Quand tu combats</h3>
+      <div class="hm hm-when" role="img" aria-label="Combats par jour de la semaine et par heure">
+        <span></span><?php for ($h = 0; $h < 24; $h++): ?><span class="hm-x"><?= $h % 3 === 0 ? $h : '' ?></span><?php endfor; ?>
+        <?php for ($d = 1; $d <= 7; $d++): ?><span class="hm-y"><?= $DN[$d] ?></span><?php for ($h = 0; $h < 24; $h++): ?><?= $cell($heat['when'][$d][$h] ?? null, $hmax, $DN[$d] . ' ' . $h . ' h') ?><?php endfor; ?><?php endfor; ?>
+      </div>
+    </div>
+    <?php if ($gals): ?>
+    <div>
+      <h3 class="tr-sub">Où tu combats</h3>
+      <div class="hm hm-where" role="img" aria-label="Combats par galaxie et par tranche de 50 systèmes">
+        <span></span><?php for ($b = 0; $b < 10; $b++): ?><span class="hm-x"><?= $b * 50 + 1 ?></span><?php endfor; ?>
+        <?php foreach ($gals as $g): ?><span class="hm-y">G<?= (int) $g ?></span><?php for ($b = 0; $b < 10; $b++): ?><?= $cell($heat['where'][$g][$b] ?? null, $gmax, 'Galaxie ' . $g . ', systèmes ' . ($b * 50 + 1) . '–' . ($b * 50 + 50)) ?><?php endfor; ?><?php endforeach; ?>
+      </div>
+    </div>
+    <?php endif; ?>
+  </div>
+</section>
+<?php endif; ?>
+
 <?php if ($exd || $disc): $LFN = ['humans' => 'Humains', 'rocktal' => 'Roctas', 'mechas' => 'Mécas', 'kaelesh' => 'Kaeleshs'];
   $SIZE = ['0' => 'Normale', '1' => 'Grande', '2' => 'Très grande'];
   $DTYPE = ['lifeform-xp' => 'Expérience de forme de vie', 'lifeformxp' => 'Expérience de forme de vie', 'lifeform' => 'Nouvelle forme de vie', 'artifacts' => 'Artéfacts', 'nothing' => 'Rien trouvé', 'none' => 'Rien trouvé', 'ship-lost' => 'Vaisseau perdu', 'lost' => 'Vaisseau perdu']; ?>

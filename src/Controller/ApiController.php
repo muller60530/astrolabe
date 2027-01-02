@@ -695,6 +695,52 @@ final class ApiController extends Base
         return Response::json(['url' => \Radar\Core\Config::appUrl() . '/embed/' . $code]);
     }
 
+    /** Tableau de bord de l'extension : le résumé du suivi de cet univers (hôte du jeu), pour le compte du jeton. */
+    public function dashboard(Request $req): Response
+    {
+        $u = $this->me($req);
+        if ($r = $this->limit($req, 'dashboard', 60, 60)) {
+            return $r;
+        }
+        $uni = (int) Db::value('SELECT id FROM universe WHERE host = ?', [$req->str('host')]);
+        if (!$uni) {
+            return Response::json(['error' => 'Univers inconnu.'], 404);
+        }
+        return Response::json(\Radar\Controller\TrackingController::dashboard((int) $u['id'], $uni) + ['site' => \Radar\Core\Config::appUrl() . '/compte/suivi?univers=' . $uni]);
+    }
+
+    /**
+     * Simulations de combat enregistrées (simulateur de l'extension et du site) : 50 au plus par compte, gardées
+     * dans app_setting (« sims:<compte> »). GET : la liste ; POST {name, data} : ajoute ; POST {delete: id} : retire.
+     */
+    public function sims(Request $req): Response
+    {
+        $u = $this->me($req, $req->method === 'POST');
+        $key = 'sims:' . (int) $u['id'];
+        $list = json_decode((string) Db::value('SELECT value FROM app_setting WHERE key = ?', [$key]), true);
+        $list = is_array($list) ? $list : [];
+        if ($req->method === 'POST') {
+            if ($r = $this->limit($req, 'sims', 30, 60)) {
+                return $r;
+            }
+            $j = $req->json();
+            if (isset($j['delete'])) {
+                $list = array_values(array_filter($list, fn ($x) => ($x['id'] ?? '') !== (string) $j['delete']));
+            } else {
+                $data = $j['data'] ?? null;
+                $enc = json_encode($data, JSON_UNESCAPED_UNICODE);
+                if (!is_array($data) || strlen((string) $enc) > 20000) {
+                    return Response::json(['error' => 'Simulation trop grosse ou illisible.'], 422);
+                }
+                $name = mb_substr(trim((string) ($j['name'] ?? '')), 0, 80) ?: 'Simulation du ' . date('d/m H:i');
+                array_unshift($list, ['id' => bin2hex(random_bytes(6)), 'name' => $name, 'at' => time(), 'host' => mb_substr((string) ($j['host'] ?? ''), 0, 80), 'data' => $data]);
+                $list = array_slice($list, 0, 50);
+            }
+            Db::run('INSERT INTO app_setting (key, value) VALUES (?, CAST(? AS jsonb)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [$key, json_encode($list, JSON_UNESCAPED_UNICODE)]);
+        }
+        return Response::json(['sims' => $list]);
+    }
+
     public function journalList(Request $req): Response
     {
         $u = $this->me($req);

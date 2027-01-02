@@ -135,6 +135,7 @@
   @media (max-width: 980px) { .kpis { grid-template-columns: repeat(3, 1fr); } }
   .kpi { padding: 8px; border-radius: 10px; background: #0d1522; border: 1px solid #1f2b3e; text-align: center; }
   .kpi .l { font-size: 10px; text-transform: uppercase; letter-spacing: .04em; color: #8296ae; } .kpi .v { font: 800 15px Inter, Arial; color: #fff; margin-top: 2px; white-space: nowrap; }
+  .kpis.econ { grid-template-columns: repeat(3, minmax(0, 1fr)); } .kpi .sub { font-size: 10px; color: #7b8fa8; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .kpi .v.good { color: #7ee6a6; } .kpi .v.bad { color: #ff9c8f; } .kpi .v.gold { color: #f5b544; }
   .wv { border: 1px solid #1f2b3e; border-radius: 10px; margin-bottom: 6px; background: #0d1522; overflow: hidden; }
   .wv > .hd { display: flex; align-items: center; gap: 8px; padding: 7px 10px; cursor: pointer; }
@@ -154,9 +155,30 @@
 
   function el(tag, cls, txt) { const n = document.createElement(tag); if (cls) n.className = cls; if (txt != null) n.textContent = txt; return n; }
 
+  /** Récompenses de la mission (« Récompenses possibles » et déjà reçues), en MSU ; ressources et vaisseaux */
+  function rewardsOf(box) {
+    const o = { metal: 0, crystal: 0, deuterium: 0, ships: {}, msu: 0 };
+    if (!box) return o;
+    box.querySelectorAll('.rewardLine').forEach((l) => {
+      const n = +String((l.querySelector('.rewardAmount') || {}).textContent || '').replace(/[^\d]/g, '') || 0;
+      if (!n) return;
+      const ic = l.querySelector('resource-icon');
+      const k = ic && ['metal', 'crystal', 'deuterium'].find((x) => ic.classList.contains(x));
+      if (k) o[k] += n; else { const id = idOf((l.querySelector('.rewardName') || {}).textContent); if (id) o.ships[id] = (o.ships[id] || 0) + n; }
+    });
+    o.msu = o.metal + 1.5 * o.crystal + 3 * o.deuterium + val(o.ships);
+    return o;
+  }
   function open(m, info) {
     const W = waves(m);
-    if (W.length) openData(W, stationed(m), info);
+    if (!W.length) return;
+    info = Object.assign({}, info);
+    info.possible = rewardsOf(m.querySelector('.possibleRewardsList'));
+    info.received = rewardsOf(m.querySelector('.rewardsCell'));
+    const org = [...m.querySelectorAll('.missionFleetEvents .fleetEventRow:not(.npc) .feOrigin')].map((x) => (/(\d+:\d+:\d+)/.exec(x.textContent) || [])[1]).find(Boolean);
+    const route = /\b(\d{1,2}:\d{1,3}:\d{1,2})\b/.exec((m.querySelector('.missionRoute') || {}).textContent || '');
+    info.origin = (route && route[1]) || org || (document.querySelector('meta[name="ogame-planet-coordinates"]') || {}).content || '';
+    openData(W, stationed(m), info);
   }
   /**
    * Ouvre le simulateur avec des vagues déjà lues : [{label, eta, clock, units, tech}] (technologies en niveaux).
@@ -176,6 +198,7 @@
     if (inlineMode) { opts.inline.textContent = ''; opts.inline.appendChild(root); } else document.documentElement.appendChild(root);
     api.storage.local.get(['myAccount', 'anomSimFleet'], (s) => {
       const t = (((s && s.myAccount) || {})[host] || {}).tech || {};
+      state.drives = { combustion: +t.combustion || 0, impulse: +t.impulse || 0, hyperspace: +t.hyperspace || 0 };
       state.tech = opts && opts.tech ? Object.assign({}, opts.tech) : { w: (t.weapons || 0) * 10, s: (t.shield || 0) * 10, a: (t.armor || 0) * 10 };
       const last = ((s && s.anomSimFleet) || {})[host];
       state.fleet = opts && opts.fleet && Object.keys(opts.fleet).length ? Object.assign({}, opts.fleet) : Object.keys(state.st).length ? Object.assign({}, state.st) : (last || {});
@@ -244,6 +267,19 @@
     kpi('Valeur ennemie', short(sel.reduce((t, w) => t + val(w.units), 0)), 'gold');
     kpi('Débris', r ? short(r.debris) : '—');
     right.append(kp);
+    // Économie de la mission (dans le jeu) : récompenses annoncées, deutérium du trajet, gain net
+    const pos = s.info.possible;
+    if (pos && pos.msu > 0) {
+      const ek = el('div', 'kpis econ');
+      const ekpi = (l, v, cls, sub) => { const d = el('div', 'kpi'); d.append(el('div', 'l', l), el('div', 'v' + (cls ? ' ' + cls : ''), v)); if (sub) d.append(el('div', 'sub', sub)); ek.append(d); };
+      const deut = fuelCost(s);
+      const rec = s.info.received && s.info.received.msu || 0;
+      ekpi('Récompenses', short(pos.msu), 'gold', rec ? short(rec) + ' déjà reçus' : 'annoncées (MSU)');
+      ekpi('Deutérium', deut ? short(deut) : '—', '', deut ? 'aller-retour depuis ' + s.info.origin : 'départ inconnu');
+      const net = pos.msu - (r ? r.loss : 0) - 3 * deut;
+      ekpi('Gain net', (net >= 0 ? '+' : '−') + short(Math.abs(net)), net >= 0 ? 'good' : 'bad', r ? 'récompenses − pertes − deutérium' : 'lance la simulation pour les pertes');
+      right.append(ek);
+    }
     // Graphique des pertes par vague
     if (r) right.append(chart({ waves: r.waves.filter((w, i) => s.waves[i].on) }));
     right.append(el('h3', '', 'Vagues ennemies (' + sel.length + '/' + s.waves.length + ')'));
@@ -283,6 +319,19 @@
     shadow.append(ov);
     function foot() { const n = Object.values(s.fleet).reduce((a, b) => a + b, 0); sum.textContent = fmt(n) + ' vaisseaux · ' + short(val(s.fleet)) + ' (valeur)'; }
     foot();
+  }
+
+  /** Deutérium du trajet (aller et retour, 100 %, vitesse de guerre de l'univers) depuis la planète de départ */
+  function fuelCost(s) {
+    const a = C().parseCoords(s.info.origin), b = C().parseCoords(s.info.coords);
+    if (!a || !b || !Object.keys(s.fleet).length) return 0;
+    const meta = (n) => (document.querySelector('meta[name="' + n + '"]') || {}).content;
+    const dist = C().distance(a, b, { donutGalaxy: meta('ogame-donut-galaxy') !== '0', donutSystem: meta('ogame-donut-system') !== '0' });
+    const fs = +meta('ogame-universe-speed-fleet-war') || 1;
+    const sp = C().slowest(s.fleet, s.drives || {});
+    if (!sp) return 0;
+    const dur = C().duration(dist, sp, 100, fs);
+    return 2 * C().fuel(s.fleet, s.drives || {}, dist, dur, fs);
   }
 
   function chart(r) {

@@ -727,11 +727,25 @@ final class TrackingController extends Base
         $orionDays = $share || !$uni ? [] : array_column(Db::all("SELECT DISTINCT to_char((happened_at AT TIME ZONE 'Europe/Paris')::date, 'YYYY-MM-DD') AS d FROM journal_entry
             WHERE user_id = ? AND universe_id = ? AND happened_at > now() - interval '60 days' AND (kind = 'anomaly' OR (" . self::ORION_COMBAT . ")) ORDER BY 1 DESC", [$uidUser, $uni]), 'd');
         $orionLinks = $share || !$uni ? [] : \Radar\Service\OrionShare::list($uidUser, $uni);
+        // Cartes de chaleur des combats (hors Orion et expéditions) : quand (jour × heure, heure de Paris) et où (galaxie × 50 systèmes).
+        // Sur la période choisie, au moins les 30 derniers jours pour avoir de quoi remplir la carte.
+        $hmSince = $days === '0' ? '1970-01-01T00:00:00Z' : gmdate('c', min($sinceTs, $now - 30 * 86400));
+        $hmWhere = $base . " AND kind = 'combat' AND coalesce(data->>'expedition', 'false') <> 'true' AND coalesce(data->>'espionage', 'false') <> 'true' AND happened_at >= ?";
+        $heat = ['when' => [], 'where' => [], 'n' => 0, 'since' => $hmSince];
+        foreach (Db::all("SELECT extract(isodow FROM happened_at AT TIME ZONE 'Europe/Paris')::int AS d, extract(hour FROM happened_at AT TIME ZONE 'Europe/Paris')::int AS h,
+            count(*) AS n, coalesce(sum(" . self::MSU . " - " . self::LOST . "), 0) AS net FROM journal_entry WHERE $hmWhere GROUP BY 1, 2", [...$bargs, $hmSince]) as $r) {
+            $heat['when'][(int) $r['d']][(int) $r['h']] = ['n' => (int) $r['n'], 'net' => (float) $r['net']];
+            $heat['n'] += (int) $r['n'];
+        }
+        foreach (Db::all("SELECT split_part(data->>'coords', ':', 1)::int AS g, (split_part(data->>'coords', ':', 2)::int - 1) / 50 AS b, count(*) AS n,
+            coalesce(sum(" . self::MSU . " - " . self::LOST . "), 0) AS net FROM journal_entry WHERE $hmWhere AND data->>'coords' ~ '^\\d+:\\d+:\\d+$' GROUP BY 1, 2", [...$bargs, $hmSince]) as $r) {
+            $heat['where'][(int) $r['g']][(int) $r['b']] = ['n' => (int) $r['n'], 'net' => (float) $r['net']];
+        }
         return $this->page('account/tracking', [
             'share' => $share, 'shares' => $shares, 'orionDays' => $orionDays, 'orionLinks' => $orionLinks, 'noindex' => (bool) $share, 'discord' => $discord, 'shareBase' => $share ? '/partage/' . $share['token'] : '/compte/suivi',
             'title' => $share ? 'Suivi partagé' : 'Suivi du compte', 'user' => $user, 'days' => $days, 'uni' => $uni, 'universes' => $universes,
             'by' => $by, 'tot' => $tot, 'prev' => $prev, 'expe' => $expe, 'activeDays' => $activeDays, 'lostUnits' => $lostUnits,
-            'estimated' => $estimated, 'withRaw' => $withRaw, 'foes' => $foes, 'records' => $records, 'player' => $player, 'scores' => $scores, 'chart' => $chart, 'daily' => $daily, 'ic' => $ic, 'exd' => $exd, 'disc' => $disc, 'orx' => $orion,
+            'heat' => $heat, 'estimated' => $estimated, 'withRaw' => $withRaw, 'foes' => $foes, 'records' => $records, 'player' => $player, 'scores' => $scores, 'chart' => $chart, 'daily' => $daily, 'ic' => $ic, 'exd' => $exd, 'disc' => $disc, 'orx' => $orion,
             'rows' => $journal, 'total' => $total, 'page' => $page, 'pages' => $pages, 'kind' => $kind, 'res' => $res, 'q' => $q, 'sort' => $sort, 'dir' => $dir,
         ]);
     }
@@ -905,6 +919,65 @@ final class TrackingController extends Base
     }
 
     /** Totaux toutes activités. */
+    /**
+     * Résumé du suivi pour le tableau de bord de l'extension : aujourd'hui (depuis minuit, heure de Paris) et 7 jours,
+     * par activité, résultats d'expédition du jour, gain net des 7 derniers jours et derniers rapports.
+     */
+    public static function dashboard(int $uid, int $uni): array
+    {
+        $bargs = [$uid, $uni];
+        $excl = self::excludedIds($uid, $uni);
+        $base = 'user_id = ? AND universe_id = ?' . ($excl !== '{}' ? ' AND NOT (id = ANY(?::bigint[]))' : '');
+        if ($excl !== '{}') {
+            $bargs[] = $excl;
+        }
+        $tz = new \DateTimeZone('Europe/Paris');
+        $midnight = (new \DateTimeImmutable('today', $tz))->getTimestamp();
+        $agg = "count(*) AS n, coalesce(sum(greatest(" . self::MSU . ", 0)), 0) AS gain, coalesce(sum(greatest(-" . self::MSU . ", 0)), 0) AS stolen,
+                coalesce(sum(" . self::LOST . "), 0) AS lost, coalesce(sum((data->>'darkmatter')::bigint), 0) AS darkmatter,
+                coalesce(sum((data->>'lfExp')::bigint), 0) AS lfexp, coalesce(sum((data->>'artifacts')::bigint), 0) AS artifacts,
+                count(*) FILTER (WHERE data->>'result' = 'win') AS wins, count(*) FILTER (WHERE data->>'result' IN ('loss', 'draw')) AS notwins";
+        $period = function (int $since) use ($agg, $base, $bargs): array {
+            $by = [];
+            $tot = ['n' => 0, 'gain' => 0, 'loss' => 0, 'net' => 0, 'darkmatter' => 0, 'lfexp' => 0, 'artifacts' => 0];
+            foreach (Db::all("SELECT kind, $agg FROM journal_entry WHERE $base AND happened_at >= to_timestamp(?) GROUP BY kind", [...$bargs, $since]) as $r) {
+                $loss = (float) $r['lost'] + (float) $r['stolen'];
+                $by[$r['kind']] = ['n' => (int) $r['n'], 'gain' => (float) $r['gain'], 'loss' => $loss, 'net' => (float) $r['gain'] - $loss,
+                    'wins' => (int) $r['wins'], 'notwins' => (int) $r['notwins']];
+                $tot['n'] += (int) $r['n']; $tot['gain'] += (float) $r['gain']; $tot['loss'] += $loss;
+                $tot['darkmatter'] += (int) $r['darkmatter']; $tot['lfexp'] += (int) $r['lfexp']; $tot['artifacts'] += (int) $r['artifacts'];
+            }
+            $tot['net'] = $tot['gain'] - $tot['loss'];
+            return ['by' => $by, 'tot' => $tot];
+        };
+        $today = $period($midnight);
+        $yesterday = Db::one("SELECT coalesce(sum(" . self::MSU . " - " . self::LOST . "), 0) AS net FROM journal_entry WHERE $base AND happened_at >= to_timestamp(?) AND happened_at < to_timestamp(?)",
+            [...$bargs, $midnight - 86400, time() - 86400]);
+        $week = $period($midnight - 6 * 86400);
+        $days = [];
+        foreach (Db::all("SELECT to_char(happened_at AT TIME ZONE 'Europe/Paris', 'YYYY-MM-DD') AS d, coalesce(sum(" . self::MSU . " - " . self::LOST . "), 0) AS net, count(*) AS n
+            FROM journal_entry WHERE $base AND happened_at >= to_timestamp(?) GROUP BY 1", [...$bargs, $midnight - 6 * 86400]) as $r) {
+            $days[$r['d']] = ['net' => (float) $r['net'], 'n' => (int) $r['n']];
+        }
+        $series = [];
+        for ($i = 6; $i >= 0; $i--) {
+            $d = (new \DateTimeImmutable('@' . ($midnight - $i * 86400 + 43200)))->setTimezone($tz)->format('Y-m-d');
+            $series[] = ['d' => $d] + ($days[$d] ?? ['net' => 0.0, 'n' => 0]);
+        }
+        $outcomes = [];
+        foreach (Db::all("SELECT coalesce(data->>'result', 'nothing') AS r, count(*) AS n FROM journal_entry WHERE $base AND kind = 'expedition' AND happened_at >= to_timestamp(?) GROUP BY 1 ORDER BY 2 DESC",
+            [...$bargs, $midnight]) as $r) {
+            $outcomes[] = ['result' => $r['r'], 'label' => self::RESULTS[$r['r']] ?? $r['r'], 'n' => (int) $r['n']];
+        }
+        $disc = ['lifeform-xp' => 'Expérience FDV', 'xp' => 'Expérience FDV', 'artifacts' => 'Artefacts', 'lifeform' => 'Nouvelle forme de vie', 'none' => 'Rien trouvé', 'nothing' => 'Rien trouvé'];
+        $recent = array_map(fn ($r) => ['kind' => $r['kind'], 'at' => (int) $r['at'], 'result' => ($r['kind'] === 'discovery' ? $disc[$r['result'] ?? ''] ?? null : null) ?? self::RESULTS[$r['result'] ?? ''] ?? ($r['result'] ?? ''),
+            'coords' => (string) ($r['coords'] ?? ''), 'note' => (string) ($r['note'] ?? ''), 'net' => (float) $r['net']],
+            Db::all("SELECT kind, extract(epoch FROM happened_at)::bigint AS at, data->>'result' AS result, data->>'coords' AS coords, data->>'note' AS note,
+                " . self::MSU . " - " . self::LOST . " AS net FROM journal_entry WHERE $base ORDER BY happened_at DESC LIMIT 12", $bargs));
+        return ['today' => $today, 'yesterdayNet' => (float) ($yesterday['net'] ?? 0), 'week' => $week, 'series' => $series, 'outcomes' => $outcomes, 'recent' => $recent,
+            'kinds' => self::KINDS, 'at' => time()];
+    }
+
     private static function totals(array $by): array
     {
         $t = ['n' => 0.0, 'gain' => 0.0, 'stolen' => 0.0, 'lost' => 0.0, 'metal' => 0.0, 'crystal' => 0.0, 'deuterium' => 0.0, 'darkmatter' => 0.0];
