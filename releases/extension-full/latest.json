@@ -1,5 +1,5 @@
 {
-  "version": "1.66.72",
-  "at": "2027-01-02T18:55:41.772Z",
-  "notes": "Fenêtres des outils adaptées au téléphone et à la tablette"
+  "version": "1.66.73",
+  "at": "2027-01-02T19:44:14.433Z",
+  "notes": "Ressources « En vol » : chargement lu dans toutes les variantes de l'infobulle (téléphone compris)"
 }

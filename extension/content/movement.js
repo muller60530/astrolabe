@@ -38,12 +38,13 @@
     const ships = [], cargo = {};
     let part = 'ships';
     table.querySelectorAll('tr').forEach((r) => {
-      const th = r.querySelector('th');
-      if (th) { part = /charg|cargo|ladung|carga|carico/i.test(th.textContent) ? 'cargo' : 'ships'; return; }
-      const cells = r.querySelectorAll('td'); if (cells.length < 2) return;
+      // En-tête de partie : <th>, ou cellule seule (« Chargement : », selon la version et l'appareil)
+      const th = r.querySelector('th'); const cells = r.querySelectorAll('td');
+      const head = th || (cells.length === 1 ? cells[0] : null);
+      if (head) { const h = head.textContent; if (/charg|cargo|ladung|carga|carico|ressource|resource|rohstoff|recurso/i.test(h)) part = 'cargo'; else if (/vaisseau|ship|schiff|nave|flotte|fleet/i.test(h)) part = 'ships'; return; } if (cells.length < 2) return;
       const name = (cells[0].textContent || '').replace(/:\s*$/, '').trim(), v = num((r.querySelector('td.value') || cells[cells.length - 1]).textContent);
       if (!name || !v) return;
-      if (part === 'cargo') { const k = /m[ée]tal|metal/i.test(name) ? 'M' : /cristal|crystal|kristall/i.test(name) ? 'C' : /deut/i.test(name) ? 'D' : /nourrit|food/i.test(name) ? 'N' : null; if (k) cargo[k] = (cargo[k] || 0) + v; }
+      if (part === 'cargo' || /^(m[ée]tal|metal|metall|metallo|cristal|crystal|kristall|cristallo|deut[ée]rium|deuterium|deuterio|nourriture|food|nahrung|alimentos|cibo)\b/i.test(name)) { const k = /m[ée]tal|metal/i.test(name) ? 'M' : /cristal|crystal|kristall/i.test(name) ? 'C' : /deut/i.test(name) ? 'D' : /nourrit|food/i.test(name) ? 'N' : null; if (k) cargo[k] = (cargo[k] || 0) + v; }
       else ships.push([name, v]);
     });
     return { ships, cargo };

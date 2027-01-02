@@ -29,19 +29,21 @@
 
   /** Vaisseaux et chargement d'une ligne : infobulle « Détails des flottes » du jeu (td.icon_movement). */
   function details(tr) {
-    const tip = tr.querySelector('td.icon_movement [data-tooltip-title], td.icon_movement_reserve [data-tooltip-title]');
+    // Infobulle « Détails des flottes » : data-tooltip-title, ou title tant que le jeu ne l'a pas converti (téléphone)
+    const tip = tr.querySelector('td.icon_movement [data-tooltip-title], td.icon_movement_reserve [data-tooltip-title], td.icon_movement [title*="fleetinfo"], td.icon_movement_reserve [title*="fleetinfo"]');
     if (!tip) return null;
-    const doc = new DOMParser().parseFromString(tip.getAttribute('data-tooltip-title') || '', 'text/html');
+    const doc = new DOMParser().parseFromString(tip.getAttribute('data-tooltip-title') || tip.getAttribute('title') || '', 'text/html');
     const ships = [], cargo = {};
     let part = 'ships';
     doc.querySelectorAll('tr').forEach((r) => {
-      const th = r.querySelector('th');
-      if (th) { part = /charg|cargo|ladung|carga|carico/i.test(th.textContent) ? 'cargo' : 'ships'; return; }
-      const cells = r.querySelectorAll('td');
+      // En-tête de partie : <th>, ou cellule seule (« Chargement : », selon la version et l'appareil)
+      const th = r.querySelector('th'); const cells = r.querySelectorAll('td');
+      const head = th || (cells.length === 1 ? cells[0] : null);
+      if (head) { const h = head.textContent; if (/charg|cargo|ladung|carga|carico|ressource|resource|rohstoff|recurso/i.test(h)) part = 'cargo'; else if (/vaisseau|ship|schiff|nave|flotte|fleet/i.test(h)) part = 'ships'; return; }
       if (cells.length < 2) return;
       const name = (cells[0].textContent || '').replace(/:\s*$/, '').trim(), v = num((r.querySelector('td.value') || cells[cells.length - 1]).textContent);
       if (!name || !v) return;
-      if (part === 'cargo') {
+      if (part === 'cargo' || /^(m[ée]tal|metal|metall|metallo|cristal|crystal|kristall|cristallo|deut[ée]rium|deuterium|deuterio|nourriture|food|nahrung|alimentos|cibo)\b/i.test(name)) {
         const k = /m[ée]tal|metal/i.test(name) ? 'metal' : /cristal|crystal|kristall/i.test(name) ? 'crystal' : /deut/i.test(name) ? 'deuterium' : /nourrit|food|nahrung/i.test(name) ? 'food' : null;
         if (k) cargo[k] = (cargo[k] || 0) + v;
       } else ships.push([name, v]);
