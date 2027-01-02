@@ -1,5 +1,5 @@
 {
-  "version": "1.66.51",
-  "at": "2027-01-01T14:32:45.126Z",
-  "notes": "Bloc des planètes (galaxie, en bas à gauche) : activité de la planète et de la lune affichées séparément au relevé"
+  "version": "1.66.52",
+  "at": "2027-01-02T08:10:37.669Z",
+  "notes": "Correction de fausses alertes « Flotte hostile en approche » : les flottes amicales du résumé et l'icône d'attaque toujours visible ne déclenchent plus d'alerte"
 }

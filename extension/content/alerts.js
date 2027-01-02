@@ -412,11 +412,19 @@
     }
     // Résumé « N missions : … X hostiles · Suivant : … · Type : … » : le seul que le jeu rafraîchit sans recharger la page.
     const box = document.getElementById('eventboxFilled');
-    const over = box && box.querySelector('p.event_list .overmark');
-    const nHost = over ? (parseInt((over.textContent || '').replace(/\D/g, ''), 10) || 0) : 0;
     const nextType = box && box.querySelector('.next_event span[class]:not(.countdown)');
     const nextText = nextType ? (nextType.textContent || '').trim() : '';
     const nextHostile = !!(nextType && /\bhostile\b/.test(nextType.className));
+    // Nombre de flottes hostiles du résumé : seulement un libellé qui dit « hostile » (selon les versions du jeu, les
+    // flottes amicales peuvent aussi porter la classe overmark, d'où de fausses alertes)
+    const HOST_RX = /hostil|feind|enem|vijand|wrog|ostil|d[uü]şman|nepř|ellens|εχθρ|вражд|hostile/i;
+    const FRIEND_RX = /amic|friend|freund|amist|amig|vriend|przyj|dost|přát|venn|φιλ|дружеств|propre|own|eigen|propi/i;
+    let nHost = 0;
+    for (const sp of box ? box.querySelectorAll('p.event_list span') : []) {
+      const tx = (sp.textContent || '').trim();
+      if (!tx || FRIEND_RX.test(tx)) continue;
+      if (HOST_RX.test(tx) || (sp.classList.contains('overmark') && nextHostile)) nHost += parseInt(tx.replace(/\D/g, ''), 10) || 0;
+    }
     const prevHost = +(sessionStorage.getItem('rg-hostcount') || 0);
     sessionStorage.setItem('rg-hostcount', String(nHost));
     if (!fromList && nHost > prevHost) {
@@ -425,7 +433,8 @@
     }
     // Indicateur du jeu : utile quand la liste des événements n'est pas affichée.
     const ind = document.getElementById('attack_alert');
-    const on = !!(ind && !ind.classList.contains('noAttack') && (ind.classList.contains('soon') || ind.classList.contains('today') || ind.offsetParent !== null) && ind.className.trim() !== '');
+    // Seuls les états explicites « soon » / « today » comptent (l'icône peut rester visible sans attaque, selon l'affichage)
+    const on = !!(ind && !ind.classList.contains('noAttack') && (ind.classList.contains('soon') || ind.classList.contains('today')));
     const was = sessionStorage.getItem('rg-indicator') === '1';
     if (on && !was && !fromList && !rows.length) alertOnce('indicator-' + Math.floor(Date.now() / 300000), { kind: 'hostile', target: 'unknown' });
     sessionStorage.setItem('rg-indicator', on ? '1' : '0');
