@@ -620,7 +620,7 @@
       // @strict-end
       section('online', 'Radar Galactique en ligne', onlineBox()),
       section('account', 'Mon compte', accountBox()),
-      section('design', 'Apparence', [designTab(), sw('launcher', 'Pastille Radar en bas à droite (sinon Alt + R)'), pick('uiLang', 'Langue de l\'interface Radar (rechargement de la page)', [['auto', 'Automatique (langue du jeu)']].concat((globalThis.RadarI18n && globalThis.RadarI18n.available) || [['fr', 'Français']]), 'auto')]),
+      section('design', 'Apparence', [designTab(), sw('launcher', 'Pastille Radar en bas à droite (sinon Alt + R)'), sw('navEntry', 'Entrée « Radar Galactique » dans le menu de gauche du jeu'), pick('uiLang', 'Langue de l\'interface Radar (rechargement de la page)', [['auto', 'Automatique (langue du jeu)']].concat((globalThis.RadarI18n && globalThis.RadarI18n.available) || [['fr', 'Français']]), 'auto')]),
       section('update', 'Mise à jour', updateBox()),
       section('data', 'Données et sauvegarde', dataBox())
     ];
@@ -1592,6 +1592,30 @@
   document.documentElement.appendChild(hostEl);
   document.addEventListener('keydown', (e) => { if (e.altKey && (e.key === 'r' || e.key === 'R')) { open = !open; renderAll(); e.preventDefault(); } if (e.key === 'Escape' && open) { open = false; renderAll(); } });
 
+  // Entrée « Radar Galactique » dans le menu de gauche du jeu (comme une page du jeu) : ouvre le panneau Radar
+  function navEntry() {
+    const menu = document.getElementById('menuTable');
+    if (!menu || !viewOn('navEntry')) { const old = document.getElementById('radar-nav'); if (old) old.remove(); return; }
+    if (document.getElementById('radar-nav')) return;
+    const li = document.createElement('li'); li.id = 'radar-nav';
+    const ic = document.createElement('span'); ic.className = 'menu_icon';
+    const ia = document.createElement('a'); ia.href = 'javascript:void(0)'; ia.className = 'radar-nav-ic'; ia.title = 'Radar Galactique (Alt+R)';
+    ia.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.5-6.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>';
+    ic.appendChild(ia);
+    const btn = document.createElement('a'); btn.href = 'javascript:void(0)'; btn.className = 'menubutton radar-nav-btn';
+    const lb = document.createElement('span'); lb.className = 'textlabel'; lb.textContent = 'Radar Galactique'; btn.appendChild(lb);
+    const go = (e) => { e.preventDefault(); open = !open; renderAll(); };
+    ia.addEventListener('click', go); btn.addEventListener('click', go);
+    li.append(ic, btn); menu.appendChild(li);
+    if (!document.getElementById('radar-nav-css')) {
+      const st = document.createElement('style'); st.id = 'radar-nav-css';
+      st.textContent = '#radar-nav .radar-nav-ic{display:flex;align-items:center;justify-content:center;width:27px;height:27px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a3a52,#0b121c);border:1px solid #f5b544;color:#f5b544;box-shadow:0 0 6px rgba(245,181,68,.35)}#radar-nav .radar-nav-ic svg{width:17px;height:17px}#radar-nav .radar-nav-ic:hover{color:#ffd58a;box-shadow:0 0 10px rgba(245,181,68,.6)}#radar-nav .radar-nav-btn .textlabel{color:#f5b544!important}#radar-nav .radar-nav-btn:hover .textlabel{color:#ffd58a!important}';
+      document.head.appendChild(st);
+    }
+  }
+  navEntry();
+  setTimeout(navEntry, 1500);
+
   /** Lien vers le suivi des bugs du site, prérempli : version de l'extension, navigateur, page du jeu. */
   function bugUrl() {
     const ua = navigator.userAgent;
@@ -1604,6 +1628,7 @@
     return base + '/beta/nouveau?' + new URLSearchParams({ v, nav, page: c, zone }).toString();
   }
   function renderDrawer() {
+    navEntry();
     launch.textContent = '';
     launch.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.5-6.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span class="lbl">Radar</span><span class="k">Alt+R</span>' + (state.update && state.update.newer ? '<span class="up">Mise à jour</span>' : '');
     launch.style.display = state.ui.launcher === false && !open ? 'none' : '';

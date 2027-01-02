@@ -1,5 +1,5 @@
 {
-  "version": "1.66.19",
-  "at": "2027-01-02T16:14:33.300Z",
-  "notes": "Notes sur les joueurs : un champ de note dans la fiche joueur (galaxie), et 📝 après son nom partout, avec la note au survol."
+  "version": "1.66.20",
+  "at": "2027-01-02T16:31:28.055Z",
+  "notes": "Simulateur d'anomalie dans le jeu : le bouton « ⚔ N vagues » d'une mission ouvre une fenêtre Radar (ta flotte, flotte sur place, vagues à cocher, 20/50/100 simulations, pertes par vague, survie, débris). Entrée « Radar Galactique » dans le menu de gauche du jeu."
 }

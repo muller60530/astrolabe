@@ -345,6 +345,14 @@
       b = document.createElement('button'); b.type = 'button'; b.className = 'radar-orion-sim';
       b.addEventListener('click', (e) => {
         e.preventDefault(); e.stopPropagation();
+        // Simulateur dans le jeu (fenêtre Radar) ; sinon le simulateur du site
+        if (window.RadarAnomSim) {
+          const q = (sel) => ((m.querySelector(sel) || {}).textContent || '').replace(/\s+/g, ' ').trim();
+          const co = /\[?(\d+:\d+:\d+)\]?/.exec(q('.feDest .feCoords') || q('.missionRoute'));
+          window.RadarAnomSim.open(m, { title: q('.missionNameText'), level: (q('.missionLevel').match(/\d+/) || [''])[0], stars: m.querySelectorAll('.missionDifficultyStars img').length,
+            pvp: m.querySelector('.titleTypeIcon.pvp') ? 'PvP' : m.querySelector('.titleTypeIcon.pve') ? 'PvE' : '', coords: co ? co[1] : '', site: SITE });
+          return;
+        }
         const list = waveApis(m).map((o) => ({ researches: o.researches, ships: o.ships, defenses: o.defenses }));
         if (list.length) window.open(SITE + '/outils/anomalie#vagues=' + encodeURIComponent(JSON.stringify(list)), '_blank', 'noopener');
       });
