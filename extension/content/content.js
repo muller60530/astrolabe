@@ -75,7 +75,7 @@
     const t = ACC.techV === 2 ? (ACC.tech || {}) : {};
     const dist = RadarCalc.distance(from, to, { donutGalaxy: meta2('ogame-donut-galaxy') !== '0', donutSystem: meta2('ogame-donut-system') !== '0' });
     const dur = RadarCalc.duration(dist, RadarCalc.shipSpeed(209, t), 100, +meta2('ogame-universe-speed-fleet-peaceful') || 1);
-    chrome.storage.local.get('harvestRoute', (o) => { const all = (o && o.harvestRoute) || {}; const mine = all[location.host] || {}; mine[c] = { at: Date.now() + dur * 1000, n, src: 'estimate' }; all[location.host] = mine; chrome.storage.local.set({ harvestRoute: all }); });
+    chrome.storage.local.get('harvestRoute', (o) => { const all = (o && o.harvestRoute) || {}; const mine = all[location.host] || {}; const prev = mine[c] && mine[c].at > Date.now() ? mine[c] : null; mine[c] = { at: prev ? Math.min(prev.at, Date.now() + dur * 1000) : Date.now() + dur * 1000, n: (prev ? prev.n || 0 : 0) + n, src: prev ? prev.src : 'estimate' }; all[location.host] = mine; chrome.storage.local.set({ harvestRoute: all }); });
   }
   let DSEEN = {};   // champs de débris vus en galaxie : { "g:s:p": { t: total, r: recycleurs selon le jeu, at } }
   chrome.storage.local.get(['myAccount', 'shipCargo', 'recyclerCap', 'debrisSeen', 'harvestRoute'], (s) => { HARV = ((s && s.harvestRoute) || {})[location.host] || {}; ACC = ((s && s.myAccount) || {})[location.host] || {}; CARGO = ((s && s.shipCargo) || {})[location.host] || {}; RECCAP = ((s && s.recyclerCap) || {})[location.host] || {}; DSEEN = ((s && s.debrisSeen) || {})[location.host] || {}; RadarCalc.setRealCargo(CARGO); redoCombats(); });
@@ -378,18 +378,24 @@
       });
       if (opt('combat.convert')) bar.appendChild(b);
       const enRoute = debris && coords ? harvestOf(coords) : null;
+      // Recycleurs en route qui ne couvrent pas tout le champ (plusieurs combats, champ plus gros) : on propose le complément
+      const missing = enRoute && enRoute.n ? Math.max(0, recNeeded - enRoute.n) : 0;
       if (enRoute) {
         // Recycleurs déjà en route vers ce champ : l'arrivée à la place du bouton
         const arr = chip('♻ En route · ' + (enRoute.at > Date.now() ? 'arrivée dans ' + (enRoute.src === 'estimate' ? '≈ ' : '') + inTime(enRoute.at) + ' (' + clock(enRoute.at) + ')' : 'arrivés'), 'radar-harvest',
-          (enRoute.n ? enRoute.n.toLocaleString('fr-FR') + ' recycleurs' : 'Recycleurs') + ' en route vers [' + coords + ']' + (enRoute.src === 'estimate' ? ' (heure estimée depuis ta planète, à 100 %)' : ' (liste des événements du jeu)'));
+          (enRoute.n ? enRoute.n.toLocaleString('fr-FR') + ' recycleurs' : 'Recycleurs') + ' en route vers [' + coords + ']' + (enRoute.src === 'estimate' ? ' (heure estimée depuis ta planète, à 100 %)' : ' (liste des événements du jeu)')
+            + (missing > 0 ? ' : il en faut ' + recNeeded.toLocaleString('fr-FR') + ' pour tout ramasser, il en manque ' + missing.toLocaleString('fr-FR') + '.' : ''));
+        if (enRoute.n) arr.append(' · ' + enRoute.n.toLocaleString('fr-FR') + (missing > 0 ? ' / ' + recNeeded.toLocaleString('fr-FR') : ''));
+        if (missing > 0) arr.classList.add('short');
         bar.appendChild(arr);
       }
-      if (debris && coords && recNeeded && !enRoute) {
+      if (debris && coords && recNeeded && (!enRoute || missing > 0)) {
         const c = coords.split(':');
         const rec = document.createElement('a');
         rec.className = 'radar-btn';
         rec.textContent = '♻ Recycler';
-        rec.textContent = '♻ Recycler (' + recNeeded.toLocaleString('fr-FR') + ')';
+        if (missing > 0) recNeeded = missing;
+        rec.textContent = (missing > 0 ? '♻ Compléter (' : '♻ Recycler (') + recNeeded.toLocaleString('fr-FR') + ')';
         // @strict-remove
         rec.title = opt('combat.recycleDirect')
           ? 'Envoie ' + recNeeded.toLocaleString('fr-FR') + ' recycleurs sur le champ de débris [' + coords + '] depuis la planète affichée, par la fonction du jeu (celle de « Exploiter » en galaxie). Le message du jeu confirme.'

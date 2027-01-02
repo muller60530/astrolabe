@@ -1,5 +1,8 @@
 <?php use Radar\Core\View; ?>
 <?= View::partial('tools/_head', ['tool' => $tool, 'u' => $u]) ?>
+<p class="sim-switch"><a href="#" data-sim-switch>Ancien simulateur (rapports collés, vagues)</a></p>
+<div class="sim-radar" data-radar-sim hidden></div>
+<?= csrf_field() ?>
 <div class="sim2 sim3" data-simulator>
   <!-- Barre d'actions, toujours visible -->
   <div class="sim3-bar">
@@ -51,4 +54,7 @@
 </div>
 <script src="<?= asset('js/calc.js') ?>" defer></script>
 <script src="<?= asset('js/report.js') ?>" defer></script>
+<script src="<?= asset('js/shipicons.js') ?>" defer></script>
+<script src="<?= asset('js/combatsim.js') ?>" defer></script>
+<script src="<?= asset('js/simlink.js') ?>" defer></script>
 <script src="<?= asset('js/sim.js') ?>" defer data-worker="<?= asset('js/sim-worker.js') ?>" data-calc="<?= asset('js/calc.js') ?>"></script>

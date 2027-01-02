@@ -2125,7 +2125,9 @@
 "Relance la reprise : les rapports déjà repris ne seront pas doublés.": "Run the import again: reports already imported won't be duplicated.",
 "Cartes de chaleur des combats": "Combat heatmaps",
 "Quand tu combats": "When you fight",
-"Où tu combats": "Where you fight"
+"Où tu combats": "Where you fight",
+"Ancien simulateur (rapports collés, vagues)": "Previous simulator (pasted reports, waves)",
+"Simulateur Radar": "Radar simulator"
 },
 "patterns": [
 [

@@ -1438,3 +1438,7 @@ caption.sr-only { caption-side: top; }
 .anom-extbar [data-extsum] { flex: 1; font-weight: 600; }
 .anom-extok { display: grid; place-items: center; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: rgba(80, 200, 140, .2); color: #6ee7a8; font-weight: 700; }
 .anom-card.from-ext .anom-paste, .anom-card.from-ext .anom-parsed, .anom-card.from-ext .anom-mode, .anom-card.from-ext .anom-step, .anom-card.from-ext [data-status]:empty { display: none; }
+
+/* Simulateur du site : bascule entre le simulateur Radar (celui de l'extension) et l'ancien */
+.sim-switch { margin: -.4rem 0 .8rem; text-align: right; font-size: .85rem; }
+.sim-radar { margin-bottom: 1rem; }

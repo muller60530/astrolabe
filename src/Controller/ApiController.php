@@ -724,6 +724,22 @@ final class ApiController extends Base
                 return $r;
             }
             $j = $req->json();
+            if (isset($j['share'])) {
+                // Partage (alliance, Discord) : la simulation devient lisible par son lien court, sans compte
+                $url = null;
+                foreach ($list as &$x) {
+                    if (($x['id'] ?? '') === (string) $j['share']) {
+                        $x['shared'] = true;
+                        $url = \Radar\Core\Config::appUrl() . '/outils/simulateur#partage=' . (int) $u['id'] . '.' . $x['id'];
+                    }
+                }
+                unset($x);
+                if (!$url) {
+                    return Response::json(['error' => 'Simulation introuvable.'], 404);
+                }
+                Db::run('UPDATE app_setting SET value = CAST(? AS jsonb) WHERE key = ?', [json_encode($list, JSON_UNESCAPED_UNICODE), $key]);
+                return Response::json(['sims' => $list, 'url' => $url]);
+            }
             if (isset($j['delete'])) {
                 $list = array_values(array_filter($list, fn ($x) => ($x['id'] ?? '') !== (string) $j['delete']));
             } else {
@@ -739,6 +755,25 @@ final class ApiController extends Base
             Db::run('INSERT INTO app_setting (key, value) VALUES (?, CAST(? AS jsonb)) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value', [$key, json_encode($list, JSON_UNESCAPED_UNICODE)]);
         }
         return Response::json(['sims' => $list]);
+    }
+
+    /** Simulation partagée : lisible par tous avec son lien (compte.identifiant), seulement si son auteur l'a partagée. */
+    public function simShared(Request $req): Response
+    {
+        if ($r = $this->limit($req, 'sim-shared', 60, 60)) {
+            return $r;
+        }
+        if (!preg_match('/^(\d+)\.([0-9a-f]{12})$/', $req->str('k'), $m)) {
+            return Response::json(['error' => 'Lien invalide.'], 422);
+        }
+        $list = json_decode((string) Db::value('SELECT value FROM app_setting WHERE key = ?', ['sims:' . (int) $m[1]]), true);
+        foreach (is_array($list) ? $list : [] as $x) {
+            if (($x['id'] ?? '') === $m[2] && !empty($x['shared'])) {
+                $by = Db::value('SELECT display_name FROM app_user WHERE id = ?', [(int) $m[1]]);
+                return Response::json(['name' => $x['name'], 'at' => $x['at'], 'by' => $by, 'data' => $x['data']]);
+            }
+        }
+        return Response::json(['error' => 'Simulation introuvable ou plus partagée.'], 404);
     }
 
     public function journalList(Request $req): Response

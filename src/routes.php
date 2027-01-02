@@ -146,6 +146,7 @@ $r->get('/api/v1/me/journal', [Api::class, 'journalList']);
 $r->get('/api/v1/me/dashboard', [Api::class, 'dashboard']);
 $r->get('/api/v1/me/sims', [Api::class, 'sims']);
 $r->post('/api/v1/me/sims', [Api::class, 'sims']);
+$r->get('/api/v1/simulation', [Api::class, 'simShared']);
 $r->post('/api/v1/me/journal', [Api::class, 'journalPush']);
 $r->post('/api/v1/me/planets', [Api::class, 'planetsPush']);
 $r->post('/api/v1/me/embed', [Api::class, 'embedLink']);

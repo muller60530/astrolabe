@@ -126,8 +126,12 @@
   .tech .tl { min-width: 150px; color: #c9d6e6; font-weight: 700; }
   .tech select { background: #080d15; border: 1px solid #243449; border-radius: 6px; color: #fff; padding: 4px 6px; font: 700 12px Inter, Arial; }
   .lfok { display: inline-flex; align-items: center; gap: 6px; color: #7ee6a6; } .lfok input { accent-color: #7ee6a6; width: auto; }
+  .apibox { display: grid; gap: 6px; margin: 4px 0 8px; } .apibox textarea { width: 100%; background: #080d15; border: 1px solid #243449; border-radius: 8px; color: #dfe7f2; padding: 7px 9px; font: 12px ui-monospace, Menlo, monospace; resize: vertical; }
+  .apirow { display: flex; gap: 8px; align-items: center; }
   .btn.on { border-color: rgba(245,181,68,.6); color: #ffd58a; }
   .btn.send { text-decoration: none; display: inline-flex; align-items: center; border-color: rgba(126,230,166,.55); color: #9ff0c0; background: rgba(126,230,166,.08); padding: 6px 12px; }
+  .btn.send.off { opacity: .45; cursor: not-allowed; pointer-events: auto; }
+  .btn.send { font-size: 13px; padding: 8px 14px; border-radius: 8px; }
   .btn.send:hover { background: rgba(126,230,166,.16); color: #fff; }
   .msg { margin-bottom: 8px; padding: 7px 10px; border-radius: 8px; background: rgba(245,181,68,.08); border: 1px solid rgba(245,181,68,.3); color: #ffd58a; font-size: 12px; }
   .saved { margin-bottom: 10px; padding: 10px; border-radius: 10px; border: 1px solid #26364d; background: #0b121c; max-height: 220px; overflow: auto; }
@@ -187,8 +191,11 @@
       const here = (emp.levels || {})[pl.coords + (pl.moon ? 'L' : '')] || {};
       for (const id in here) if (+id >= 202 && +id <= 219 && +id !== 212 && +id !== 217 && +here[id] > 0) pl.units[id] = +here[id];
       A.units = Object.assign({}, r.attackerUnits || (r.attacker && r.attacker.units) || (Object.keys(pl.units).length ? pl.units : ((s && s.combatSimFleet) || {})[host]) || {});
+      // Simulation reprise (lien du site, simulation enregistrée ou partagée)
+      if (opts.snap) { loadSnap(opts.snap, true); if (opts.sharedBy) { state.msg = 'Simulation partagée par ' + opts.sharedBy + '.'; state.shared = true; } }
       render();
-      if (cnt(A.units) && cnt(state.def.units) && !opts.noAuto) run();
+      if (opts.autoSave) setTimeout(() => saveNow(), 50);
+      if (cnt(state.atts[0].units) && cnt(state.def.units) && !opts.noAuto) run();
     });
     if (!inlineMode) document.addEventListener('keydown', onKey);
   }
@@ -200,17 +207,92 @@
     const ext2 = globalThis.browser || globalThis.chrome;
     if (ext2 && ext2.runtime && ext2.runtime.id) return new Promise((ok) => { try { ext2.runtime.sendMessage({ type: 'sims', payload }, (r) => ok(r || { ok: false, error: 'sans réponse' })); } catch (e) { ok({ ok: false, error: String(e) }); } });
     const csrf = (document.querySelector('input[name=_csrf]') || {}).value || '';
-    const post = payload.save || payload.delete;
-    return fetch('/api/v1/me/sims', { method: post ? 'POST' : 'GET', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: post ? JSON.stringify(payload.save || { delete: payload.delete }) : undefined })
+    const post = payload.save || payload.delete || payload.share;
+    return fetch('/api/v1/me/sims', { method: post ? 'POST' : 'GET', credentials: 'same-origin', headers: { Accept: 'application/json', 'Content-Type': 'application/json', 'X-CSRF-Token': csrf }, body: post ? JSON.stringify(payload.save || (payload.delete ? { delete: payload.delete } : { share: payload.share })) : undefined })
       .then((r) => r.json().then((d) => (r.ok ? { ok: true, data: d } : { ok: false, need: r.status === 401, error: d.error || 'HTTP ' + r.status }))).catch((e) => ({ ok: false, error: String(e) }));
   }
-  const snapshot = () => { const s = state; return { v: 1, info: s.info, atts: s.atts, def: s.def, res: s.res, loot: s.loot, runs: s.runs, rebuild: s.rebuild, debrisPct: s.debrisPct, defDebris: s.defDebris }; };
-  function loadSnap(d) {
-    const s = state;
+  const snapshot = () => { const s = state; return { v: 1, info: Object.assign({}, s.info, { site: undefined, host: s.info.host || host }), atts: s.atts, def: s.def, res: s.res, loot: s.loot, runs: s.runs, rebuild: s.rebuild, debrisPct: s.debrisPct, defDebris: s.defDebris }; };
+  function loadSnap(d, quiet) {
+    const s = state, site = s.info.site;
     ['info', 'atts', 'def', 'res', 'loot', 'runs', 'rebuild', 'debrisPct', 'defDebris'].forEach((k) => { if (d[k] != null) s[k] = JSON.parse(JSON.stringify(d[k])); });
-    s.info.site = s.info.site || undefined; s.tab = 0; s.result = null; s.savedOpen = false; render();
+    s.info.site = site; s.tab = 0; s.result = null; s.savedOpen = false;
+    if (!quiet) render();
+  }
+  // Simulation dans l'adresse du site (#sim=…) : JSON en base64 (URL), accents compris
+  const b64 = (o) => btoa(unescape(encodeURIComponent(JSON.stringify(o)))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  function siteUrl(extra) { return (state.info.site || (inGame ? 'https://radargalactique.com' : location.origin)) + '/outils/simulateur#sim=' + b64(snapshot()) + (extra || ''); }
+  /** Enregistre sur le compte du site : par le jeton de l'extension, par la session sur le site ; sinon le site s'ouvre et enregistre avec ton compte */
+  async function saveNow() {
+    const s = state;
+    const name = prompt('Nom de la simulation', s.info.title + (s.info.coords ? ' [' + s.info.coords + ']' : ''));
+    if (name == null) return null;
+    const r = await simsCall({ save: { name, host: s.info.host || host, data: snapshot() } });
+    if (r.ok) { s.saved = r.data.sims; s.lastSaved = (r.data.sims[0] || {}).id; s.msg = '✓ Simulation enregistrée sur ton compte.'; render(); return s.lastSaved; }
+    if (r.need && inGame) { window.open(siteUrl('&enregistrer=1'), '_blank', 'noopener'); s.msg = 'Le site s\'ouvre avec ta simulation : elle y est enregistrée sur ton compte (connecte-toi si besoin).'; render(); return null; }
+    s.msg = r.need ? needMsg : 'Enregistrement impossible : ' + r.error; render(); return null;
   }
   const needMsg = inlineMode ? 'Connecte-toi au site pour enregistrer tes simulations.' : 'Ajoute ton jeton et coche « J\'autorise ces envois » dans les réglages pour enregistrer tes simulations sur le site.';
+
+  /** Blocs JSON d'un texte collé (un export API du jeu peut être entouré d'autre texte) */
+  function jsonObjects(text) {
+    const out = []; let depth = 0, start = -1, inStr = false, esc = false;
+    for (let i = 0; i < text.length; i++) {
+      const c = text[i];
+      if (inStr) { if (esc) esc = false; else if (c === '\\') esc = true; else if (c === '"') inStr = false; continue; }
+      if (c === '"') inStr = true;
+      else if (c === '{') { if (depth++ === 0) start = i; }
+      else if (c === '}' && depth > 0 && --depth === 0) { try { out.push(JSON.parse(text.slice(start, i + 1))); } catch (e) { /* bloc illisible */ } }
+    }
+    return out;
+  }
+  /**
+   * Colle l'API d'un camp : export JSON du jeu (bouton API d'une flotte, d'une mission ou d'un rapport : vaisseaux, défenses,
+   * recherches et bonus par vaisseau) ou clé d'un rapport d'espionnage (sr-…), lue par le site. Remplit flotte et technologies.
+   */
+  async function applyApi(side, text, isDef) {
+    const s = state;
+    const key = (/\b(sr-[a-z]{2}-\d+-[0-9a-f]{20,})\b/i.exec(text) || [])[1];
+    if (key) {
+      const path = '/api/v1/cles-rapport?cles=' + encodeURIComponent(key);
+      const ext2 = globalThis.browser || globalThis.chrome;
+      const r = ext2 && ext2.runtime && ext2.runtime.id
+        ? await new Promise((ok) => { try { ext2.runtime.sendMessage({ type: 'api', path }, (x) => ok(x || { ok: false, error: 'sans réponse' })); } catch (e) { ok({ ok: false, error: String(e) }); } })
+        : await fetch(path, { headers: { Accept: 'application/json' } }).then((x) => x.json().then((d) => (x.ok ? { ok: true, data: d } : { ok: false, error: d.error || 'HTTP ' + x.status }))).catch((e) => ({ ok: false, error: String(e) }));
+      const it = r.ok && r.data && (r.data.items || [])[0];
+      const sp = it && it.kind === 'spy' && it.spy;
+      if (!sp) return r.ok ? 'Clé lue, mais ce n\'est pas un rapport d\'espionnage' + (r.data && r.data.errors && r.data.errors[key] ? ' : ' + r.data.errors[key] : '.') : 'Clé illisible : ' + r.error;
+      side.units = {}; for (const id in sp.units) if (+sp.units[id] > 0 && C().UNITS[id]) side.units[id] = +sp.units[id];
+      const t = sp.tech || {};
+      side.tech = { w: (+t.weapons || 0) * 10, s: (+t.shield || 0) * 10, a: (+t.armor || 0) * 10 };
+      side.cls = { 1: 'collector', 2: 'general', 3: 'discoverer' }[sp.class] || side.cls;
+      if (sp.name) side.name = sp.name;
+      if (isDef) { s.res = Object.assign({}, sp.resources); s.loot = +sp.lootPercentage || s.loot; if (sp.coords) { s.info.coords = sp.coords; s.info.moon = !!sp.moon; s.info.title = 'Attaque sur ' + (sp.name || sp.coords); } }
+      return '✓ Rapport de ' + (sp.name || 'la cible') + ' : ' + fmt(cnt(side.units)) + ' unités.';
+    }
+    const objs = jsonObjects(text).filter((o) => o && (o.ships || o.defenses || o.defense || o.researches));
+    if (!objs.length) return 'Rien de reconnu : colle l\'export API (texte JSON) ou une clé de rapport d\'espionnage sr-….';
+    const units = {}; let bw = 0, bs = 0, ba = 0, tv = 0, r0 = {};
+    objs.forEach((o) => {
+      [o.ships, o.defenses, o.defense].forEach((list) => {
+        if (!list) return;
+        const ent = Array.isArray(list) ? list.map((x) => [x.id || x.type || x.technologyId, x]) : Object.entries(list);
+        for (const [id, x] of ent) {
+          const n = +(x && typeof x === 'object' ? x.amount : x) || 0;
+          if (!n || !C().UNITS[id]) continue;
+          units[id] = (units[id] || 0) + n;
+          const v = n * uval(id);
+          if (x && typeof x === 'object') { bw += (+x.weapon || 0) * v; bs += (+x.shield || 0) * v; ba += (+x.armor || 0) * v; }
+          tv += v;
+        }
+      });
+      if (o.researches) r0 = o.researches;
+    });
+    side.units = units;
+    // Technologies en % : niveau × 10, plus le bonus moyen par vaisseau donné par l'export (armes, bouclier, coque)
+    side.tech = { w: Math.round((+r0[109] || 0) * 10 + (tv ? bw / tv : 0)), s: Math.round((+r0[110] || 0) * 10 + (tv ? bs / tv : 0)), a: Math.round((+r0[111] || 0) * 10 + (tv ? ba / tv : 0)) };
+    if (tv && (bw || bs || ba)) { side.perShip = null; side.lf = { w: 0, s: 0, a: 0 }; }
+    return '✓ ' + fmt(cnt(units)) + ' unités et technologies reprises de l\'export API.';
+  }
 
   let goBtn = null, progBar = null;
   function render() {
@@ -223,15 +305,19 @@
     if (s.res.metal + s.res.crystal + s.res.deuterium) hd.append(el('span', 'chip gold', 'Ressources ' + short(s.res.metal + s.res.crystal + s.res.deuterium)));
     hd.append(el('span', 'sp'));
     const sv = el('button', 'btn', '💾 Enregistrer'); sv.title = 'Enregistrer cette simulation sur le site (retrouvée dans l\'extension et sur le site)';
-    sv.addEventListener('click', async () => {
-      const name = prompt('Nom de la simulation', s.info.title + (s.info.coords ? ' [' + s.info.coords + ']' : ''));
-      if (name == null) return;
-      const r = await simsCall({ save: { name, host, data: snapshot() } });
-      s.saved = r.ok ? r.data.sims : s.saved; s.msg = r.ok ? '✓ Simulation enregistrée.' : r.need ? needMsg : 'Enregistrement impossible : ' + r.error; render();
+    sv.addEventListener('click', () => saveNow());
+    const sh = el('button', 'btn', '🔗 Partager'); sh.title = 'Enregistrer et copier un lien court vers cette simulation, à donner à ton alliance (lisible sans compte)';
+    sh.addEventListener('click', async () => {
+      const id = s.lastSaved || await saveNow();
+      if (!id) return;
+      const r = await simsCall({ share: id });
+      if (!r.ok) { s.msg = 'Partage impossible : ' + (r.error || ''); render(); return; }
+      try { await navigator.clipboard.writeText(r.data.url); s.msg = '✓ Lien copié : ' + r.data.url; } catch (e) { s.msg = 'Lien de partage : ' + r.data.url; }
+      render();
     });
     const ld = el('button', 'btn' + (s.savedOpen ? ' on' : ''), '📂 Mes simulations');
     ld.addEventListener('click', async () => { s.savedOpen = !s.savedOpen; if (s.savedOpen && !s.saved) { const r = await simsCall({}); s.saved = r.ok ? r.data.sims : []; s.msg = r.ok ? '' : r.need ? needMsg : 'Liste indisponible : ' + r.error; } render(); });
-    hd.append(sv, ld, el('span', 'small', 'Simulations'));
+    hd.append(sv, sh, ld, el('span', 'small', 'Simulations'));
     const seg = el('div', 'seg');
     [20, 50, 200].forEach((n) => { const b = el('button', s.runs === n ? 'on' : '', n + '×'); b.addEventListener('click', () => { s.runs = n; render(); }); seg.append(b); });
     hd.append(seg);
@@ -260,13 +346,13 @@
     s.atts.forEach((p, i) => {
       const b = el('button', 'side att' + (s.tab === i ? ' on' : ''));
       b.append(el('span', 'dot'));
-      const tx = el('span'); tx.append(el('b', '', (s.atts.length > 1 ? 'Attaquant ' + (i + 1) : 'Attaquant') + (i === 0 ? ' · toi' : p.name && p.name !== 'Allié' ? ' · ' + p.name : '')), el('small', '', fmt(cnt(p.units)) + ' unités · ' + short(val(p.units))));
-      b.append(tx); b.addEventListener('click', () => { s.tab = i; render(); }); sides.append(b);
+      const tx = el('span'); tx.append(el('b', '', (s.atts.length > 1 ? 'Attaquant ' + (i + 1) : 'Attaquant') + (i === 0 && !s.shared ? ' · toi' : p.name && p.name !== 'Allié' && p.name !== 'Toi' ? ' · ' + p.name : '')), el('small', '', fmt(cnt(p.units)) + ' unités · ' + short(val(p.units))));
+      b.append(tx); b.addEventListener('click', () => { s.tab = i; s.apiMsg = ''; render(); }); sides.append(b);
     });
-    if (s.atts.length < 4) { const add = el('button', 'side add', '＋ Attaquant'); add.title = 'Ajouter un attaquant (attaque groupée)'; add.addEventListener('click', () => { s.atts.push(blank('Allié')); s.tab = s.atts.length - 1; s.result = null; render(); }); sides.append(add); }
+    if (s.atts.length < 4) { const add = el('button', 'side add', '＋ Attaquant'); add.title = 'Ajouter un attaquant (attaque groupée)'; add.addEventListener('click', () => { s.atts.push(blank('Allié')); s.tab = s.atts.length - 1; s.result = null; s.apiOpen = true; s.apiMsg = ''; render(); }); sides.append(add); }
     const db = el('button', 'side def' + (isDef ? ' on' : ''));
     db.append(el('span', 'dot')); const dtx = el('span'); dtx.append(el('b', '', 'Défenseur · ' + (s.info.coords || 'la cible')), el('small', '', fmt(cnt(s.def.units)) + ' unités · ' + short(val(s.def.units)))); db.append(dtx);
-    db.addEventListener('click', () => { s.tab = 'd'; render(); }); sides.append(db);
+    db.addEventListener('click', () => { s.tab = 'd'; s.apiMsg = ''; render(); }); sides.append(db);
     left.append(sides);
     const side = isDef ? s.def : s.atts[s.tab] || s.atts[0];
     // Outils du camp
@@ -277,8 +363,21 @@
       pb.addEventListener('click', () => { side.units = Object.assign({}, s.planet.units); s.result = null; render(); }); tools.append(pb);
     }
     if (!isDef && s.tab > 0) { const rm = el('button', 'btn', '✕ Retirer cet attaquant'); rm.addEventListener('click', () => { s.atts.splice(s.tab, 1); s.tab = 0; s.result = null; render(); }); tools.append(rm); }
-    const clr = el('button', 'btn', 'Tout vider'); clr.addEventListener('click', () => { side.units = {}; s.result = null; render(); }); tools.append(el('span', 'sp'), clr);
+    const apiB = el('button', 'btn' + (s.apiOpen ? ' on' : ''), '⌨ Coller l\'API'); apiB.title = 'Export API du jeu (flotte, mission, rapport) ou clé d\'un rapport d\'espionnage sr-… : remplit la flotte et les technologies de ce camp';
+    apiB.addEventListener('click', () => { s.apiOpen = !s.apiOpen; s.apiMsg = ''; render(); });
+    const clr = el('button', 'btn', 'Tout vider'); clr.addEventListener('click', () => { side.units = {}; s.result = null; render(); }); tools.append(el('span', 'sp'), apiB, clr);
     left.append(tools);
+    if (s.apiOpen) {
+      const box = el('div', 'apibox');
+      const ta = el('textarea'); ta.rows = 3; ta.spellcheck = false; ta.placeholder = isDef ? 'Clé sr-fr-… du rapport d\'espionnage, ou export API {"researches":{…},"ships":{…},"defenses":{…}}' : 'Export API de la flotte de ce joueur : {"researches":{"109":…},"ships":{"215":{"amount":…}}}';
+      const ok = el('button', 'btn', 'Appliquer');
+      const out = el('span', 'small', s.apiMsg || '');
+      ok.addEventListener('click', async () => { ok.disabled = true; out.textContent = 'Lecture…'; s.apiMsg = await applyApi(side, ta.value, isDef); s.result = null; if (/^✓/.test(s.apiMsg)) s.apiOpen = false; render(); });
+      ta.addEventListener('paste', () => setTimeout(() => ok.click(), 0));
+      box.append(ta, el('div', 'apirow')); box.lastChild.append(ok, out);
+      left.append(box);
+      setTimeout(() => ta.focus(), 0);
+    } else if (s.apiMsg) left.append(el('div', 'msg', s.apiMsg));
     const grid = (ids, title) => {
       left.append(el('div', 'grp', title));
       const g = el('div', 'ships');
@@ -372,28 +471,30 @@
     progBar = el('div', 'bar'); progBar.append(el('i')); progBar.style.visibility = 'hidden'; ft.append(progBar);
     ft.append(el('span', 'sp'));
     const swap = el('button', 'btn', '⇄ Inverser'); swap.title = 'Échanger ton camp (attaquant 1) et le défenseur'; swap.addEventListener('click', () => { const a = s.atts[0]; s.atts[0] = s.def; s.def = a; s.result = null; render(); });
-    const site = el('button', 'btn site-btn', 'Ouvrir sur le site'); site.title = 'Le simulateur de combat de radargalactique.com, avec ces flottes';
-    site.addEventListener('click', () => {
-      const enc = (o) => Object.keys(o).filter((id) => o[id] > 0).map((id) => id + ':' + o[id]).join(',');
-      const a = s.atts[0];
-      const q = new URLSearchParams({ a: enc(a.units), d: enc(s.def.units), r: [s.res.metal, s.res.crystal, s.res.deuterium].join(','), ta: [a.tech.w / 10, a.tech.s / 10, a.tech.a / 10].join(','), td: [s.def.tech.w / 10, s.def.tech.s / 10, s.def.tech.a / 10].join(','), to: s.info.coords, lp: s.loot });
-      if (a.cls) q.set('tc', a.cls);
-      window.open((s.info.site || 'https://radargalactique.com') + '/outils/simulateur#' + q.toString(), '_blank', 'noopener');
-    });
+    const site = el('button', 'btn site-btn', 'Ouvrir sur le site'); site.title = 'Ouvre cette simulation sur radargalactique.com (attaquants, défenseur, technologies, classes et bonus)';
+    site.addEventListener('click', () => window.open(siteUrl(), '_blank', 'noopener'));
     // Envoyer la flotte : page d'envoi du jeu, préremplie avec la flotte de l'attaquant 1 (c'est toi qui cliques sur « Envoyer »)
     const cs = C().parseCoords(s.info.coords);
     const mine = Object.entries(s.atts[0].units).filter(([id, n]) => n > 0 && +id >= 202 && +id <= 219 && +id !== 212 && +id !== 217);
-    if (inGame && cs && mine.length) {
-      const q = new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: cs[0], system: cs[1], position: cs[2], type: s.info.moon ? 3 : 1, mission: 1 });
-      mine.forEach(([id, n]) => q.set('am' + id, n));
-      const send = el('a', 'btn send', '🚀 Envoyer la flotte'); send.href = location.origin + '/game/index.php?' + q.toString();
-      send.title = 'Ouvre la page d\'envoi du jeu vers ' + s.info.coords + ' avec ta flotte de la simulation (' + fmt(cnt(Object.fromEntries(mine))) + ' vaisseaux). Tu vérifies et tu cliques toi-même sur « Envoyer la flotte ».';
-      ft.append(send);
+    let sendEl = null;
+    if (inGame) {
+      sendEl = el('a', 'btn send', '🚀 Envoyer la flotte');
+      if (cs && mine.length) {
+        const q = new URLSearchParams({ page: 'ingame', component: 'fleetdispatch', galaxy: cs[0], system: cs[1], position: cs[2], type: s.info.moon ? 3 : 1, mission: 1 });
+        mine.forEach(([id, n]) => q.set('am' + id, n));
+        sendEl.href = location.origin + '/game/index.php?' + q.toString();
+        sendEl.title = 'Ouvre la page d\'envoi du jeu vers ' + s.info.coords + ' avec ta flotte de la simulation (' + fmt(cnt(Object.fromEntries(mine))) + ' vaisseaux). Tu vérifies et tu cliques toi-même sur « Envoyer la flotte ».';
+      } else {
+        sendEl.classList.add('off'); sendEl.setAttribute('aria-disabled', 'true');
+        sendEl.title = !cs ? 'Coordonnées de la cible inconnues : ouvre le simulateur depuis un rapport d\'espionnage.' : 'Ajoute des vaisseaux à ta flotte (attaquant 1).';
+      }
     }
     const cls = el('button', 'btn cls-btn', 'Fermer'); cls.addEventListener('click', close);
     goBtn = el('button', 'go', '▶ Simuler (' + s.runs + '×)');
     goBtn.addEventListener('click', run);
-    ft.append(swap, site, cls, goBtn);
+    ft.append(swap, site, cls);
+    if (sendEl) ft.append(sendEl);
+    ft.append(goBtn);
     win.append(hd, body, ft);
     [...shadow.childNodes].forEach((n) => { if (n.tagName !== 'STYLE') n.remove(); });
     shadow.append(ov);

@@ -2125,7 +2125,9 @@
 "Relance la reprise : les rapports déjà repris ne seront pas doublés.": "Vuelve a lanzar la importación: los informes ya importados no se duplicarán.",
 "Cartes de chaleur des combats": "Mapas de calor de combates",
 "Quand tu combats": "Cuándo combates",
-"Où tu combats": "Dónde combates"
+"Où tu combats": "Dónde combates",
+"Ancien simulateur (rapports collés, vagues)": "Simulador anterior (informes pegados, oleadas)",
+"Simulateur Radar": "Simulador Radar"
 },
 "patterns": [
 [

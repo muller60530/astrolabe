@@ -1,5 +1,5 @@
 {
-  "version": "1.66.26",
-  "at": "2027-01-02T17:28:58.133Z",
-  "notes": "Simulateur de combat : attaque groupée, classes, bonus des formes de vie, flotte de la planète, envoi prérempli, simulations enregistrées ; recycleurs en route ; Orion : récompenses, deutérium, gain net, seuil du scanner ; synthèse du jour"
+  "version": "1.66.27",
+  "at": "2027-01-02T17:48:24.871Z",
+  "notes": "Simulateur : API par camp, envoi de flotte toujours visible, ouverture et enregistrement sur le site, partage ; recycleurs en route : complément si insuffisant"
 }

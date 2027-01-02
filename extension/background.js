@@ -399,7 +399,7 @@ api.runtime.onMessage.addListener((msg, sender, reply) => {
         const s = await settings();
         if (!s.consent || !s.token) { reply({ ok: false, need: true }); return; }
         const p = msg.payload || {};
-        try { reply({ ok: true, data: await call('/api/v1/me/sims', p.save || p.delete ? { method: 'POST', body: p.save || { delete: p.delete } } : undefined) }); } catch (e) { reply({ ok: false, error: String(e.message || e) }); }
+        try { reply({ ok: true, data: await call('/api/v1/me/sims', p.save || p.delete || p.share ? { method: 'POST', body: p.save || (p.delete ? { delete: p.delete } : { share: p.share }) } : undefined) }); } catch (e) { reply({ ok: false, error: String(e.message || e) }); }
         return;
       }
       case 'journal': {

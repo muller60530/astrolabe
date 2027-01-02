@@ -1323,3 +1323,7 @@ EXACT.update({
     "Quand tu combats": ("When you fight", "Wann du kämpfst", "Cuándo combates"),
     "Où tu combats": ("Where you fight", "Wo du kämpfst", "Dónde combates"),
 })
+EXACT.update({
+    "Ancien simulateur (rapports collés, vagues)": ("Previous simulator (pasted reports, waves)", "Alter Simulator (eingefügte Berichte, Wellen)", "Simulador anterior (informes pegados, oleadas)"),
+    "Simulateur Radar": ("Radar simulator", "Radar-Simulator", "Simulador Radar"),
+})

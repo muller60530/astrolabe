@@ -59,7 +59,10 @@
     api.storage.local.get('harvestRoute', (o) => {
       const all = (o && o.harvestRoute) || {}; const mine = all[location.host] || {};
       for (const k in mine) if (mine[k].at < Date.now() - 60e3) delete mine[k];
-      list.forEach((x) => { if (!mine[x.c] || mine[x.c].src === 'estimate' || mine[x.c].at < x.at || Math.abs(mine[x.c].at - x.at) < 5000) mine[x.c] = { at: x.at, n: x.n, src: 'events' }; });
+      // Plusieurs flottes vers le même champ : recycleurs additionnés, première arrivée retenue
+      const by = {};
+      list.forEach((x) => { const b = by[x.c] || (by[x.c] = { at: x.at, n: 0, src: 'events' }); b.n += x.n || 0; b.at = Math.min(b.at, x.at); });
+      for (const c in by) mine[c] = by[c];
       all[location.host] = mine; api.storage.local.set({ harvestRoute: all });
     });
   }

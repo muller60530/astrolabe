@@ -2125,7 +2125,9 @@
 "Relance la reprise : les rapports déjà repris ne seront pas doublés.": "Starte die Übernahme erneut: bereits übernommene Berichte werden nicht doppelt gezählt.",
 "Cartes de chaleur des combats": "Kampf-Heatmaps",
 "Quand tu combats": "Wann du kämpfst",
-"Où tu combats": "Wo du kämpfst"
+"Où tu combats": "Wo du kämpfst",
+"Ancien simulateur (rapports collés, vagues)": "Alter Simulator (eingefügte Berichte, Wellen)",
+"Simulateur Radar": "Radar-Simulator"
 },
 "patterns": [
 [
