@@ -1,5 +1,5 @@
 {
-  "version": "1.66.65",
-  "at": "2027-01-02T17:48:25.188Z",
-  "notes": "Simulateur : API par camp, envoi de flotte toujours visible, ouverture et enregistrement sur le site, partage ; recycleurs en route : complément si insuffisant"
+  "version": "1.66.66",
+  "at": "2027-01-02T17:52:29.914Z",
+  "notes": "Simulateur depuis un rapport : classe et technologies de la cible reprises"
 }

@@ -162,6 +162,7 @@
     const def = blank(r.player || 'Défenseur');
     def.units = Object.assign({}, r.ships || {}, r.defs || {}, (r.defender && r.defender.units) || {});
     def.tech = { w: Math.round((+dt.weapons || 0) * 10), s: Math.round((+dt.shield || 0) * 10), a: Math.round((+dt.armor || 0) * 10) };
+    def.cls = r.cls || (r.defender && r.defender.cls) || '';
     state = {
       info: { title: r.player ? 'Attaque sur ' + r.player : 'Simulateur de combat', coords: r.coords || '', moon: !!r.moon, site: opts.site },
       runs: 50, tab: 0, result: null, rebuild: 70, debrisPct: +opts.debrisPct || 30, defDebris: +opts.defDebris || 0,

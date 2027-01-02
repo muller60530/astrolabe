@@ -149,9 +149,18 @@
     };
     // Lune espionnée : niveau de sa phalange de capteur (42), pour savoir quelles planètes elle peut observer
     if (r.moon) { let b = null; try { b = JSON.parse(a('buildings') || 'null'); } catch (e) { b = null; } if (b && +b[42] > 0) r.phalanx = +b[42]; }
-    // Recherches (astrophysique…) : seulement dans le texte du rapport détaillé
+    // Recherches : bloc caché du jeu (armes, bouclier, coque, propulsions…), sinon le texte du rapport détaillé
+    let res = null; try { res = a('hiddenresearch') === '1' ? null : JSON.parse(a('research') || 'null'); } catch (e) { res = null; }
+    if (res && typeof res === 'object') {
+      const M = { 109: 'weapons', 110: 'shield', 111: 'armor', 115: 'combustion', 117: 'impulse', 118: 'hyperspace', 114: 'hyperTech', 106: 'espionage', 108: 'computer', 124: 'astrophysics' };
+      for (const id in M) if (res[id] != null) r.tech[M[id]] = +res[id];
+    }
     const R = root.RadarReport;
-    if (R && R.parseSpy && container) { const S = R.parseSpy(container.innerText || container.textContent || ''); r.tech = S.tech || {}; }
+    if (!Object.keys(r.tech).length && R && R.parseSpy && container) { const S = R.parseSpy(container.innerText || container.textContent || ''); r.tech = S.tech || {}; }
+    // Classe du joueur espionné (Collecteur, Général, Explorateur)
+    let cc = null; try { cc = JSON.parse(a('characterclass') || 'null'); } catch (e) { cc = null; }
+    const icon = String((cc && (cc.icon || cc.name)) || a('characterclass') || '').toLowerCase();
+    r.cls = /warrior|général|general/.test(icon) ? 'general' : /miner|collect/.test(icon) ? 'collector' : /explorer|explorat|discover/.test(icon) ? 'discoverer' : '';
     return r;
   }
 
