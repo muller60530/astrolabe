@@ -3,7 +3,7 @@
  * - Appli installable et utilisable hors ligne : pages vues récemment, feuilles de style, scripts et icônes gardés en cache.
  * - Alertes : reçoit un signal push sans contenu, puis lit les dernières alertes de l'utilisateur.
  */
-const VERSION = 'rg-v3';
+const VERSION = 'rg-v4';
 const CORE = ['/hors-ligne.html', '/assets/img/icon-192.png', '/assets/img/icon.svg', '/manifest.webmanifest'];
 
 self.addEventListener('install', (event) => {

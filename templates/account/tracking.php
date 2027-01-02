@@ -1,5 +1,6 @@
 <?php
 use Radar\Controller\TrackingController as T;
+use Radar\Service\UnitIcon;
 /**
  * Suivi du compte. Graphiques dessinés par assets/js/tracking.js à partir de #tr-data (pas de script en ligne : CSP).
  * @var array $by @var array $tot @var ?array $prev @var array $chart @var array $rows
@@ -444,7 +445,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     <div><h3 class="tr-sub">Vaisseaux trouvés</h3>
       <div class="table-wrap"><table class="t">
         <thead><tr><th scope="col">Type</th><th class="num" scope="col">Nombre</th><th class="num" scope="col">Valeur</th></tr></thead>
-        <tbody><?php foreach ($exd['found'] as $f): ?><tr><th scope="row"><?= e($f['label']) ?></th><td class="num"><?= nf($f['n']) ?></td><td class="num"><?= e(short($f['value'])) ?></td></tr><?php endforeach; ?></tbody>
+        <tbody><?php foreach ($exd['found'] as $f): ?><tr><th scope="row"><span class="unit-name"><?= UnitIcon::img($f['id'], 28) ?><?= e($f['label']) ?></span></th><td class="num"><?= nf($f['n']) ?></td><td class="num"><?= e(short($f['value'])) ?></td></tr><?php endforeach; ?></tbody>
       </table></div></div>
     <?php endif; ?>
     <?php if ($exd['sizes']): ?>
@@ -621,7 +622,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
       <div class="table-wrap"><table class="t tr-otable">
         <thead><tr><th scope="col">Type</th><th class="num" scope="col">Nombre</th><th scope="col" class="tr-obar-h">Valeur <small>MSU</small></th><th class="num hide-sm" scope="col">Récomp.</th><th class="num hide-sm" scope="col">Moy.</th><th class="num hide-sm" scope="col">Record</th></tr></thead>
         <tbody><?php foreach ($orx['ships'] as $f): ?>
-          <tr><th scope="row"><?= e($f['label']) ?></th><td class="num"><?= nf($f['n']) ?></td>
+          <tr><th scope="row"><span class="unit-name"><?= UnitIcon::img($f['id'], 28) ?><?= e($f['label']) ?></span></th><td class="num"><?= nf($f['n']) ?></td>
             <td><span class="tr-obar"><i style="width:<?= round($f['value'] / $topV * 100, 1) ?>%"></i></span><span class="tr-obar-v"><?= e(short($f['value'])) ?> <small class="muted"><?= pct($f['value'] / $tv * 100, 1) ?></small></span></td>
             <td class="num hide-sm"><?= nf($f['rewards']) ?></td><td class="num hide-sm"><?= nf($f['n'] / max(1, $f['rewards'])) ?></td><td class="num hide-sm"><?= nf($f['best']) ?></td></tr>
         <?php endforeach; ?></tbody>

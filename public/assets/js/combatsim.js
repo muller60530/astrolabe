@@ -64,7 +64,7 @@
     const sp = document.createElement('span'); sp.className = 'ic';
     sp.style.width = sp.style.height = size + 'px';
     if (c) { sp.style.backgroundImage = c.img; sp.style.backgroundSize = c.size; sp.style.backgroundPosition = c.pos; }
-    else if (window.RadarShipIcons && window.RadarShipIcons.has(id)) { sp.style.backgroundImage = window.RadarShipIcons.url(id); sp.style.backgroundSize = '100% 100%'; }
+    else if (window.RadarShipIcons && window.RadarShipIcons.has(id)) { sp.style.backgroundImage = window.RadarShipIcons.url(id, size); sp.style.backgroundSize = '92% 92%, 100% 100%'; sp.style.backgroundPosition = 'center'; sp.style.backgroundRepeat = 'no-repeat'; }
     else sp.classList.add('none');
     return sp;
   }
