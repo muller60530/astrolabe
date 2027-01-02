@@ -536,7 +536,7 @@
       ['keys.spy', 'Raccourcis A (attaquer) et S (simuler) au survol d\'un rapport'], ['spy.rows', 'Vue compacte : butin, transporteurs, flotte/défense et actions dans les lignes du jeu, barre de tri et filtres'], ['inline', 'Ancien tableau « Cibles » au-dessus des rapports (désactivé par défaut)']]],
     ['combat', 'Combats', [
       ['combat', 'Bandeau sous chaque rapport de combat'], ['combat.lootIf', 'Butin contre une cible honorable (75 %) ou un bandit (100 %)', 'combat'],
-      ['combat.debris', 'Débris, faucheurs, recycleurs', 'combat'], ['combat.convert', 'Bouton 📋 Convertir', 'combat'], ['combat.recycle', 'Bouton ♻ Recycler', 'combat']/*@strict-remove*/, ['combat.recycleDirect', '♻ envoie les recycleurs directement (sinon fenêtre de la galaxie)', 'combat.recycle']/*@strict-end*/]],
+      ['combat.summary', 'Barre de totaux en haut des rapports (butin, débris, pertes, bilan) et badge ORION', 'combat'], ['combat.debris', 'Débris, faucheurs, recycleurs', 'combat'], ['combat.convert', 'Bouton 📋 Convertir', 'combat'], ['combat.recycle', 'Bouton ♻ Recycler', 'combat']/*@strict-remove*/, ['combat.recycleDirect', '♻ envoie les recycleurs directement (sinon fenêtre de la galaxie)', 'combat.recycle']/*@strict-end*/]],
     ['galaxy', 'Galaxie et joueurs', [
       ['gx.chip', 'Pastille de butin à côté des planètes espionnées'], ['gx.who', 'Rond pour ouvrir la fiche du joueur'], ['gx.planets', 'Clic sur un pseudo : ses planètes sous le menu'], /*@strict-remove*/['gx.scanOpen', 'Bloc des planètes : relever l\'activité, les lunes et les planètes disparues de chaque système à l\'ouverture (requêtes au jeu sans clic de ta part, à tes risques)', 'gx.planets'], /*@strict-end*//*@strict-remove*/['gx.spyDirect', 'Bloc des planètes : 👁 envoie les sondes directement (sinon page d\'envoi préremplie)', 'gx.planets'],/*@strict-end*/ ['gx.marks', 'Marques ✕ + ⇄ des changements depuis la carte publique'],
       ['gx.debris', 'Taille des champs de débris', null, [['num', 'Un nombre'], ['short', 'Un nombre (court)'], ['img', 'Une image de plus en plus grande'], ['off', '—']], 'num'],
@@ -620,7 +620,7 @@
       // @strict-end
       section('online', 'Radar Galactique en ligne', onlineBox()),
       section('account', 'Mon compte', accountBox()),
-      section('design', 'Apparence', [designTab(), sw('launcher', 'Pastille Radar en bas à droite (sinon Alt + R)'), sw('navEntry', 'Entrée « Radar Galactique » dans le menu de gauche du jeu'), sw('fx', 'Animations (étoiles quand un rapport est compté)'), pick('uiLang', 'Langue de l\'interface Radar (rechargement de la page)', [['auto', 'Automatique (langue du jeu)']].concat((globalThis.RadarI18n && globalThis.RadarI18n.available) || [['fr', 'Français']]), 'auto')]),
+      section('design', 'Apparence', [designTab(), (() => { const i = h('input', { type: 'checkbox', class: 'sw' }); i.checked = document.getElementById('radar-nav') ? state.ui.launcher === true : state.ui.launcher !== false; i.addEventListener('change', () => setUI('launcher', i.checked)); return h('label', { class: 'row' }, i, 'Pastille Radar en bas à droite (l\'entrée du menu de gauche et Alt + R suffisent)'); })(), sw('navEntry', 'Entrée « Radar Galactique » dans le menu de gauche du jeu'), sw('fx', 'Animations (étoiles quand un rapport est compté)'), pick('uiLang', 'Langue de l\'interface Radar (rechargement de la page)', [['auto', 'Automatique (langue du jeu)']].concat((globalThis.RadarI18n && globalThis.RadarI18n.available) || [['fr', 'Français']]), 'auto')]),
       section('update', 'Mise à jour', updateBox()),
       section('data', 'Données et sauvegarde', dataBox())
     ];
@@ -1609,7 +1609,7 @@
     li.append(ic, btn); menu.appendChild(li);
     if (!document.getElementById('radar-nav-css')) {
       const st = document.createElement('style'); st.id = 'radar-nav-css';
-      st.textContent = '#radar-nav .radar-nav-ic{display:flex;align-items:center;justify-content:center;width:27px;height:27px;margin:0 auto;border-radius:50%;background:radial-gradient(circle at 35% 30%,#2a3a52,#0b121c);border:1px solid #f5b544;color:#f5b544;box-shadow:0 0 6px rgba(245,181,68,.35)}#radar-nav .radar-nav-ic svg{width:17px;height:17px}#radar-nav .radar-nav-ic:hover{color:#ffd58a;box-shadow:0 0 10px rgba(245,181,68,.6)}#radar-nav .radar-nav-btn .textlabel{color:#f5b544!important}#radar-nav .radar-nav-btn:hover .textlabel{color:#ffd58a!important}';
+      st.textContent = '#radar-nav .menu_icon{display:flex;align-items:center;justify-content:center}#radar-nav .radar-nav-ic{display:flex;align-items:center;justify-content:center;width:27px;height:27px;border-radius:4px;background:linear-gradient(180deg,#3a4553,#1c232c 55%,#12171d);border:1px solid #0b0e12;box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 1px 2px rgba(0,0,0,.6);color:#f0b24a}#radar-nav .radar-nav-ic svg{width:18px;height:18px;filter:drop-shadow(0 0 3px rgba(245,181,68,.45))}#radar-nav .radar-nav-ic:hover{color:#ffd58a;background:linear-gradient(180deg,#4a5666,#242d38 55%,#161c23)}#radar-nav .radar-nav-btn .textlabel{color:#f5b544!important}#radar-nav .radar-nav-btn:hover .textlabel{color:#ffd58a!important}';
       document.head.appendChild(st);
     }
   }
@@ -1631,7 +1631,8 @@
     navEntry();
     launch.textContent = '';
     launch.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12l6.5-6.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg><span class="lbl">Radar</span><span class="k">Alt+R</span>' + (state.update && state.update.newer ? '<span class="up">Mise à jour</span>' : '');
-    launch.style.display = state.ui.launcher === false && !open ? 'none' : '';
+    const navShown = !!document.getElementById('radar-nav');
+    launch.style.display = (state.ui.launcher === false || (navShown && state.ui.launcher !== true)) && !open ? 'none' : '';
     drawer.classList.toggle('open', open);
     if (!open) { drawer.textContent = ''; return; }
     // Position de lecture gardée d'un affichage à l'autre (sinon chaque mise à jour remontait en haut)

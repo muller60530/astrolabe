@@ -257,6 +257,7 @@
           const done = (ev) => {
             let d = {}; try { d = JSON.parse(ev.detail); } catch (x) { return; } if (d.id !== id) return; document.removeEventListener('radar:recycle:done', done);
             cell.classList.add(d.ok ? 'radar-debris-sent' : 'radar-debris-fail'); setTimeout(() => cell.classList.remove('radar-debris-sent', 'radar-debris-fail'), 2500);
+            if (d.ok && window.RadarFx) window.RadarFx.launch(cell, 'recycler', Math.ceil(n / 10));
           };
           document.addEventListener('radar:recycle:done', done);
           document.dispatchEvent(new CustomEvent('radar:recycle', { detail: { g: c[0], s: c[1], p: c[2], count: n, id } }));

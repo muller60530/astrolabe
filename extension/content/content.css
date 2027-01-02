@@ -197,3 +197,14 @@ html.radar-orion-recall #orioncomponent .anomalyMission .recallFleetOrion:hover 
 #radar-mv-sum strong { color: #f5b544; text-transform: uppercase; letter-spacing: .06em; font-size: 10px; }
 #radar-mv-sum b { color: #e6eef6; font-weight: 700; }
 #radar-mv-sum .rg-m b { color: #c8c8d0; } #radar-mv-sum .rg-c b { color: #8fd8ff; } #radar-mv-sum .rg-d b { color: #7ee6a6; } #radar-mv-sum .rg-t b { color: #f5b544; }
+/* Rapports de combat : barre de totaux et badge Orion */
+#radar-combat-sum { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; margin: 6px 6px 10px; padding: 8px; border-radius: 10px; background: linear-gradient(180deg, rgba(22,32,48,.96), rgba(12,18,28,.96)); border: 1px solid #2c3d57; box-shadow: 0 4px 14px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04); font: 11px/1.3 Verdana, Arial, sans-serif; }
+#radar-combat-sum .rcs-h { display: flex; align-items: center; gap: 8px; padding: 0 10px 0 4px; color: #c9d6e6; font-weight: 700; border-right: 1px solid #2c3d57; }
+#radar-combat-sum .rcs-logo { display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd58a, #c98a1e); color: #1a1405; font-size: 13px; box-shadow: 0 0 8px rgba(245,181,68,.45); }
+#radar-combat-sum .rcs-it { display: grid; gap: 1px; min-width: 78px; padding: 4px 10px; border-radius: 8px; background: rgba(255,255,255,.03); border: 1px solid #1f2b3e; text-align: center; }
+#radar-combat-sum .rcs-l { font-size: 9px; text-transform: uppercase; letter-spacing: .05em; color: #8296ae; }
+#radar-combat-sum b { font-size: 13px; color: #fff; }
+#radar-combat-sum .m b { color: #d6d9e0; } #radar-combat-sum .c b { color: #8fd8ff; } #radar-combat-sum .d b { color: #7ee6a6; }
+#radar-combat-sum .deb b { color: #f5b544; } #radar-combat-sum .lost b { color: #ff9c8f; } #radar-combat-sum .kill b { color: #c9b6ff; }
+#radar-combat-sum .net { margin-left: auto; } #radar-combat-sum .net.pos b { color: #5fe08a; } #radar-combat-sum .net.neg b { color: #ff7a6a; }
+.radar-orion-badge { display: inline-block; margin-left: 8px; padding: 1px 7px; border-radius: 4px; font: 700 10px/15px Verdana, Arial, sans-serif; letter-spacing: .08em; color: #1a1405; background: linear-gradient(180deg, #ffd58a, #e8a33a); box-shadow: 0 0 6px rgba(245,181,68,.45); vertical-align: middle; }

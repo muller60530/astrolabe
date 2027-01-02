@@ -1,5 +1,5 @@
 {
-  "version": "1.66.59",
-  "at": "2027-01-02T16:39:11.509Z",
-  "notes": "Orion : barre « Lithium pour tout récupérer » (total, manque par rapport au stock, temps de production, détail par mission au survol) ; icônes des vaisseaux dans le simulateur ; étoiles animées quand un rapport est compté."
+  "version": "1.66.60",
+  "at": "2027-01-02T16:47:07.764Z",
+  "notes": "Rapports de combat : barre de totaux (butin, débris, pertes, bilan) et badge ORION ; recycleurs qui décollent quand tu les envoies ; icône du menu assortie au jeu ; la pastille en bas à droite est masquée quand l'entrée du menu existe (réactivable)."
 }

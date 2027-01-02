@@ -53,6 +53,7 @@
 
   // Intégrations coupables dans les réglages (tiroir Radar → Général)
   const VIEW = { spybar: true, combat: true };
+  const pageCombats = new Map();   // combats de la page, pour la barre de totaux
   let U = {};
   const opt = (k) => U[k] !== false;
   let ACC = {};
@@ -384,6 +385,7 @@
             document.removeEventListener('radar:recycle:done', done);
             if (!r.ok) { debrisWindow(c, recNeeded, debris, dispatchUrl); return; }
             rec.textContent = '♻ Envoyé'; rec.style.opacity = '.6'; rec.style.pointerEvents = 'none';
+            if (window.RadarFx) window.RadarFx.launch(rec, 'recycler', Math.ceil(recNeeded / 10));
           };
           document.addEventListener('radar:recycle:done', done);
           document.dispatchEvent(new CustomEvent('radar:recycle', { detail: { g: +c[0], s: +c[1], p: +c[2], count: recNeeded, id } }));
@@ -394,7 +396,45 @@
       }
       const head = msg.querySelector('.msgHead, .detail_msg_head, .msg_head');
       if (head && head.parentElement) head.after(bar); else msg.appendChild(bar);
+      // Combat d'anomalie (attaquant du jeu) : badge « Orion » dans l'en-tête
+      const npc = fleets.some((f) => f.player && f.player.type === 'npc');
+      if (npc && opt('combat.summary') && head && !head.querySelector('.radar-orion-badge')) {
+        const bd = document.createElement('span'); bd.className = 'radar-orion-badge'; bd.textContent = 'ORION'; bd.title = 'Combat d\'anomalie (Orion)';
+        (head.querySelector('.msgTitle, .msg_title') || head).appendChild(bd);
+      }
+      // Totaux de la page (un combat compté une fois)
+      const res3 = { M: 0, C: 0, D: 0 };
+      (res.loot && Array.isArray(res.loot.resources) ? res.loot.resources : []).forEach((x) => { const k = { metal: 'M', crystal: 'C', deuterium: 'D' }[x && x.resource]; if (k && win === mine && mine === 'attacker') res3[k] += +x.amount || 0; });
+      pageCombats.set(msg.getAttribute('data-msg-id') || coords + '|' + (raw.getAttribute('data-raw-date') || Math.random()), {
+        mine: !!mine, win: mine ? win === mine : null, loot: res3, debris, lostMine: mine ? lost(mine) : 0, lostOther: mine ? lost(mine === 'attacker' ? 'defender' : 'attacker') : 0, orion: npc,
+      });
     });
+    combatSummary();
+  }
+
+  // Barre de totaux en haut des rapports de combat de la page : butin, débris, pertes, bilan (comme un tableau de bord)
+  function combatSummary() {
+    const list = [...pageCombats.values()].filter((x) => x.mine);
+    let box = document.getElementById('radar-combat-sum');
+    if (!opt('combat.summary') || !list.length) { if (box) box.remove(); return; }
+    const first = document.querySelector('.radar-bar.radar-combat');
+    const msg = first && (first.closest('.msg, [data-msg-id]'));
+    if (!msg || !msg.parentElement) return;
+    const t = list.reduce((a, x) => { a.M += x.loot.M; a.C += x.loot.C; a.D += x.loot.D; a.debris += x.debris; a.lm += x.lostMine; a.lo += x.lostOther; a.w += x.win ? 1 : 0; a.o += x.orion ? 1 : 0; return a; }, { M: 0, C: 0, D: 0, debris: 0, lm: 0, lo: 0, w: 0, o: 0 });
+    const lootMsu = t.M + t.C * 1.5 + t.D * 3;
+    const key = [list.length, t.M, t.C, t.D, t.debris, t.lm, t.lo].join('|');
+    if (box && box.dataset.k === key && box.isConnected) return;
+    if (!box) { box = document.createElement('div'); box.id = 'radar-combat-sum'; }
+    if (box.nextElementSibling !== msg) msg.parentElement.insertBefore(box, msg);
+    box.dataset.k = key;
+    box.textContent = '';
+    const it = (cls, lbl, val, tip) => { const d = document.createElement('div'); d.className = 'rcs-it ' + cls; if (tip) d.title = tip; const l = document.createElement('span'); l.className = 'rcs-l'; l.textContent = lbl; const v = document.createElement('b'); v.textContent = val; d.append(l, v); box.appendChild(d); };
+    const h = document.createElement('div'); h.className = 'rcs-h'; h.innerHTML = '<span class="rcs-logo">⚔</span>'; const hv = document.createElement('span'); hv.textContent = list.length + ' combat' + (list.length > 1 ? 's' : '') + ' · ' + t.w + ' victoire' + (t.w > 1 ? 's' : '') + (t.o ? ' · ' + t.o + ' Orion' : ''); h.appendChild(hv); box.appendChild(h);
+    it('m', 'Métal', fmt(t.M)); it('c', 'Cristal', fmt(t.C)); it('d', 'Deutérium', fmt(t.D));
+    it('deb', 'Débris', fmt(t.debris), 'Champs de débris créés par ces combats');
+    it('lost', 'Tes pertes', fmt(t.lm)); it('kill', 'Détruit', fmt(t.lo), 'Valeur des unités adverses détruites');
+    const net = lootMsu - t.lm;
+    it(net >= 0 ? 'net pos' : 'net neg', 'Bilan', (net >= 0 ? '+' : '−') + fmt(Math.abs(net)), 'Butin (métal 1, cristal 1,5, deutérium 3) moins tes pertes, pour les combats affichés sur cette page');
   }
 
 
