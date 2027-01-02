@@ -1370,3 +1370,9 @@ html.rg-embed main#contenu { padding-top: 14px; }
 .val-raw .tr-restable .v-msu { display: none; }
 .val-raw .tr-restable .v-raw { display: inline; }
 .val-raw .tr-restable td.v-msu, .val-raw .tr-restable th.v-msu { display: none; }
+
+/* Outil Amortissement */
+.amort-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.amort-grid h2 { font-size: 14px; margin: 0 0 6px; }
+.amort-t tr.amort-top th, .amort-t tr.amort-top td { color: var(--good, #4ade80); font-weight: 600; }
+.amort-plan { margin: 0; padding-left: 22px; display: grid; gap: 4px; }

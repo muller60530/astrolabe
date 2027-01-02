@@ -21,6 +21,7 @@ final class ToolsController extends Base
         'position' => ['Recherche de position', 'Positions libres selon la distance, la taille et la température.'],
         'lune' => ['Destruction de lune', 'Chances de détruire la lune et de perdre les étoiles de la mort.'],
         'expedition' => ['Calculateur d\'expédition', 'Gain maximal selon le meilleur score et la flotte envoyée.'],
+        'amortissement' => ['Amortissement', 'Les améliorations qui rapportent le plus vite : mines, plasma, nouvelle colonie, avec un plan des prochains niveaux.'],
     ];
 
     private static function isAdmin(): bool
