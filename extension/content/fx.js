@@ -74,10 +74,11 @@
       const dx = 380 + Math.random() * 220, dy = -(260 + Math.random() * 160);
       const anim = sp.animate([
         { transform: 'translate(' + sx + 'px,' + sy + 'px) scale(.6) rotate(-35deg)', opacity: 0 },
-        { transform: 'translate(' + (sx + 6) + 'px,' + (sy - 8) + 'px) scale(1) rotate(-35deg)', opacity: 1, offset: 0.15 },
-        { transform: 'translate(' + (sx + dx * 0.35) + 'px,' + (sy + dy * 0.35) + 'px) scale(.95) rotate(-35deg)', opacity: 1, offset: 0.5 },
+        { transform: 'translate(' + (sx + 4) + 'px,' + (sy - 10) + 'px) scale(1) rotate(-35deg)', opacity: 1, offset: 0.18 },
+        { transform: 'translate(' + (sx + dx * 0.18) + 'px,' + (sy + dy * 0.18) + 'px) scale(.98) rotate(-35deg)', opacity: 1, offset: 0.45 },
+        { transform: 'translate(' + (sx + dx * 0.55) + 'px,' + (sy + dy * 0.55) + 'px) scale(.8) rotate(-35deg)', opacity: 0.9, offset: 0.75 },
         { transform: 'translate(' + (sx + dx) + 'px,' + (sy + dy) + 'px) scale(.35) rotate(-35deg)', opacity: 0 },
-      ], { duration: 1300 + Math.random() * 400, delay: i * 90, easing: 'cubic-bezier(.5,0,.75,.35)' });
+      ], { duration: 3200 + Math.random() * 800, delay: i * 260, easing: 'cubic-bezier(.35,0,.65,.6)' });
       anim.onfinish = () => sp.remove();
     }
   }
