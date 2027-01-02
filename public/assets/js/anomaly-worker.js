@@ -24,6 +24,8 @@ function run(o) {
   let seed = (o.seed || 12345) >>> 0;
   const rnd = () => { seed ^= seed << 13; seed ^= seed >>> 17; seed ^= seed << 5; return (seed >>> 0) / 4294967296; };
   const pick = () => { let x = rnd() * totalW; for (const a of o.archetypes) { x -= a.n; if (x <= 0) return a; } return o.archetypes[0]; };
+  // Vagues connues (mission acceptée) : jouées telles quelles, dans l'ordre
+  if (o.known && o.known.length) o.waves = o.known.length;
   const waves = Array.from({ length: o.waves }, () => ({ loss: 0, lossUnits: {}, zero: 0, enemy: 0, destroyed: 0 }));
   const totals = [], finals = [];
   let zeroMissions = 0, wiped = 0, debris = 0;
@@ -32,9 +34,9 @@ function run(o) {
     let lossT = 0;
     for (let w = 0; w < o.waves; w++) {
       if (val(fleet) <= 0) { wiped++; break; }
-      const a = pick();
-      const enemy = {};
-      for (const id in a.mix) { const n = Math.floor(wave * a.mix[id] / (U[id][1] + U[id][2] + U[id][3])); if (n > 0) enemy[id] = n; }
+      let enemy = {};
+      if (o.known && o.known[w]) enemy = o.known[w];
+      else { const a = pick(); for (const id in a.mix) { const n = Math.floor(wave * a.mix[id] / (U[id][1] + U[id][2] + U[id][3])); if (n > 0) enemy[id] = n; } }
       const r = RadarCalc.simulate({ attacker: { units: enemy, tech: o.enemyTech }, defender: { units: fleet, tech: o.myTech }, runs: 1, seed: Math.floor(rnd() * 4294967295) + 1, defRebuild: 0 });
       const after = {};
       let lw = 0;
@@ -48,7 +50,6 @@ function run(o) {
       debris += r.debris.metal + r.debris.crystal;
       lossT += lw;
       fleet = after;
-      if (o.onProgress) o.onProgress();
     }
     totals.push(lossT); finals.push(fleet);
     if (lossT === 0) zeroMissions++;
@@ -58,7 +59,7 @@ function run(o) {
   const final = {};
   finals.forEach((f) => { for (const id in f) final[id] = (final[id] || 0) + f[id] / n; });
   return {
-    v0, wave, trials: n,
+    v0, wave: o.known && o.known.length ? o.known.reduce((t, k) => t + val(k), 0) / o.known.length : wave, trials: n,
     avgLoss: totals.reduce((x, y) => x + y, 0) / n, p10: sorted[Math.floor(n * 0.1)], p90: sorted[Math.min(n - 1, Math.floor(n * 0.9))], worst: sorted[n - 1],
     zeroPct: Math.round(zeroMissions / n * 100), wipedPct: Math.round(wiped / n * 100), debris: debris / n,
     waves: waves.map((w) => ({ loss: w.loss / n, zeroPct: Math.round(w.zero / n * 100), enemy: w.enemy / n,

@@ -13,9 +13,14 @@
     </section>
     <section class="card fields">
       <h2>La mission</h2>
-      <label class="field">Type de mission<select data-k="mission"></select></label>
-      <label class="field">Force d'une vague (% de ta flotte)<input type="number" data-k="ratio" value="2.9" min="0.1" max="50" step="0.1" title="Valeur d'une vague ennemie, en pourcentage de la valeur de la flotte envoyée. Le type de mission propose la valeur habituelle ; lis-la dans tes rapports pour être précis."></label>
-      <label class="field">Vagues<input type="number" data-k="waves" value="10" min="1" max="20"></label>
+      <label class="field">Vagues ennemies
+        <select data-k="mode"><option value="known">Connues : je colle la mission acceptée</option><option value="est">Estimées : mission pas encore acceptée</option></select></label>
+      <label class="field" data-known>Composition des vagues (copiée depuis la mission dans le jeu)
+        <textarea data-k="paste" rows="6" spellcheck="false" placeholder="Vague 1&#10;Chasseur léger 6.373&#10;Croiseur 1.601&#10;…&#10;Vague 2&#10;…"></textarea>
+        <span class="muted small" data-parsed aria-live="polite"></span></label>
+      <label class="field" data-est>Type de mission<select data-k="mission"></select></label>
+      <label class="field" data-est>Force d'une vague (% de ta flotte)<input type="number" data-k="ratio" value="2.9" min="0.1" max="50" step="0.1" title="Valeur d'une vague ennemie, en pourcentage de la valeur de la flotte envoyée. Le type de mission propose la valeur habituelle ; lis-la dans tes rapports pour être précis."></label>
+      <label class="field" data-est>Vagues<input type="number" data-k="waves" value="10" min="1" max="20"></label>
       <label class="field">Ennemi : armes %<input type="number" data-k="ew" value="250" min="0" max="600" step="10"></label>
       <label class="field">Ennemi : bouclier %<input type="number" data-k="es" value="240" min="0" max="600" step="10"></label>
       <label class="field">Ennemi : coque %<input type="number" data-k="ea" value="290" min="0" max="600" step="10"></label>
@@ -32,7 +37,7 @@
     </table></div>
     <p class="small" data-final></p>
   </section>
-  <p class="muted small">Modèle tiré de vrais combats d'anomalie : une vague vaut un pourcentage fixe de la flotte envoyée, sa formation est tirée parmi celles observées, et tes pertes restent d'une vague à l'autre. Comme l'ennemi grandit avec ta flotte, c'est la composition et les technologies qui évitent les pertes, pas le nombre. Moteur de combat du simulateur du site, vérifié sur 282 combats réels (pertes totales à 2 % près). Rien n'est envoyé au serveur.</p>
+  <p class="muted small">Une fois la mission acceptée, le jeu montre la composition de chaque vague : colle-la pour simuler exactement ta mission. Avant, le mode « Estimées » s'appuie sur un modèle tiré de vrais combats d'anomalie : une vague vaut un pourcentage fixe de la flotte envoyée, sa formation est tirée parmi celles observées, et tes pertes restent d'une vague à l'autre. Comme l'ennemi grandit avec ta flotte, c'est la composition et les technologies qui évitent les pertes, pas le nombre. Moteur de combat du simulateur du site, vérifié sur 282 combats réels (pertes totales à 2 % près). Rien n'est envoyé au serveur.</p>
 </div>
 <script src="<?= asset('js/calc.js') ?>" defer></script>
 <script src="<?= asset('js/anomaly.js') ?>" defer></script>

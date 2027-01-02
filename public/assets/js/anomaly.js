@@ -48,6 +48,52 @@
     { n: 3, mix: { 214: 1 } },
   ];
 
+  // Noms des vaisseaux et défenses dans les langues du jeu (pour lire la composition collée)
+  const ALIAS = {
+    202: ['petit transporteur', 'small cargo', 'kleiner transporter', 'nave pequeña de carga'], 203: ['grand transporteur', 'large cargo', 'großer transporter', 'nave grande de carga'],
+    204: ['chasseur léger', 'light fighter', 'leichter jäger', 'cazador ligero'], 205: ['chasseur lourd', 'heavy fighter', 'schwerer jäger', 'cazador pesado'],
+    206: ['croiseur', 'cruiser', 'kreuzer', 'crucero'], 207: ['vaisseau de bataille', 'battleship', 'schlachtschiff', 'nave de batalla'],
+    215: ['traqueur', 'battlecruiser', 'schlachtkreuzer', 'acorazado'], 211: ['bombardier', 'bomber', 'bombardero'], 213: ['destructeur', 'destroyer', 'zerstörer', 'destructor'],
+    214: ['étoile de la mort', 'deathstar', 'death star', 'todesstern', 'estrella de la muerte'], 218: ['faucheur', 'reaper', 'segador'], 219: ['éclaireur', 'pathfinder', 'pionier', 'explorador'],
+    209: ['recycleur', 'recycler', 'reciclador'], 210: ['sonde d\'espionnage', 'espionage probe', 'spionagesonde', 'sonda de espionaje'], 208: ['vaisseau de colonisation', 'colony ship', 'kolonieschiff', 'colonizador'],
+    401: ['lanceur de missiles', 'rocket launcher', 'raketenwerfer', 'lanzamisiles'], 402: ['artillerie laser légère', 'light laser', 'leichtes lasergeschütz', 'láser pequeño'],
+    403: ['artillerie laser lourde', 'heavy laser', 'schweres lasergeschütz', 'láser grande'], 404: ['canon de gauss', 'gauss cannon', 'gaußkanone', 'cañón gauss'],
+    405: ['artillerie à ions', 'ion cannon', 'ionengeschütz', 'cañón iónico'], 406: ['lanceur de plasma', 'plasma turret', 'plasmawerfer', 'cañón de plasma'],
+    407: ['petit bouclier', 'small shield dome', 'kleine schildkuppel', 'cúpula pequeña de protección'], 408: ['grand bouclier', 'large shield dome', 'große schildkuppel', 'cúpula grande de protección'],
+  };
+  const NAMES = [];
+  for (const id in ALIAS) ALIAS[id].forEach((a) => NAMES.push([a, +id]));
+  NAMES.sort((x, y) => y[0].length - x[0].length);   // le nom le plus long d'abord
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const NAME_RX = new RegExp('(' + NAMES.map((n) => esc(n[0])).join('|') + ')\\s*[:x×]?\\s*([0-9][0-9.,\\s\u00a0\u202f]*)', 'gi');
+  /** Texte collé → liste de vagues {id: nombre}. Une vague commence à « Vague N » / « Wave N » / « Welle N » / « Oleada N ». */
+  function parseWaves(text) {
+    const parts = String(text || '').split(/(?:vague|wave|welle|oleada)\s*\d+/i);
+    const waves = [];
+    for (const p of parts) {
+      const w = {};
+      let m;
+      NAME_RX.lastIndex = 0;
+      while ((m = NAME_RX.exec(p))) {
+        const hit = NAMES.find((n) => n[0] === m[1].toLowerCase());
+        const n = parseInt(m[2].replace(/[^0-9]/g, ''), 10) || 0;
+        if (hit && n > 0) w[hit[1]] = (w[hit[1]] || 0) + n;
+      }
+      if (Object.keys(w).length) waves.push(w);
+    }
+    return waves;
+  }
+  const modeSync = () => {
+    const known = k('mode').value === 'known';
+    root.querySelectorAll('[data-known]').forEach((x) => { x.hidden = !known; });
+    root.querySelectorAll('[data-est]').forEach((x) => { x.hidden = known; });
+  };
+  const showParsed = () => {
+    const w = parseWaves(k('paste').value);
+    $('[data-parsed]').textContent = k('paste').value.trim() ? (w.length ? w.length + ' ' + T('vague(s) lue(s)') : T('Aucune vague reconnue : colle le texte de la mission, avec les noms des vaisseaux et leur nombre.')) : '';
+    return w;
+  };
+
   const box = $('[data-ships]');
   SHIPS.forEach((id) => {
     const l = document.createElement('label'); l.className = 'field';
@@ -73,6 +119,21 @@
     }
   } catch (e) { /* réglages illisibles */ }
   if (!Object.keys(fleet()).length) root.querySelector('[data-ship="215"]').value = '100000';
+  modeSync(); showParsed();
+  k('mode').addEventListener('change', modeSync);
+  k('paste').addEventListener('input', showParsed);
+  // Composition transmise par l'extension : #vagues=<JSON [{id: n}, …]>
+  try {
+    const h = new URLSearchParams(location.hash.slice(1)).get('vagues');
+    if (h) {
+      const w = JSON.parse(h);
+      if (Array.isArray(w) && w.length) {
+        k('mode').value = 'known';
+        k('paste').value = w.map((x, i) => T('Vague') + ' ' + (i + 1) + '\n' + Object.entries(x).map(([id, n]) => (C.UNITS[id] ? C.UNITS[id][0] : id) + ' ' + n).join('\n')).join('\n');
+        modeSync(); showParsed();
+      }
+    }
+  } catch (e) { /* lien illisible */ }
   root.addEventListener('change', save);
 
   let worker = null;
@@ -81,6 +142,8 @@
   $('[data-run]').addEventListener('click', () => {
     const f = fleet();
     if (!Object.keys(f).length) { $('[data-status]').textContent = T('Saisis ta flotte.'); return; }
+    const known = k('mode').value === 'known' ? showParsed() : null;
+    if (known && !known.length) { $('[data-status]').textContent = T('Colle la composition des vagues, ou choisis « Estimées ».'); return; }
     if (worker) worker.terminate();
     worker = new Worker(root.dataset.worker);
     $('[data-status]').textContent = T('Calcul en cours…');
@@ -94,7 +157,7 @@
     worker.postMessage({ calcUrl: new URL(root.dataset.calc, location.href).href, opts: {
       fleet: f, myTech: tp(num('mw'), num('ms'), num('ma')), enemyTech: tp(num('ew'), num('es'), num('ea')),
       ratio: num('ratio'), waves: Math.max(1, Math.min(20, Math.round(num('waves')))), trials: Math.round(num('trials')) || 30,
-      archetypes: ARCH, seed: Date.now() & 0x7fffffff } });
+      archetypes: ARCH, known, seed: Date.now() & 0x7fffffff } });
   });
 
   function show(r, f) {
