@@ -1907,7 +1907,9 @@
 "Choisis son univers (vitesse des flottes).": "Pick their universe (fleet speed).",
 "Étoile de la mort laissée de côté (elle ralentirait toute la flotte) : ajoute-la si elle vole avec.": "Deathstar left out (it would slow the whole fleet): add it if it flies along.",
 "Sondes laissées de côté.": "Probes left out.",
-"Le rapport ne donne ni les bonus de formes de vie ni la classe d'alliance : renseigne-les si tu les connais.": "The report shows neither lifeform bonuses nor alliance class: fill them in if you know them."
+"Le rapport ne donne ni les bonus de formes de vie ni la classe d'alliance : renseigne-les si tu les connais.": "The report shows neither lifeform bonuses nor alliance class: fill them in if you know them.",
+"Vider": "Clear",
+"Vide le rapport et remet le profil Ennemi à zéro (tes réglages « Moi » restent)": "Clears the report and resets the Enemy profile (your “Me” settings stay)"
 },
 "patterns": [
 [

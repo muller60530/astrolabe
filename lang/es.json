@@ -1907,7 +1907,9 @@
 "Choisis son univers (vitesse des flottes).": "Elige su universo (velocidad de flota).",
 "Étoile de la mort laissée de côté (elle ralentirait toute la flotte) : ajoute-la si elle vole avec.": "Estrella de la muerte omitida (frenaría toda la flota): añádela si vuela con ella.",
 "Sondes laissées de côté.": "Sondas omitidas.",
-"Le rapport ne donne ni les bonus de formes de vie ni la classe d'alliance : renseigne-les si tu les connais.": "El informe no muestra ni los bonus de formas de vida ni la clase de alianza: rellénalos si los conoces."
+"Le rapport ne donne ni les bonus de formes de vie ni la classe d'alliance : renseigne-les si tu les connais.": "El informe no muestra ni los bonus de formas de vida ni la clase de alianza: rellénalos si los conoces.",
+"Vider": "Vaciar",
+"Vide le rapport et remet le profil Ennemi à zéro (tes réglages « Moi » restent)": "Vacía el informe y reinicia el perfil Enemigo (tus ajustes «Yo» se mantienen)"
 },
 "patterns": [
 [

@@ -1907,7 +1907,9 @@
 "Choisis son univers (vitesse des flottes).": "Wähle sein Universum (Flottengeschwindigkeit).",
 "Étoile de la mort laissée de côté (elle ralentirait toute la flotte) : ajoute-la si elle vole avec.": "Todesstern weggelassen (er würde die ganze Flotte bremsen): füge ihn hinzu, wenn er mitfliegt.",
 "Sondes laissées de côté.": "Sonden weggelassen.",
-"Le rapport ne donne ni les bonus de formes de vie ni la classe d'alliance : renseigne-les si tu les connais.": "Der Bericht zeigt weder Lebensform-Boni noch Allianzklasse: trage sie ein, wenn du sie kennst."
+"Le rapport ne donne ni les bonus de formes de vie ni la classe d'alliance : renseigne-les si tu les connais.": "Der Bericht zeigt weder Lebensform-Boni noch Allianzklasse: trage sie ein, wenn du sie kennst.",
+"Vider": "Leeren",
+"Vide le rapport et remet le profil Ennemi à zéro (tes réglages « Moi » restent)": "Leert den Bericht und setzt das Gegner-Profil zurück (deine „Ich“-Einstellungen bleiben)"
 },
 "patterns": [
 [

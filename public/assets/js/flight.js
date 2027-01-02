@@ -387,6 +387,17 @@
     tab('enemy'); update();
   }
   $('[data-spy-read]').addEventListener('click', readSpy);
+  // Vider : le rapport, le message et le profil Ennemi (propulsions, classe, flotte, bonus), pour en lire un autre
+  $('[data-spy-reset]').addEventListener('click', () => {
+    $('[data-spy-text]').value = '';
+    spyOut.className = 'small muted'; spyOut.textContent = '';
+    enemyName = '';
+    profiles.enemy = null;
+    if (prof === 'enemy') load1(Object.assign({}, DEF_ENEMY));
+    setProf(prof, true);
+    $('[data-spy-text]').focus();
+    update();
+  });
 
   function state() {
     const o = { ships: fleet(), chosen };

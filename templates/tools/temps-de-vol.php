@@ -75,7 +75,7 @@
         <p class="small muted">Remplit le profil « Ennemi » : propulsions, technologie hyperespace, classe, flotte et planète de départ. Tes propres réglages restent dans « Moi ».</p>
         <textarea data-spy-text rows="3" spellcheck="false" placeholder="Rapport copié depuis le jeu, ou sa clé API sr-…"></textarea>
         <label class="check"><input type="checkbox" data-spy-ships checked> Prendre aussi ses vaisseaux</label>
-        <div class="row"><button type="button" data-spy-read>Lire le rapport</button><span class="small muted" data-spy-out></span></div>
+        <div class="row"><button type="button" data-spy-read>Lire le rapport</button><button type="button" class="btn ghost" data-spy-reset title="Vide le rapport et remet le profil Ennemi à zéro (tes réglages « Moi » restent)">Vider</button><span class="small muted" data-spy-out></span></div>
       </section>
       <section class="card sim3-box">
         <h2 class="sim3-band">Univers</h2>

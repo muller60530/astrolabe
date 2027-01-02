@@ -1054,3 +1054,7 @@ EXACT.update({
     "Sondes laissées de côté.": ("Probes left out.", "Sonden weggelassen.", "Sondas omitidas."),
     "Le rapport ne donne ni les bonus de formes de vie ni la classe d'alliance : renseigne-les si tu les connais.": ("The report shows neither lifeform bonuses nor alliance class: fill them in if you know them.", "Der Bericht zeigt weder Lebensform-Boni noch Allianzklasse: trage sie ein, wenn du sie kennst.", "El informe no muestra ni los bonus de formas de vida ni la clase de alianza: rellénalos si los conoces."),
 })
+EXACT.update({
+    "Vider": ("Clear", "Leeren", "Vaciar"),
+    "Vide le rapport et remet le profil Ennemi à zéro (tes réglages « Moi » restent)": ("Clears the report and resets the Enemy profile (your “Me” settings stay)", "Leert den Bericht und setzt das Gegner-Profil zurück (deine „Ich“-Einstellungen bleiben)", "Vacía el informe y reinicia el perfil Enemigo (tus ajustes «Yo» se mantienen)"),
+})
