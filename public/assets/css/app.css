@@ -1376,3 +1376,12 @@ html.rg-embed main#contenu { padding-top: 14px; }
 .amort-grid h2 { font-size: 14px; margin: 0 0 6px; }
 .amort-t tr.amort-top th, .amort-t tr.amort-top td { color: var(--good, #4ade80); font-weight: 600; }
 .amort-plan { margin: 0; padding-left: 22px; display: grid; gap: 4px; }
+/* Planificateur de coûts */
+.plan { display: grid; gap: 12px; grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 900px) { .plan { grid-template-columns: 320px minmax(0, 1fr); } .plan > .card:nth-child(2) { grid-row: span 2; } .plan > p { grid-column: 1 / -1; } }
+.plan h2 { font-size: 14px; margin: 0 0 6px; }
+.plan-t tfoot th, .plan-t tfoot td { font-weight: 700; border-top: 1px solid var(--line, #2a3550); }
+.plan-eta { font-weight: 600; margin: 6px 0 0; }
+/* Texte réservé aux lecteurs d'écran */
+.sr-only { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+caption.sr-only { caption-side: top; }
