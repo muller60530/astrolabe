@@ -498,7 +498,8 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
 <?php if (empty($share)): $olinks = $orionLinks ?? []; $odays = $orionDays ?? []; $byDay = []; foreach ($olinks as $l) { $byDay[$l['date']] = $l; } ?>
 <!-- Orion : bilan du jour en image, partagé par un lien (liens gardés en archive) -->
 <section class="card tr-oshare reveal" id="orion-liens">
-  <div class="card-head"><h3>Bilan Orion du jour en image</h3><span class="muted small">Un lien à coller dans Discord : l'image s'affiche en grand</span></div>
+  <div class="card-head"><h3>Bilan Orion du jour en image</h3><span class="muted small">Un lien à coller dans Discord : l'image s'affiche en grand</span>
+    <a class="btn ghost small" href="/compte/suivi/combats-orion.json?univers=<?= (int) $uni ?>" download title="Tous les combats d'anomalie de cet univers, avec les données du jeu (300 derniers)">Exporter les combats (JSON)</a></div>
   <?php if (!$odays): ?><p class="muted">Aucune activité Orion sur les 60 derniers jours.</p><?php else: ?>
   <form method="post" action="/compte/suivi/orion-lien" class="row tr-oshare-new"><?= csrf_field() ?>
     <input type="hidden" name="univers" value="<?= (int) $uni ?>">
