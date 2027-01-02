@@ -442,3 +442,11 @@ td .tr-oitem { margin-top: 4px; }
 .tr-oshare-auto { margin: 4px 0 14px; padding: 10px 12px; border: 1px dashed var(--line, #2a3550); border-radius: 10px; }
 .tr-oshare-auto .row { gap: 8px; flex-wrap: wrap; align-items: center; }
 .tr-oshare-url { flex: 1 1 240px; min-width: 0; font-family: ui-monospace, monospace; font-size: 12px; }
+.tr-exweek { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin: 12px 0; }
+.tr-exweek > div { display: grid; gap: 2px; padding: 10px 12px; border: 1px solid var(--line, #2a3550); border-radius: 10px; }
+.tr-exweek .l { font-size: 12px; color: var(--muted, #8a97b3); } .tr-exweek .v { font-size: 18px; font-weight: 700; } .tr-exweek .s { font-size: 12px; }
+.tr-exout { display: grid; gap: 6px; margin: 6px 0 12px; }
+.tr-exout-row { display: grid; grid-template-columns: minmax(110px, 160px) 1fr auto minmax(80px, auto); gap: 10px; align-items: center; font-size: 13px; }
+.tr-exout-row .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.06); overflow: hidden; }
+.tr-exout-row .bar i { display: block; height: 100%; background: #338ced; border-radius: 4px; }
+@media (max-width: 560px) { .tr-exout-row { grid-template-columns: 1fr auto; } .tr-exout-row .bar { grid-column: 1 / -1; order: 3; } .tr-exout-row .muted { display: none; } }

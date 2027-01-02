@@ -295,7 +295,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     <?php foreach ($daily as $i => $d):
       $cellK = function ($k) use ($d) { $x = $d['k'][$k] ?? null; return $x ? '<b>' . e(short($x['gain'])) . '</b> <span class="muted">· ' . nf($x['n']) . '</span>' : '<span class="muted">—</span>'; };
       $o = $d['k']['anomaly'] ?? null; $net = $d['gain'] - $d['loss']; ?>
-      <tr<?= $i >= 14 ? ' class="tr-more" hidden' : '' ?>>
+      <tr<?= $i >= 14 ? ' class="tr-omore-row" hidden' : '' ?>>
         <td><?php $ts = strtotime($d['d']); echo e(['dim.', 'lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.'][(int) date('w', $ts)] . ' ' . date('d/m', $ts)); ?></td>
         <td class="num"><?= $cellK('combat') ?></td>
         <td class="num"><?= $cellK('debris') ?></td>
@@ -431,6 +431,37 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
       </table></div></div>
     <?php endif; ?>
   </div>
+  <?php $w = $exd['week'] ?? null; if ($w): $dn = $w['pn'] > 0 ? ($w['n'] - $w['pn']) / $w['pn'] * 100 : null; $avgW = $w['n'] ? $w['gain'] / $w['n'] : 0; $avgP = $w['pn'] ? $w['pgain'] / $w['pn'] : 0; ?>
+  <div class="tr-exweek">
+    <div><span class="l">Semaine en cours</span><span class="v"><?= nf((int) $w['n']) ?> expé.</span><span class="s muted"><?= e($msu($w['gain'])) ?> · <?= e(short($avgW)) ?> / expé.</span></div>
+    <div><span class="l">Semaine précédente</span><span class="v"><?= nf((int) $w['pn']) ?> expé.</span><span class="s muted"><?= e($msu($w['pgain'])) ?> · <?= e(short($avgP)) ?> / expé.</span></div>
+    <?php if ($avgP > 0 && $w['n'] > 0): $dv = ($avgW - $avgP) / $avgP * 100; ?><div><span class="l">Gain par expédition</span><span class="v <?= $dv >= 0 ? 'good' : 'bad' ?>"><?= ($dv >= 0 ? '+' : '−') . pct(abs($dv), 0) ?></span><span class="s muted">par rapport à la semaine précédente</span></div><?php endif; ?>
+  </div>
+  <?php endif; ?>
+  <?php if (!empty($exd['outcomes'])): $otot = array_sum(array_column($exd['outcomes'], 'n')) ?: 1; ?>
+  <h3 class="tr-sub">Issues</h3>
+  <div class="tr-exout" role="list">
+    <?php foreach ($exd['outcomes'] as $r): $p = $r['n'] / $otot * 100; ?>
+      <div class="tr-exout-row" role="listitem"><span class="lb"><?= e(T::RESULTS[$r['r']] ?? $r['r']) ?></span>
+        <span class="bar"><i style="width:<?= number_format(max(1, $p), 1, '.', '') ?>%"></i></span>
+        <span class="num"><?= nf((int) $r['n']) ?> · <?= pct($p, 1) ?></span>
+        <span class="num muted"><?= (float) $r['gain'] > 0 ? e(short((float) $r['gain'] / max(1, (int) $r['n']))) . ' / expé.' : '' ?></span></div>
+    <?php endforeach; ?>
+  </div>
+  <?php endif; ?>
+  <?php if (!empty($exd['days'])): ?>
+  <h3 class="tr-sub">Jour par jour</h3>
+  <div class="tr-exdays-box"><div class="table-wrap tr-exdays"><table class="t">
+    <caption class="sr-only">Expéditions jour par jour</caption>
+    <thead><tr><th scope="col">Jour</th><th class="num" scope="col">Expé.</th><th class="num" scope="col">Ressources</th><th class="num" scope="col">Vaisseaux</th><th class="num hide-sm" scope="col">Antimatière</th><th class="num hide-sm" scope="col">Marchand / objet</th><th class="num" scope="col">Sans gain</th><th class="num" scope="col">Gain</th><th class="num hide-sm" scope="col">Par expé.</th></tr></thead>
+    <tbody><?php foreach ($exd['days'] as $i => $r): $nn = max(1, (int) $r['n']); ?>
+      <tr<?= $i >= 14 ? ' class="tr-omore-row" hidden' : '' ?>><th scope="row"><?= e(dt($r['d'] . 'T12:00:00Z', 'd/m/Y')) ?></th><td class="num"><?= nf((int) $r['n']) ?></td><td class="num"><?= nf((int) $r['res']) ?></td><td class="num"><?= nf((int) $r['ships']) ?></td>
+        <td class="num hide-sm"><?= nf((int) $r['dm']) ?></td><td class="num hide-sm"><?= nf((int) $r['other']) ?></td><td class="num"><?= pct((int) $r['fails'] / $nn * 100, 0) ?></td>
+        <td class="num <?= (float) $r['gain'] >= 0 ? 'good' : 'bad' ?>"><?= e(short((float) $r['gain'])) ?></td><td class="num hide-sm"><?= e(short((float) $r['gain'] / $nn)) ?></td></tr>
+    <?php endforeach; ?></tbody>
+  </table></div>
+  <?php if (count($exd['days']) > 14): ?><button type="button" class="btn ghost small tr-omore" data-more aria-expanded="false" data-label="Voir les <?= count($exd['days']) - 14 ?> jours de plus">Voir les <?= count($exd['days']) - 14 ?> jours de plus</button><?php endif; ?></div>
+  <?php endif; ?>
   <?php if (!$exd['sizes'] && !$exd['depletion']): ?><p class="muted small tr-note">Taille des trouvailles et épuisement : lus dans les données du jeu, disponibles pour les expéditions envoyées par l'extension 1.32 ou plus récente.</p><?php endif; ?>
   <?php endif; ?>
   <?php if ($disc): ?>

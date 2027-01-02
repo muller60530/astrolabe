@@ -1958,7 +1958,20 @@
 "ans": "Jahre",
 "Production de l'empire": "Imperiumsproduktion",
 "Coût total du plan": "Gesamtkosten des Plans",
-"Formules du jeu (production, bonus de position, plasma, classe, officiers), vitesse d'économie de l'univers. Les bonus de formes de vie se saisissent en pourcentage total par ressource. Une nouvelle colonie compte l'astrophysique manquante, le vaisseau de colonisation et des mines montées au niveau moyen. Rien n'est envoyé au serveur.": "Spielformeln (Produktion, Positionsbonus, Plasma, Klasse, Offiziere), Wirtschaftsgeschwindigkeit des Universums. Lebensform-Boni werden als Gesamtprozent je Ressource eingegeben. Eine neue Kolonie zählt die fehlende Astrophysik, das Kolonieschiff und Minen auf Durchschnittsstufe. Nichts wird an den Server gesendet."
+"Formules du jeu (production, bonus de position, plasma, classe, officiers), vitesse d'économie de l'univers. Les bonus de formes de vie se saisissent en pourcentage total par ressource. Une nouvelle colonie compte l'astrophysique manquante, le vaisseau de colonisation et des mines montées au niveau moyen. Rien n'est envoyé au serveur.": "Spielformeln (Produktion, Positionsbonus, Plasma, Klasse, Offiziere), Wirtschaftsgeschwindigkeit des Universums. Lebensform-Boni werden als Gesamtprozent je Ressource eingegeben. Eine neue Kolonie zählt die fehlende Astrophysik, das Kolonieschiff und Minen auf Durchschnittsstufe. Nichts wird an den Server gesendet.",
+"Marchand": "Händler",
+"Objet": "Gegenstand",
+"Retour anticipé": "Frühe Rückkehr",
+"Semaine en cours": "Diese Woche",
+"Semaine précédente": "Letzte Woche",
+"Gain par expédition": "Gewinn pro Expedition",
+"par rapport à la semaine précédente": "im Vergleich zur Vorwoche",
+"Issues": "Ergebnisse",
+"Expéditions jour par jour": "Expeditionen Tag für Tag",
+"Expé.": "Exp.",
+"Marchand / objet": "Händler / Gegenstand",
+"Sans gain": "Ohne Gewinn",
+"Par expé.": "Pro Exp."
 },
 "patterns": [
 [

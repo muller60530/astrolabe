@@ -21,7 +21,8 @@ final class TrackingController extends Base
     public const KINDS = ['combat' => 'Combats', 'debris' => 'Recyclages', 'expedition' => 'Expéditions', 'anomaly' => 'Récompenses Orion', 'discovery' => 'Découvertes', 'wreck' => 'Épaves récupérées'];
     /** Libellés des résultats (combat et expédition). */
     public const RESULTS = ['reward' => 'Récompense', 'win' => 'Victoire', 'loss' => 'Défaite', 'draw' => 'Match nul', 'resources' => 'Ressources', 'ships' => 'Vaisseaux',
-        'darkmatter' => 'Antimatière', 'combat' => 'Pirates / aliens', 'delay' => 'Retard', 'lost' => 'Flotte perdue', 'nothing' => 'Rien trouvé', 'harvest' => 'Récolte'];
+        'darkmatter' => 'Antimatière', 'combat' => 'Pirates / aliens', 'delay' => 'Retard', 'lost' => 'Flotte perdue', 'nothing' => 'Rien trouvé', 'harvest' => 'Récolte',
+        'trader' => 'Marchand', 'item' => 'Objet', 'early' => 'Retour anticipé'];
     /** Tris du journal : clé d'URL => expression SQL. */
     /** InfoCompte : catégorie => [libellé, couleur, groupe de points officiel]. */
     public const IC = [
@@ -354,7 +355,28 @@ final class TrackingController extends Base
             $systems = Db::all("SELECT split_part(data->>'coords', ':', 1) || ':' || split_part(data->>'coords', ':', 2) AS sys, count(*) AS n,
                     sum(" . self::MSU . ") AS gain, avg(" . self::MSU . ") AS avg, count(*) FILTER (WHERE data->>'result' IN ('nothing', 'delay', 'lost', 'combat')) AS fails
                 FROM journal_entry WHERE $ew AND data->>'coords' ~ '^[0-9]+:[0-9]+:' GROUP BY 1 HAVING count(*) >= 2 ORDER BY avg(" . self::MSU . ") DESC LIMIT 12", $args);
-            $exd = ['k' => array_map('floatval', $k), 'sizes' => $sizes, 'depletion' => $depl, 'found' => $found, 'systems' => $systems];
+            // Issues détaillées (part de chaque résultat, gain moyen)
+            $outcomes = Db::all("SELECT coalesce(data->>'result', 'nothing') AS r, count(*) AS n, coalesce(sum(greatest(" . self::MSU . ", 0)), 0) AS gain
+                FROM journal_entry WHERE $ew GROUP BY 1 ORDER BY 2 DESC", $args);
+            // Jour par jour (heure de Paris) : nombre, issues, gain
+            $exDays = Db::all("SELECT (happened_at AT TIME ZONE 'Europe/Paris')::date AS d, count(*) AS n,
+                    count(*) FILTER (WHERE data->>'result' = 'resources') AS res, count(*) FILTER (WHERE data->>'result' = 'ships') AS ships,
+                    count(*) FILTER (WHERE data->>'result' = 'darkmatter') AS dm, count(*) FILTER (WHERE data->>'result' IN ('trader', 'item')) AS other,
+                    count(*) FILTER (WHERE data->>'result' IN ('nothing', 'delay', 'early', 'lost', 'combat')) AS fails,
+                    coalesce(sum(" . self::MSU . "), 0) AS gain
+                FROM journal_entry WHERE $ew GROUP BY 1 ORDER BY 1 DESC LIMIT 62", $args);
+            $exd = ['k' => array_map('floatval', $k), 'sizes' => $sizes, 'depletion' => $depl, 'found' => $found, 'systems' => $systems, 'outcomes' => $outcomes, 'days' => $exDays];
+        }
+        // Semaine en cours (lundi, heure de Paris) comparée à la précédente, quelle que soit la période choisie
+        $exWeek = Db::one("SELECT
+                count(*) FILTER (WHERE happened_at >= date_trunc('week', now() AT TIME ZONE 'Europe/Paris') AT TIME ZONE 'Europe/Paris') AS n,
+                coalesce(sum(" . self::MSU . ") FILTER (WHERE happened_at >= date_trunc('week', now() AT TIME ZONE 'Europe/Paris') AT TIME ZONE 'Europe/Paris'), 0) AS gain,
+                count(*) FILTER (WHERE happened_at < date_trunc('week', now() AT TIME ZONE 'Europe/Paris') AT TIME ZONE 'Europe/Paris') AS pn,
+                coalesce(sum(" . self::MSU . ") FILTER (WHERE happened_at < date_trunc('week', now() AT TIME ZONE 'Europe/Paris') AT TIME ZONE 'Europe/Paris'), 0) AS pgain
+            FROM journal_entry WHERE $base AND kind = 'expedition'
+              AND happened_at >= (date_trunc('week', now() AT TIME ZONE 'Europe/Paris') - interval '7 days') AT TIME ZONE 'Europe/Paris'", $bargs);
+        if ($exd) {
+            $exd['week'] = array_map('floatval', $exWeek ?: []);
         }
         // --- Orion en détail : récompenses par mission, vaisseaux gagnés, points militaires détruits (non comptés par les classements du jeu) ---
         $orion = null;

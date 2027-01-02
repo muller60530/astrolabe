@@ -1958,7 +1958,20 @@
 "ans": "years",
 "Production de l'empire": "Empire production",
 "Coût total du plan": "Total plan cost",
-"Formules du jeu (production, bonus de position, plasma, classe, officiers), vitesse d'économie de l'univers. Les bonus de formes de vie se saisissent en pourcentage total par ressource. Une nouvelle colonie compte l'astrophysique manquante, le vaisseau de colonisation et des mines montées au niveau moyen. Rien n'est envoyé au serveur.": "Game formulas (production, position bonus, plasma, class, officers), universe economy speed. Lifeform bonuses are entered as a total percentage per resource. A new colony counts the missing astrophysics, the colony ship and mines raised to the average level. Nothing is sent to the server."
+"Formules du jeu (production, bonus de position, plasma, classe, officiers), vitesse d'économie de l'univers. Les bonus de formes de vie se saisissent en pourcentage total par ressource. Une nouvelle colonie compte l'astrophysique manquante, le vaisseau de colonisation et des mines montées au niveau moyen. Rien n'est envoyé au serveur.": "Game formulas (production, position bonus, plasma, class, officers), universe economy speed. Lifeform bonuses are entered as a total percentage per resource. A new colony counts the missing astrophysics, the colony ship and mines raised to the average level. Nothing is sent to the server.",
+"Marchand": "Trader",
+"Objet": "Item",
+"Retour anticipé": "Early return",
+"Semaine en cours": "This week",
+"Semaine précédente": "Last week",
+"Gain par expédition": "Gain per expedition",
+"par rapport à la semaine précédente": "compared with last week",
+"Issues": "Outcomes",
+"Expéditions jour par jour": "Expeditions day by day",
+"Expé.": "Exp.",
+"Marchand / objet": "Trader / item",
+"Sans gain": "No gain",
+"Par expé.": "Per exp."
 },
 "patterns": [
 [

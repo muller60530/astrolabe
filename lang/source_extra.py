@@ -1117,3 +1117,19 @@ EXACT.update({
     "Coût total du plan": ("Total plan cost", "Gesamtkosten des Plans", "Coste total del plan"),
     "Formules du jeu (production, bonus de position, plasma, classe, officiers), vitesse d'économie de l'univers. Les bonus de formes de vie se saisissent en pourcentage total par ressource. Une nouvelle colonie compte l'astrophysique manquante, le vaisseau de colonisation et des mines montées au niveau moyen. Rien n'est envoyé au serveur.": ("Game formulas (production, position bonus, plasma, class, officers), universe economy speed. Lifeform bonuses are entered as a total percentage per resource. A new colony counts the missing astrophysics, the colony ship and mines raised to the average level. Nothing is sent to the server.", "Spielformeln (Produktion, Positionsbonus, Plasma, Klasse, Offiziere), Wirtschaftsgeschwindigkeit des Universums. Lebensform-Boni werden als Gesamtprozent je Ressource eingegeben. Eine neue Kolonie zählt die fehlende Astrophysik, das Kolonieschiff und Minen auf Durchschnittsstufe. Nichts wird an den Server gesendet.", "Fórmulas del juego (producción, bonus de posición, plasma, clase, oficiales), velocidad de economía del universo. Los bonus de formas de vida se introducen como porcentaje total por recurso. Una nueva colonia cuenta la astrofísica que falta, la nave de colonización y minas al nivel medio. No se envía nada al servidor."),
 })
+EXACT.update({
+    "Marchand": ("Trader", "Händler", "Mercader"),
+    "Objet": ("Item", "Gegenstand", "Objeto"),
+    "Retour anticipé": ("Early return", "Frühe Rückkehr", "Regreso anticipado"),
+    "Semaine en cours": ("This week", "Diese Woche", "Semana en curso"),
+    "Semaine précédente": ("Last week", "Letzte Woche", "Semana anterior"),
+    "Gain par expédition": ("Gain per expedition", "Gewinn pro Expedition", "Ganancia por expedición"),
+    "par rapport à la semaine précédente": ("compared with last week", "im Vergleich zur Vorwoche", "respecto a la semana anterior"),
+    "Issues": ("Outcomes", "Ergebnisse", "Resultados"),
+    "Jour par jour": ("Day by day", "Tag für Tag", "Día a día"),
+    "Expéditions jour par jour": ("Expeditions day by day", "Expeditionen Tag für Tag", "Expediciones día a día"),
+    "Expé.": ("Exp.", "Exp.", "Exp."),
+    "Marchand / objet": ("Trader / item", "Händler / Gegenstand", "Mercader / objeto"),
+    "Sans gain": ("No gain", "Ohne Gewinn", "Sin ganancia"),
+    "Par expé.": ("Per exp.", "Pro Exp.", "Por exp."),
+})
