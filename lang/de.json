@@ -2000,7 +2000,9 @@
 "jamais (production nulle)": "nie (keine Produktion)",
 "tout de suite": "sofort",
 "Recherches": "Forschung",
-"Coûts du jeu niveau par niveau (arrondis comme en jeu). Le panier reste dans ton navigateur ; rien n'est envoyé au serveur.": "Spielkosten Stufe für Stufe (wie im Spiel gerundet). Der Warenkorb bleibt in deinem Browser; nichts wird an den Server gesendet."
+"Coûts du jeu niveau par niveau (arrondis comme en jeu). Le panier reste dans ton navigateur ; rien n'est envoyé au serveur.": "Spielkosten Stufe für Stufe (wie im Spiel gerundet). Der Warenkorb bleibt in deinem Browser; nichts wird an den Server gesendet.",
+"Exporter les combats (JSON)": "Kämpfe exportieren (JSON)",
+"Tous les combats d'anomalie de cet univers, avec les données du jeu (300 derniers)": "Alle Anomalie-Kämpfe dieses Universums mit Spieldaten (letzte 300)"
 },
 "patterns": [
 [

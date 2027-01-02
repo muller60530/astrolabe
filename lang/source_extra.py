@@ -1169,3 +1169,7 @@ EXACT.update({
     "Recherches": ("Research", "Forschung", "Investigaciones"),
     "Coûts du jeu niveau par niveau (arrondis comme en jeu). Le panier reste dans ton navigateur ; rien n'est envoyé au serveur.": ("Game costs level by level (rounded as in game). The basket stays in your browser; nothing is sent to the server.", "Spielkosten Stufe für Stufe (wie im Spiel gerundet). Der Warenkorb bleibt in deinem Browser; nichts wird an den Server gesendet.", "Costes del juego nivel a nivel (redondeados como en el juego). La cesta se queda en tu navegador; no se envía nada al servidor."),
 })
+EXACT.update({
+    "Exporter les combats (JSON)": ("Export combats (JSON)", "Kämpfe exportieren (JSON)", "Exportar combates (JSON)"),
+    "Tous les combats d'anomalie de cet univers, avec les données du jeu (300 derniers)": ("All anomaly combats in this universe, with game data (last 300)", "Alle Anomalie-Kämpfe dieses Universums mit Spieldaten (letzte 300)", "Todos los combates de anomalía de este universo, con los datos del juego (últimos 300)"),
+})

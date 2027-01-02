@@ -2000,7 +2000,9 @@
 "jamais (production nulle)": "never (no production)",
 "tout de suite": "right away",
 "Recherches": "Research",
-"Coûts du jeu niveau par niveau (arrondis comme en jeu). Le panier reste dans ton navigateur ; rien n'est envoyé au serveur.": "Game costs level by level (rounded as in game). The basket stays in your browser; nothing is sent to the server."
+"Coûts du jeu niveau par niveau (arrondis comme en jeu). Le panier reste dans ton navigateur ; rien n'est envoyé au serveur.": "Game costs level by level (rounded as in game). The basket stays in your browser; nothing is sent to the server.",
+"Exporter les combats (JSON)": "Export combats (JSON)",
+"Tous les combats d'anomalie de cet univers, avec les données du jeu (300 derniers)": "All anomaly combats in this universe, with game data (last 300)"
 },
 "patterns": [
 [

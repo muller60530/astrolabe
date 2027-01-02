@@ -450,3 +450,4 @@ td .tr-oitem { margin-top: 4px; }
 .tr-exout-row .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.06); overflow: hidden; }
 .tr-exout-row .bar i { display: block; height: 100%; background: #338ced; border-radius: 4px; }
 @media (max-width: 560px) { .tr-exout-row { grid-template-columns: 1fr auto; } .tr-exout-row .bar { grid-column: 1 / -1; order: 3; } .tr-exout-row .muted { display: none; } }
+.tr-oexport { margin-left: auto; font-size: 12px; font-weight: 500; }

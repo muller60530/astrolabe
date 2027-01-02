@@ -171,6 +171,23 @@ final class TrackingController extends Base
                 'og:image:width' => '1200', 'twitter:card' => 'summary_large_image']]);
     }
 
+    /** Export JSON des combats d'anomalie du compte (données brutes du jeu), pour les analyser hors ligne. */
+    public function orionCombatsExport(Request $req): Response
+    {
+        $user = $this->requireUser() ?? throw new Unauthenticated();
+        $uid = (int) $user['id'];
+        $uni = (int) $req->str('univers');
+        $rows = Db::all('SELECT id, happened_at, universe_id, data, raw FROM journal_entry WHERE user_id = ?' . ($uni ? ' AND universe_id = ?' : '')
+            . ' AND ' . self::ORION_COMBAT . ' ORDER BY happened_at DESC LIMIT 300', $uni ? [$uid, $uni] : [$uid]);
+        $out = array_map(fn ($r) => ['id' => (int) $r['id'], 'at' => $r['happened_at'], 'universe_id' => (int) $r['universe_id'],
+            'data' => json_decode((string) $r['data'], true), 'raw' => json_decode((string) ($r['raw'] ?? 'null'), true)], $rows);
+        return new Response(json_encode(['exported_at' => gmdate('c'), 'count' => count($out), 'combats' => $out], JSON_UNESCAPED_UNICODE | JSON_PRETTY_PRINT), 200, [
+            'Content-Type' => 'application/json; charset=utf-8',
+            'Content-Disposition' => 'attachment; filename="combats-orion' . ($uni ? '-' . $uni : '') . '.json"',
+            'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
     public function orionImage(Request $req): Response
     {
         $link = \Radar\Service\OrionShare::find((string) ($req->params['token'] ?? '')) ?? throw new NotFound('Bilan introuvable');

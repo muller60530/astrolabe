@@ -2000,7 +2000,9 @@
 "jamais (production nulle)": "nunca (sin producción)",
 "tout de suite": "ya",
 "Recherches": "Investigaciones",
-"Coûts du jeu niveau par niveau (arrondis comme en jeu). Le panier reste dans ton navigateur ; rien n'est envoyé au serveur.": "Costes del juego nivel a nivel (redondeados como en el juego). La cesta se queda en tu navegador; no se envía nada al servidor."
+"Coûts du jeu niveau par niveau (arrondis comme en jeu). Le panier reste dans ton navigateur ; rien n'est envoyé au serveur.": "Costes del juego nivel a nivel (redondeados como en el juego). La cesta se queda en tu navegador; no se envía nada al servidor.",
+"Exporter les combats (JSON)": "Exportar combates (JSON)",
+"Tous les combats d'anomalie de cet univers, avec les données du jeu (300 derniers)": "Todos los combates de anomalía de este universo, con los datos del juego (últimos 300)"
 },
 "patterns": [
 [

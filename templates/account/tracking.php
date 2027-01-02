@@ -484,7 +484,7 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
   $oTabs = ['evo' => 'Évolution', 'rewards' => 'Récompenses', 'ships' => 'Vaisseaux', 'res' => 'Ressources', 'missions' => 'Missions', 'combats' => 'Combats', 'days' => 'Jour par jour'];
   $oCount = ['rewards' => count($orx['rewards']), 'ships' => count($orx['ships']), 'missions' => count($orx['missions']), 'combats' => count($orx['combats']), 'days' => count($orx['daily'])];
   $more = fn (int $n, int $keep, string $what) => $n > $keep ? '<button type="button" class="btn ghost small tr-omore" data-more aria-expanded="false" data-label="Voir les ' . ($n - $keep) . ' ' . $what . ' de plus">Voir les ' . ($n - $keep) . ' ' . $what . ' de plus</button>' : ''; ?>
-<h2 class="tr-chapter reveal" id="orion"><span>05</span>Orion</h2>
+<h2 class="tr-chapter reveal" id="orion"><span>05</span>Orion <?php if (!$share): ?><a class="btn ghost small tr-oexport" href="/compte/suivi/combats-orion.json?univers=<?= (int) $uni ?>" download title="Tous les combats d'anomalie de cet univers, avec les données du jeu (300 derniers)">Exporter les combats (JSON)</a><?php endif; ?></h2>
 <!-- Orion : chiffres clés -->
 <section class="tr-okpis reveal" aria-label="Orion, chiffres clés">
   <div class="kpi" style="--k:#c9a227"><span class="label">Gain total <small>MSU</small></span><span class="value"><?= e(short($o['gain'])) ?></span><span class="sub"><?= nf((int) $o['n']) ?> récompense(s) sur <?= nf((int) $o['days']) ?> jour(s)</span></div>
