@@ -1909,7 +1909,15 @@
 "Sondes laissées de côté.": "Probes left out.",
 "Le rapport ne donne ni les bonus de formes de vie ni la classe d'alliance : renseigne-les si tu les connais.": "The report shows neither lifeform bonuses nor alliance class: fill them in if you know them.",
 "Vider": "Clear",
-"Vide le rapport et remet le profil Ennemi à zéro (tes réglages « Moi » restent)": "Clears the report and resets the Enemy profile (your “Me” settings stay)"
+"Vide le rapport et remet le profil Ennemi à zéro (tes réglages « Moi » restent)": "Clears the report and resets the Enemy profile (your “Me” settings stay)",
+"Lien automatique": "Automatic link",
+"Automatique": "Automatic",
+"Partager…": "Share…",
+"🔗 Partager : lien automatique du jour": "🔗 Share: automatic daily link",
+"Un seul lien qui montre toujours le bilan du jour en cours, sans avoir à le recréer.": "One link that always shows today's summary, no need to recreate it.",
+"· toujours le bilan du jour en cours, mis à jour toutes les 5 minutes : colle-le une fois (Discord, profil, signature) sans le refaire chaque jour.": "· always today's summary, refreshed every 5 minutes: paste it once (Discord, profile, signature) without redoing it daily.",
+"Lien automatique prêt : il montre toujours le bilan du jour en cours.": "Automatic link ready: it always shows today's summary.",
+"Retirer ce lien ? Il ne fonctionnera plus.": "Remove this link? It will stop working."
 },
 "patterns": [
 [

@@ -476,18 +476,33 @@ $periodLabel = $days === '0' ? 'depuis le début' : ($days === 'j' ? 'aujourd\'h
     <span class="muted small">Le bilan est figé à la création ; refais-le pour un jour déjà partagé, le lien reste le même et l'image se met à jour.</span>
   </form>
   <?php endif; ?>
+  <?php $oauto = null; foreach ($olinks as $l) { if (($l['date'] ?? '') === 'auto') { $oauto = $l; break; } } ?>
+  <div class="tr-oshare-auto">
+    <?php if ($oauto): $aurl = \Radar\Core\Config::appUrl() . '/orion/' . $oauto['token']; ?>
+      <p class="small"><strong>Lien automatique</strong> · toujours le bilan du jour en cours, mis à jour toutes les 5 minutes : colle-le une fois (Discord, profil, signature) sans le refaire chaque jour.</p>
+      <div class="row"><input type="text" readonly value="<?= e($aurl) ?>" aria-label="Lien automatique" class="tr-oshare-url">
+        <button type="button" class="primary" data-copy="<?= e($aurl) ?>">Copier</button>
+        <button type="button" class="btn" data-share-url="<?= e($aurl) ?>" data-share-title="Bilan Orion du jour" hidden>Partager…</button></div>
+    <?php else: ?>
+      <form method="post" action="/compte/suivi/orion-lien" class="row"><?= csrf_field() ?>
+        <input type="hidden" name="univers" value="<?= (int) $uni ?>"><input type="hidden" name="action" value="auto">
+        <button type="submit" class="btn">🔗 Partager : lien automatique du jour</button>
+        <span class="muted small">Un seul lien qui montre toujours le bilan du jour en cours, sans avoir à le recréer.</span>
+      </form>
+    <?php endif; ?>
+  </div>
   <?php if ($olinks): ?>
   <div class="table-wrap"><table class="t tr-oshare-list">
     <caption class="sr-only">Liens archivés</caption>
     <thead><tr><th scope="col">Jour</th><th scope="col">Lien</th><th class="num hide-sm" scope="col">Gain net</th><th class="num hide-sm" scope="col">Vues</th><th class="hide-sm" scope="col">Mis à jour</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
     <tbody><?php foreach ($olinks as $l): $ld = $l['data'] ?? []; $lnet = (float) ($ld['gain'] ?? 0) - (float) ($ld['lost'] ?? 0); $lurl = \Radar\Core\Config::appUrl() . '/orion/' . $l['token']; ?>
-      <tr><th scope="row"><?= e($ld['date'] ?? $l['date']) ?></th>
+      <tr><th scope="row"><?= ($l['date'] ?? '') === 'auto' ? 'Automatique' : e($ld['date'] ?? $l['date']) ?></th>
         <td><a href="/orion/<?= e($l['token']) ?>" target="_blank" rel="noopener"><img class="tr-oshare-thumb" src="/orion/<?= e($l['token']) ?>/image.png?v=<?= e(substr(md5((string) ($l['updated_at'] ?? '')), 0, 8)) ?>" alt="" width="120" height="70" loading="lazy" decoding="async"></a>
           <button type="button" class="btn small" data-copy="<?= e($lurl) ?>">Copier le lien</button></td>
         <td class="num hide-sm <?= $lnet >= 0 ? 'good' : 'bad' ?>"><?= ($lnet >= 0 ? '+' : '−') . e(short(abs($lnet))) ?></td>
         <td class="num hide-sm"><?= nf((int) ($l['views'] ?? 0)) ?></td>
         <td class="hide-sm muted small"><?= e(dt($l['updated_at'] ?? null, 'd/m H:i')) ?></td>
-        <td><form method="post" action="/compte/suivi/orion-lien" onsubmit="return confirm('Retirer ce lien ? Il ne fonctionnera plus.')"><?= csrf_field() ?><input type="hidden" name="univers" value="<?= (int) $uni ?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="token" value="<?= e($l['token']) ?>"><button type="submit" class="btn ghost small" title="Retirer le lien">Retirer</button></form></td></tr>
+        <td><form method="post" action="/compte/suivi/orion-lien"><?= csrf_field() ?><input type="hidden" name="univers" value="<?= (int) $uni ?>"><input type="hidden" name="action" value="delete"><input type="hidden" name="token" value="<?= e($l['token']) ?>"><button type="submit" class="btn ghost small" title="Retirer le lien" data-confirm="Retirer ce lien ? Il ne fonctionnera plus.">Retirer</button></form></td></tr>
     <?php endforeach; ?></tbody>
   </table></div>
   <?php endif; ?>

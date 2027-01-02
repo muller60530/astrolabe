@@ -128,6 +128,15 @@ final class TrackingController extends Base
             Session::flash('ok', 'Lien retiré : il ne fonctionne plus.');
             return Response::redirect($back);
         }
+        if ($req->str('action') === 'auto') {
+            if (!Db::value('SELECT 1 FROM journal_entry WHERE user_id = ? AND universe_id = ? LIMIT 1', [$uid, $uni])) {
+                Session::flash('error', 'Rien à partager pour cet univers.');
+                return Response::redirect($back);
+            }
+            $tok = \Radar\Service\OrionShare::auto($uid, $uni);
+            Session::flash('ok', 'Lien automatique prêt : il montre toujours le bilan du jour en cours. ' . \Radar\Core\Config::appUrl() . '/orion/' . $tok);
+            return Response::redirect($back);
+        }
         $date = $req->str('jour', '', 10);
         if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) || !Db::value('SELECT 1 FROM journal_entry WHERE user_id = ? AND universe_id = ? LIMIT 1', [$uid, $uni])) {
             Session::flash('error', 'Choisis un jour avec une activité Orion.');
@@ -164,7 +173,8 @@ final class TrackingController extends Base
     public function orionImage(Request $req): Response
     {
         $link = \Radar\Service\OrionShare::find((string) ($req->params['token'] ?? '')) ?? throw new NotFound('Bilan introuvable');
-        return new Response(\Radar\Service\OrionShare::png($link), 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=86400']);
+        $auto = ($link['date'] ?? '') === \Radar\Service\OrionShare::AUTO;
+        return new Response(\Radar\Service\OrionShare::png($link), 200, ['Content-Type' => 'image/png', 'Cache-Control' => 'public, max-age=' . ($auto && !isset($req->query['v']) ? 300 : 86400)]);
     }
 
     public function share(Request $req): Response

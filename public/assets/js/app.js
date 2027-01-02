@@ -309,3 +309,12 @@ document.addEventListener('click', (e) => {
   document.cookie = 'rg_fn=' + encodeURIComponent(box.dataset.v || '') + ';path=/;max-age=31536000;SameSite=Lax';
   box.remove();
 });
+
+// Bouton « Partager… » : partage natif du téléphone (Discord, WhatsApp…) quand le navigateur le permet
+(() => {
+  if (!navigator.share) return;
+  document.querySelectorAll('[data-share-url]').forEach((b) => {
+    b.hidden = false;
+    b.addEventListener('click', () => { navigator.share({ title: b.dataset.shareTitle || document.title, url: b.dataset.shareUrl }).catch(() => {}); });
+  });
+})();

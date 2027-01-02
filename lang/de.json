@@ -1909,7 +1909,15 @@
 "Sondes laissées de côté.": "Sonden weggelassen.",
 "Le rapport ne donne ni les bonus de formes de vie ni la classe d'alliance : renseigne-les si tu les connais.": "Der Bericht zeigt weder Lebensform-Boni noch Allianzklasse: trage sie ein, wenn du sie kennst.",
 "Vider": "Leeren",
-"Vide le rapport et remet le profil Ennemi à zéro (tes réglages « Moi » restent)": "Leert den Bericht und setzt das Gegner-Profil zurück (deine „Ich“-Einstellungen bleiben)"
+"Vide le rapport et remet le profil Ennemi à zéro (tes réglages « Moi » restent)": "Leert den Bericht und setzt das Gegner-Profil zurück (deine „Ich“-Einstellungen bleiben)",
+"Lien automatique": "Automatischer Link",
+"Automatique": "Automatisch",
+"Partager…": "Teilen…",
+"🔗 Partager : lien automatique du jour": "🔗 Teilen: automatischer Tageslink",
+"Un seul lien qui montre toujours le bilan du jour en cours, sans avoir à le recréer.": "Ein einziger Link, der immer die Bilanz des laufenden Tages zeigt, ohne ihn neu zu erstellen.",
+"· toujours le bilan du jour en cours, mis à jour toutes les 5 minutes : colle-le une fois (Discord, profil, signature) sans le refaire chaque jour.": "· immer die Bilanz des laufenden Tages, alle 5 Minuten aktualisiert: einmal einfügen (Discord, Profil, Signatur), ohne ihn täglich neu zu machen.",
+"Lien automatique prêt : il montre toujours le bilan du jour en cours.": "Automatischer Link bereit: er zeigt immer die Bilanz des laufenden Tages.",
+"Retirer ce lien ? Il ne fonctionnera plus.": "Diesen Link entfernen? Er funktioniert dann nicht mehr."
 },
 "patterns": [
 [

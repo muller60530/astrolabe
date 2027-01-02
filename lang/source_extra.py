@@ -1058,3 +1058,14 @@ EXACT.update({
     "Vider": ("Clear", "Leeren", "Vaciar"),
     "Vide le rapport et remet le profil Ennemi à zéro (tes réglages « Moi » restent)": ("Clears the report and resets the Enemy profile (your “Me” settings stay)", "Leert den Bericht und setzt das Gegner-Profil zurück (deine „Ich“-Einstellungen bleiben)", "Vacía el informe y reinicia el perfil Enemigo (tus ajustes «Yo» se mantienen)"),
 })
+EXACT.update({
+    "Lien automatique": ("Automatic link", "Automatischer Link", "Enlace automático"),
+    "Automatique": ("Automatic", "Automatisch", "Automático"),
+    "Copier": ("Copy", "Kopieren", "Copiar"),
+    "Partager…": ("Share…", "Teilen…", "Compartir…"),
+    "🔗 Partager : lien automatique du jour": ("🔗 Share: automatic daily link", "🔗 Teilen: automatischer Tageslink", "🔗 Compartir: enlace automático del día"),
+    "Un seul lien qui montre toujours le bilan du jour en cours, sans avoir à le recréer.": ("One link that always shows today's summary, no need to recreate it.", "Ein einziger Link, der immer die Bilanz des laufenden Tages zeigt, ohne ihn neu zu erstellen.", "Un solo enlace que siempre muestra el balance del día en curso, sin tener que recrearlo."),
+    "· toujours le bilan du jour en cours, mis à jour toutes les 5 minutes : colle-le une fois (Discord, profil, signature) sans le refaire chaque jour.": ("· always today's summary, refreshed every 5 minutes: paste it once (Discord, profile, signature) without redoing it daily.", "· immer die Bilanz des laufenden Tages, alle 5 Minuten aktualisiert: einmal einfügen (Discord, Profil, Signatur), ohne ihn täglich neu zu machen.", "· siempre el balance del día en curso, actualizado cada 5 minutos: pégalo una vez (Discord, perfil, firma) sin rehacerlo cada día."),
+    "Lien automatique prêt : il montre toujours le bilan du jour en cours.": ("Automatic link ready: it always shows today's summary.", "Automatischer Link bereit: er zeigt immer die Bilanz des laufenden Tages.", "Enlace automático listo: siempre muestra el balance del día en curso."),
+    "Retirer ce lien ? Il ne fonctionnera plus.": ("Remove this link? It will stop working.", "Diesen Link entfernen? Er funktioniert dann nicht mehr.", "¿Quitar este enlace? Dejará de funcionar."),
+})

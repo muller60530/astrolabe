@@ -439,3 +439,6 @@ td .tr-oitem { margin-top: 4px; }
 .tr-oshare-new .muted { flex: 1 1 260px; }
 .tr-oshare-list td { vertical-align: middle; }
 .tr-oshare-thumb { display: inline-block; vertical-align: middle; width: 120px; height: auto; border-radius: 6px; margin-right: 8px; border: 1px solid rgba(255,255,255,.08); }
+.tr-oshare-auto { margin: 4px 0 14px; padding: 10px 12px; border: 1px dashed var(--line, #2a3550); border-radius: 10px; }
+.tr-oshare-auto .row { gap: 8px; flex-wrap: wrap; align-items: center; }
+.tr-oshare-url { flex: 1 1 240px; min-width: 0; font-family: ui-monospace, monospace; font-size: 12px; }

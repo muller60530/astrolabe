@@ -28,7 +28,47 @@ final class OrionShare
             return null;
         }
         $v = json_decode((string) Db::value('SELECT value FROM app_setting WHERE key = ?', [self::PREFIX . $token]), true);
-        return is_array($v) ? $v + ['token' => $token] : null;
+        if (!is_array($v)) {
+            return null;
+        }
+        return ($v['date'] ?? '') === self::AUTO ? self::refreshAuto($v, $token) : $v + ['token' => $token];
+    }
+
+    /** Lien automatique : toujours le bilan du jour en cours (heure de Paris), recalculé au plus toutes les 5 minutes. */
+    public const AUTO = 'auto';
+
+    public static function today(): string
+    {
+        return (new \DateTimeImmutable('now', new \DateTimeZone('Europe/Paris')))->format('Y-m-d');
+    }
+
+    private static function refreshAuto(array $v, string $token): array
+    {
+        $day = self::today();
+        $fresh = ($v['data']['date'] ?? '') !== '' && ($v['day'] ?? '') === $day && strtotime((string) ($v['updated_at'] ?? '')) > time() - 300;
+        if (!$fresh) {
+            $v['data'] = TrackingController::orionDay((int) $v['user_id'], (int) $v['universe_id'], $day);
+            $v['day'] = $day;
+            $v['updated_at'] = gmdate('c');
+            Db::run('UPDATE app_setting SET value = CAST(? AS jsonb) WHERE key = ?', [json_encode($v, JSON_UNESCAPED_UNICODE), self::PREFIX . $token]);
+        }
+        return $v + ['token' => $token];
+    }
+
+    /** Lien automatique d'un joueur pour un univers (créé au besoin). Renvoie le jeton. */
+    public static function auto(int $userId, int $universeId): string
+    {
+        foreach (self::list($userId, $universeId) as $l) {
+            if (($l['date'] ?? '') === self::AUTO) {
+                return $l['token'];
+            }
+        }
+        $tok = bin2hex(random_bytes(8));
+        $now = gmdate('c');
+        Db::run('INSERT INTO app_setting (key, value) VALUES (?, CAST(? AS jsonb))', [self::PREFIX . $tok, json_encode([
+            'user_id' => $userId, 'universe_id' => $universeId, 'date' => self::AUTO, 'day' => '', 'created_at' => $now, 'updated_at' => '2000-01-01T00:00:00+00:00', 'views' => 0, 'data' => [],
+        ], JSON_UNESCAPED_UNICODE)]);
+        return $tok;
     }
 
     /** Liens d'un joueur, du jour le plus récent au plus ancien. */
@@ -41,7 +81,8 @@ final class OrionShare
                 $out[] = $v + ['token' => substr((string) $r['key'], strlen(self::PREFIX))];
             }
         }
-        usort($out, fn ($a, $b) => [$b['date'] ?? '', $b['created_at'] ?? ''] <=> [$a['date'] ?? '', $a['created_at'] ?? '']);
+        // Le lien automatique d'abord (« auto » est classé après les dates), puis du jour le plus récent au plus ancien
+        usort($out, fn ($a, $b) => [($b['date'] ?? '') === self::AUTO, $b['date'] ?? '', $b['created_at'] ?? ''] <=> [($a['date'] ?? '') === self::AUTO, $a['date'] ?? '', $a['created_at'] ?? '']);
         return $out;
     }
 

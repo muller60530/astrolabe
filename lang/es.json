@@ -1909,7 +1909,15 @@
 "Sondes laissées de côté.": "Sondas omitidas.",
 "Le rapport ne donne ni les bonus de formes de vie ni la classe d'alliance : renseigne-les si tu les connais.": "El informe no muestra ni los bonus de formas de vida ni la clase de alianza: rellénalos si los conoces.",
 "Vider": "Vaciar",
-"Vide le rapport et remet le profil Ennemi à zéro (tes réglages « Moi » restent)": "Vacía el informe y reinicia el perfil Enemigo (tus ajustes «Yo» se mantienen)"
+"Vide le rapport et remet le profil Ennemi à zéro (tes réglages « Moi » restent)": "Vacía el informe y reinicia el perfil Enemigo (tus ajustes «Yo» se mantienen)",
+"Lien automatique": "Enlace automático",
+"Automatique": "Automático",
+"Partager…": "Compartir…",
+"🔗 Partager : lien automatique du jour": "🔗 Compartir: enlace automático del día",
+"Un seul lien qui montre toujours le bilan du jour en cours, sans avoir à le recréer.": "Un solo enlace que siempre muestra el balance del día en curso, sin tener que recrearlo.",
+"· toujours le bilan du jour en cours, mis à jour toutes les 5 minutes : colle-le une fois (Discord, profil, signature) sans le refaire chaque jour.": "· siempre el balance del día en curso, actualizado cada 5 minutos: pégalo una vez (Discord, perfil, firma) sin rehacerlo cada día.",
+"Lien automatique prêt : il montre toujours le bilan du jour en cours.": "Enlace automático listo: siempre muestra el balance del día en curso.",
+"Retirer ce lien ? Il ne fonctionnera plus.": "¿Quitar este enlace? Dejará de funcionar."
 },
 "patterns": [
 [
